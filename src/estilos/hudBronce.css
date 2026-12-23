@@ -70,25 +70,3 @@
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%23d8a85a' stroke-width='1.8' stroke-linecap='square' stroke-linejoin='miter' d='M0 15 H16 M12 15 V1 H3 V11 H8 V6'/%3E%3C/svg%3E") repeat-x left center / auto 8px, #2f5a52;
   border-top: 1px solid #a9793f; border-bottom: 1px solid #a9793f;
 }
-.asent-blason-iconos { align-self: center; gap: 0; }
-.asent-blason-icono { width: 28px; height: 26px; display: grid; place-items: center; padding: 0; background: none; border: 0; border-radius: 0; color: var(--oro); cursor: pointer; }
-.asent-blason-icono + .asent-blason-icono { border-top: 1px solid rgba(169, 121, 63, 0.45); }
-.asent-blason-icono:hover { color: var(--oro-claro); }
-.asent-blason-icono.dentro { color: #fff2c0; filter: drop-shadow(0 0 4px rgba(255, 210, 74, 0.45)); }
-.asent-blason-icono.fuera { opacity: 0.6; }
-.asent-blason-icono[aria-expanded="true"] { color: #ffd24a; filter: drop-shadow(0 0 5px rgba(255, 210, 74, 0.7)); }
-.asent-blason-pob { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; max-width: 100%; margin-top: 3px; padding: 0; background: none; border: 0; font: inherit; text-align: left; color: var(--oro-claro); cursor: pointer; }
-.asent-blason-pob:hover b, .asent-blason-pob:focus-visible b { color: #fff2c0; }
-.asent-blason-pob:focus-visible { outline: 1px solid var(--oro); outline-offset: 2px; }
-.asent-blason-pob-fila { display: flex; align-items: center; gap: 5px; }
-.asent-blason-pob b { font: 700 0.98rem var(--fuente-titulo); color: var(--oro-claro); font-variant-numeric: lining-nums tabular-nums; letter-spacing: 0.02em; }
-.asent-blason-texto .asent-blason-pob small { font: 600 0.7rem var(--fuente-titulo); color: var(--oro); letter-spacing: 0.06em; }
-.asent-blason-figura { display: block; flex: none; overflow: visible; filter: drop-shadow(0 1px 0 #000a); }
-.asent-blason-sello { flex: none; display: grid; place-items: center; width: 19px; height: 19px; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #3a2a18, #140d07); box-shadow: 0 0 0 1px #a9793f, inset 0 1px 0 rgba(241, 220, 174, 0.2); }
-.asent-blason-sello svg { width: 11px; height: 10px; }
-.asent-blason-sarta { display: flex; gap: 2px; width: 100%; max-width: 138px; padding-left: 1px; }
-.asent-blason-sarta i { flex: 1 1 0; max-width: 5px; aspect-ratio: 1; border-radius: 50%; background: #140d07; box-shadow: inset 0 0 0 1px #6b4a29; }
-.asent-blason-sarta i.ll { background: radial-gradient(circle at 35% 30%, #fff2c0, #d8a85a 55%, #7a5418); box-shadow: none; }
-.asent-blason-sarta i.ce { opacity: 0.35; }
-/* el «!» del medallón listo, a su izquierda: a la derecha tapaba la figura de la población */
-.asent-blason .asent-blason-medallon.listo::after { right: auto; left: -10px; }

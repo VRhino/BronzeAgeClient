@@ -60,10 +60,11 @@ import { pintarVentanaSalida, reiniciarVentanaSalida, type LugarDeSalida } from 
 import { minutosHerido } from './ui/panelHeroe';
 import { ambitoBase, baseOcupada, cablearBasePersonal, htmlBasePersonal } from './ui/basePersonal';
 import { htmlBarraJugador, type PanelJugador } from './ui/barraJugador';
+import { cargarDibujos, dibujo } from './dibujos/dibujos';
 import { edificioBajoCursor, pintarAsentamiento, pintarMiradas, pintarPrevisualizacionFundacion, pintarTerreno, trazarContorno, type CapasTematicas } from './render';
 import { capasDelMapa, colorDeFertilidad, distanciaDeCarga, fijarCultivoDeLaCapa, type CapasDelMapa } from './mundo/capasDelMapa';
 import { cablearCapas, cultivoVisible, htmlCapas } from './ui/capasMapa';
-import { EDIFICIO_NOMBRE, RECURSO_NOMBRE } from './paletas';
+import { EDIFICIO_NOMBRE, RECURSO_NOMBRE, faccionColor } from './paletas';
 import type { Alijo, Asentamiento, AsentamientoAvistado, AvanzadaDeMapa, CampamentoBandido, CampamentoMercenarios, CampamentoParaElegir, EscenaCampamento, Faccion, ParamsCrearHeroe, PuebloDeMapa, Sigilo } from './tiposDominio';
 import { svgSigilo } from './sigilo/sigilo';
 import { alCargarSigilos } from './sigilo/lienzo';
@@ -156,9 +157,10 @@ import { pintarArosDeAldea, pintarSitiosDeAldea, type Cultivo, type SitiosDeAlde
 import { htmlMiembrosFaccion } from './ui/participacion';
 import { ascensoPosible, cablearCargosPlaza, htmlAscensoPlaza, htmlAutoConstruccion, htmlCargosPlaza } from './ui/panelCentro';
 import { cablearVentanaAedas, hayAedasEnPlaza, htmlVentanaAedas } from './ui/ventanaAedas';
-import { cablearBlasonHud, cablearEleccionBarra, htmlBlasonHud, htmlEfectosIconos, recortarEfectos, htmlEleccionBarra, htmlObrasHud, htmlOcupacion, htmlPieDePlaza, ICONO_RIEL, faltaVivienda, poblacionDelBlason, vigilarPieArriba, type BlasonHud } from './ui/hudPlaza';
+import { cablearBlasonHud, cablearEleccionBarra, htmlBlasonHud, htmlBarraPlaza, htmlEfectosIconos, recortarEfectos, htmlEleccionBarra, htmlObrasHud, htmlOcupacion, faltaVivienda, poblacionDelBlason, vigilarPieArriba, type BlasonHud } from './ui/hudPlaza';
+import { romano } from './ui/ventanaHeroeAjeno';
 import { campamentosDeDescontento, elegirPestanaOrden, htmlPestanaOrden } from './ui/ordenPublico';
-import { CANDADO, htmlFilaDeRebeldes, motivoSinRetomar } from './ui/incidentes';
+import { htmlFilaDeRebeldes, motivoSinRetomar } from './ui/incidentes';
 import { htmlBlasonInterior, htmlPlacaDeRecursos, htmlRielInterior, htmlTituloDeParte, iconoDePueblo, ICONO_CAMPAMENTO } from './ui/hudInterior';
 import { columnaQuePaga } from './ui/columnaQuePaga';
 import { cablearResidencia, htmlCapital, htmlResidencia } from './ui/panelResidencia';
@@ -612,6 +614,7 @@ function abrirPartePueblo(parte: PestanaPueblo | null): void {
 
 // Esc cierra la ventana abierta del campamento o del pueblo (la de la plaza tiene su propio Esc).
 instalarMenuJugadorMovil();
+void cargarDibujos();
 document.addEventListener('keydown', (ev) => {
   if (ev.key !== 'Escape' || ventanaSalidaAbierta || document.querySelector('.dialogo-velo, .eleccion-clic')) return;
   if (ventanaCamp && document.querySelector('.camp-screen')) abrirParteCampamento(null);
@@ -1433,7 +1436,7 @@ function renderSeleccionCampamento(cont: HTMLElement, proyeccion: ProyeccionJuga
     <button class="mapa-seleccion-cerrar" type="button" aria-label="Cerrar selección">×</button>
     <span class="faction-kicker">Campamento de bandidos${ayuda('mapa:ficha-bandidos', `Plano esquemático: el servidor no publica el trazado de los campamentos de bandidos. Cada día solo los primeros dan recursos; después, solo monedas. ${impide.length > 70 ? `${escaparHtml(impide)} ` : ''}Si cae, su botín (madera, piedra, trigo y monedas) va al carro de tu columna (lo que no quepa se pierde); mientras tu Facción no tiene plaza, es lo que llena el Fondo de la Caravana de Fundación. Si aguanta, quedas herido y pierdes la mitad del carro.`)}</span>
     <h3>Bandidos · nivel ${campamento.nivel}</h3>
-    <div class="bandidos-nivel" title="Nivel ${campamento.nivel} de 3">${[1, 2, 3].map((n) => `<i${n <= campamento.nivel ? ' class="on"' : ''}></i>`).join('')}<span>Nivel ${campamento.nivel} de 3</span></div>
+    <div class="bandidos-nivel" title="Nivel ${campamento.nivel} de 5">${[1, 2, 3, 4, 5].map((n) => `<i${n <= campamento.nivel ? ' class="on"' : ''}></i>`).join('')}<span>Nivel ${campamento.nivel} de 5</span></div>
     ${svgPlanoBandidos(campamento)}
     <div class="mapa-seleccion-datos">
       <div><span>Nivel</span><strong>${campamento.nivel}</strong></div>
@@ -1706,15 +1709,15 @@ function abrirPanelRiel(panel: PanelRiel): void {
 
 /** Markup del avatar + menú desplegable + overlay JSON. Las clases llevan prefijo `mapa-` por herencia,
  * pero el componente es común a las dos pantallas a pantalla completa. Crónica e Información (esta, solo en la plaza) salieron de la barra
- * del jugador a este menú, junto a «Cerrar sesión» (Víctor, 2026-12-14). */
-function menuEsquinaHtml(conInformacion = false): string {
+ * del jugador a este menú, junto a «Cerrar sesión» (Víctor, 2026-12-14). En la plaza el avatar es el casco del héroe con su nivel. */
+function menuEsquinaHtml(enPlaza = false): string {
   const nombre = estadoCliente.proyeccionUltima?.heroe.displayName ?? estadoCliente.usuarioActivo;
   const iniciales = escaparHtml(nombre.substring(0, 2).toUpperCase());
   return `
-    <button class="mapa-avatar" type="button" aria-label="Menú de sesión">${iniciales}</button>
+    <button class="mapa-avatar" type="button" aria-label="Menú de sesión">${enPlaza ? `${dibujo('casco')}<i></i>` : iniciales}</button>
     <div class="mapa-menu" hidden>
       <button data-menu="cronica" type="button">Crónica</button>
-      ${conInformacion ? '<button data-menu="informacion" type="button">Información</button>' : ''}
+      ${enPlaza ? '<button data-menu="informacion" type="button">Información</button>' : ''}
       <button data-menu="refrescar" type="button">Refrescar</button>
       <button data-menu="rejilla" type="button">${textoRejilla()}</button>
       <button data-menu="pantalla" type="button">${textoPantallaCompleta()}</button>
@@ -1957,8 +1960,8 @@ function renderPanelJugador(forzar = false): void {
 /** Los indicadores de peligro de la barra: quién te persigue ahora (`teSigue` de los ejércitos avistados) y los avisos sin leer (rojo si alguno es un ataque). */
 function pintarAlertas(barra: HTMLElement, p: ProyeccionJugador): void {
   const estados = barra.querySelector<HTMLElement>('.jugador-estados');
-  // en la plaza, lo que le pasa a ella va en su blasón (`renderPanelEdificios` solo lo pinta donde está el riel)
-  const htmlDeEstados = htmlEstados(p, escaparHtml, !vistaMapaAbierta && Boolean(document.querySelector('.asent-riel')));
+  // en la plaza, lo que le pasa a ella va en su blasón (`renderPanelEdificios`)
+  const htmlDeEstados = htmlEstados(p, escaparHtml, !vistaMapaAbierta && Boolean(document.querySelector('.plaza-3d')));
   if (estados && estados.dataset.pintado !== htmlDeEstados) { estados.innerHTML = htmlDeEstados; estados.dataset.pintado = htmlDeEstados; }
   const sigue = p.ejercitosAvistados.filter((x) => x.teSigue);
   const alerta = barra.querySelector<HTMLElement>('.jugador-alerta');
@@ -2739,22 +2742,22 @@ function programarDibujoPlaza(proyeccion: ProyeccionJugador): void {
  * desde fuera; el motor solo deja reclutar y comprar intel en las plazas de tu Facción). Solo sale lo que se puede abrir (Víctor, 2026-11-03: «si no
  * lo puedo hacer, para qué lo muestro»): Taberna y Mercado, con el edificio activo; Construcción, con cargo de Gobernador o Maestro de Obras, y no
  * abre ventana sino el cajón que ocupa el sitio del riel (`htmlCajonConstruir`). */
-const RIEL: { id: VentanaPlaza; titulo: string; icono: string; requiere?: { tipo: string; nombre: string }; deVisita?: true }[] = [
-  { id: 'construccion', titulo: 'Construcción', icono: ICONO_RIEL.construccion },
-  { id: 'gobierno', titulo: 'Gobierno', icono: ICONO_RIEL.gobierno },
-  { id: 'defensa', titulo: 'Defensa', icono: iconoEdificio('muralla', 28) },
-  { id: 'territorio', titulo: 'Territorio', icono: ICONO_RIEL.territorio, deVisita: true },
-  { id: 'reclutamiento', titulo: 'Reclutamiento', icono: iconoEdificio('barracon', 28) },
-  { id: 'taberna', titulo: 'Taberna', icono: iconoEdificio('taberna', 28), requiere: { tipo: 'taberna', nombre: 'una Taberna' } },
-  { id: 'mercado', titulo: 'Mercado', icono: iconoEdificio('mercado', 28), requiere: { tipo: 'mercado', nombre: 'un Mercado' }, deVisita: true },
+const RIEL: { id: VentanaPlaza; titulo: string; corto?: string; dibujo: string; requiere?: { tipo: string; nombre: string }; deVisita?: true }[] = [
+  { id: 'construccion', titulo: 'Construcción', corto: 'Construir', dibujo: 'construir' },
+  { id: 'gobierno', titulo: 'Gobierno', dibujo: 'gobierno' },
+  { id: 'defensa', titulo: 'Defensa', dibujo: 'defensa' },
+  { id: 'territorio', titulo: 'Territorio', dibujo: 'territorio', deVisita: true },
+  { id: 'reclutamiento', titulo: 'Reclutamiento', corto: 'Reclutar', dibujo: 'reclutar' },
+  { id: 'taberna', titulo: 'Taberna', dibujo: 'taberna', requiere: { tipo: 'taberna', nombre: 'una Taberna' } },
+  { id: 'mercado', titulo: 'Mercado', dibujo: 'mercado', requiere: { tipo: 'mercado', nombre: 'un Mercado' }, deVisita: true },
   // la Armería (0.207.0, motor 457c278): tienda, forja y, al Tesorero o al Gobernador, abrir la forja; también de visita
-  { id: 'armeria', titulo: 'Armería', icono: iconoEdificio('armeria', 28), requiere: { tipo: 'armeria', nombre: 'una Armería' }, deVisita: true },
+  { id: 'armeria', titulo: 'Armería', dibujo: 'armeria', requiere: { tipo: 'armeria', nombre: 'una Armería' }, deVisita: true },
   // unirse a un ejército de tu Facción que pasa cerca (antes, el botón «Ejércitos» de arriba): solo sale cuando hay a cuál (`ejercitosParaUnirse`)
-  { id: 'ejercito', titulo: 'Unirse a un ejército', icono: ICONO_RIEL.ejercito },
+  { id: 'ejercito', titulo: 'Unirse a un ejército', corto: 'Unirse', dibujo: 'ejercito' },
   // los Aedas de la plaza (Víctor, 2026-11-07; antes en Facción → Tecnología): solo sale con un Aeda dentro, itinerante parado o residente
-  { id: 'aedas', titulo: 'Aedas', icono: ICONO_RIEL.aedas },
+  { id: 'aedas', titulo: 'Aedas', dibujo: 'aedas' },
   // los mercenarios a sueldo de la plaza (Facción › Mercenarios pasó aquí, 2026-12-03): solo sale si la plaza tiene alguno
-  { id: 'mercenarios', titulo: 'Mercenarios', icono: ICONO_RIEL.mercenarios },
+  { id: 'mercenarios', titulo: 'Mercenarios', dibujo: 'mercenarios' },
 ];
 
 /** Un clic en uno de estos edificios (en pie) en la vista 3D abre su ventana, además de su ficha. */
@@ -2831,14 +2834,14 @@ const alternarVentanaPlaza = (v: VentanaPlaza): void => abrirVentanaPlaza(ventan
  */
 function renderPanelEdificios(): void {
   const p = estadoCliente.proyeccionUltima, a = p?.asentamientos[0];
-  const riel = document.querySelector<HTMLElement>('.asent-riel');
+  const riel = document.querySelector<HTMLElement>('[data-riel]');
   if (!p || !a || !riel) return;
   const ajena = esPlazaAjena(p, a);
   pintarBlasones(p, a);
   const ocupacion = document.querySelector<HTMLElement>('.asent-ocupacion');
-  if (ocupacion) { const html = htmlOcupacion(a); ocupacion.hidden = !html; pintar(ocupacion, html, undefined, 'ocupacion'); }
+  if (ocupacion) { const html = htmlOcupacion(a); ocupacion.hidden = !html; pintar(ocupacion, html, () => ocupacion.querySelector('[data-ver-orden]')?.addEventListener('click', () => { subDeVentana.estado = 'orden'; abrirVentanaPlaza('estado'); }), 'ocupacion'); }
   const cargo = cargoConstructor(a, p.heroeId);
-  const obras = document.querySelector<HTMLElement>('.asent-obras-hud');
+  const obras = document.querySelector<HTMLElement>('.pz-obras');
   if (obras) {
     // las obras en marcha con su barra y la cola (quien tiene cargo la ordena desde aquí) y, debajo, las de sus pueblos y aldeas en el mapa
     const html = ajena ? '' : htmlObrasHud(a, escaparHtml, Boolean(cargo), p.obrasDeMapa ?? []);
@@ -2850,7 +2853,7 @@ function renderPanelEdificios(): void {
   // Construcción no abre ventana: su cajón ocupa el sitio del riel, con «Volver» para recuperarlo (Víctor, 2026-11-03)
   const construyendo = ventanaPlaza === 'construccion';
   riel.closest('.plaza-3d')?.classList.toggle('construyendo', construyendo);
-  riel.classList.toggle('asent-riel-cajon', construyendo);
+  riel.className = construyendo ? 'asent-riel asent-riel-cajon' : 'pz-riel';
   if (construyendo) {
     pintar(riel, htmlCajonConstruir(a, cargo), () => {
       riel.querySelector('[data-riel-volver]')?.addEventListener('click', () => { construidosAbiertos = false; abrirVentanaPlaza(null); });
@@ -2875,10 +2878,10 @@ function renderPanelEdificios(): void {
     const botones = RIEL.filter((v) => ventanaDisponible(v.id, p, a)).map((v) => {
       // sin sitio para más gente, Construcción lleva el «!» (Víctor, 2026-11-07): hace falta una Vivienda
       const insignia = v.id === 'construccion' && faltaVivienda(a) ? '<b class="asent-aviso-atencion" title="No cabe más gente: hace falta una Vivienda">!</b>'
-        : v.id === 'construccion' && enMarcha ? `<b class="asent-riel-insignia">${enMarcha}</b>`
-        : v.id === 'mercenarios' && mercenariosQuePidenAtencion(p, a) ? `<b class="asent-riel-insignia" title="Contratos a punto de vencer o por valorar">${mercenariosQuePidenAtencion(p, a)}</b>` : '';
+        : v.id === 'construccion' && enMarcha ? `<b class="pz-cuenta">${enMarcha}</b>`
+        : v.id === 'mercenarios' && mercenariosQuePidenAtencion(p, a) ? `<b class="pz-cuenta" title="Contratos a punto de vencer o por valorar">${mercenariosQuePidenAtencion(p, a)}</b>` : '';
       const apagada = !ventanaUsable(v.id, a);
-      return `<button type="button" class="asent-riel-boton${v.id === ventanaPlaza ? ' activo' : ''}${apagada ? ' apagado' : ''}" data-ventana-plaza="${v.id}" data-etiqueta="${escaparHtml(apagada ? 'Tomada: no se puede usar' : v.titulo)}" aria-label="${escaparHtml(v.titulo)}" aria-pressed="${v.id === ventanaPlaza}"${apagada ? ' aria-disabled="true"' : ''}>${v.icono}${apagada ? CANDADO : insignia}</button>`;
+      return `<button type="button" data-ventana-plaza="${v.id}" title="${apagada ? 'Tomada: no se puede usar' : v.titulo}" aria-label="${v.titulo}" aria-pressed="${v.id === ventanaPlaza}"${apagada ? ' aria-disabled="true"' : ''}>${dibujo(v.dibujo)}<span>${v.corto ?? v.titulo}</span>${apagada ? dibujo('candado') : insignia}</button>`;
     }).join('');
     pintar(riel, botones, () => riel.querySelectorAll<HTMLButtonElement>('[data-ventana-plaza]').forEach((b) => b.addEventListener('click', () => alternarVentanaPlaza(b.dataset.ventanaPlaza as VentanaPlaza))), 'riel');
   }
@@ -2898,7 +2901,7 @@ function htmlCajonConstruir(a: Asentamiento, cargo: 'gobernador' | 'maestroObras
       <div class="cajon-construir-cab">
         <button type="button" class="cajon-volver" data-riel-volver aria-label="Volver al riel">← Volver</button>
         ${n ? `<button type="button" class="cajon-volver cajon-construidos-boton${construidosAbiertos ? ' activo' : ''}" data-cajon-construidos aria-expanded="${construidosAbiertos}">${iconoEdificio('vivienda', 16)}<span>Construidos</span><b>${n}</b></button>` : ''}
-        <h2>${ICONO_RIEL.construccion}<span>Construcción</span></h2>
+        <h2>${dibujo('construir')}<span>Construcción</span></h2>
         ${cargo ? htmlAutoConstruccion(a) : ''}
       </div>
       <div class="cajon-construir-cuerpo">${htmlConstruir(a, cargo, escaparHtml, faltaVivienda(a) ? 'vivienda' : undefined)}</div>
@@ -2931,7 +2934,7 @@ function pintarVentanaPlaza(p: ProyeccionJugador, a: Asentamiento, ajena: boolea
 function contenidoDeVentana(v: VentanaPlaza, c: ContextoPlaza, ajena: boolean): ContenidoVentana {
   const { proyeccion: p, asentamiento: a, cuerpo } = c;
   const def = RIEL.find((x) => x.id === v);
-  const base = { titulo: def?.titulo ?? '', icono: def?.icono ?? '', subs: [] as [string, string][], sub: '' };
+  const base = { titulo: def?.titulo ?? '', icono: dibujo(def?.dibujo ?? ''), subs: [] as [string, string][], sub: '' };
   const extra = (id: string): SubpestanaPlaza | undefined => SUBPESTANAS_CENTRO_EXTRA.find((s) => s.id === id && (s.visible?.(c) ?? true));
   const elegir = (subs: [string, string][]): string => (subs.some(([id]) => id === subDeVentana[v]) ? subDeVentana[v]! : subs[0]?.[0] ?? '');
   // una ventana hecha de subpestañas extra (Defensa, Territorio): cada una con su html y su cableado
@@ -2973,13 +2976,13 @@ function contenidoDeVentana(v: VentanaPlaza, c: ContextoPlaza, ajena: boolean): 
       if (elegir(subsAlmacen) === 'carga') {
         const sitios = sitiosDentroDePlaza(p, a);
         return {
-          titulo: 'Almacén', icono: iconoEdificio('almacen', 28), subs: subsAlmacen, sub: 'carga', ancho: 'completa',
+          titulo: 'Almacén', icono: dibujo('e-almacen'), subs: subsAlmacen, sub: 'carga', ancho: 'completa',
           html: `<div class="alm-dentro">${htmlAlmacenes(p, sitios, escaparHtml)}</div>`,
           cablear: () => cablearAlmacenes(cuerpo, p, sitios, ejecutarYRefrescar, escaparHtml),
         };
       }
       return {
-        titulo: 'Almacén', icono: iconoEdificio('almacen', 28), subs: subsAlmacen, sub: 'almacen', ancho: 'completa',
+        titulo: 'Almacén', icono: dibujo('e-almacen'), subs: subsAlmacen, sub: 'almacen', ancho: 'completa',
         html: `<div class="cols-completa"><div class="col-completa">${htmlEleccionBarra(a, escaparHtml)}${htmlExtraccion(c)}<div class="almacen-reserva">${htmlReservaRecursos(c)}</div></div><div class="col-completa">${htmlRecetas(c)}</div></div>`,
         cablear: () => {
           cablearEleccionBarra(cuerpo, a, () => { renderPieDePlaza(); renderPanelEdificios(); }, (m) => mostrarAviso(m, true));
@@ -2995,7 +2998,7 @@ function contenidoDeVentana(v: VentanaPlaza, c: ContextoPlaza, ajena: boolean): 
       const sub = elegir(subs);
       if (sub === 'orden') {
         return {
-          titulo: 'Estado', icono: '🍞', subs, sub, ancho: 'completa', html: htmlPestanaOrden(a, escaparHtml, campamentosDeDescontento(p.campamentosBandidos, a), fichasDeIncidentes(p, a), a.cargos?.gobernadorId === p.heroeId || a.cargos?.tesoreroId === p.heroeId),
+          titulo: 'Estado', icono: dibujo('orden'), subs, sub, ancho: 'completa', html: htmlPestanaOrden(a, escaparHtml, campamentosDeDescontento(p.campamentosBandidos, a), fichasDeIncidentes(p, a), a.cargos?.gobernadorId === p.heroeId || a.cargos?.tesoreroId === p.heroeId),
           cablear: () => {
             cuerpo.querySelectorAll<HTMLElement>('[data-ord-pestana]').forEach((b) => b.addEventListener('click', () => {
               elegirPestanaOrden(b.dataset.ordPestana as Parameters<typeof elegirPestanaOrden>[0]);
@@ -3027,9 +3030,9 @@ function contenidoDeVentana(v: VentanaPlaza, c: ContextoPlaza, ajena: boolean): 
           },
         };
       }
-      if (sub === 'mantenimiento') return { titulo: 'Estado', icono: '🍞', subs, sub, ancho: 'completa', html: htmlMantenimiento(a, escaparHtml), cablear: () => undefined };
+      if (sub === 'mantenimiento') return { titulo: 'Estado', icono: dibujo('pilar'), subs, sub, ancho: 'completa', html: htmlMantenimiento(a, escaparHtml), cablear: () => undefined };
       return {
-        titulo: 'Estado', icono: '🍞', subs, sub, ancho: 'completa',
+        titulo: 'Estado', icono: dibujo('r-pan'), subs, sub, ancho: 'completa',
         html: `<div class="estado-arriba"><div>${htmlComoCome(a, escaparHtml)}${htmlDespensa(a, escaparHtml, pausaConsumo(p, a))}</div>${htmlRaciones(p, a, escaparHtml)}</div>`,
         cablear: () => {
           cablearRaciones(cuerpo, a, ejecutarYRefrescar, () => { invalidar(cuerpo); renderPanelEdificios(); });
@@ -3155,51 +3158,41 @@ function cablearAccionesAsentLado(cont: HTMLElement, a: Asentamiento, cargo: 'go
   });
 }
 
-/** La barra de arriba de la plaza (antes, abajo): Almacén, Estado y Orden en una sola barra, cada placa solo si llega lo suyo (`ui/hudPlaza.ts`). */
+/** La barra de arriba de la plaza: Almacén, mantenimiento, comida y Orden, cada uno solo si llega lo suyo (`ui/hudPlaza.ts`). */
 function renderPieDePlaza(): void {
-  const pie = document.querySelector<HTMLElement>('.asent-pie');
-  if (!pie) return;
-  const p = estadoCliente.proyeccionUltima, a = p?.asentamientos[0];
-  const html = a ? htmlPieDePlaza(a, escaparHtml) : '';
-  pie.hidden = !html;
-  pie.classList.toggle('tomada', Boolean(a?.tomada));
-  pintar(pie, html, () => {
-    const almacen = pie.querySelector<HTMLElement>('[data-abrir-almacen]');
-    almacen?.addEventListener('click', () => alternarVentanaPlaza('almacen'));
-    almacen?.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); alternarVentanaPlaza('almacen'); } });
-    // cada pieza abre el Estado en su pestaña (mantenimiento, nutrición y raciones → Consumo, Orden); otro clic en la misma, con esa pestaña abierta, lo cierra
-    const pestanaDe = (el: Element | null): string | undefined =>
-      el?.closest('.nutricion, .raciones-medalla') ? 'consumo' : el?.closest('[data-nombre="Mantenimiento"]') ? 'mantenimiento' : undefined;
-    const alternarEstado = (sub: string | undefined): void => {
-      if (!sub) { alternarVentanaPlaza('estado'); return; }
+  const barra = document.querySelector<HTMLElement>('.pz-barra');
+  if (!barra) return;
+  const a = estadoCliente.proyeccionUltima?.asentamientos[0];
+  const html = a ? htmlBarraPlaza(a, escaparHtml) : '';
+  barra.hidden = !html;
+  barra.classList.toggle('tomada', Boolean(a?.tomada));
+  pintar(barra, html, () => {
+    barra.querySelector('[data-abrir-almacen]')?.addEventListener('click', () => alternarVentanaPlaza('almacen'));
+    // cada pieza abre el Estado en su pestaña; otro clic en la misma, con esa pestaña abierta, lo cierra
+    const alternarEstado = (sub: string): void => {
       if (ventanaPlaza === 'estado' && subDeVentana.estado === sub) { abrirVentanaPlaza(null); return; }
       subDeVentana.estado = sub;
       abrirVentanaPlaza('estado');
     };
-    const estado = pie.querySelector<HTMLElement>('[data-abrir-estado]');
-    estado?.addEventListener('click', (ev) => alternarEstado(pestanaDe(ev.target as Element)));
-    estado?.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); alternarEstado(undefined); } });
-    const orden = pie.querySelector<HTMLElement>('[data-abrir-orden]');
+    barra.querySelectorAll<HTMLElement>('[data-abrir-estado]').forEach((b) => b.addEventListener('click', () => alternarEstado(b.dataset.abrirEstado!)));
+    const orden = barra.querySelector<HTMLElement>('[data-abrir-orden]');
     orden?.addEventListener('click', () => alternarEstado('orden'));
     orden?.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); alternarEstado('orden'); } });
   }, 'pie');
 }
 
-/** El botón de salir, abajo a la izquierda (0.113.0; antes, arriba a la derecha junto a «Ejércitos», que se quitó): «Salir al mundo» si resides
- * en la plaza, «Salir» si estás de visita. */
+/** La puerta de salir, abajo a la izquierda («Salir al mundo» si resides en la plaza, «Salir» si estás de visita), y el nivel del héroe en su medallón. */
 function renderPanelAsent(): void {
-  const proyeccion = estadoCliente.proyeccionUltima;
-  const botonSalir = document.querySelector('.asent-barra #btn-salir-mundo');
-  const plazaActual = proyeccion?.asentamientos[0];
-  if (botonSalir && proyeccion && plazaActual) botonSalir.textContent = resideEnLaPlaza(proyeccion, plazaActual) ? 'Salir al mundo' : 'Salir';
+  const p = estadoCliente.proyeccionUltima, plaza = p?.asentamientos[0];
+  const salir = document.querySelector('.pz-salir span'), nivel = document.querySelector('.ciudad-screen .mapa-avatar i');
+  if (salir && p && plaza) salir.textContent = resideEnLaPlaza(p, plaza) ? 'Salir al mundo' : 'Salir';
+  if (nivel && p) nivel.textContent = String(p.heroe.nivel);
 }
 
 /**
- * Pantalla ASENTAMIENTO: la plaza en 3D a pantalla completa y su HUD encima, repartido por los bordes (Víctor, 2026-11-02, «rehacer la interfaz
- * de asentamiento»: había demasiado en muy poco espacio). Arriba a la izquierda, el blasón (con el nombre, la casa, la corona y el medallón que
- * abre la subida), la subida en curso, el riel de las ventanas y las obras en marcha; al borde derecho, el rastreador de misiones y la ficha del
- * edificio elegido; arriba al centro, Población, Almacén y Estado (0.112.0) y, debajo, la ocupación militar; abajo, el riel; abajo a la izquierda,
- * «Salir al mundo» (0.113.0); abajo a la derecha, pegado a los bordes, el minimapa. El «?» de la barra abre Información.
+ * Pantalla ASENTAMIENTO: la plaza en 3D a pantalla completa y, encima, las piezas de la maqueta aprobada por Víctor (`estilos/plaza.css`): arriba a la izquierda el
+ * blasón (`ui/hudPlaza.ts`), la subida en curso y las obras; arriba al centro la barra y, debajo, las cintas de peligro; a la derecha el medallón del héroe con su menú,
+ * los estandartes del jugador, el rastreador de misiones y la ficha del edificio elegido; abajo, la puerta de salir, la repisa de ventanas y el minimapa.
  */
 function montarAsentamiento(): void {
   const proyeccion = estadoCliente.proyeccionUltima;
@@ -3210,8 +3203,8 @@ function montarAsentamiento(): void {
   ventanaPlaza = null;
   popBlason = null;
   editandoNombrePlaza = false;
-  app.innerHTML = `<div class="asent-screen plaza-3d">
-    ${htmlBarraJugador(proyeccion, escaparHtml)}
+  app.innerHTML = `<div class="asent-screen ciudad-screen plaza-3d" style="--faccion:${proyeccion.faccionId ? faccionColor(proyeccion.faccionId, proyeccion.facciones) : '#8a7a5c'}">
+    ${htmlBarraJugador(proyeccion, escaparHtml, true)}
     <div class="asent-cuerpo">
       <div class="asent-centro">
         <div class="asent-mapa asent-mapa-3d">
@@ -3219,21 +3212,17 @@ function montarAsentamiento(): void {
         </div>
       </div>
       <aside class="asent-izq">
-        <div class="asent-blason"></div>
+        <div class="pz-blason"></div>
         <div class="asent-blason-pop" hidden></div>
-        <div class="asent-ascenso-hud" role="status" hidden></div>
-        <div class="asent-obras-hud" hidden></div>
+        <div class="pz-obra pz-ascenso" role="status" hidden></div>
+        <div class="pz-obras" hidden></div>
       </aside>
       <aside class="asent-der"></aside>
       <div class="asent-ocupacion" role="status" hidden></div>
-      <div class="asent-pie" hidden></div>
-      <nav class="asent-riel" aria-label="Ventanas de la plaza"></nav>
+      <div class="pz-barra" hidden></div>
+      <nav class="pz-riel" data-riel aria-label="Ventanas de la plaza"></nav>
       <div class="asent-lienzo asent-minimapa" title="Minimapa: un clic lleva la vista ahí"><canvas id="mapa" width="900" height="900"></canvas></div>
-      <header class="asent-barra">
-        <div class="asent-barra-acciones">
-          <button id="btn-salir-mundo" class="btn-primary" type="button">Salir al mundo</button>
-        </div>
-      </header>
+      <button id="btn-salir-mundo" class="pz-salir" type="button">${dibujo('puerta')}<span>Salir al mundo</span></button>
       <section class="asent-ventana asent-edificios" role="dialog" aria-label="Plaza" hidden>
         <header class="asent-ventana-cab"><div class="asent-ventana-titulo"></div><button class="asent-ventana-cerrar" type="button" data-ventana-cerrar title="Cerrar (Esc)" aria-label="Cerrar">✕</button></header>
         <div class="asent-edif-cuerpo"></div>
@@ -3279,7 +3268,7 @@ function montarAsentamiento(): void {
 
 /** Un clic fuera del blasón y de lo que cuelga de él lo recoge (salvo en un diálogo de confirmación, que es suyo). */
 function cerrarPopFuera(ev: PointerEvent): void {
-  if (!popBlason || (ev.target as Element | null)?.closest?.('.asent-blason, .asent-blason-pop, .dialogo-velo')) return;
+  if (!popBlason || (ev.target as Element | null)?.closest?.('.pz-blason, .asent-blason-pop, .dialogo-velo')) return;
   popBlason = null;
   renderPanelEdificios();
 }
@@ -3306,7 +3295,7 @@ function faccionDuena(p: ProyeccionJugador, a: Asentamiento): { nombre: string; 
  * la casa de la residencia y la corona de la capital. Debajo, la tarjeta que cuelga de la casa o de la corona, y la subida en curso. Solo se repinta lo que cambió.
  */
 function pintarBlasones(p: ProyeccionJugador, a: Asentamiento): void {
-  const hud = document.querySelector<HTMLElement>('.asent-blason');
+  const hud = document.querySelector<HTMLElement>('.pz-blason');
   const f = faccionDuena(p, a);
   const propia = Boolean(p.faccionId) && a.faccionId === p.faccionId;
   const reside = resideEnLaPlaza(p, a);
@@ -3320,7 +3309,7 @@ function pintarBlasones(p: ProyeccionJugador, a: Asentamiento): void {
       nombre: a.nombre ?? a.id,
       faccion: f?.nombre ?? 'Sin Facción',
       rey: !propia && real?.reyId ? nombreDeHeroe(p, real.reyId) : undefined,
-      escudo: svgSigilo(f?.sigilo, 64, { granRey: f?.granRey }),
+      escudo: svgSigilo(f?.sigilo, 78, { granRey: f?.granRey }),
       nivel: a.nivel,
       nivelActual: a.nivelActual,
       renombrar: reside && a.cargos?.gobernadorId === p.heroeId,
@@ -3378,21 +3367,21 @@ function pintarPopBlason(p: ProyeccionJugador, a: Asentamiento): void {
 /** La subida de nivel en curso de la plaza (`ascenso`), bajo el blasón y encima del minimapa (Víctor, 2026-11-02): a qué nivel sube, cuánto
  * lleva, lo que falta y la barra, que avanza cada segundo. Sin obra de ascenso no se ve. */
 function pintarAscensoHud(): void {
-  const hud = document.querySelector<HTMLElement>('.asent-ascenso-hud');
+  const hud = document.querySelector<HTMLElement>('.pz-ascenso');
   if (!hud) return;
   const p = estadoCliente.proyeccionUltima, x = p?.asentamientos[0]?.ascenso;
   hud.hidden = !x;
   if (!p || !x) { delete hud.dataset.nivel; return; }
   if (hud.dataset.nivel !== String(x.nivelObjetivo)) {
     hud.dataset.nivel = String(x.nivelObjetivo);
-    hud.innerHTML = `<span class="asent-ascenso-hud-cab"><span>Subiendo a <b>nivel ${x.nivelObjetivo}</b></span><b class="asent-ascenso-hud-pct"></b></span>${barraAvance(0)}<small class="asent-ascenso-hud-falta"></small>`;
+    hud.innerHTML = `${dibujo('e-centroUrbano')}<span><b>Subiendo a nivel ${romano(x.nivelObjetivo)}</b>${barraAvance(0)}</span><b class="pz-falta"></b>`;
   }
   const t = instanteDeMundo() ?? p.instante, total = x.completaEn - x.iniciadoEn;
   const hecho = total > 0 ? Math.max(0, Math.min(1, (t - x.iniciadoEn) / total)) : 1;
-  const textos: [string, string][] = [['.asent-ascenso-hud-pct', `${Math.floor(hecho * 100)} %`], ['.asent-ascenso-hud-falta', x.completaEn > t ? `⏳ faltan ${textoEnTiempoReal(x.completaEn - t)}` : '⏳ terminando']];
-  for (const [sel, texto] of textos) { const el = hud.querySelector<HTMLElement>(sel); if (el && el.textContent !== texto) el.textContent = texto; }
-  const barra = hud.querySelector<HTMLElement>('.obra-barra i');
-  if (barra) barra.style.width = `${(hecho * 100).toFixed(1)}%`;
+  const falta = hud.querySelector<HTMLElement>('.pz-falta')!, texto = x.completaEn > t ? textoEnTiempoReal(x.completaEn - t) : 'terminando';
+  if (falta.textContent !== texto) falta.textContent = texto;
+  hud.querySelector<HTMLElement>('.obra-barra i')!.style.width = `${(hecho * 100).toFixed(1)}%`;
+  hud.title = `${Math.floor(hecho * 100)} %`;
 }
 
 /** El rótulo flotante de la muralla en la vista 3D: qué es, de qué nivel, y si aún no está levantada. */

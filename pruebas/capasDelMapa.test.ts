@@ -63,13 +63,13 @@ describe('fertilidad', () => {
 });
 
 describe('clasificadorDeParcelas', () => {
-  const zona = [{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 10, y: 10 }, { x: 0, y: 10 }];
+  const zona = [[{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 10, y: 10 }, { x: 0, y: 10 }]];
   const p = {
     faccionId: 'mia',
     asentamientos: [],
     asentamientosAvistados: [
       { id: 'a', faccionId: 'mia', zona, edificios: [{ tipo: 'lenera', fuenteId: 'parcela-1' }] },
-      { id: 'b', faccionId: 'otra', zona: zona.map((q) => ({ x: q.x + 20, y: q.y })), edificios: [] },
+      { id: 'b', faccionId: 'otra', zona: [zona[0]!.map((q) => ({ x: q.x + 20, y: q.y }))], edificios: [] },
     ],
     asentamientosConocidos: [],
     pueblos: [],

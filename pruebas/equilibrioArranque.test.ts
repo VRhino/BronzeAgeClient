@@ -12,7 +12,7 @@ vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => datos })
 const { bloqueDeDatos } = await import('../src/apiCliente');
 const { EPOCA_CONTRATO, plazaDeContrato } = await import('../src/motor/proyeccion');
 const { elegirPestanaOrden, htmlPestanaOrden } = await import('../src/ui/ordenPublico');
-const { efectosDePlaza, htmlEfectosIconos, htmlPieDePlaza } = await import('../src/ui/hudPlaza');
+const { efectosDePlaza, htmlEfectosIconos, htmlBarraPlaza } = await import('../src/ui/hudPlaza');
 const { recetaActiva } = await import('../src/ui/recetasUnicas');
 
 beforeAll(async () => { await new Promise<void>((listo) => { if (bloqueDeDatos('ORDEN_PUBLICO', listo)) listo(); }); });
@@ -62,23 +62,22 @@ describe('las fiestas', () => {
 describe('la barra de la plaza', () => {
   test('los efectos: el empuje con su tasa del motor, la fiesta mientras dura', () => {
     const ef = efectosDePlaza(plaza({ empujeHastaMs: Date.now() + HORA, fiesta: { id: 'festival', hastaMs: Date.now() + HORA } }));
-    expect(ef.map((x) => x.icono)).toEqual(['🌱', '🏺']);
+    expect(ef.map((x) => x.nombre)).toEqual(['Empuje de la fundación', 'Festival']);
     expect(ef[0]!.detalle[0]).toBe('Los pesants crecen ×2,5.');
     expect(efectosDePlaza(plaza({ fiesta: { id: 'festival', hastaMs: Date.now() - 1 } }))).toEqual([]);
   });
 
   test('el mantenimiento: bien, perdiendo si baja y mal en ruina', () => {
-    const pieza = (x: Partial<Asentamiento>): string => htmlPieDePlaza(plaza(x), e).match(/mant mant-(\w+)/)?.[1] ?? '';
-    expect(pieza({ medidorMantenimiento: 96, mantenimientoPorMinuto: 0.2 })).toBe('bien');
-    expect(pieza({ medidorMantenimiento: 64, mantenimientoPorMinuto: -0.4 })).toBe('perdiendo');
-    expect(pieza({ medidorMantenimiento: 20, mantenimientoPorMinuto: -0.4 })).toBe('mal');
+    const pieza = (x: Partial<Asentamiento>): string => htmlBarraPlaza(plaza(x), e).match(/data-nombre="Mantenimiento" data-detalle="([^:]+):/)?.[1] ?? '';
+    expect(pieza({ medidorMantenimiento: 96, mantenimientoPorMinuto: 0.2 })).toBe('Al día');
+    expect(pieza({ medidorMantenimiento: 64, mantenimientoPorMinuto: -0.4 })).toBe('Perdiendo');
+    expect(pieza({ medidorMantenimiento: 20, mantenimientoPorMinuto: -0.4 })).toBe('En ruina');
   });
 
-  test('los efectos no van en la barra (van en el blasón); vista desde Facción › Plazas, el Estado no se abre', () => {
+  test('los efectos no van en la barra (van en el blasón)', () => {
     const a = plaza({ empujeHastaMs: Date.now() + HORA, medidorMantenimiento: 96 });
-    expect(htmlPieDePlaza(a, e)).not.toContain('efecto-icono');
-    expect(htmlEfectosIconos(a, e)).toContain('🌱');
-    expect(htmlPieDePlaza(a, e, { fuera: true })).not.toContain('data-abrir-estado');
+    expect(htmlBarraPlaza(a, e)).not.toContain('pz-efecto');
+    expect(htmlEfectosIconos(a, e)).toContain('Empuje de la fundación');
   });
 });
 

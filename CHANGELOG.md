@@ -3,6 +3,20 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.98] — 2026-12-23 · La plaza, de barro y bronce
+
+Novedades:
+- La plaza estrena interfaz, la primera de todas las que van a cambiar. El blasón es una tablilla de barro; el almacén, la comida, el mantenimiento y el Orden van en una sola barra, y las obras avanzan en una hilera de adobes.
+- Dibujos nuevos, con su nombre debajo, para Construir, Gobierno, Defensa y las demás ventanas. Tus propias ventanas (Base, Facción, Misiones…) son ahora estandartes a la derecha.
+- Se sale al mundo por la puerta de la ciudad, abajo a la izquierda, y el minimapa es redondo.
+- En el móvil, la plaza se ve también de pie, y la comida y el mantenimiento están siempre a la vista.
+- Una cinta roja avisa del levantamiento, de la ocupación o de la plaza tomada.
+- Las fronteras muestran los huecos de verdad: donde manda un pueblo de otra Facción, tu territorio se corta.
+- El botón «Atacar» de las ciudades desaparece: se conquistan con un cerco, que llegará al mapa más adelante.
+- Los campamentos de bandidos enseñan su nivel sobre 5.
+
+Cliente: contrato 0.82.0 (`60e783f`): `zona` llega como varios anillos (`Point[][]`, con huecos) y la pintan `mundo/fronteras.ts`, `render.ts` y el mapa 3D; fuera `atacar` con `asentamiento`. Interfaz: `src/dibujos/` (una hoja de símbolos sacada de la maqueta, `dibujo(id)`), `estilos/piezas.css` (colores, marco y espirales) y `estilos/plaza.css`; `ui/hudPlaza.ts`, rehecho (`htmlBlasonHud`, `htmlBarraPlaza`, `htmlObrasHud`, `htmlTomada`), y borrado el CSS que deja sin uso. El Estado sale de serie en la barra del móvil. Campamento, pueblo, avanzada y mundo, sin cambios. `docs/Diseno_Interfaz.md`, al día.
+
 ## [0.271.97] — 2026-12-22 · Los rebeldes de una plaza, una turba
 
 Novedades:

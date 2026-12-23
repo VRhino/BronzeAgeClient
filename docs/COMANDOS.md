@@ -220,7 +220,7 @@ El menú de clic sobre algo en marcha. Los encuentros ya no son automáticos por
 decidido acercarse (`inspeccionar`) o ir a por algo (`atacar`/`perseguir`) para que pase cualquier cosa.
 
 - [x] `inspeccionar` — `{ heroeId, objetivo: { tipo: 'asentamiento', id } }` (además de ejército y caravana) · ficha de plaza ajena del mapa (`main.ts`) + `ui/interaccionAjena.ts`
-- [x] `atacar` — `heroeId`, `objetivo`: la misma forma que `inspeccionar`, `{ tipo: 'campamento', id }` para un campamento de bandidos (Doc 1.9) o `{ tipo: 'asentamiento', id }` para asediar una plaza de otra Facción (Doc 5.12.4) · panel de Selección del mapa, **campamentos y plazas**; columnas y caravanas pendientes (`Features_Pendientes.md` §1.4). Con servidores de batalla devuelve `{ battleId }`
+- [x] `atacar` — `heroeId`, `objetivo`: la misma forma que `inspeccionar`, `{ tipo: 'campamento', id }` para un campamento de bandidos (Doc 1.9) · panel de Selección del mapa, **campamentos**; desde el contrato 0.82.0 una plaza no se ataca: se cerca (`plantarCerco`), y el cliente aún no lo tiene; columnas y caravanas pendientes (`Features_Pendientes.md` §1.4). Con servidores de batalla devuelve `{ battleId }`
 - [x] `perseguir` — `{ heroeId, objetivo: { tipo: 'ejercito'|'caravana', id } }` · ficha de columna/caravana ajena
 - [x] `dejarDePerseguir` — `{ heroeId }` · ficha de la presa que persigues
 

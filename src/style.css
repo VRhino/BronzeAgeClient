@@ -4347,32 +4347,11 @@ button.obra-chip { cursor: pointer; font: inherit; }
 .asent-blason-texto { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .asent-blason-texto .asent-nombre { font-family: var(--fuente-titulo); font-size: 1.12rem; line-height: 1.15; overflow-wrap: break-word; }
 .asent-blason-texto small { font-size: 0.74rem; color: var(--pergamino); overflow-wrap: break-word; }
-.asent-blason-texto small.asent-blason-opera { font-size: 0.7rem; color: var(--obra-ambar); }
 .asent-blason { order: -5; }
-.asent-blason-medallon { position: absolute; right: 0; bottom: -4px; display: flex; padding: 0; background: none; border: 0; border-radius: 50%; }
-button.asent-blason-medallon { cursor: pointer; }
-button.asent-blason-medallon:hover .medallon-nivel, button.asent-blason-medallon:focus-visible .medallon-nivel { filter: drop-shadow(0 0 6px rgba(255, 210, 74, 0.7)); }
 .asent-blason .medallon-nivel { width: 28px; height: 32px; }
 .asent-blason .medallon-nivel b { font-size: 0.85rem; }
-/* ya se puede pedir la subida: el medallón late en oro */
-/* La subida está lista (0.125.0, Víctor 2026-11-03: «que titile con un símbolo de atención»): el medallón parpadea con un halo dorado y lleva
- * un «!» ámbar que late con él. */
-.asent-blason-medallon.listo .medallon-nivel { animation: medallon-listo 1.1s ease-in-out infinite; }
-.asent-blason-medallon.listo::after { content: "!"; position: absolute; right: -10px; top: -9px; width: 18px; height: 18px; display: grid; place-items: center; border-radius: 50%; border: 1px solid #fff2c4; background: #ffb020; color: #2a1606; font-size: 0.78rem; font-weight: 800; line-height: 1; box-shadow: 0 0 8px rgba(255, 176, 32, 0.95); animation: medallon-atencion 1.1s ease-in-out infinite; }
-@keyframes medallon-listo { 50% { opacity: 0.55; filter: drop-shadow(0 0 10px rgba(255, 210, 74, 1)) brightness(1.35); } }
 @keyframes medallon-atencion { 50% { transform: scale(1.25); box-shadow: 0 0 14px rgba(255, 176, 32, 1); } }
-@media (prefers-reduced-motion: reduce) { .asent-blason-medallon.listo .medallon-nivel, .asent-blason-medallon.listo::after { animation: none; } }
-/* el nombre con su lápiz, y el campo para cambiarlo */
 .asent-blason-nombre { display: flex; align-items: baseline; gap: 4px; min-width: 0; }
-.asent-blason-lapiz { flex: none; padding: 0 4px; font-size: 0.8rem; line-height: 1.3; color: var(--oro); background: none; border: 1px solid transparent; border-radius: 2px; cursor: pointer; opacity: 0.6; }
-.asent-blason-lapiz:hover, .asent-blason-lapiz:focus-visible { opacity: 1; border-color: var(--bronce-osc); }
-.asent-blason-renombrar { display: flex; align-items: center; gap: 4px; min-width: 0; }
-.asent-blason:has(.asent-blason-renombrar) .asent-blason-iconos { display: none; }
-.asent-blason-renombrar input { flex: 1; min-width: 0; padding: 3px 6px; font-size: 0.88rem; }
-.asent-blason-renombrar button { flex: none; width: 24px; height: 24px; padding: 0; display: grid; place-items: center; background: rgba(20, 15, 10, 0.9); border: 1px solid var(--bronce-osc); border-radius: 2px; color: var(--pergamino); cursor: pointer; }
-.asent-blason-renombrar .asent-blason-ok { border-color: var(--obra-verde); color: #c8f5b8; }
-/* la casa (resides aquí o no) y la corona (capital), a la derecha del blasón */
-.asent-blason-iconos { flex: none; display: flex; flex-direction: column; }
 /* lo que cuelga de la casa o de la corona: su tarjeta, pegada al blasón */
 .asent-blason-pop { order: -4; margin-top: -8px; padding: 8px; background: linear-gradient(180deg, rgba(38, 28, 17, 0.96), rgba(18, 13, 8, 0.96)); border: 1px solid var(--bronce); border-radius: 3px; box-shadow: var(--placa-sutil); }
 .asent-blason-pop .resid-tarjeta { grid-template-columns: auto minmax(0, 1fr); }
@@ -4484,9 +4463,9 @@ button.asent-blason-medallon:hover .medallon-nivel, button.asent-blason-medallon
 .asent-ocupacion { position: absolute; top: calc(var(--pie-fin, var(--jugador-alto)) + 12px); left: 50%; transform: translateX(-50%); z-index: 3; display: flex; align-items: center; gap: 8px; padding: 6px 14px; background: linear-gradient(180deg, rgba(110, 28, 20, 0.95), rgba(60, 14, 10, 0.95)); border: 1px solid #d9573f; border-radius: 3px; box-shadow: 0 0 14px rgba(217, 87, 63, 0.4), var(--placa-sutil); color: #f4d6c8; font-size: 0.85rem; white-space: nowrap; }
 .asent-ocupacion strong { font-family: var(--fuente-titulo); letter-spacing: 0.05em; color: #ffe2d6; }
 .asent-ocupacion span:last-child { font-size: 0.78rem; color: #f0b39f; }
-body:has(.plaza-3d .asent-pie:not([hidden])) .aviso-global,
-body:has(.plaza-3d .asent-pie:not([hidden])) .aviso-saqueo,
-body:has(.plaza-3d .asent-pie:not([hidden])) .eleccion-clic { top: calc(var(--pie-fin, var(--jugador-alto)) + 12px); }
+body:has(.plaza-3d :is(.asent-pie, .pz-barra):not([hidden])) .aviso-global,
+body:has(.plaza-3d :is(.asent-pie, .pz-barra):not([hidden])) .aviso-saqueo,
+body:has(.plaza-3d :is(.asent-pie, .pz-barra):not([hidden])) .eleccion-clic { top: calc(var(--pie-fin, var(--jugador-alto)) + 12px); }
 body:has(.asent-ocupacion:not([hidden])) .aviso-global,
 body:has(.asent-ocupacion:not([hidden])) .aviso-saqueo,
 body:has(.asent-ocupacion:not([hidden])) .eleccion-clic { top: calc(var(--pie-fin, var(--jugador-alto)) + 58px); }
@@ -4515,38 +4494,7 @@ body:has(.asent-ocupacion:not([hidden])) .eleccion-clic { top: calc(var(--pie-fi
 /* El «!» de atención (0.136.0): en un icono del riel y en una pestaña de su ventana; parpadea como el del medallón del blasón. */
 .asent-aviso-atencion { position: absolute; top: -7px; right: -7px; width: 18px; height: 18px; display: grid; place-items: center; border-radius: 50%; border: 1px solid #fff2c4; background: #ffb020; color: #2a1606; font-size: 0.78rem; font-weight: 800; font-style: normal; line-height: 1; box-shadow: 0 0 8px rgba(255, 176, 32, 0.95); animation: medallon-atencion 1.1s ease-in-out infinite; pointer-events: none; z-index: 1; }
 .asent-tab:has(> .asent-aviso-atencion) { position: relative; }
-.asent-riel-insignia { position: absolute; top: -5px; right: -6px; min-width: 16px; padding: 0 4px; line-height: 16px; text-align: center; font-size: 0.66rem; font-style: normal; color: #1b1308; background: var(--obra-ambar); border-radius: 8px; }
-/* el riel va pegado al borde: la columna no recorta sus nombres */
 
-/* Bajo el riel: las obras en marcha (las 3 que antes acaban) y cuántas esperan; un clic abre Construcción. */
-.asent-obras-hud { order: -1; }
-.obras-hud { width: 100%; display: flex; flex-direction: column; gap: 5px; padding: 7px 9px 8px; text-align: left; font: inherit; color: var(--pergamino); background: linear-gradient(180deg, rgba(38, 28, 17, 0.92), rgba(18, 13, 8, 0.92)); border: 1px solid var(--bronce); border-radius: 3px; box-shadow: var(--placa-sutil); }
-.obras-hud-cab { font-family: var(--fuente-titulo); font-size: 0.66rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--oro); }
-.obras-hud-cab-cola { margin-top: 3px; color: var(--text-secondary); }
-.obras-hud-fila { display: flex; align-items: center; gap: 8px; }
-.obras-hud-icono { flex: none; display: flex; color: var(--obra-ambar); }
-.obras-hud-texto { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
-.obras-hud-linea { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
-.obras-hud-texto strong { flex: 1; min-width: 0; font-size: 0.8rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.obras-hud-texto small { font-size: 0.68rem; color: var(--text-secondary); }
-.obras-hud-texto .obra-barra { margin-top: 2px; }
-.obras-hud-falta { flex: none; font-size: 0.74rem; font-weight: 600; color: var(--obra-ambar); font-variant-numeric: tabular-nums; }
-/* La cola: casillas numeradas; con cargo, ◀ ✕ ▶ al pasar por encima. */
-.obras-hud-cola { display: flex; flex-wrap: wrap; gap: 4px; }
-.obras-hud-casilla { position: relative; width: 36px; height: 36px; display: grid; place-items: center; border: 1px dashed rgba(169, 121, 63, 0.6); border-radius: 3px; background: rgba(10, 8, 5, 0.55); color: rgba(241, 220, 174, 0.8); --relleno: rgba(205, 160, 90, 0.18); }
-.obras-hud-casilla.danado { border-color: rgba(226, 103, 90, 0.6); }
-/* Una mejora en cola: borde lleno y el nivel al que sube, para no confundirla con un edificio nuevo. */
-.obras-hud-casilla.mejora { border-style: solid; border-color: var(--oro); }
-.obras-hud-icono.mejora { position: relative; margin: -4px; padding: 3px; border: 1px solid var(--oro); border-radius: 3px; background: rgba(10, 8, 5, 0.55); }
-.obras-hud-mejora { position: absolute; bottom: -5px; right: -5px; padding: 0 3px; line-height: 13px; font-size: 0.6rem; font-weight: 700; color: var(--oro-claro); background: rgba(0, 0, 0, 0.85); border: 1px solid var(--oro); border-radius: 7px; }
-.obras-hud-n { position: absolute; top: -5px; left: -5px; min-width: 14px; padding: 0 3px; line-height: 14px; text-align: center; font-size: 0.6rem; font-weight: 700; color: #1b1308; background: var(--oro); border-radius: 7px; }
-.obras-hud-ctl { position: absolute; left: 50%; bottom: -12px; transform: translateX(-50%); display: none; gap: 1px; z-index: 2; }
-.obras-hud-casilla:hover .obras-hud-ctl, .obras-hud-casilla:focus-within .obras-hud-ctl { display: flex; }
-.obras-hud-ctl button { padding: 0 3px; border: 1px solid var(--bronce-osc); border-radius: 2px; background: rgba(0, 0, 0, 0.85); color: var(--oro); font-size: 0.6rem; line-height: 1.5; cursor: pointer; }
-.obras-hud-ctl button:hover:not(:disabled) { border-color: var(--oro); color: var(--oro-claro); }
-.obras-hud-ctl button[data-cola-quitar]:hover { border-color: var(--obra-rojo); color: var(--obra-rojo); }
-.obras-hud-ctl button:disabled { opacity: 0.3; cursor: default; }
-.obras-hud-mas { font-size: 0.68rem; color: var(--text-secondary); }
 
 /* Sin WebGL: el 2D vuelve al centro, a pantalla entera, entre la barra y el almacén. */
 .plaza-3d.sin-3d .asent-mapa { padding: calc(var(--pie-fin, var(--jugador-alto)) + 14px) 16px calc(var(--pie-alto) + 12px); }
@@ -4639,7 +4587,6 @@ body:has(.asent-ocupacion:not([hidden])) .eleccion-clic { top: calc(var(--pie-fi
 }
 @media (max-height: 820px) {
   .plaza-3d { --riel-alto: 66px; }
-  .obras-hud-fila:nth-of-type(n + 3) { display: none; }
 }
 
 /* Estrecho: la columna izquierda más estrecha, el minimapa más pequeño y la ventana a todo lo ancho, encima de todo. */
@@ -4648,7 +4595,6 @@ body:has(.asent-ocupacion:not([hidden])) .eleccion-clic { top: calc(var(--pie-fi
   .plaza-3d .asent-blason { gap: 6px; }
   .plaza-3d .asent-blason-escudo .sigilo { width: 40px; }
   .plaza-3d .asent-blason-texto .asent-nombre { font-size: 0.92rem; }
-  .plaza-3d .asent-blason-medallon { bottom: -2px; }
   .plaza-3d .asent-blason .medallon-nivel { width: 22px; height: 25px; }
   .plaza-3d .asent-blason .medallon-nivel b { font-size: 0.72rem; }
   /* estrecho: los botones del jugador ocupan la fila de arriba; debajo, la barra a todo lo ancho, y debajo el blasón y las misiones */
@@ -4700,16 +4646,6 @@ body:has(.asent-ocupacion:not([hidden])) .eleccion-clic { top: calc(var(--pie-fi
 /* mientras se elige, el aviso que hubiera en ese sitio espera debajo */
 body:has(.eleccion-clic) .aviso-global { visibility: hidden; }
 
-/* La subida de nivel en curso, bajo el blasón y encima del minimapa: a qué nivel sube, cuánto lleva, lo que falta y la barra. Pegada al
-   blasón, como una placa que cuelga de él. */
-.asent-ascenso-hud { order: -3; margin-top: -8px; display: flex; flex-direction: column; gap: 6px; padding: 7px 10px 9px; background: linear-gradient(180deg, rgba(38, 28, 17, 0.94), rgba(18, 13, 8, 0.94)); border: 1px solid var(--bronce); border-radius: 3px; box-shadow: var(--placa-sutil); color: var(--pergamino); }
-.asent-ascenso-hud[hidden] { display: none; }
-.asent-ascenso-hud-cab { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-size: 0.8rem; }
-.asent-ascenso-hud-cab b { font-family: var(--fuente-titulo); font-weight: 600; color: var(--oro-claro); }
-.asent-ascenso-hud-cab > span { min-width: 0; }
-.asent-ascenso-hud-pct { font-size: 0.8rem; color: var(--oro); white-space: nowrap; }
-.asent-ascenso-hud-falta { font-size: 0.7rem; color: var(--obra-ambar); }
-.asent-ascenso-hud .obra-barra { height: 8px; }
 
 /* ---- Pantalla de carga (ui/pantallaCarga.ts, Víctor 2026-11-02) ---------------------------------------------------------------------
    La imagen del consejo a pantalla completa; el consejo, centrado en el cuarto inferior, sobre un fondo opaco en el centro que se aclara
@@ -4854,7 +4790,7 @@ body:has(.eleccion-clic) .aviso-global { visibility: hidden; }
 
 /* Un botón de la plaza cuya orden está en camino (0.123.0): se nota al momento, sin esperar a que llegue la respuesta y se repinte. */
 .pendiente { cursor: progress !important; pointer-events: none; animation: obra-latido 0.9s ease-in-out infinite; }
-.obra-construir.pendiente, .obras-hud-ctl button.pendiente { border-color: var(--oro); box-shadow: 0 0 0 1px var(--oro), 0 0 12px rgba(232, 190, 100, 0.45); }
+.obra-construir.pendiente { border-color: var(--oro); box-shadow: 0 0 0 1px var(--oro), 0 0 12px rgba(232, 190, 100, 0.45); }
 /* el de construir admite otra orden mientras la primera va en camino: seis casas, seis clics seguidos (Víctor, 2026-12-20) */
 .obra-construir.pendiente { cursor: pointer !important; pointer-events: auto; }
 
@@ -5193,10 +5129,7 @@ button.carro-hueco:hover, .carro-hueco.activo { border-color: var(--oro); box-sh
 .construido.mejorando { border-color: var(--obra-ambar); }
 .construido.danado { border-color: var(--terracota); }
 
-/* 0.155.0 · Cancelar una obra o mejora en curso (motor 87f74932): ✕ en su fila de «Obras» (solo con cargo, al pasar el ratón) y botón en la ficha */
-.obras-hud-cancelar { flex: none; margin-left: 2px; padding: 0 4px; border: 1px solid transparent; border-radius: 2px; background: none; color: var(--text-muted); font-size: 0.66rem; line-height: 1.4; cursor: pointer; opacity: 0; transition: opacity 0.12s; }
-.obras-hud-fila:hover .obras-hud-cancelar, .obras-hud-cancelar:focus-visible { opacity: 1; }
-.obras-hud-cancelar:hover, .obras-hud-cancelar:focus-visible { border-color: var(--obra-rojo); color: var(--obra-rojo); outline: none; }
+/* 0.155.0 · Cancelar una obra o mejora en curso (motor 87f74932): botón en la ficha */
 .ficha-cancelar-obra { margin-top: 6px; }
 .ficha-cancelar-obra:hover { border-color: var(--obra-rojo); color: var(--obra-rojo); }
 
@@ -5993,7 +5926,7 @@ button.carro-hueco:hover, .carro-hueco.activo { border-color: var(--oro); box-sh
   .jugador-panel:not(.jugador-panel-completo):not(.jugador-panel-diario) { left: 50%; top: calc(50% + 16px); transform: translate(-50%, -50%); width: min(520px, calc(100% - 40px)); max-height: calc(100% - 70px); z-index: 9; }
   .ta-tip .ta-seg-edificios { display: none; } /* «Edificios y pueblos» no se enseña en el móvil (Víctor, 2026-11-18) */
   /* la barra del jugador: un solo botón con el menú; los demás siguen ahí, escondidos, y el menú les hace clic */
-  .jugador-botones > button:not(.jugador-menu-boton) { display: none !important; }
+  .jugador-botones:has(> .jugador-menu-boton) > button:not(.jugador-menu-boton) { display: none !important; }
   .jugador-botones > .jugador-menu-boton { display: inline-flex !important; position: relative; }
   .jugador-botones:has(.jugador-badge:not([hidden])) > .jugador-menu-boton::after { content: ""; position: absolute; top: -2px; right: -2px; width: 10px; height: 10px; border-radius: 50%; background: #ffd24a; border: 1px solid #1a130c; }
   /* con el zoom hay sitio de sobra: el HUD vuelve a la disposición de escritorio, pegado a los bordes de la pantalla (los cambios de «estrecho»
@@ -6564,36 +6497,12 @@ body:has(.aviso-global:not([hidden])) .aviso-saqueo { top: calc(var(--jugador-al
 .incidente-franja .gl .badge svg { width: 11px; height: 11px; }
 .incidente-franja .gl .badge.na { background: #c96a1c; }
 .incidente-franja .gl.mini .badge { width: 12px; height: 12px; right: -5px; bottom: -4px; }
-/* Orden público, fase 4: el estandarte del levantamiento convocado, el sello de la plaza tomada, su franja y el riel con candados. */
-.ord-estandarte { position: absolute; left: calc(100% + 10px); top: 0; z-index: 7; display: flex; flex-direction: column; align-items: center; pointer-events: none; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.7)); }
-.ord-estandarte > i { display: block; width: 84%; height: 4px; border-radius: 2px; background: linear-gradient(90deg, #6b4a29, #f1dcae, #6b4a29); }
-.ord-est-tela { display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 84px; padding: 8px 9px 20px; color: #f1dcae; background: linear-gradient(180deg, #7a1f17, #3f0c08); clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 86%, 0 100%); box-shadow: inset 0 0 0 1px #c9402f; }
-.ord-est-ico svg { display: block; width: 24px; height: 24px; }
-.ord-est-tela b { font-family: var(--fuente-titulo); font-size: 0.74rem; letter-spacing: 0.04em; text-transform: uppercase; white-space: nowrap; }
-.ord-estandarte .marcas, .fr-tomada .marcas { display: inline-flex; gap: 2px; }
-.ord-estandarte .marcas i, .fr-tomada .marcas i { display: inline-grid; width: 13px; height: 14px; }
-.ord-estandarte .marcas svg, .fr-tomada .marcas svg { width: 13px; height: 14px; }
-.ord-estandarte .marcas i.on svg, .fr-tomada .marcas i.on svg { fill: #f0a040; stroke: #ffd27a; stroke-width: 0.8; }
-.ord-estandarte .marcas i.off svg, .fr-tomada .marcas i.off svg { fill: #1c1410; stroke: #6b4a29; stroke-width: 1.4; }
-/* con el estandarte colgando a la derecha, la placa va la última de la barra para no taparle otra */
-.plaza-3d .asent-pie-orden:has(.ord-estandarte) { order: 2; }
+/* Orden público, fase 4: el sello de la plaza tomada */
 .asent-pie-orden.tomada { --acento: #b8352a; border-color: #8a2a20; }
 .asent-pie-orden.tomada .ord-pista { visibility: hidden; }
 .ord-sello { position: absolute; inset: 3px; z-index: 6; display: flex; align-items: center; justify-content: center; gap: 14px; font-family: var(--fuente-titulo); font-size: 1.2rem; font-weight: 700; letter-spacing: 0.4em; color: #e2675a; border: 1px solid #b8352a; background: repeating-linear-gradient(135deg, #2b0f0c 0 10px, #3a1511 10px 20px); box-shadow: inset 0 0 14px rgba(0, 0, 0, 0.7); }
 .ord-sello i svg { display: block; width: 24px; height: 24px; color: #f1dcae; }
-.plaza-3d .asent-pie.tomada .asent-pie-grupo:not(.asent-pie-orden) { filter: brightness(0.55) saturate(0.6); }
 .ord-levantamiento .ord-med svg { width: 30px; height: 30px; color: #f1dcae; }
-.asent-ocupacion:has(.fr-tomada) { background: linear-gradient(180deg, rgba(70, 18, 14, 0.96), rgba(32, 8, 6, 0.96)); border-color: #b8352a; box-shadow: 0 0 18px rgba(184, 53, 42, 0.35); }
-.asent-ocupacion span.fr-tomada { display: flex; align-items: center; gap: 12px; font-size: 0.9rem; color: #f1dcae; }
-.fr-tomada .fr-titulo { font-size: 0.9rem; color: #e2675a; }
-.fr-tomada .fr-escudo { display: grid; place-items: center; width: 30px; height: 34px; font-family: var(--fuente-titulo); font-weight: 700; font-size: 1.05rem; color: #2a1a0c; background: linear-gradient(180deg, #f1dcae, #a9793f); clip-path: polygon(50% 0, 100% 12%, 100% 62%, 50% 100%, 0 62%, 0 12%); }
-.fr-tomada .fr-flecha { color: #a9793f; font-style: normal; }
-.fr-tomada .fr-dato { color: #f0d9bd; white-space: nowrap; }
-.fr-tomada .fr-dato b { color: #fff2e0; }
-.fr-tomada .fr-sep { align-self: stretch; width: 1px; background: rgba(241, 220, 174, 0.35); }
-.asent-riel-boton.apagado { filter: grayscale(0.7) brightness(0.8); cursor: not-allowed; }
-.asent-riel-boton.apagado .badge { position: absolute; right: -4px; bottom: -4px; width: 17px; height: 17px; display: grid; place-items: center; border-radius: 50%; background: #b8352a; box-shadow: 0 0 0 1.5px #1a120c; }
-.asent-riel-boton.apagado .badge svg { width: 12px; height: 12px; }
 .incidente-franja .espera-c { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px; padding: 2px 4px; }
 .incidente-franja .espera-c small { font-size: 0.74rem; color: var(--text-secondary); }
 .incidente-franja .hueco { width: 70px; }
@@ -6642,28 +6551,18 @@ body:has(> #batalla) > :not(#batalla, #sesion-reemplazada, .rendimiento-panel:no
 .ord-pestanas { margin: 0 0 10px; }
 
 
-/* Mantenimiento solo icono y efectos sobre la plaza */
+/* Mantenimiento solo icono */
 .plaza-3d .asent-pie-barra .asent-recurso.mant { min-height: 0; padding: 0 2px; }
 .mant-icono { display: block; filter: drop-shadow(0 1px 0 #000a); }
 .mant-bien .mant-icono { filter: drop-shadow(0 0 4px rgba(159, 208, 106, 0.5)); }
 .mant-perdiendo .mant-icono { animation: mant-late 1.6s ease-in-out infinite; }
 @keyframes mant-late { 50% { filter: drop-shadow(0 0 5px rgba(232, 181, 74, 0.85)); } }
 .mant-mal .mant-icono { filter: drop-shadow(0 0 5px rgba(226, 103, 90, 0.75)); }
-.asent-recurso.efecto { position: relative; cursor: help; }
-.efecto-icono { display: grid; place-items: center; width: 28px; height: 28px; font-size: 1.05rem; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #3a2a18, #140d07); box-shadow: 0 0 0 1px #a9793f, inset 0 1px 0 rgba(241, 220, 174, 0.2); }
-.efecto-punto { position: absolute; right: 0; bottom: -1px; width: 10px; height: 10px; border-radius: 50%; border: 1.5px solid #140d07; }
-.efecto-punto.bueno { background: radial-gradient(circle at 35% 30%, #d4f5b0, #5fae3a); box-shadow: 0 0 4px #7fc25a; }
-.efecto-punto.malo { background: radial-gradient(circle at 35% 30%, #ffc0b5, #c8402f); box-shadow: 0 0 4px #e2675a; }
 
 /* Facción › Plazas con la barra de la plaza (sus reglas en hudBronce.css valen para las dos) */
 .fplaza-pie .asent-pie-barra { justify-content: flex-start; }
 .plaza-3d .asent-pie-barra .asent-recurso.pob-total, .fplaza-pie .asent-pie-barra .asent-recurso.pob-total { padding-bottom: 0; font: 700 0.95rem var(--fuente-titulo); color: var(--oro-claro); }
 
-/* Los efectos sobre la plaza, en la carta del blasón bajo la población (no en la barra) */
-.asent-blason-efectos { display: flex; gap: 6px; margin-top: 4px; }
-.efecto-mas .efecto-icono { font: 700 0.72rem var(--fuente-titulo); color: var(--oro-claro); }
-.asent-blason-efectos .asent-recurso { min-height: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
-.asent-blason-efectos .efecto-icono { width: 24px; height: 24px; font-size: 0.9rem; }
 
 /* El Orden en pequeño (Facción › Plazas) y los efectos en el detalle */
 .asent-recurso.ord-mini { gap: 6px; padding: 0 2px !important; min-height: 0 !important; }
@@ -6673,7 +6572,6 @@ body:has(> #batalla) > :not(#batalla, #sesion-reemplazada, .rendimiento-panel:no
 .fplaza-efecto { display: flex; align-items: center; gap: 10px; padding: 4px 0; }
 .fplaza-efecto strong { display: block; font: 600 0.84rem var(--fuente-titulo); color: var(--pergamino); }
 .fplaza-efecto small { font-size: 0.74rem; color: var(--text-secondary); }
-.efecto-mini { position: relative; flex: none; }
 .faccion-plaza .fplaza-pie .asent-pie-barra .asent-pie-grupo { padding: 0 7px; }
 .faccion-plaza .fplaza-pie .asent-pie-barra .asent-pie-piezas { gap: 4px; }
 .faccion-plaza .fplaza-pie .asent-pie-barra .asent-recurso { gap: 4px; padding-left: 3px; padding-right: 3px; font-size: 0.78rem; }

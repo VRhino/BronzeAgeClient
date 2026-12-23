@@ -147,6 +147,17 @@ export function htmlPiezaNutricion(a: Asentamiento, esc: Escapar, letrero: strin
     + `${svgEstado(c.estado, 'nutricion-icono')}${svgBarraNutricion(c)}</span>${medalla}`;
 }
 
+/** En la barra de la plaza, el cuenco: el guiso baja y cambia de color con la cobertura media de 15 min; con otra ración que la normal, su medalla. */
+export function htmlCuenco(c: Comida): string {
+  const y = 40 - 22 * Math.min(1, c.coberturaMedia), dentro = 'M8 17H64C64 34 52 43 36 43S8 34 8 17Z', lema = { bien: 'Come bien', moderada: 'Falta comida', grave: 'Pasa hambre' }[c.estado as string] ?? NOMBRE_ESTADO[c.estado] ?? c.estado;
+  return `<span class="pz-cuenco estado-${c.estado}"><svg viewBox="0 0 72 50" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><defs><clipPath id="cuenco"><path d="${dentro}"/></clipPath></defs>`
+    + `<path d="M27 44h18l3 5h-24z" fill="#8c4a24" stroke="#1a1008" stroke-width="2"/><path d="${dentro}" fill="#2a1608"/>`
+    + `<g clip-path="url(#cuenco)"><rect x="6" y="${y.toFixed(1)}" width="60" height="40" fill="${COLOR_ESTADO[c.estado] ?? COLOR_ESTADO.hambruna}"/><path d="M6 ${y.toFixed(1)}q7.5-4 15 0t15 0t15 0t15 0" fill="none" stroke="#fff3d4" stroke-width="2.4" opacity=".75"/></g>`
+    + (c.estado === 'bien' ? '<g fill="#f0c45a" stroke="#1a1008" stroke-width="1.6"><circle cx="25" cy="13" r="6"/><circle cx="46" cy="13" r="6"/><circle cx="36" cy="9" r="7"/></g>' : '')
+    + `<path d="${dentro}" fill="none" stroke="#1a1008" stroke-width="8"/><path d="${dentro}" fill="none" stroke="#c9743c" stroke-width="4"/><path d="M4 16H68" stroke="#1a1008" stroke-width="7"/><path d="M5 16H67" stroke="#e8a468" stroke-width="3.4"/></svg>`
+    + `${lema}${c.politica !== 'normal' ? svgPolitica(c.politica, 'pz-racion') : ''}</span>`;
+}
+
 // ---------------------------------------------------------------- las cartas de raciones
 
 /** Lo que pide confirmar cada plaza (la carta pulsada), entre repintados. */

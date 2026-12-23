@@ -65,6 +65,17 @@ Definidos en `:root` de `src/style.css`. Úsalos, no metas hex sueltos.
 | `--placa` / `--placa-sutil` | `box-shadow` multi-capa | el "marco de placa de bronce" (ver abajo) |
 | `--denticulo` | `repeating-linear-gradient` | moldura de dentículo (hilera de dientes de bronce) |
 
+Los de la interfaz nueva, de barro y bronce, están en `:root` de `src/estilos/piezas.css`:
+
+| Token | Para |
+|---|---|
+| `--barro` / `--barro-claro` | el fondo de lo que se lee (el blasón, los letreros) |
+| `--barniz` / `--tinta-barro` | la banda de las cabeceras y las rayas / el texto sobre barro |
+| `--bronce-placa` | el fondo de lo que se pulsa (la barra, la repisa, las obras) |
+| `--marco` | el marco doble de bronce de toda pieza nueva; sustituye a `--placa` |
+| `--espirales` | la banda de espirales de las ventanas |
+| `--faccion` | el color de la Facción en los dibujos; lo pone la pantalla en su raíz |
+
 Se conservan los tokens viejos (`--accent-gold`, `--radius-*`, `--transition`, …); los nuevos los
 complementan.
 
@@ -82,6 +93,10 @@ remata cabeceras y paneles con la moldura clásica. `opacity: .5` para que sea s
 
 ## 4. Componentes
 
+- **Dibujos** (`src/dibujos/dibujos.svg`, `dibujo(id)`) — los iconos de la interfaz nueva, en una hoja con un `<symbol id="d-…">` cada uno: los edificios son
+  `e-<tipo>` y los recursos `r-<recurso>`, con los nombres del motor. Sustituyen a los emojis. La hoja no se edita a mano: la saca `exporta.js` de la maqueta
+  aprobada (`node exporta.js <salida.svg>`), que vive fuera del repo, en los ficheros del proyecto. `pruebas/dibujos.test.ts` avisa si el código pide uno que falta.
+- **Letrero** (`.letrero` dentro de `.tip-ficha`) — la ficha de barro que sale al pasar por encima de una pieza de la plaza: un título y una o dos líneas.
 - **Panel flotante** — `.mapa-panel`, `.mapa-seleccion`, `.mapa-menu`, `.asent-panel`, `.login-card`:
   fondo cálido + `border` bronce + `--placa` + tira de dentículo. Sin `backdrop-filter`.
 - **Botón primario** (`.btn-primary`) — placa de oro embosada: gradiente `--oro-claro → --oro →
@@ -157,31 +172,23 @@ remata cabeceras y paneles con la moldura clásica. `opacity: .5` para que sea s
   conectado, Bloqueados rojo). **Grupo**: hasta cinco miembros con su sitio, el +10 % fijo de experiencia por estar en grupo, y para el líder «Piden entrar», invitar, pasar el mando (♛) y expulsar
   (✕); sin grupo, invitar o pedir entrar por el nombre de un miembro. **Amigos**: los conectados primero, con Susurrar e Invitar al grupo, las peticiones recibidas y pedir amistad. **Bloqueados**: la lista
   con «Desbloquear». Un rechazo del servidor sale en la línea `.compania-aviso` de la propia ventana, sin cerrarla.
-- **Vista de la plaza** (`.plaza-3d`; 0.92.0 la llevó a pantalla completa, 0.98.0 la repartió por los bordes a petición de
-  Víctor del 2026-11-02, «se siente demasiado en muy poco espacio»): la plaza en 3D (`docs/Ciudad_3D.md`) a pantalla
-  completa, también bajo la barra del jugador, que es transparente y de iconos como en el mundo. Encima, como el HUD de un
-  juego de estrategia (piezas en `ui/hudPlaza.ts`):
-  - arriba a la izquierda, en columna (`.asent-izq`): el blasón (`.asent-blason`: escudo de la Facción dueña con el medallón
-    del nivel prendido en su esquina, el nombre con su lápiz ✎ si resides aquí, que lo cambia ahí mismo, y la Facción, con su
-    Rey si es ajena). El medallón abre la ventana «Subir de nivel» y brilla con una ⬆ cuando la plaza ya puede subir. Junto al
-    nombre, dos iconos: la casa (resides aquí o no; abre la tarjeta de la residencia, con «Hacerla mi base» o «Dejar») y la
-    corona (capital; si eres el Rey, la tarjeta para designarla). Las tarjetas cuelgan del blasón (`.asent-blason-pop`) y se
-    recogen con Esc o un clic fuera. Debajo, la placa de la subida en curso (`.asent-ascenso-hud`, 0.95.0), el riel de
-    ventanas (`.asent-riel`: Construcción, Gobierno, Defensa, Territorio, Reclutamiento, Taberna y Mercado, iconos con su
-    nombre al pasar el ratón; con candado si falta el edificio; Construcción lleva en una insignia las obras en marcha) y las
-    obras en marcha (`.obras-hud`, hasta tres con su cuenta atrás y «N más · N en cola»; un clic abre Construcción);
-  - al borde derecho (`.asent-der`): el rastreador de misiones y la ficha del edificio elegido;
-  - arriba a la derecha, bajo la barra: «Ejércitos» (su panel se abre debajo) y «Salir al mundo»;
-  - arriba al centro, si la hay, la ocupación militar en una franja roja (`.asent-ocupacion`);
-  - abajo (`.asent-pie`), tres grupos separados por color: **Población** (total frente al techo del nivel y cada clase frente a
-    su sitio), **Almacén** (cada recurso con su barra, en rojo al llenarse) y **Estado** (nutrición y mantenimiento en verde,
-    ámbar o rojo); el detalle, al pasar el ratón;
-  - abajo a la derecha, pegado a los bordes: el minimapa 2D (`.asent-minimapa`);
-  - las ventanas (`.asent-ventana`): una sola a la vez, a media pantalla junto al riel, con su título, sus subpestañas si las
-    tiene y ✕ (o Esc) para cerrar; Reclutamiento y Mercado son más anchas y «Subir de nivel», estrecha. Un clic en el Barracón,
-    la Galería de tiro o las Caballerizas abre Reclutamiento; en la Taberna o el Mercado, la suya. El «?» de la barra del
-    jugador abre Información. Las Misiones y el Tablón de la plaza van en el botón «Misiones» de la barra, en dos pestañas;
-  - el campamento y el pueblo (0.108.0, petición de Víctor del 2026-11-03) tienen el mismo esqueleto (`.camp-screen.plaza-3d`,
+- **Vista de la plaza** (`.ciudad-screen.plaza-3d`, `src/estilos/plaza.css`; maqueta aprobada por Víctor, 2026-12-23): la plaza en 3D (`docs/Ciudad_3D.md`) a pantalla
+  completa y, encima, por los bordes (piezas en `ui/hudPlaza.ts`):
+  - arriba a la izquierda, en columna (`.asent-izq`): el blasón de barro (`.pz-blason`) con el escudo de la Facción dueña, el nivel en un sello que abre «Subir de nivel»
+    (con una flecha verde cuando ya se puede), el nombre con su lápiz ✎ si resides aquí, la población con su ritmo y una cuenta por cada parte del techo, y los efectos
+    en marcha. Dos marcas a la derecha, el hogar (residencia) y la corona (capital), abren su tarjeta (`.asent-blason-pop`), que se recoge con Esc o un clic fuera.
+    Debajo, la subida en curso y las obras (`.pz-obras`), con su avance en una hilera de adobes, y la cola;
+  - arriba al centro, la barra (`.pz-barra`): el almacén (cada recurso llena su hueco; en rojo, lleno), la columna del mantenimiento, el cuenco de la comida y la tira del
+    Orden. Cada pieza abre su ventana. Debajo, las cintas rojas de peligro (`.asent-ocupacion`): ocupación, levantamiento o plaza tomada;
+  - a la derecha, el medallón del héroe con su nivel (abre el menú de esquina), los estandartes del jugador (`.jugador-botones`), el rastreador de misiones y la ficha del
+    edificio elegido (`.asent-der`);
+  - abajo, la puerta de salir (`.pz-salir`), la repisa de ventanas (`.pz-riel`; con candado lo que no se puede usar con la plaza tomada) y el minimapa redondo
+    (`.asent-minimapa`). Construcción no abre ventana: su cajón ocupa el sitio de la repisa;
+  - las ventanas (`.asent-ventana`): una sola a la vez, con cabecera de barniz y banda de espirales arriba y abajo, y ✕ (o Esc) para cerrar. Un clic en el Barracón, la
+    Galería de tiro o las Caballerizas abre Reclutamiento; en la Taberna o el Mercado, la suya;
+  - de pie (hasta 760 px de ancho) la barra baja sobre la repisa, que pasa a dos filas, el minimapa no sale y las ventanas ocupan la pantalla; en el móvil apaisado la
+    repisa y los estandartes se quedan en dibujos;
+  - el campamento y el pueblo (0.108.0, petición de Víctor del 2026-11-03) tienen un esqueleto parecido, aún con las piezas de antes (`.camp-screen.plaza-3d`,
     `.pueblo-screen.plaza-3d`; piezas en `ui/hudInterior.ts`): su vista 3D a pantalla completa; arriba a la izquierda un blasón
     con el icono del sitio en vez del escudo (el campamento: «Tu residencia» o «De paso» y sus residentes; el pueblo: su plaza
     madre y si es de tu Facción); al borde derecho, el rastreador de misiones; abajo, el pie y, debajo, el riel con una ventana
@@ -215,9 +222,7 @@ remata cabeceras y paneles con la moldura clásica. `opacity: .5` para que sea s
   vista 3D de la plaza) con un acercamiento lento; el consejo centrado en el cuarto inferior, con «Consejo» encima en Cinzel oro,
   sobre un fondo opaco en el centro que se aclara hacia las orillas; abajo del todo, lo que se carga y la barra de bronce a oro.
   Los consejos se editan sin recompilar (`public/carga/consejos.json`); detalle en `docs/Pantallas_De_Carga.md`.
-- Bajo ~820 px la columna lateral se oculta y el mapa ocupa todo. En la plaza en 3D, por debajo de 1440 px el pie se
-  compacta; con poca altura (≤ 820 px) el riel encoge y las obras enseñan tres; bajo 900 px de ancho la columna de la izquierda
-  se estrecha y la ventana ocupa todo el ancho.
+- Bajo ~820 px la columna lateral se oculta y el mapa ocupa todo.
 
 ## 6. Reglas al añadir UI
 
@@ -238,6 +243,7 @@ remata cabeceras y paneles con la moldura clásica. `opacity: .5` para que sea s
 
 - **Tokens + bloque de rediseño**: `src/style.css` — `:root` y la sección final
   `/* REDISEÑO ESTILO ESTRATEGIA — "bronce y arcilla" */`.
+- **Interfaz nueva**: `src/estilos/piezas.css` (lo común), `src/estilos/plaza.css` (la plaza) y `src/dibujos/`. Las demás pantallas pasan a ella una a una.
 - **Fuente**: `<link>` de Google Fonts en `index.html` (Cinzel + Inter).
 - **Escala de la vista de asentamiento**: `RADIO_MAPA_ASENTAMIENTO` + `proyeccionAsentamiento` en
   `src/render.ts` (fuente única para dibujo y hit-test).
@@ -258,7 +264,7 @@ queremos:
 | **Órdenes de compra y venta del Mercado** | `ui/panelMercado.ts` (detalle de orden, «contrato sellado», 2026-12-11) | La orden es un contrato: la cuenta cantidad × precio = total, lo servido, el reloj de arena con su vida, el lacre y «romper el contrato». |
 | **Trueques** | `ui/panelTrueques.ts` («contrato sellado», 2026-12-12) | El pacto en pergamino, el borrador en pergamino y la boleta «▲ Das / ▼ Pides» con la tira de recursos. |
 | **Pestaña Población del Estado** (diseñada, sin implementar) | maqueta en `docs/maquetas/poblacion-micenica.html` | Cerámica micénica (como el Vaso de los Guerreros): arcilla clara, figuras de barniz marrón rojizo de perfil, una por cada tantos, en procesión; sitio libre en sombra y lo que falta en perfil rojo a trazos. Un solo panel con una banda de espiral corrida arriba y otra abajo, y separaciones sutiles dentro. |
-| **Barra de la plaza** (diseñada, sin implementar) | maqueta en `docs/maquetas/barra-de-la-plaza.html` | Una sola barra sin letreros, con raya fina y aire entre grupos; las piezas, placas de bronce oscuro con el llenado en esmalte, como la tira del Orden. |
+| **La plaza** | `ui/hudPlaza.ts`, `estilos/plaza.css` (2026-12-23) | El blasón es una tablilla de barro, el almacén se llena por dentro de cada hueco, el mantenimiento es una columna que se agrieta, la comida un cuenco que se vacía y las obras una hilera de adobes. Es el estilo al que pasa toda la interfaz. Sustituye a la maqueta `docs/maquetas/barra-de-la-plaza.html`. |
 
 Lo que tienen en común, y lo que se pide a cualquier interfaz nueva:
 
