@@ -5,8 +5,8 @@ import type { BattleTicket } from '../../contrato/gen/bronzeage/v1/battle_pb';
 import type { RelieveDeAldea } from '../../ciudad3d/estado';
 import type { Rect } from '../../../servidor-batalla/protocolo';
 import { azar } from '../../mundo3d/ruido';
-import { aplanarEn, LLANO } from './aldea';
-import { ZONA, type Campo, type P, type Spawns } from './generador';
+import { aplanarEn, LLANO, mediasDe } from './aldea';
+import { alturaDelCampo, PARAMETROS, zonaDelCampo, ZONA, type Campo, type P, type Spawns } from './generador';
 import type { Trazado } from './pueblo';
 import escena1 from './bandidos-1.json';
 
@@ -126,22 +126,49 @@ function enElPlano(b: CampamentoDeBandidos, margen = 0) {
   };
 }
 
-/** ¿Sirve el campo? No, si bajo el plano hay agua honda o acantilado. */
-export function sirveParaBandidos(c: Campo): boolean {
-  if (!c.spawns) return false;
+/** ¿Hay agua bajo el plano, o tanta que no caben las placas? */
+export function aguaBajoElPlano(c: Campo): boolean {
+  if (!c.spawns) return true;
   const plano = enElPlano(colocarBandidos(c.spawns)), n = c.nZonas;
   for (let j = 0, k = 0; j < n; j++) for (let i = 0; i < n; i++, k++) {
-    if ((c.zonas[k] === ZONA.honda || c.zonas[k] === ZONA.acantilado) && plano(-c.lado / 2 + (i + 0.5) * c.celdaZonas, -c.lado / 2 + (j + 0.5) * c.celdaZonas)) return false;
+    if ((c.zonas[k] === ZONA.honda || c.zonas[k] === ZONA.somero) && plano(-c.lado / 2 + (i + 0.5) * c.celdaZonas, -c.lado / 2 + (j + 0.5) * c.celdaZonas)) return true;
   }
-  return true;
+  return false;
 }
 
-/** El campo bajo el plano: llano, con talud hacia fuera; las rocas, alzadas; los caminos, pisados; sin los árboles ni las matas del mundo
- * en el plano, y con los de sus bosques. */
+/** El relieve que queda bajo el plano: la cuesta del sitio, de `pendiente` m/m como mucho, y sus lomas (la media en `suave` m), de `lomas` m
+ * como mucho. */
+const RELIEVE = { pendiente: 0.12, suave: 30, lomas: 8 };
+
+/** Deja bajo el plano la cuesta y las lomas de su relieve (`RELIEVE`), y con lo que queda pone los acantilados, que el campo trae sin poner. */
+function suavizarBajoElPlano(c: Campo, centro: P): void {
+  const r = E.lado * Math.SQRT1_2, p = c.pasoAlturas, L = c.lado / 2, media = mediasDe(c, RELIEVE.suave);
+  const enElDisco = (f: (x: number, y: number, h: number) => void) => {
+    for (let y = -r; y <= r; y += 4) for (let x = -r; x <= r; x += 4) if (Math.hypot(x, y) <= r) f(x, y, media(Math.round((centro.y + y + L) / p), Math.round((centro.x + x + L) / p)));
+  };
+  // el plano inclinado que mejor le va, y lo que se aparta de él
+  let h0 = 0, gx = 0, gy = 0, cuantos = 0, xx = 0, alto = 0;
+  enElDisco((x, y, h) => { h0 += h; gx += x * h; gy += y * h; xx += x * x; cuantos++; });
+  [h0, gx, gy] = [h0 / cuantos, gx / xx, gy / xx];
+  enElDisco((x, y, h) => { alto = Math.max(alto, Math.abs(h - h0 - gx * x - gy * y)); });
+  const cuesta = Math.min(1, RELIEVE.pendiente / (Math.hypot(gx, gy) || 1)), loma = Math.min(1, RELIEVE.lomas / (alto || 1));
+  aplanarEn(c, centro, r - LLANO.desde, (i, j) => {
+    const g = gx * (-L + i * p - centro.x) + gy * (-L + j * p - centro.y);
+    return h0 + g * cuesta + (media(j, i) - h0 - g) * loma;
+  });
+  const e = c.celdaZonas / 2, max = Math.tan((PARAMETROS.pendiente_max_transitable * Math.PI) / 180), h = (x: number, y: number) => alturaDelCampo(c, x, y);
+  for (let k = 0; k < c.zonas.length; k++) {
+    const x = -L + ((k % c.nZonas) + 0.5) * c.celdaZonas, y = -L + (Math.floor(k / c.nZonas) + 0.5) * c.celdaZonas;
+    if (c.zonas[k] !== ZONA.somero && c.zonas[k] !== ZONA.honda && Math.hypot(h(x + e, y) - h(x - e, y), h(x, y + e) - h(x, y - e)) > max * 2 * e) c.zonas[k] = ZONA.acantilado;
+  }
+}
+
+/** El campo bajo el plano: su relieve, suavizado (`suavizarBajoElPlano`); las rocas, alzadas; los caminos, pisados; sin los
+ * árboles ni las matas del mundo en el plano, y con los de sus bosques. */
 export function alzarBandidos(c: Campo): void {
   if (!c.spawns) return;
   const b = colocarBandidos(c.spawns), plano = enElPlano(b), n = c.nAlturas, p = c.pasoAlturas, L = c.lado / 2;
-  aplanarEn(c, b.en(E.centro), E.lado * Math.SQRT1_2 - LLANO.desde);
+  suavizarBajoElPlano(c, b.en(E.centro));
   const rocas = E.rocas.map((r) => r.map(xy));
   for (let j = 0, k = 0; j < n; j++) for (let i = 0; i < n; i++, k++) {
     const q = plano(-L + i * p, -L + j * p), roca = q && rocas.find((r) => enPoligono(r, q));
@@ -161,7 +188,7 @@ export function alzarBandidos(c: Campo): void {
     }
   }
   const cerca = enElPlano(b, 2), pisado = (x: number, y: number) => c.pisado[Math.min(n - 1, Math.max(0, Math.round((y + L) / p))) * n + Math.min(n - 1, Math.max(0, Math.round((x + L) / p)))]!;
-  const libre = (x: number, y: number) => { const q = cerca(x, y); return pisado(x, y) < 0.1 && !(q && rocas.some((r) => enPoligono(r, q) || alBorde(r, q) < 1.5)); };
+  const libre = (x: number, y: number) => { const q = cerca(x, y); return pisado(x, y) < 0.1 && zonaDelCampo(c, x, y) !== ZONA.acantilado && !(q && rocas.some((r) => enPoligono(r, q) || alBorde(r, q) < 1.5)); };
   const deco: number[] = [];
   for (let k = 0; k < c.decoracion.length; k += 5) if (libre(c.decoracion[k]!, c.decoracion[k + 1]!)) deco.push(...c.decoracion.subarray(k, k + 5));
   c.decoracion = Float32Array.from(deco);

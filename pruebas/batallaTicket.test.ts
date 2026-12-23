@@ -3,7 +3,7 @@
 import { create } from '@bufbuild/protobuf';
 import { describe, expect, test } from 'vitest';
 import { BattleTicketSchema } from '../src/contrato/gen/bronzeage/v1/battle_pb';
-import { crearTicket, leerTicket, type Mundo, type P, type TicketDelLugar } from '../src/batalla/campo/generador';
+import { crearTicket, leerTicket, ZONA, type Mundo, type P, type TicketDelLugar } from '../src/batalla/campo/generador';
 import { campoDelTicket, recorteDelTicket } from '../src/batalla/campo/ticket';
 
 /** Un mundo llano a 480 m (clase llano por la altura) con un río norte-sur en x = 100, con un vado. */
@@ -77,4 +77,20 @@ describe('el campo de una batalla de verdad', { timeout: 30_000 }, () => {
     const caravana = campoDelTicket(create(BattleTicketSchema, { battleId: 'b-3', contextoEstrategico: { tipo: { case: 'caravana', value: { caravanaId: 'car-1', punto: { x: 5000n, y: 7000n } } } } }));
     expect(caravana.spawns?.distancia).toBe(60);
   }, 30_000);
+
+  test('el campamento de bandidos de nivel 1 sigue en su sitio aunque le cruce un río o un acantilado', () => {
+    const conCampamento = (m: Mundo, punto: P) => {
+      const t = aProtobuf(crearTicket(m, punto, { atacante: { x: punto.x - 10, y: punto.y }, defensor: null }, 'hash')), c = t.contextoEstrategico!.tipo;
+      if (c.case === 'campamentoBandidos') c.value.nivel = 1;
+      return campoDelTicket(t);
+    };
+    // en cuesta: 4 m por u del mundo
+    const conRio: Mundo = { ...MUNDO, alturaEn: (x, y) => MUNDO.alturaEn(x, y) + 4 * x }, cortado: Mundo = { ...MUNDO, rios: [], alturaEn: (x, y) => MUNDO.alturaEn(x, y) + (x > 60 ? 60 : 0) };
+    for (const c of [conCampamento(conRio, { x: 98.5, y: 60 }), conCampamento(cortado, { x: 60, y: 60 })]) {
+      const cerca = [...c.zonas].filter((_, k) => Math.hypot(((k % c.nZonas) + 0.5) * c.celdaZonas - c.lado / 2, (Math.floor(k / c.nZonas) + 0.5) * c.celdaZonas - c.lado / 2) < 165);
+      expect(cerca.filter((z) => z === ZONA.somero || z === ZONA.honda || z === ZONA.acantilado)).toEqual([]);
+      // el relieve del mundo, no el campo llano
+      expect(Math.max(...c.alturas.subarray(0, c.nAlturas)) - Math.min(...c.alturas.subarray(0, c.nAlturas))).toBeGreaterThan(40);
+    }
+  });
 });
