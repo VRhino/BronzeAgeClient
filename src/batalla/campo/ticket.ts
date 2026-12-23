@@ -4,6 +4,7 @@
 import type { BattleTicket, RejillaDelLugar } from '../../contrato/gen/bronzeage/v1/battle_pb';
 import type { Punto } from '../../contrato/gen/bronzeage/v1/common_pb';
 import { aplanar, distanciaDeArranque } from './aldea';
+import { alzarBandidos, DISTANCIA_BANDIDOS, esBandidos1, sirveParaBandidos } from './bandidos';
 import { generarCampo, leerTicket, medidasDe, PARAMETROS, type Campo, type P, type Procedencias, type Recorte, type RejillaDelTicket, type TicketDelLugar } from './generador';
 
 /** Las cifras de la mesa con los spawns más cerca (§3.1): a 275 m del centro hay 6 min de marcha hasta el contacto; a 100 (150 en la grande), uno. */
@@ -112,8 +113,16 @@ export function campoDelTicket(t: BattleTicket): Campo {
   const r = recorteDelTicket(t) ?? recorteLlano(puntoDelContexto(t) ?? { x: 0, y: 0 }, CAMPO_GRANDE.has(c?.case ?? ''));
   const pueblo = c?.value && 'pueblo' in c.value ? c.value.pueblo : undefined, id = c?.value && 'puebloId' in c.value ? (c.value.puebloId ?? '') : '';
   // en una aldea con su planta, las placas fuera de ella, con holgura, y el campo llano debajo (`aldea.ts`)
-  const d = pueblo ? distanciaDeArranque(pueblo, id) : null;
-  const campo = generarCampo(r.recorte, r.procedencias, c?.case === 'caravana' ? PARAMETROS_CARAVANA : d ? { ...PARAMETROS_BATALLA, distancia_pequena: d, distancia_grande: d } : PARAMETROS_BATALLA);
-  if (d) aplanar(campo, pueblo!, id);
+  // en el campamento de bandidos de nivel 1, las placas, las de su plano, y el campo, el suyo (`bandidos.ts`): con agua honda o acantilado
+  // bajo el plano, sobre el llano
+  const bandidos = esBandidos1(t), d = bandidos ? DISTANCIA_BANDIDOS : pueblo ? distanciaDeArranque(pueblo, id) : null;
+  const parametros = c?.case === 'caravana' ? PARAMETROS_CARAVANA : d ? { ...PARAMETROS_BATALLA, distancia_pequena: d, distancia_grande: d } : PARAMETROS_BATALLA;
+  let campo = generarCampo(r.recorte, r.procedencias, parametros);
+  if (bandidos && !sirveParaBandidos(campo)) {
+    const llano = recorteLlano(puntoDelContexto(t) ?? { x: 0, y: 0 });
+    campo = generarCampo(llano.recorte, llano.procedencias, parametros);
+  }
+  if (bandidos) alzarBandidos(campo);
+  else if (d) aplanar(campo, pueblo!, id);
   return campo;
 }

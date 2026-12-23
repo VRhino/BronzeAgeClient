@@ -8,7 +8,8 @@ import { abrirBatalla } from '../../src/batalla/vista';
 import { montarPanelRendimiento } from '../../src/ui/panelRendimiento';
 import { datosDeMuestra } from './datosDeMuestra';
 import { montarPanel } from './panel';
-import { idConTrazado, ticketDe } from './tickets';
+import { idConTrazado, ticketDe, YO } from './tickets';
+import { claveDeConsejos } from '../../src/batalla/consejos';
 
 datosDeMuestra();
 // F10, el panel de rendimiento: como en el cliente (`src/main.ts`)
@@ -21,6 +22,8 @@ const aB64 = (t: BattleTicket) => btoa(String.fromCharCode(...toBinary(BattleTic
 // de mina, el trazado A o el B2 (`campo/mina.ts`), con una id de pueblo que lo saca (el servidor lo saca de ella también). `&plaza=1..5`: en un
 // levantamiento o una retoma, el nivel de la plaza
 const tipo = new URLSearchParams(location.search).get('tipo'), trazado = new URLSearchParams(location.search).get('mina'), plaza = Number(new URLSearchParams(location.search).get('plaza'));
+// `&consejos=1`: los consejos del campamento de bandidos de nivel 1, otra vez desde el primero
+if (new URLSearchParams(location.search).get('consejos')) localStorage.removeItem(claveDeConsejos(YO));
 // y se quita de la URL: la recarga de Vite sigue con lo que edites
 if (tipo) {
   localStorage.removeItem(GUARDADO);

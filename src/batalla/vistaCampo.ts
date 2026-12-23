@@ -18,6 +18,7 @@ import { Calzada, montarGuardacantones } from '../ciudad3d/calzada';
 import { ciudadDeAldea, esDeArbol, LLANO } from './campo/aldea';
 import { arbol, montarAdornos, montarEdificio } from '../ciudad3d/modelos';
 import { montarMurallas } from '../ciudad3d/murallas';
+import { pintarBandidos } from './vistaBandidos';
 import { coloresDeRelieve } from '../ciudad3d/relieve';
 import { COLOR } from '../ciudad3d/config';
 
@@ -270,13 +271,14 @@ export class Vista3D {
     this.marcasRegla.clear();
     const L = c.lado, J = c.jugable, aMundo = (x: number, z: number) => ({ x: c.recorte.centro.x + x / c.escala, y: c.recorte.centro.y + z / c.escala });
     // ni árboles ni matas en el pueblo ni dentro de sus campamentos (Víctor, 2026-12-21)
-    const construido = pueblo ? enElPueblo(pueblo) : () => false;
+    const construido = pueblo && !pueblo.bandidos ? enElPueblo(pueblo) : () => false;
     const terreno = terrenoDelCampo(c, 0.8, undefined, construido, true, true), col = terreno.colores;
     this.suelo = terreno.suelo;
     this.arboles = terreno.arboles;
     this.arboles.visible = this.conArboles;
     this.grupo.add(terreno.grupo);
     if (pueblo?.planta?.relieve) pintarRelieve(c, pueblo.planta, terreno.suelo);
+    if (pueblo?.bandidos) pintarRelieve(c, pueblo.bandidos, terreno.suelo);
 
     // la decoración del suelo: las geometrías y los colores de las matas del mapa de mundo, a su tamaño de verdad; las piedras, mayores en
     // las laderas (peñascos)
@@ -373,7 +375,7 @@ export class Vista3D {
       this.grupo.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(eje), new THREE.LineBasicMaterial({ color: 0xffffff })));
     }
 
-    if (pueblo) this.grupo.add(pueblo.planta ? pintarAldea(c, pueblo.planta, colorEn(c, col, pueblo.planta.centro)) : pintarPueblo(c, pueblo));
+    if (pueblo) this.grupo.add(pueblo.bandidos ? pintarBandidos(c, pueblo.bandidos) : pueblo.planta ? pintarAldea(c, pueblo.planta, colorEn(c, col, pueblo.planta.centro)) : pintarPueblo(c, pueblo));
 
     // La niebla, al final del anillo de fondo (autor, 2026-11-25): por la distancia al centro del campo (la del cuadrado, como su borde), no
     // a la cámara; empieza a `NIEBLA_DESDE` del anillo y lo tapa entero en su borde, así no se ve dónde se corta el mapa.
@@ -463,7 +465,7 @@ function pintarAldea(c: Campo, a: NonNullable<Trazado['planta']>, base: number):
 
 /** El relieve de la aldea de mina, que el campo ya lleva (`aplanar`): sus vértices, del color de su clase (`coloresDeRelieve`, los de la
  * visita) y, en lo empinado (las paredes y su pie), de roca; sin hierba en las laderas ni malla aparte que se separe del campo. */
-function pintarRelieve(c: Campo, a: NonNullable<Trazado['planta']>, suelo: THREE.Mesh): void {
+function pintarRelieve(c: Campo, a: Pick<NonNullable<Trazado['planta']>, 'relieve' | 'metrosPorUl' | 'giro' | 'centro' | 'mina'>, suelo: THREE.Mesh): void {
   const r = a.relieve!, k = a.metrosPorUl, cos = Math.cos(a.giro), sin = Math.sin(a.giro), n = c.nAlturas, p = c.pasoAlturas, H = c.alturas;
   const colores = coloresDeRelieve(COLOR.mina[a.mina ?? '']?.escombrera ?? COLOR.roca).map((h) => new THREE.Color().setHex(h, THREE.SRGBColorSpace));
   const roca = colores[3]!, attr = suelo.geometry.getAttribute('color') as THREE.BufferAttribute, col = attr.array as Float32Array, [u0, v0, u1, v1] = r.caja;
