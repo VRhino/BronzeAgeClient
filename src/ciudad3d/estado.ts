@@ -10,7 +10,8 @@ type Punto = { x: number; y: number };
 export interface EdificioEnVista {
   id: string;
   tipo: string;
-  /** La huella: esquina de arriba a la izquierda y lados, en ul. */
+  /** La huella: esquina de arriba a la izquierda y lados, en ul; con `giro` (rad, en el fuerte), la maqueta gira sobre su centro. */
+  giro?: number;
   x: number;
   y: number;
   ancho: number;
@@ -107,6 +108,17 @@ export interface CiudadEnVista {
   adornos?: AdornosDeAldea;
   /** El relieve de la aldea de mina (`batalla/campo/mina.ts`): la roca y la explanada, sobre el suelo de la aldea. */
   relieve?: RelieveDeAldea;
+  /** El fuerte de una avanzada (`avanzada.ts`, `ciudadDeFuerte`): su muro y lo de fuera; los edificios, sobre su relieve. */
+  fuerte?: FuerteEnVista;
+}
+
+/** Lo del fuerte, en ul: las piezas [qué (muro, machon, torre, torreon, hoja, subida), u, v, largo, fondo, giro, suelo, arriba] (+v, hacia
+ * fuera; en la subida, +u hacia arriba; suelo, la altura más baja de debajo, y arriba, la de su paso), lo de fuera [qué (piedra, resto,
+ * carro, maquina, escalas), u, v, giro, suelo] y la empalizada del campamento del atacante [u0, v0, u1, v1], solo en la batalla. */
+export interface FuerteEnVista {
+  piezas: [string, number, number, number, number, number, number, number][];
+  cobertura: [string, number, number, number, number][];
+  empalizada: [number, number, number, number][];
 }
 
 /** Lo que no es edificio en la aldea de cultivo nueva: cercas de madera [u0, v0, u1, v1], atrezo [qué (carro, lena, almiar), u, v, giro] y lo

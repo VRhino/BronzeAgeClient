@@ -12,7 +12,7 @@ import { CIUDAD3D, COLOR } from './config';
 import { instalarEntrada, type EntradaDeCiudad } from './entrada';
 import { edificioEn, type CiudadEnVista, type ClaseCelda, type EdificioEnVista, type RelieveDeAldea } from './estado';
 import { mallaDeRelieve } from './relieve';
-import { montarAdornos, montarEdificio } from './modelos';
+import { montarAdornos, montarEdificio, montarFuerte } from './modelos';
 import { idDeCeldaDeMuro, montarMurallas, type Blason } from './murallas';
 import { svgSigilo } from '../sigilo/sigilo';
 import type { Sigilo } from '../tiposDominio';
@@ -183,7 +183,8 @@ export class VistaCiudad3D {
     if (ce !== this.claves.edificios) {
       this.claves.edificios = ce;
       const p = new Piezas();
-      for (const e of c.edificios) montarEdificio(p, e);
+      if (c.fuerte) montarFuerte(p, c);
+      else for (const e of c.edificios) montarEdificio(p, e);
       if (c.adornos) montarAdornos(p, c.adornos, c);
       this.edificios = this.cambiar(this.edificios, p);
     }

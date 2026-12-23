@@ -285,7 +285,13 @@ export function crearBatalla(t: BattleTicket, datos: DatosDeBatalla, spawns: Spa
       : [suministro('atacante', 'atacante', spawns.atacante), suministro('defensor', 'defensor', spawns.defensor)];
   // en un pueblo (Víctor, 2026-12-14): la del centro, de nadie, y la base de cada bando delante de su campamento; en la ocupación y contra los
   // rebeldes, solo la del defensor: el atacante gana con las dos
-  const delPueblo = (): Bandera[] => [
+  // en el fuerte (Víctor, 2026-12-23): la X, del defensor, y su base arriba, que no se toma mientras tenga la X (`bloqueada`); la del
+  // atacante, en su campamento
+  const delPueblo = (): Bandera[] => t.contextoEstrategico?.tipo.case === 'avanzada' ? [
+    { ...suministro('atacante-A', 'atacante', pueblo!.banderas.atacante), base: true, bloqueada: false },
+    { ...suministro('defensor-A', 'defensor', pueblo!.banderas.centro), base: false, bloqueada: false },
+    { ...suministro('defensor-B', 'defensor', pueblo!.banderas.defensor), base: true, bloqueada: false },
+  ] : [
     { ...suministro('centro', 'defensor', pueblo!.banderas.centro), dueno: null, base: false, bloqueada: false, centro: true },
     ...(t.contextoEstrategico?.tipo.case === 'saqueoPueblo' ? ['atacante', 'defensor'] as const : ['defensor'] as const)
       .map((lado) => ({ ...suministro(`${lado}-base`, lado, pueblo!.banderas[lado]), base: true, bloqueada: false })),

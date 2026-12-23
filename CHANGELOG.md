@@ -3,6 +3,17 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.101] — 2026-12-23 · El fuerte, en piedra
+
+Novedades:
+- El asalto a un fuerte se libra en su plano nuevo: un cerro con un cortado de roca, una muralla gruesa con torres y un torreón sobre cada puerta, las casas y talleres de dentro y la cobertura de fuera (piedras, carros, maderas).
+- Se entra por la puerta principal o por la poterna; dentro, la puerta alta y la rampa llevan a la parte de arriba.
+- La bandera de abajo se gana primero: mientras la defensa la tenga, su base de arriba no se puede tomar. Hay dos suministros neutrales a los lados.
+- La defensa sale de su base de arriba y el asaltante de su campamento, delante del fuerte.
+- La visita al fuerte enseña el mismo plano.
+
+Cliente: el plano sale de `pruebas/planos-aldea/avanzadas2.py --escena` a `src/batalla/campo/fuerte-v2.json`; `campo/fuerte.ts` lo lleva al trazado (obstáculos, relieve, campamento, banderas y suministros) y `ciudad3d/modelos.ts` (`montarFuerte`) lo pinta en la batalla y en la visita. La muralla es un sólido y las puertas están abiertas: ni se anda por la muralla ni hay escalas. Prueba corta de rutas por las cuatro bocas en `pruebas/batallaFuerte.test.ts` y la mesa `?tipo=fuerte`.
+
 ## [0.271.100] — 2026-12-23 · El cerco
 
 Novedades:

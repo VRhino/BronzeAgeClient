@@ -1,20 +1,22 @@
 // Una avanzada en la vista 3D de dentro (atalaya, fuerte o ciudadela). El motor no manda planta de una avanzada: el recinto y lo que hay dentro
 // salen de su etapa, siempre iguales para la misma etapa, y ocupan lo mismo que la maqueta del mapa (`mundo3d/maquetas.ts`):
 //   atalaya    empalizada cuadrada de 6 × 6 celdas, la torre de vigía en medio y un pozo;
-//   fuerte     muro de adobe de 10 × 10 celdas con torres en las esquinas: torre del homenaje, barracón, almacén, leñera y pozo;
+//   fuerte     el plano v2 (Víctor, 2026-12-23), el mismo que su batalla (`batalla/campo/fuerte.ts`): el cerro con sus dos zonas, el muro
+//              de piedra con torres, torreones y subidas, y sus edificios;
 //   ciudadela  muro ciclópeo redondo de radio 9 celdas con torres: torre del homenaje grande, barracón, almacén, granero, patio de armas y pozo.
 // En ruinas, los edificios son escombro y la muralla queda en pie solo en parte.
 import type { AvanzadaDeMapa, CeldaMuro, Edificio, Recinto, RectanguloLocal } from '../tiposDominio';
-import { ciudadEnVista, type CiudadEnVista, type OpcionesCiudad } from './estado';
+import { FUERTE, RELIEVE_FUERTE } from '../batalla/campo/fuerte';
+import { CIUDAD3D } from './config';
+import { ciudadEnVista, type CiudadEnVista, type FuerteEnVista, type OpcionesCiudad } from './estado';
 
 const T = 3;
 
 type Pieza = [tipo: string, x: number, y: number, ancho: number, alto: number];
 
-/** Lo que hay dentro de cada etapa, en ul (x a la derecha, y hacia abajo; la puerta, abajo). */
+/** Lo que hay dentro de la atalaya y de la ciudadela, en ul (x a la derecha, y hacia abajo; la puerta, abajo). */
 const PIEZAS: Record<number, Pieza[]> = {
   1: [['torreVigia', -3, -6, 6, 6], ['pozo', 3, 0, 3, 3], ['lenera', -6, 0, 3, 3]],
-  2: [['torreHomenaje', -3, -12, 6, 6], ['barracon', -12, -3, 9, 6], ['almacen', 3, -3, 9, 6], ['lenera', 6, -12, 6, 6], ['pozo', -12, -12, 3, 3]],
   3: [['torreHomenaje', -6, -21, 12, 12], ['barracon', -21, -6, 12, 9], ['almacen', 9, -6, 12, 9], ['granero', 9, 6, 9, 9], ['plazaDeArmas', -18, 6, 12, 9], ['pozo', 3, 15, 3, 3]],
 };
 
@@ -54,9 +56,35 @@ function anilloRedondo(r: number): CeldaMuro[] {
   return celdas;
 }
 
+/** Con qué maqueta se dibuja cada edificio del plano del fuerte; los demás (las casas en L y los patios, por cuerpos), viviendas. */
+const MAQUETA_FUERTE: Record<string, string> = {
+  torre: 'torreHomenaje', megaron: 'salaConsejo', barracon: 'barracon', almacen: 'almacen', establo: 'caballerizas', taller: 'carpinteria', cobertizo: 'lenera',
+};
+
+/** El fuerte (etapa 2) en ul, con el origen del plano en (0, 0): en la visita y en su batalla (`batalla/vistaCampo.ts`), de los mismos datos
+ * que la batalla. En ruinas, los edificios son escombro y del muro queda uno de cada dos trozos. */
+export function ciudadDeFuerte(o: OpcionesCiudad, id = 'fuerte', enRuinas = false): CiudadEnVista {
+  const k = CIUDAD3D.metrosPorUl, huellas: Record<string, RectanguloLocal> = {}, giros: Record<string, number> = {};
+  const edificios: Edificio[] = FUERTE.edificios.map(([t, x, y, l, f, a], i) => {
+    const e = `${id}-${t}-${i}`;
+    huellas[e] = { x: (x - l / 2) / k, y: (y - f / 2) / k, ancho: l / k, alto: f / k };
+    giros[e] = a;
+    return { id: e, tipo: MAQUETA_FUERTE[t] ?? 'vivienda', estado: enRuinas ? 'en_cola' : 'activo', danado: enRuinas || undefined, posicion: { x: x / k, y: y / k } };
+  });
+  const c = ciudadEnVista({ id, nivel: NIVEL[2]!.plaza, edificios, recintos: [] }, { calles: [], caminos: [], huellas, murallas: [], radio: 34, celda: T }, o)!;
+  for (const e of c.edificios) e.giro = giros[e.id];
+  const fuerte: FuerteEnVista = {
+    piezas: FUERTE.piezas.filter(([t], i) => !enRuinas || t !== 'muro' || i % 2).map(([t, ...q]) => [t, ...q.map((v, j) => (j === 4 ? v : v / k))] as FuerteEnVista['piezas'][number]),
+    cobertura: FUERTE.cobertura.map(([t, x, y, g, h]) => [t, x / k, y / k, g, h / k]),
+    empalizada: FUERTE.empalizada.map((q) => q.map((v) => v / k) as FuerteEnVista['empalizada'][number]),
+  };
+  return { ...c, fuerte, relieve: RELIEVE_FUERTE, extension: 50, nucleo: 32 };
+}
+
 /** La avanzada que se dibuja por dentro. */
 export function avanzadaEnVista(x: Pick<AvanzadaDeMapa, 'id' | 'etapa' | 'enRuinas'>, o: OpcionesCiudad): CiudadEnVista | null {
   const etapa = Math.max(1, Math.min(3, x.etapa));
+  if (etapa === 2) return ciudadDeFuerte(o, x.id, x.enRuinas);
   const piezas = PIEZAS[etapa]!;
   const huellas: Record<string, RectanguloLocal> = {};
   const edificios: Edificio[] = piezas.map(([tipo, px, py, ancho, alto], i) => {
@@ -64,7 +92,7 @@ export function avanzadaEnVista(x: Pick<AvanzadaDeMapa, 'id' | 'etapa' | 'enRuin
     huellas[id] = { x: px, y: py, ancho, alto };
     return { id, tipo, estado: x.enRuinas ? 'en_cola' : 'activo', danado: x.enRuinas || undefined, posicion: { x: px + ancho / 2, y: py + alto / 2 } };
   });
-  const celdas = etapa === 1 ? anilloCuadrado(-3, 2) : etapa === 2 ? anilloCuadrado(-5, 4) : anilloRedondo(9);
+  const celdas = etapa === 1 ? anilloCuadrado(-3, 2) : anilloRedondo(9);
   const recinto: Recinto = { id: `${x.id}-recinto`, nivel: NIVEL[etapa]!.muro, celdas, avance: x.enRuinas ? Math.floor(celdas.length * 0.45) : celdas.length };
   const abajo = Math.max(...celdas.map((c) => c.row));
   const ancla = huellas[edificios[0]!.id]!;
@@ -86,7 +114,10 @@ export function svgPlanoAvanzada(c: CiudadEnVista, nombre: (tipo: string) => str
     `<rect class="${clase}" x="${r.x}" y="${r.y}" width="${r.ancho}" height="${r.alto}">${titulo ? `<title>${titulo}</title>` : ''}</rect>`;
   const muro = c.recintos.flatMap((r) => r.celdas.map((k) =>
     `<rect class="plano-muro ${k.clase}${k.enPie ? '' : ' caido'}" x="${k.x - c.celda / 2}" y="${k.y - c.celda / 2}" width="${c.celda}" height="${c.celda}"/>`)).join('');
+  // el muro del fuerte, sus torres y torreones, cada trozo girado
+  const piezas = (c.fuerte?.piezas ?? []).filter(([t]) => t !== 'hoja' && t !== 'subida').map(([, u, v, l, s, g]) =>
+    `<rect class="plano-muro muro" x="${-l / 2}" y="${-s / 2}" width="${l}" height="${s}" transform="translate(${u} ${v}) rotate(${(g * 180) / Math.PI})"/>`).join('');
   return `<svg class="plano-avanzada" viewBox="${-L} ${-L} ${2 * L} ${2 * L}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Planta de la avanzada">
     ${c.caminos.map((r) => rect(r, 'plano-camino')).join('')}${c.calles.map((r) => rect(r, 'plano-calle')).join('')}
-    ${muro}${c.edificios.map((e) => rect(e, `plano-edificio${e.danado ? ' caido' : ''}`, nombre(e.tipo))).join('')}</svg>`;
+    ${muro}${piezas}${c.edificios.map((e) => rect(e, `plano-edificio${e.danado ? ' caido' : ''}`, nombre(e.tipo))).join('')}</svg>`;
 }

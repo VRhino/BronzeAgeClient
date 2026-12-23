@@ -16,7 +16,8 @@ import { MallasDePiezas, Piezas, type Pieza } from '../ciudad3d/piezas';
 import { Suelo } from '../ciudad3d/suelo';
 import { Calzada, montarGuardacantones } from '../ciudad3d/calzada';
 import { ciudadDeAldea, esDeArbol, LLANO } from './campo/aldea';
-import { arbol, montarAdornos, montarEdificio } from '../ciudad3d/modelos';
+import { arbol, montarAdornos, montarEdificio, montarFuerte } from '../ciudad3d/modelos';
+import { ciudadDeFuerte } from '../ciudad3d/avanzada';
 import { montarMurallas } from '../ciudad3d/murallas';
 import { coloresDeRelieve } from '../ciudad3d/relieve';
 import { COLOR } from '../ciudad3d/config';
@@ -276,7 +277,8 @@ export class Vista3D {
     this.arboles = terreno.arboles;
     this.arboles.visible = this.conArboles;
     this.grupo.add(terreno.grupo);
-    if (pueblo?.planta?.relieve) pintarRelieve(c, pueblo.planta, terreno.suelo);
+    const relieve = pueblo?.planta ?? pueblo?.fuerte;
+    if (relieve?.relieve) pintarRelieve(c, relieve, terreno.suelo);
 
     // la decoración del suelo: las geometrías y los colores de las matas del mapa de mundo, a su tamaño de verdad; las piedras, mayores en
     // las laderas (peñascos)
@@ -373,7 +375,7 @@ export class Vista3D {
       this.grupo.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(eje), new THREE.LineBasicMaterial({ color: 0xffffff })));
     }
 
-    if (pueblo) this.grupo.add(pueblo.planta ? pintarAldea(c, pueblo.planta, colorEn(c, col, pueblo.planta.centro)) : pintarPueblo(c, pueblo));
+    if (pueblo) this.grupo.add(pueblo.fuerte ? pintarFuerte(c, pueblo.fuerte) : pueblo.planta ? pintarAldea(c, pueblo.planta, colorEn(c, col, pueblo.planta.centro)) : pintarPueblo(c, pueblo));
 
     // La niebla, al final del anillo de fondo (autor, 2026-11-25): por la distancia al centro del campo (la del cuadrado, como su borde), no
     // a la cámara; empieza a `NIEBLA_DESDE` del anillo y lo tapa entero en su borde, así no se ve dónde se corta el mapa.
@@ -461,9 +463,21 @@ function pintarAldea(c: Campo, a: NonNullable<Trazado['planta']>, base: number):
   return grupo;
 }
 
+/** El fuerte de la avanzada (`campo/fuerte.ts`), el de su visita (`ciudadDeFuerte`) con la empalizada del campamento del atacante: en ul,
+ * a `metrosPorUl` m, girado y con el origen de su plano en `centro`; su relieve ya va en el campo (`alzarFuerte`). */
+function pintarFuerte(c: Campo, f: NonNullable<Trazado['fuerte']>): THREE.Group {
+  const p = new Piezas();
+  montarFuerte(p, ciudadDeFuerte({ instante: 0 }), true);
+  const o = new MallasDePiezas(p.lista, new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true })).grupo;
+  o.scale.setScalar(f.metrosPorUl);
+  o.rotation.y = -f.giro;
+  o.position.set(f.centro.x, alturaDelCampo(c, f.centro.x, f.centro.y) - f.relieve.altura(0, 0) * f.metrosPorUl, f.centro.y);
+  return o;
+}
+
 /** El relieve de la aldea de mina, que el campo ya lleva (`aplanar`): sus vértices, del color de su clase (`coloresDeRelieve`, los de la
  * visita) y, en lo empinado (las paredes y su pie), de roca; sin hierba en las laderas ni malla aparte que se separe del campo. */
-function pintarRelieve(c: Campo, a: NonNullable<Trazado['planta']>, suelo: THREE.Mesh): void {
+function pintarRelieve(c: Campo, a: Pick<NonNullable<Trazado['planta']>, 'relieve' | 'metrosPorUl' | 'giro' | 'centro' | 'mina'>, suelo: THREE.Mesh): void {
   const r = a.relieve!, k = a.metrosPorUl, cos = Math.cos(a.giro), sin = Math.sin(a.giro), n = c.nAlturas, p = c.pasoAlturas, H = c.alturas;
   const colores = coloresDeRelieve(COLOR.mina[a.mina ?? '']?.escombrera ?? COLOR.roca).map((h) => new THREE.Color().setHex(h, THREE.SRGBColorSpace));
   const roca = colores[3]!, attr = suelo.geometry.getAttribute('color') as THREE.BufferAttribute, col = attr.array as Float32Array, [u0, v0, u1, v1] = r.caja;

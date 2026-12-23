@@ -171,6 +171,11 @@ export const MESAS: Record<string, Mesa> = {
     contexto: { case: 'avanzada', value: { avanzadaId: 'avanzada-mesa', etapa: 1, punto } },
     atacante: () => ({ participantes: [tu()] }), defensor: () => ({ participantes: [rival()] }),
   },
+  fuerte: {
+    nombre: 'Asalto a un fuerte (plano v2)',
+    contexto: { case: 'avanzada', value: { avanzadaId: 'fuerte-mesa', etapa: 2, punto } },
+    atacante: () => ({ participantes: [tu()] }), defensor: () => ({ participantes: [rival()] }),
+  },
   'saqueo-caravana': {
     nombre: 'Saqueo de caravana (bandidos)',
     contexto: { case: 'saqueoCaravana', value: { campamentoId: 'campamento-mesa', nivel: 2, punto, modalidad: ModalidadCaravana.MODALIDAD_DISPUTA, caravanas: [
