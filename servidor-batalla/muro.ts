@@ -6,6 +6,7 @@ import { estampar, SUELO, type Caja, type Rejilla, type Trazado } from '../src/b
 import type { Lado } from './protocolo';
 import { activo, esDeTiro, VELOCIDAD_CABALLERIA, type Batalla, type RechazoDeOrden } from './reglas';
 import { aCaja, conCajas, solidosDe, type Solidos } from './solidos';
+import { prepararZonas } from './camino';
 
 interface P {
   x: number;
@@ -102,6 +103,7 @@ function rehacer(batalla: Batalla): void {
   batalla.solidos = conCajas(p.suelo.solidos, cerradas);
   batalla.obras = (batalla.obras ?? 0) + 1;
   batalla.pelea = undefined;
+  prepararZonas([r, p.muro], p.enlace, batalla.jugable / 2 + 2 * r.celda);
 }
 
 /** ¿Hay alguien de pie en la boca de `p`? */

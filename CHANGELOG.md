@@ -6,14 +6,16 @@ commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend
 ## [0.271.107] — 2026-12-23 · Se pelea en lo alto del muro
 
 Novedades:
-- En el fuerte se sube a la muralla por sus escaleras de piedra y se forma y se pelea arriba, con las mismas órdenes: clic derecho o una línea sobre el muro.
+- En el fuerte se sube a la muralla por sus escaleras de piedra y se forma y se pelea arriba, como abajo: clic derecho o una línea sobre el muro.
 - Una escuadra arriba mira al campo, o cruza el paso de lado a lado para cortarlo.
 - Solo se pelea con quien está a la misma altura: los de abajo no alcanzan a los de arriba ni bajo el torreón de una puerta.
 - Desde el muro se tira más lejos, y el parapeto para la mitad de lo que llega desde abajo.
 - Las puertas empiezan cerradas: el defensor las abre y las cierra con un clic; quien aguanta solo 20 s en su torreón las manda, y la infantería pegada a una puerta la rompe en unos minutos.
 - La caballería no sube; quien huye del muro baja por su escalera y, si se la cortan, se queda y pelea.
+- Las puertas cerradas son dos hojas de tablones con sus travesaños, y la rota queda tirada en el suelo.
+- Si la puerta de fuera ya está abierta, el asaltante va a romper una de las de dentro.
 
-Servidor y cliente: dos pisos (`servidor-batalla/muro.ts`), caminos por los dos con sus zonas, golpes, empujes y choques por piso, el tiro con la altura, las puertas (abrir, cerrar, tomar y romper) y la IA del fuerte; el cliente manda `piso: 2` al muro, pinta arriba a los de `arriba` y las hojas de `puertas`. Las reglas, en `docs/Batallas_Por_Individuos.md` §8; corregidas las del asedio en `docs/Analisis_Batallas_Bandidos.md`. Pruebas en `pruebas/batallaMuroPisable.test.ts`.
+Servidor y cliente: dos pisos (`servidor-batalla/muro.ts`), caminos por los dos con sus zonas, golpes, empujes y choques por piso, el tiro con la altura, las puertas (abrir, cerrar, tomar y romper) y la IA del fuerte (sin hombres que se quedan en el muro sin su escuadra, y abrir una puerta ya no da tirones); el cliente manda `piso: 2` al muro, pinta arriba a los de `arriba` y las hojas de `puertas`. Las reglas, en `docs/Batallas_Por_Individuos.md` §8; corregidas las del asedio en `docs/Analisis_Batallas_Bandidos.md`. Pruebas en `pruebas/batallaMuroPisable.test.ts`; la mesa juega la defensa con `?tipo=fuerte&lado=defensor`.
 
 ## [0.271.105] — 2026-12-23 · El fuerte, en piedra
 

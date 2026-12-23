@@ -274,6 +274,8 @@ export interface Batalla {
   pisos?: Pisos;
   puertas?: Puerta[];
   obras?: number;
+  /** Los caminos rebuscados en este paso por un cambio de `obras` (`REBUSCAS_POR_PASO`). */
+  rebuscas?: number;
 }
 
 /** Un carro de una batalla de caravana (§3.10.1, apartado 5): el bando que lo controla, la barra de quien lo toma (0-100), si está disputado,
@@ -341,11 +343,12 @@ function claseEn(batalla: Batalla, p: P): number {
   const i = Math.floor((p.x + r.lado / 2) / r.celda), j = Math.floor((p.y + r.lado / 2) / r.celda);
   return i < 0 || j < 0 || i >= r.n || j >= r.n ? CLASE.suelo : c[j * r.n + i]!;
 }
-/** El piso de quien tenía `antes` y está ahora en `p`: el de su celda; en una subida, los dos (la caballería no sube: el suelo); bajo un torreón
- * o donde no se pisa, el que tenía. */
+/** El piso de quien tenía `antes` y está ahora en `p`: solo se cambia por una subida. En ella, los dos (la caballería no sube: el suelo); al salir
+ * de ella, el de su celda (bajo un torreón o donde no se pisa, el suelo); si no, el que tenía (donde el suelo de arriba linda con el muro, quien
+ * pasaba del uno al otro cambiaba de piso sin su escuadra y se quedaba arriba, solo). */
 function pisoEn(batalla: Batalla, p: P, antes: number, sube = true): number {
   const c = claseEn(batalla, p);
-  return c === CLASE.suelo || c === CLASE.muro ? c : c === CLASE.subida ? (sube ? 3 : 1) : antes === 3 ? 1 : antes;
+  return c === CLASE.subida ? (sube ? 3 : 1) : antes !== 3 ? antes : c === CLASE.muro ? 2 : 1;
 }
 /** Los sólidos de un piso: los del muro (lo que no es muro) o los del suelo. */
 const solidosDePiso = (batalla: Batalla, piso: number) => (piso === 2 && batalla.pisos ? batalla.pisos.solidosMuro : batalla.solidos ?? SIN_SOLIDOS);
@@ -353,15 +356,19 @@ const solidosDePiso = (batalla: Batalla, piso: number) => (piso === 2 && batalla
 // los 8 m de cuando las celdas eran de 4 (dos celdas), o la décima parte de lo que le falta si es más: con las celdas de 1 m, rebuscar cada 2 m
 // a un enemigo que se mueve, a 300 m o más, costaba 10 ms por paso en un 15 contra 15 (cada búsqueda larga, ~10 ms)
 const REBUSCA = 8, REBUSCA_LEJOS = 0.1;
+/** Cuántos caminos se rebuscan como mucho en un paso porque se abrió o cerró una puerta; los demás siguen el suyo de antes y rebuscan en los pasos
+ * siguientes (rebuscarlos todos a la vez daba pasos de 300-400 ms en un 15 contra 15). */
+const REBUSCAS_POR_PASO = 6;
 /** Adónde apunta ahora `q` (un bloque o un carro) camino de `destino`: al siguiente punto de su camino, o al destino si lo ve en línea recta. El
  * camino (con el frente `ancho` de un bloque, por los huecos anchos) se busca al cambiar de destino (más de `REBUSCA` m, o de la décima parte de lo que le falta); si se ve en línea recta, sin buscar. */
 // shortcut: un destino que se mueve poco (un enemigo al que se persigue) no se rebusca hasta que se aleja eso; si da vueltas raras persiguiendo, rebuscar cada pocos segundos
 function haciaPorCamino(batalla: Batalla, q: { x: number; y: number; ruta?: Ruta; piso?: number }, destino: P, ancho?: number, pisoDestino = 1): P {
   if (!batalla.noSePisa) return destino;
   if (q.ruta) q.ruta.nuevo = false;
-  if (!q.ruta || q.ruta.obras !== batalla.obras || Math.hypot(q.ruta.hacia.x - destino.x, q.ruta.hacia.y - destino.y) > Math.max(REBUSCA, REBUSCA_LEJOS * Math.hypot(destino.x - q.x, destino.y - q.y)))
+  const otro = !q.ruta || Math.hypot(q.ruta.hacia.x - destino.x, q.ruta.hacia.y - destino.y) > Math.max(REBUSCA, REBUSCA_LEJOS * Math.hypot(destino.x - q.x, destino.y - q.y));
+  if (otro || (q.ruta!.obras !== batalla.obras && (batalla.rebuscas = (batalla.rebuscas ?? 0) + 1) <= REBUSCAS_POR_PASO))
     q.ruta = { hacia: { x: destino.x, y: destino.y }, puntos: caminoHasta(batalla, q, destino, pisoDestino, ancho).slice(0, -1), nuevo: true, obras: batalla.obras };
-  const ps = q.ruta.puntos;
+  const ps = q.ruta!.puntos;
   while (ps.length && Math.hypot(ps[0]!.x - q.x, ps[0]!.y - q.y) < 0.5) ps.shift();
   return ps[0] ?? destino;
 }
@@ -1389,7 +1396,7 @@ function moverSusHombres(batalla: Batalla, b: Bloque, antes: P, dt: number): voi
   const aqui = { x: b.x, y: b.y }, ultimo = b.rastro?.at(-1), s = solidosDePiso(batalla, pisoDe(b)), radio = radioDe(b), sube = !deCaballeria(b.tropa);
   let destinos = sitiosEnElCampo(b);
   if (b.hombres?.length !== destinos.length || !ultimo || Math.hypot(ultimo.x - b.x, ultimo.y - b.y) > SALTO)
-    [b.hombres, b.rastro] = [destinos.map((p) => { const q = sacar(s, p, radio); return batalla.pisos ? { ...q, piso: pisoEn(batalla, q, pisoDe(b) === 3 ? 1 : pisoDe(b), sube) } : { ...q }; }), []];
+    [b.hombres, b.rastro] = [destinos.map((p) => { const q = sacar(s, p, radio); return batalla.pisos ? { ...q, piso: pisoEn(batalla, q, pisoDe(b), sube) } : { ...q }; }), []];
   const r = b.rastro!, hs = b.hombres!, desde = hs.map((h) => ({ x: h.x, y: h.y }));
   if (r.length > 1 && Math.hypot(r.at(-2)!.x - b.x, r.at(-2)!.y - b.y) < 1) r[r.length - 1] = aqui;
   else r.push(aqui);
@@ -1531,6 +1538,7 @@ export function paso(batalla: Batalla, dt = REGLAS.paso): void {
   const bs = batalla.bloques, m = REGLAS.moral;
   // la del final del paso anterior, si nada se movió desde entonces (`firma`)
   pelea(batalla).fija = true;
+  batalla.rebuscas = 0;
   pensarIa(batalla, dt);
 
   // el movimiento: el que toca a un enemigo nuevo se para y queda trabado (si llega corriendo, carga); el que huye corre hacia su borde

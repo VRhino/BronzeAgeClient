@@ -1,7 +1,8 @@
 // Las batallas en el muro del fuerte (docs/Batallas_Por_Individuos.md, «El muro»): cada uno en su piso, el suelo o lo alto del muro; se forma
 // y se pelea arriba; nadie pega a otro piso, tampoco bajo un torreón; el tiro desde arriba llega más lejos y el pretil para la mitad de lo que
 // sube (no al de una subida); las puertas se rompen, se toman con su torreón y no se cierran con alguien en la boca; se huye por la subida, y
-// por otra puerta si se cierra la suya; y una batalla de la IA en el fuerte acaba.
+// por otra puerta si se cierra la suya; nadie se queda en otro piso que su escuadra; y la IA atacante rompe la puerta de fuera y, si hace falta,
+// una de dentro.
 import { describe, expect, test } from 'vitest';
 import { create } from '@bufbuild/protobuf';
 import { BattleTicketSchema } from '../src/contrato/gen/bronzeage/v1/battle_pb';
@@ -238,10 +239,33 @@ describe('los caminos y la huida', { timeout: 120_000 }, () => {
     expect(a.piso === 2 || d.estado === 'desbandada' || !d.soldados || a.estado === 'desbandada').toBe(true);
   });
 
-  test('una batalla de la IA en el fuerte acaba antes del tiempo', () => {
+  test('en una batalla de la IA en el fuerte, nadie se queda en otro piso que su escuadra fuera de una subida', () => {
+    // al pie de la puerta alta el suelo de arriba linda con el muro: el que pasaba del uno al otro se quedaba arriba, solo, y su escuadra abajo
     const b = fuerte([['hoplitas_ciudadanos', 30], ['espadachines_bronce', 30], ['arqueros', 20]], [['espadachines_bronce', 30], ['honderos', 20], ['lanceros_pesados', 20]], true);
-    let f = final(b);
-    while (!f) { paso(b, REGLAS.paso); f = final(b); }
-    expect(f.razon).not.toBe('tiempo_agotado');
+    const fuera = new Map<object, number>();
+    let peor = 0;
+    correr(b, 300, () => {
+      for (const x of b.bloques) for (const h of x.hombres ?? []) {
+        const solo = pisoDe(h) !== 3 && pisoDe(x) !== 3 && !(pisoDe(h) & pisoDe(x));
+        fuera.set(h, solo ? (fuera.get(h) ?? 0) + REGLAS.paso : 0);
+        peor = Math.max(peor, fuera.get(h)!);
+      }
+    });
+    expect(peor).toBeLessThan(10);
+  });
+
+  test('con la de fuera abierta y las de dentro cerradas, la IA atacante va a romper una de dentro', () => {
+    const b = fuerte([['hoplitas_ciudadanos', 30]], [['milicia_lanceros', 25]], true), a = de(b, 'atacante'), d = de(b, 'defensor');
+    const p = b.puertas!.find((q) => q.nombre === 'puerta')!, dentro = b.puertas!.filter((q) => !q.fuera);
+    // sin la X, el defensor cierra las de dentro (empiezan cerradas)
+    b.banderas!.find((f) => f.de === 'defensor' && !f.base)!.dueno = 'atacante';
+    // la de fuera, tomada por el atacante: abierta y ya no la cierra el defensor
+    p.dueno = 'atacante';
+    expect(mandarPuerta(b, 'atacante', p.id, true)).toBeNull();
+    poner(a, { x: p.hoja.x, y: p.hoja.y }, 1, 0);
+    poner(d, rincon(b), 1, 0);
+    // la puerta alta, a unos 150 m de la de fuera
+    correr(b, 180);
+    expect(Math.min(...dentro.map((q) => q.vida))).toBeLessThan(PUERTA.vida);
   });
 });

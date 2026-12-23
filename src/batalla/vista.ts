@@ -688,22 +688,38 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
   /** Los carros del último paso y, por cada uno, su figura, su círculo de influencia (del color de quien lo controla; amarillo si se disputa
    * o si lo tienes elegido) y su barra (la conquista, del color de quien lo toma, o la cuenta de asegurar, en blanco). */
   /** Las hojas de las puertas del fuerte: la cerrada, de pie en su boca; la abierta, sin pintar (la del fuerte ya va abierta); la rota, caída. */
-  const hojas = new Map<string, THREE.Mesh>();
+  const hojas = new Map<string, THREE.Group>();
   function pintarPuertas(ps: PuertaVisto[]): void {
     for (const p of ps) {
       const boca = bocas[Number(p.id.split('-')[1])];
       if (!boca) continue;
       let h = hojas.get(p.id);
       if (!h) {
-        h = new THREE.Mesh(new THREE.BoxGeometry(Math.hypot(boca.b.x - boca.a.x, boca.b.y - boca.a.y) + 0.6, 5, 0.5), new THREE.MeshLambertMaterial({ color: COLOR.madera }));
+        // dos hojas de tablones (con sus juntas) y dos travesaños cada una, como las abiertas del plano; de 5 m de alto, desde su pie
+        const ancho = Math.hypot(boca.b.x - boca.a.x, boca.b.y - boca.a.y) + 0.6, l = ancho / 2 - 0.05, tabla = new THREE.MeshLambertMaterial({ color: COLOR.madera });
+        const oscura = new THREE.MeshLambertMaterial({ color: COLOR.maderaOscura });
+        h = new THREE.Group();
+        for (const lado of [-1, 1]) {
+          const caja = (m: THREE.Material, x: number, y: number, a: number, b: number, c: number) => {
+            const t = new THREE.Mesh(new THREE.BoxGeometry(a, b, c), m);
+            t.position.set(lado * (l / 2 + 0.05) + x, y, 0);
+            h!.add(t);
+          };
+          caja(tabla, 0, 2.5, l, 5, 0.3);
+          for (let i = 1; i < 4; i++) caja(oscura, -l / 2 + (i * l) / 4, 2.5, 0.06, 5, 0.34);
+          for (const y of [1.25, 3.5]) caja(oscura, 0, y, l * 0.96, 0.35, 0.45);
+        }
+        h.rotation.order = 'YXZ';
         h.rotation.y = -Math.atan2(boca.b.y - boca.a.y, boca.b.x - boca.a.x);
+        h.userData.tabla = tabla;
         vista.escena.add(h);
         hojas.set(p.id, h);
       }
+      // la rota, tumbada a ras del suelo en el paso, más oscura
       h.visible = !p.abierta || p.rota;
-      h.position.set(p.x, alturaDelCampo(campo, p.x, p.y) + (p.rota ? 0.3 : 2.5), p.y);
-      h.rotation.x = p.rota ? Math.PI / 2 : 0;
-      (h.material as THREE.MeshLambertMaterial).color.setHex(p.rota ? COLOR.maderaOscura : COLOR.madera);
+      h.position.set(p.x, alturaDelCampo(campo, p.x, p.y) + (p.rota ? 0.25 : 0), p.y);
+      h.rotation.x = p.rota ? -Math.PI / 2 : 0;
+      (h.userData.tabla as THREE.MeshLambertMaterial).color.setHex(p.rota ? COLOR.maderaOscura : COLOR.madera);
     }
   }
   /** La puerta tuya del fuerte (no rota) junto a cuya hoja cae el clic en (x, y) de la pantalla, o null. */

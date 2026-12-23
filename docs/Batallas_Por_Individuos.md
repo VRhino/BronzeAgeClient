@@ -193,9 +193,12 @@ plaza y su empalizada no lo tienen. Las escalas, las torres de asedio, el ariete
 
 - **Dos pisos.** Cada escuadra y cada hombre está en un piso: el suelo o lo alto del muro (`Bloque.piso`, en bits: 1 el suelo, 2 el muro, 3
   en una subida, que es de los dos). Se pisan el paso del muro, los machones y los torreones; las torres, no. Solo se cambia de piso por las
-  subidas de 6 m. Bajo el torreón de una puerta, unos pasan por el suelo y otros están encima (`servidor-batalla/muro.ts`, `CLASE`).
+  subidas de 6 m: quien pisa el muro desde el suelo de arriba de un patio, o el suelo desde el muro, sigue en su piso (antes se quedaba
+  arriba sin su escuadra y la batalla se atascaba). Bajo el torreón de una puerta, unos pasan por el suelo y otros están encima (`servidor-batalla/muro.ts`, `CLASE`).
 - **Caminos.** El A* busca primero en el piso de la escuadra; si no llega, por los dos pisos, juntos en las subidas (`buscarCaminoEnPisos`).
-  Las zonas sin salida se saben sin buscar, también entre pisos (`seTocan`).
+  Las zonas sin salida se saben sin buscar, también entre pisos (`seTocan`): se rehacen solo dentro del campo jugable cada vez que cambia una
+  puerta (`prepararZonas`, en `rehacer`), y en un paso solo se rebuscan 6 caminos por el cambio de una puerta (`REBUSCAS_POR_PASO`); las
+  demás siguen con su camino viejo hasta el paso siguiente, para que abrir una puerta no dé un tirón.
 - **Las mismas órdenes arriba.** El clic derecho o el trazo en lo alto del muro mandan con `piso: 2`; el servidor encaja la formación en el
   paso (`enElMuro`): de cara al campo, con las filas que caben en lo hondo; de través, cortando el paso, los que caben a lo ancho (una
   milicia de 25, 12 de frente).
@@ -210,12 +213,13 @@ plaza y su empalizada no lo tienen. Las escalas, las torres de asedio, el ariete
   a pie pegada a una cerrada la golpea entera (los de delante pegan y los de detrás empujan): 20 hombres la rompen en unos 3 min (`PUERTA`),
   y la rota ya no se cierra.
 - **La IA del fuerte:** el defensor pone sus tiradores tras el pretil junto a las puertas de fuera, una escuadra de infantería en cada una y
-  la reserva en la X; tiene cerradas las de fuera y abiertas las dos de dentro mientras no pierda la X. El atacante, con todas cerradas, va a
-  romper la más cercana. La infantería de la IA va a por los de su piso.
+  la reserva en la X; tiene cerradas las de fuera y abiertas las dos de dentro mientras no pierda la X. El atacante, con todas las de fuera
+  cerradas, va a romper la más cercana; con alguna de fuera abierta y todas las de dentro cerradas, la más cercana de dentro. La infantería de la IA va a por los de su piso.
 
 ### 8.2 Cómo se sabe que está hecho
 
 `pruebas/batallaMuroPisable.test.ts`: la milicia de través forma 12 de frente; dos milicias pelean arriba sin caerse; nadie pega a otro piso,
 tampoco bajo el torreón; el +20 % y la mitad del pretil, y el de la subida sin pretil; 20 hombres rompen una puerta en unos 3 min; el torreón
 aguantado 20 s; la puerta que espera a su boca libre; de un sitio del muro a otro sin bajar; la huida por la subida y la que se queda; en una
-subida pelean el de arriba y el de abajo; y una batalla de la IA en el fuerte acaba antes del tiempo.
+subida pelean el de arriba y el de abajo; en una batalla de la IA en el fuerte nadie se queda en otro piso que su escuadra; y la IA
+atacante va a romper una de dentro cuando las de fuera están abiertas. En la mesa, `?tipo=fuerte&lado=defensor` juega la defensa.

@@ -129,18 +129,22 @@ function repartir(batalla: Batalla, lado: Lado, cuerpos: Bloque[]): Map<Bloque, 
   const tareas = new Map<Bloque, Tarea>(), libres = [...cuerpos];
   const guardia = (sitio: P): Tarea => ({ puesto: copia(sitio), radio: REGLAS.guardia.radio });
   const aOtra = (b: Bloque, sitios: P[]): Tarea => ({ meta: copia(mejorPor(sitios, (s) => mide(b, s))!), radio: IA.carga });
-  // en el fuerte: el defensor pone una escuadra junto a cada puerta de fuera, por dentro; el atacante, con todas cerradas, va a romper la más cercana
-  const fuera = batalla.puertas?.filter((p) => p.fuera) ?? [];
+  // en el fuerte: el defensor pone una escuadra junto a cada puerta de fuera, por dentro; el atacante, con todas las de fuera cerradas, va a romper
+  // la más cercana de ellas, y con las de fuera abiertas y todas las de dentro cerradas, la más cercana de dentro
+  const fuera = batalla.puertas?.filter((p) => p.fuera) ?? [], dentro = batalla.puertas?.filter((p) => !p.fuera) ?? [];
+  const romper = [fuera, dentro].find((ps) => ps.length && ps.every((p) => !p.abierta));
   if (fuera.length && lado === 'defensor') for (const p of fuera) {
     const b = mejorPor(libres, (x) => mide(x, p.hoja));
     if (!b) break;
     libres.splice(libres.indexOf(b), 1);
     tareas.set(b, guardia(dePuerta(p, -IA.puerta)));
   }
-  if (fuera.length && lado === 'atacante' && fuera.every((p) => !p.abierta)) {
+  if (romper && lado === 'atacante') {
     // solo los de a pie: la caballería no rompe puertas
     for (const b of libres.filter((x) => x.tropa.velocidad < VELOCIDAD_CABALLERIA)) {
-      tareas.set(b, { meta: dePuerta(mejorPor(fuera, (p) => mide(b, p.hoja))!, fondo(b) / 2 + 0.6), radio: IA.carga, pegada: true });
+      // pegada a su hoja, por el lado de la escuadra
+      const p = mejorPor(romper, (q) => mide(b, q.hoja))!, d = fondo(b) / 2 + 0.6;
+      tareas.set(b, { meta: mejorPor([dePuerta(p, d), dePuerta(p, -d)], (q) => mide(b, q))!, radio: IA.carga, pegada: true });
       libres.splice(libres.indexOf(b), 1);
     }
   }
