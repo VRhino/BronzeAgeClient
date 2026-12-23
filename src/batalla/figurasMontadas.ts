@@ -1,7 +1,7 @@
 // Las tropas a caballo de dibujo: cada una, con el caballo y el jinete comunes.
 import * as THREE from 'three';
 import {
-  bola, BR, BRD, BRO, brazo, caballo, caja, cara, CAPA, capa, cinta, conico, CU, CUO, lejos, HI, hoja, HOMBRO_D, HOMBRO_I, hombreras, hombroJinete, jinete, K, lanzaJinete,
+  bola, BR, BRD, BRO, capucha, brazo, caballo, caja, cara, CAPA, capa, cinta, conico, CU, CUO, lejos, HI, hoja, HOMBRO_D, HOMBRO_I, hombreras, hombroJinete, jinete, K, lanzaJinete,
   LI, MA, manta, mas, metros, patas, PI, piernaJinete, pintar, RO, tono, tracio, tronco, tubo,
   type G, type Pieza, type Postura, type Tropa, type V,
 } from './figurasComun';
@@ -11,25 +11,18 @@ import { M, REPOSO_ARMA } from './figurasTropa';
 const companeros = (t: number, n: number): Pieza[] => {
   const CAST = 0x5b3b27, CRIN = 0x24160e, LEOPARDO = 0xe3ab4a, MANCHA = 0x5b3716;
   const manchas = [[-0.95, 0.2], [-0.6, -0.15], [-0.25, 0.25], [0.25, -0.2], [0.6, 0.15], [0.95, -0.25], [-0.75, -0.32], [0.75, 0.3], [0, -0.05]].map(([a, z]) => bola([0.345 * Math.sin(a!), 0.86 + 0.345 * Math.cos(a!), z!], 0.045, MANCHA, 6)).map(metros);
-  const hombre = [
-    tronco([[9.5, 20, t], [7.6, 26.5, t], [7.7, 29.5, LI], [9, 38, LI], [10.2, 42.5, LI], [7.5, 46.5, PI], [3.8, 48, PI]], n), ...cara(n), ...tracio(n, RO),
-    ...piernaJinete(-1, t, n), ...piernaJinete(1, t, n), ...hombreras(t), ...brazo(HOMBRO_I, [13, 36, 4], [8, 34, 12], t, PI, n), ...[capa(32, 46, 10.5, 9, CAPA, n, 1.6), capa(20, 32, 12, 10.5, t, n, 1.6)].map((g) => g.translate(0, -46, 0).rotateX(1.05).translate(0, 46, -1)),
-  ].map(jinete);
-  return [
-    { nombre: 'monta', pivote: [0, 0, 0], con: [...caballo(CAST, CRIN, n, [manta(0.335, 0.86, 0.85, t), manta(0.35, 0.74, 0.45, LEOPARDO)]), ...hombre], sin: manchas },
-    lanzaJinete(t, n, HI),
-    ...patas(CAST, LI, n),
-  ];
+  return montada(CAST, CRIN, LI, n, [manta(0.335, 0.86, 0.85, t), manta(0.35, 0.74, 0.45, LEOPARDO)],
+    hombre(t, n, [...tracio(n, RO), ...hombreras(t), ...vuela(CAPA, t, n)], { tronco: torso(t, LI, n, 29.5, t) }), lanzaJinete(t, n, HI), manchas);
 };
 
 // ---- lo común de las demás: el paño a la medida del caballo, el jinete y el arquero ----
 
 const PAJA = 0xecdc9e, HUESO = 0xf6ecd4;
 
-/** Un paño que sigue al caballo (en metros): en cada sección `[z, y, r]`, media caña por arriba y caída recta hasta `bajo`. */
-function funda(secciones: V[], bajo: number, color: (i: number, j: number) => number, n: number): G {
+/** Un paño que sigue al caballo (en metros): en cada sección `[z, y, r]`, media caña por arriba y caída recta hasta `bajo`. `borde`, la mitad de abajo de la caída y la tira de atrás. */
+function funda(secciones: V[], bajo: number, color: (i: number, j: number, borde: boolean) => number, n: number): G {
   const corte = ([, y, r]: V): [number, number][] => {
-    const arco = (lejos(n) ? [-90, 0, 90] : [-90, -60, -30, 0, 30, 60, 90]).map((a): [number, number] => [r * Math.sin((a * Math.PI) / 180), y + r * Math.cos((a * Math.PI) / 180)]);
+    const arco = (lejos(n) ? [-90, 0, 90] : [-90, -75, -60, -45, -30, -15, 0, 15, 30, 45, 60, 75, 90]).map((a): [number, number] => [r * Math.sin((a * Math.PI) / 180), y + r * Math.cos((a * Math.PI) / 180)]);
     return [[-r, bajo], [-r, (y + bajo) / 2], ...arco, [r, (y + bajo) / 2], [r, bajo]];
   };
   const pos: number[] = [], col: number[] = [], ind: number[] = [], c = new THREE.Color();
@@ -38,7 +31,7 @@ function funda(secciones: V[], bajo: number, color: (i: number, j: number) => nu
     for (let j = 0; j + 1 < a.length; j++) {
       const k = pos.length / 3;
       for (const [p, z] of [[a[j]!, secciones[i]![0]], [b[j]!, secciones[i + 1]![0]], [a[j + 1]!, secciones[i]![0]], [b[j + 1]!, secciones[i + 1]![0]]] as const) pos.push(p[0], p[1], z);
-      c.setHex(color(i, j));
+      c.setHex(color(i, j, i === 0 || j === 0 || j === a.length - 2));
       for (let v = 0; v < 4; v++) col.push(c.r, c.g, c.b);
       ind.push(k, k + 1, k + 2, k + 2, k + 1, k + 3);
     }
@@ -48,28 +41,25 @@ function funda(secciones: V[], bajo: number, color: (i: number, j: number) => nu
   return g;
 }
 const BARDA: V[] = [[-0.84, 0.92, 0.12], [-0.73, 0.92, 0.27], [-0.48, 0.92, 0.33], [-0.1, 0.88, 0.32], [0.2, 0.88, 0.32], [0.48, 0.9, 0.34], [0.68, 0.9, 0.27], [0.8, 0.9, 0.09]];
-/** La manta: `color` con el ribete y los flecos de `ribete`. */
-function mantilla(color: number, ribete: number, n: number): G[] {
-  const flecos = lejos(n) ? [] : [-1, 1].flatMap((s) => [-0.38, -0.18, 0.02, 0.22].map((z) => caja(0.03, 0.09, 0.05, [s * 0.34, 0.6, z], ribete)));
-  return [funda([[-0.48, 0.92, 0.33], [-0.2, 0.88, 0.335], [0.15, 0.88, 0.33], [0.34, 0.89, 0.34]], 0.65, (_, j) => (j === 0 || j === (lejos(n) ? 5 : 9) ? ribete : color), n), ...flecos];
+/** La manta: `color` con el ribete del dueño y los flecos crema. */
+function mantilla(color: number, t: number, n: number): G[] {
+  const flecos = lejos(n) ? [] : [-1, 1].flatMap((s) => [-0.38, -0.18, 0.02, 0.22].map((z) => caja(0.03, 0.09, 0.05, [s * 0.34, 0.6, z], PAJA)));
+  return [funda([[-0.48, 0.92, 0.33], [-0.2, 0.88, 0.335], [0.15, 0.88, 0.33], [0.34, 0.89, 0.34]], 0.65, (_, __, borde) => (borde ? t : color), n), ...flecos];
 }
 
 /** El tronco del jinete: `bajo` hasta el cinto (o hasta `corte`) y `alto` de ahí a los hombros. */
 const torso = (bajo: number, alto: number, n: number, corte = 29.5, cinto = LI) => tronco([[9.5, 20, bajo], [7.6, 26.5, corte > 29.5 ? bajo : cinto], [8, corte, alto], [9.4, 38, alto], [10.2, 42.5, alto], [7.5, 46.5, PI], [3.8, 48, PI]], n);
-const pierna = (s: number, muslo: number, canilla: number, n: number): G[] => [
-  tubo([s * 5, 26, 1], [s * 12, 22, 11], 3.3, 3, muslo, n), bola([s * 12, 22, 11], 3, muslo, n), tubo([s * 12, 22, 11], [s * 12, 7, 7], 2.9, 2.4, canilla, n), caja(4.4, 3, 8, [s * 12, 6, 9], CUO),
-];
 /** El jinete (en las medidas del dibujo): tronco, cabeza, piernas y la mano de las riendas; lo suyo va en `encima`. */
 const hombre = (t: number, n: number, encima: G[], o: { tronco?: G; cabeza?: G[]; muslo?: number; canilla?: number; riendas?: boolean } = {}): G[] => [
-  o.tronco ?? torso(t, t, n), ...(o.cabeza ?? cara(n)), ...pierna(-1, o.muslo ?? t, o.canilla ?? CU, n), ...pierna(1, o.muslo ?? t, o.canilla ?? CU, n),
+  o.tronco ?? torso(t, t, n), ...(o.cabeza ?? cara(n)), ...piernaJinete(-1, o.muslo ?? t, n, o.canilla), ...piernaJinete(1, o.muslo ?? t, n, o.canilla),
   ...(o.riendas === false ? [] : brazo(HOMBRO_I, [13, 36, 4], [8, 34, 12], t, PI, n)), ...encima,
 ].map(jinete);
 /** La capa al viento: la mitad de arriba de `arriba` y la de abajo de `abajo`. */
 const vuela = (arriba: number, abajo: number, n: number): G[] => [capa(32, 46, 10.8, 9, arriba, n, 1.8), capa(18, 32, 12.5, 10.8, abajo, n, 1.8)].map((g) => g.translate(0, -46, 0).rotateX(1.05).translate(0, 46, -1));
 
 /** La montada: caballo con su jinete encima, el arma en la derecha y las patas. */
-const montada = (pelaje: number, crin: number, calza: number, n: number, encima: G[], jinetes: G[], arma: Pieza): Pieza[] => [
-  { nombre: 'monta', pivote: [0, 0, 0], con: [...caballo(pelaje, crin, n, encima), ...jinetes] },
+const montada = (pelaje: number, crin: number, calza: number, n: number, encima: G[], jinetes: G[], arma: Pieza, sin: G[] = []): Pieza[] => [
+  { nombre: 'monta', pivote: [0, 0, 0], con: [...caballo(pelaje, crin, n, encima), ...jinetes], sin },
   arma,
   ...patas(pelaje, calza, n),
 ];
@@ -84,11 +74,11 @@ const BAJADO = 0.9;
 /** Los dos brazos tirando: el izquierdo tendido con el arco compuesto y el derecho tensando hasta la cara. */
 function tiro(manga: number, n: number): G[] {
   const mano: V = [7, 47, 18], cuerda: V = [-3, 48.5, 5];
-  const palas: [number, number][] = [[0, 0], [8, -0.5], [15, -5], [19.5, -2]];
+  const palas: [number, number][] = [[0, 0], [10.5, -0.7], [20, -6.5], [26, -2.7]];
   const arco = [-1, 1].flatMap((s) => palas.slice(1).map(([y, z], i) => tubo([mano[0], mano[1] + s * palas[i]![0], mano[2] + palas[i]![1]], [mano[0], mano[1] + s * y, mano[2] + z], 1.4, 1.1, i === 2 ? HUESO : 0x5a2c14, 4)));
   return [
     ...brazo(HOMBRO_I, [10, 46, 9], mano, manga, PI, n), ...brazo(HOMBRO_D, [-16, 47, -3], cuerda, manga, PI, n), ...arco,
-    ...(lejos(n) ? [] : [-1, 1].map((s) => tubo([mano[0], mano[1] + s * 19.5, mano[2] - 2], cuerda, 0.3, 0.3, HUESO, 3))),
+    ...(lejos(n) ? [] : [-1, 1].map((s) => tubo([mano[0], mano[1] + s * 26, mano[2] - 2.7], cuerda, 0.3, 0.3, HUESO, 3))),
     tubo(cuerda, [9, 47, 26], 0.55, 0.55, MA, 4), hoja([9, 47, 26], [12, -1.5, 21], 5, 3.2, HI),
   ];
 }
@@ -106,7 +96,7 @@ const exploradores = (t: number, n: number): Pieza[] => montada(0x99633a, 0x3a24
 ], { cabeza: cara(n, 0x3a2416, null), canilla: PI, riendas: false }), lanzaJinete(t, n, BR, 44, 30));
 
 /** Jinetes asirios: caballo negro, manta roja de flecos y el casco cónico de bronce. */
-const asirios = (t: number, n: number): Pieza[] => montada(0x35302d, 0x14100e, 0x35302d, n, mantilla(0xb82a22, PAJA, n), hombre(t, n, [
+const asirios = (t: number, n: number): Pieza[] => montada(0x35302d, 0x14100e, 0x35302d, n, mantilla(0x6e1c18, t, n), hombre(t, n, [
   ...conico(n), ...hombreras(t),
 ]), lanzaJinete(t, n, BR, 52, 26));
 
@@ -118,7 +108,7 @@ const escitas = (t: number, n: number): Pieza[] => {
     tubo([0, 58, -6], [0, 45, -9], 6, 2.5, RO, l),
   ];
   const gorito = [tubo([13, 14, -9], [13, 33, -3], 3.6, 5, 0x7d2f22, l), tubo([13, 29, -4.3], [13, 31, -3.7], 5.3, 5.4, BR, l), tubo([13, 33, -3], [14, 45, -5], 1.6, 0.8, 0x5a2c14, 4)];
-  return montada(0xe3cfa0, 0x7a5a34, 0xbfa878, n, mantilla(0x3f6f62, PAJA, n), hombre(t, l, [...gorro, ...gorito], { muslo: 0xa8442e, canilla: 0xa8442e, riendas: false }),
+  return montada(0xe3cfa0, 0x7a5a34, 0xbfa878, n, mantilla(0x3f6f62, t, n), hombre(t, l, [...gorro, ...gorito], { muslo: 0xa8442e, canilla: 0xa8442e, riendas: false }),
     arquero('arma', t, l, jinete, hombroJinete().toArray() as V));
 };
 
@@ -130,7 +120,7 @@ const prodromos = (t: number, n: number): Pieza[] => montada(0xb3b0a8, 0x4f4c47,
 
 /** Caballería asiria: el caballo bajo la barda de escamas de bronce, coraza y casco cónico de hierro, y la lanza gorda. */
 const asiria = (t: number, n: number): Pieza[] => montada(0x7a4e2e, 0x2e1c10, 0x5d3a22, n,
-  [funda(BARDA, 0.55, (i, j) => (j === 0 || j === (lejos(n) ? 5 : 9) ? RO : j % 2 ? ((i + j) % 4 === 1 ? BR : BRD) : BRO), n)],
+  [funda(BARDA, 0.55, (i, j, borde) => (borde ? t : (i + j) % 2 ? BRD : BRO), n)],
   hombre(t, n, [
     pintar(new THREE.ConeGeometry(9.8, 19, n).translate(0, 69, 0.3), HI), tubo([0, 57.5, 0.3], [0, 60.5, 0.3], 10, 10, 0x6f7a86, n),
     ...[-1, 1].map((s) => caja(1.6, 8, 5, [s * 8.6, 52, 1], HI)), ...hombreras(HI),
@@ -149,9 +139,9 @@ const persa = (t: number, n: number): Pieza[] => {
   const petral = funda([[0.6, 0.91, 0.37], [0.72, 0.91, 0.3], [0.86, 0.91, 0.12]], 0.68, () => BRD, n);
   const TIARA = 0xfffaf0, l = Math.min(n, 6);
   return montada(0xb0572c, 0x5f2a14, 0x8a4220, n,
-    [funda(BARDA, 0.55, (i, j) => (j === 0 || j === (lejos(n) ? 5 : 9) ? BRD : (i + j) % 2 ? 0x31497f : 0x2a3f6e), n), petral, ...tachas],
+    [funda(BARDA, 0.55, (i, j, borde) => (borde ? t : (i + j) % 2 ? 0x1f2a44 : 0x27324f), n), petral, ...tachas],
     hombre(t, l, [
-      bola([0, 58, -0.5], 10.2, TIARA, l, [1.02, 1, 1.05]), bola([0, 67, 2], 5.5, TIARA, l, [1, 1.1, 1.3]), tubo([0, 56, -6], [0, 49, -8], 6.5, 3.5, TIARA, l),
+      ...capucha(TIARA, l),
     ], { tronco: torso(t, BRO, l, 36), canilla: 0xc9843a }),
     moharra(lanzaJinete(t, n, HI, 42, 38), 42, 13, 6, HI));
 };
@@ -167,7 +157,7 @@ const pretil = (r: number, y0: number, y1: number, color: number, n: number, den
 function carro(t: number, n: number): Pieza[] {
   const v = lejos(n) ? 6 : 12, l = Math.min(n, 6);
   const caballos = [-0.36, 0.36].flatMap((x) => caballo(x < 0 ? 0xefe6d4 : 0xcbbfa8, 0x8a6a44, l, [
-    funda([[0.46, 0.9, 0.29], [0.6, 0.9, 0.32]], 0.72, () => RO, n), funda([[-0.14, 0.86, 0.305], [0.04, 0.86, 0.305]], 0.66, () => t, n),
+    funda([[0.46, 0.9, 0.29], [0.6, 0.9, 0.32]], 0.72, () => t, n), funda([[-0.14, 0.86, 0.305], [0.04, 0.86, 0.305]], 0.66, () => t, n),
   ]).map((g) => g.translate(x * M, 0, 0.45 * M)));
   const armazon: G[] = [
     pretil(0.6, PISO, 1.08, 0xb5733a, v), pretil(0.56, PISO, 1.08, CUO, v, true), pretil(0.62, 1.03, 1.11, BR, v), pretil(0.62, 0.7, 0.86, t, v), pretil(0.555, 0.82, 1.02, t, v, true),

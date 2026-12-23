@@ -119,6 +119,20 @@ export const tracio = (n: number, cresta?: number): G[] => [
 ];
 /** El casquete: media bola sobre la cabeza con su borde. */
 export const casquete = (color: number, borde: number, n: number): G[] => [pintar(new THREE.SphereGeometry(9.6, n, Math.round(n * 0.45), 0, Math.PI * 2, 0, Math.PI * 0.5).translate(0, 57, -0.8), color), tubo([0, 56.2, -0.8], [0, 57.8, -0.8], 9.9, 9.9, borde, n)];
+/** El capuchón de tela (la tiara persa): envuelve la cabeza dejando el hueco de la cara, más alto por detrás, con la punta vencida adelante, y baja por la nuca hasta los hombros. */
+export function capucha(color: number, n: number): G[] {
+  const hueco = 1.7, c: V = [0, 55, -1.2];
+  const partes = [new THREE.SphereGeometry(10.8, n + 2, Math.max(2, Math.round(n * 0.4)), 0, Math.PI * 2, 0, Math.PI * 0.4), new THREE.SphereGeometry(10.8, n + 2, Math.max(2, Math.round(n * 0.6)), Math.PI / 2 + hueco / 2, Math.PI * 2 - hueco, Math.PI * 0.4, Math.PI * 0.42)];
+  return partes.map((g) => {
+    const p = g.getAttribute('position');
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i), y = p.getY(i), z = p.getZ(i), arriba = Math.max(0, y / 10.8), abajo = Math.max(0, -y / 10.8), ancho = 1 + 0.75 * abajo ** 1.5;
+      p.setXYZ(i, x * ancho, y + 7 * arriba ** 2 * (1 - 0.4 * z / 10.8), z * ancho + 6 * arriba ** 4);
+    }
+    g.computeVertexNormals();
+    return pintar(g.translate(...c), color);
+  });
+}
 /** La cinta de la frente, que asoma por detrás del pelo. */
 export const cinta = (color: number, n: number): G[] => [tubo([0, 56, -0.6], [0, 58.6, -0.6], 10, 10, color, n)];
 
@@ -204,7 +218,7 @@ export function patas(pelaje: number, calza: number, n: number): Pieza[] {
   };
   return CADERAS.map((c, i): Pieza => ({ nombre: `pata${i}`, pivote: [c.x, PATA, c.z], con: pata(c.z).map((g) => g.translate(c.x, PATA, c.z)) }));
 }
-export const piernaJinete = (s: number, t: number, n: number) => [tubo([s * 5, 26, 1], [s * 12, 22, 11], 3.3, 3, t, n), bola([s * 12, 22, 11], 3, t, n), tubo([s * 12, 22, 11], [s * 12, 7, 7], 2.9, 2.4, CU, n), caja(4.4, 3, 8, [s * 12, 6, 9], CUO)];
+export const piernaJinete = (s: number, t: number, n: number, canilla = CU) => [tubo([s * 5, 26, 1], [s * 12, 22, 11], 3.3, 3, t, n), bola([s * 12, 22, 11], 3, t, n), tubo([s * 12, 22, 11], [s * 12, 7, 7], 2.9, 2.4, canilla, n), caja(4.4, 3, 8, [s * 12, 6, 9], CUO)];
 /** El arma del jinete, en la derecha: el brazo y la lanza en reposo. */
 export const lanzaJinete = (t: number, n: number, punta: number, arriba = 62, abajo = 36): Pieza => {
   const dir: V = [0, Math.cos(REPOSO_ARMA), Math.sin(REPOSO_ARMA)];
