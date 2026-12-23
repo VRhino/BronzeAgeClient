@@ -1038,7 +1038,8 @@ export function ordenar(batalla: Batalla, heroe: string, id: string, orden: Orde
   if (b.sinFuerza && !('retirada' in orden)) return 'solo_retirada';
   if ('retirada' in orden && b.cedidaPor) return 'solo_el_dueno';
   if ('mover' in orden && (!Number.isFinite(orden.mover.x) || !Number.isFinite(orden.mover.y) || Math.abs(orden.mover.x) > batalla.jugable / 2 || Math.abs(orden.mover.y) > batalla.jugable / 2)) return 'fuera_del_campo';
-  if ('mover' in orden && !pisable(batalla, orden.mover, orden.piso ?? 1)) return 'no_se_pisa';
+  // la caballería no sube al muro (docs/Batallas_Por_Individuos.md, «El muro»)
+  if ('mover' in orden && (!pisable(batalla, orden.mover, orden.piso ?? 1) || (orden.piso === 2 && batalla.pisos && deCaballeria(b.tropa)))) return 'no_se_pisa';
   if ('mover' in orden) {
     const f = aFormar(b, orden);
     if (!f) return 'orden_invalida';

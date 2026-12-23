@@ -1,7 +1,7 @@
 // La IA de las escuadras sin humano (docs/Analisis_Batallas_Bandidos.md §3.8), fase 1: «lo más básico, que se mueva». No hay niebla: ve todo. Cada
 // pocos segundos reparte tareas a su bando (banderas, carros o campo abierto) y cada escuadra hace la suya con las órdenes y los modos de siempre
 // (`mover`, `atacar`, Guardia, Escaramuza, la formación): ninguna regla de combate propia. Las escuadras de un humano no las toca nunca.
-import { activo, ALTURA, pisoDe, blancoDeJabalinas, empujarSiPuede, bloqueada, distancia, esDeTiro, fondo, ponerFormacion, REGLAS, trabados, type Batalla, type Bloque, type OrdenDeBloque } from './reglas';
+import { activo, ALTURA, pisoDe, VELOCIDAD_CABALLERIA, blancoDeJabalinas, empujarSiPuede, bloqueada, distancia, esDeTiro, fondo, ponerFormacion, REGLAS, trabados, type Batalla, type Bloque, type OrdenDeBloque } from './reglas';
 import type { Lado } from './protocolo';
 import { mandarPuerta, type Puerta } from './muro';
 
@@ -112,8 +112,11 @@ function repartir(batalla: Batalla, lado: Lado, cuerpos: Bloque[]): Map<Bloque, 
     tareas.set(b, guardia(dePuerta(p, -IA.puerta)));
   }
   if (fuera.length && lado === 'atacante' && fuera.every((p) => !p.abierta)) {
-    for (const b of libres) tareas.set(b, { meta: dePuerta(mejorPor(fuera, (p) => mide(b, p.hoja))!, fondo(b) / 2 + 0.6), radio: IA.carga, pegada: true });
-    return tareas;
+    // solo los de a pie: la caballería no rompe puertas
+    for (const b of libres.filter((x) => x.tropa.velocidad < VELOCIDAD_CABALLERIA)) {
+      tareas.set(b, { meta: dePuerta(mejorPor(fuera, (p) => mide(b, p.hoja))!, fondo(b) / 2 + 0.6), radio: IA.carga, pegada: true });
+      libres.splice(libres.indexOf(b), 1);
+    }
   }
   if (batalla.carros?.length) {
     const vivos = batalla.carros.filter((c) => !c.asegurado), propios = vivos.filter((c) => c.dueno === lado), ajenos = vivos.filter((c) => c.dueno !== lado);

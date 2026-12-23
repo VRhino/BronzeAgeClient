@@ -32,7 +32,7 @@ Este documento acota el cambio antes del código. Cuando esté hecho, lo que que
 | 5 | Cambiar de formación | Sigue la regla de 3 s con +25 % de daño hasta la fase 4 | 4 |
 | 6 | Banderas, suministros y carros | Cuentan los hombres que están dentro del círculo, no el centro de la escuadra | 1 |
 | 7 | Carga | El bonus solo para los hombres que llegan corriendo | 2 |
-| 8 | Altura | Sin ventaja por altura de momento | — |
+| 8 | Altura | En el suelo, sin ventaja por altura. En lo alto del muro de piedra (fuerte y ciudadela), la de «El muro» (Víctor, 2026-12-23) | §8 |
 | 9 | Obstáculos y proyectiles | Casas y empalizadas paran el tiro tenso; el que va por alto pasa por encima; el bosque, por probabilidad según los metros cruzados. Se vuelve a preguntar al empezar la fase 3 | 3 |
 | 10 | Forma de tiro de cada tropa | Tabla del cliente, sin tocar el motor | 3 |
 
@@ -183,3 +183,39 @@ probabilidad) no entra ahora.
 3. Equilibrio ±25 % frente a main: tiradores contra infantería y tiradores contra tiradores (bajas a los 60 s).
 4. Carga 15 contra 15 no peor que la de la fase 2.
 5. Capturas con F11: tiro tenso parado por una casa y tiro por alto por encima.
+
+## 8. El muro (fase 1, 0.271.106)
+
+Las batallas en lo alto del muro de piedra del fuerte (y de la ciudadela, cuando se le pase): reglas aprobadas por Víctor el 2026-12-23. La
+plaza y su empalizada no lo tienen. Las escalas, las torres de asedio, el ariete y la empalizada que se rompe van en la fase 2.
+
+### 8.1 Qué cambia
+
+- **Dos pisos.** Cada escuadra y cada hombre está en un piso: el suelo o lo alto del muro (`Bloque.piso`, en bits: 1 el suelo, 2 el muro, 3
+  en una subida, que es de los dos). Se pisan el paso del muro, los machones y los torreones; las torres, no. Solo se cambia de piso por las
+  subidas de 6 m. Bajo el torreón de una puerta, unos pasan por el suelo y otros están encima (`servidor-batalla/muro.ts`, `CLASE`).
+- **Caminos.** El A* busca primero en el piso de la escuadra; si no llega, por los dos pisos, juntos en las subidas (`buscarCaminoEnPisos`).
+  Las zonas sin salida se saben sin buscar, también entre pisos (`seTocan`).
+- **Las mismas órdenes arriba.** El clic derecho o el trazo en lo alto del muro mandan con `piso: 2`; el servidor encaja la formación en el
+  paso (`enElMuro`): de cara al campo, con las filas que caben en lo hondo; de través, cortando el paso, los que caben a lo ancho (una
+  milicia de 25, 12 de frente).
+- **Golpes, empujones y choques**, solo entre hombres del mismo piso; el de una subida, con los dos.
+- **La caballería y los carros no suben.**
+- **El tiro:** del muro al suelo, +20 % de alcance; del suelo a uno del paso o de un torreón, el pretil para la mitad de lo que le da (no al
+  de una subida); entre dos de arriba, normal (`ALTURA`).
+- **La huida:** la que huye del muro baja por su subida más cercana, en formación, hasta el pie; con un enemigo en esa subida, se queda y pelea.
+- **Banderas:** el muro no tiene; estar arriba no cuenta para tomar la de abajo.
+- **Las puertas** empiezan cerradas, y cerradas no se pasan. El dueño (al empezar, el defensor) las abre y cierra con un clic; no se cierra
+  la que tiene a alguien en su boca: la orden espera a que quede libre. Quien aguanta 20 s solo en su torreón pasa a mandarla. Una escuadra de
+  a pie pegada a una cerrada la golpea entera (los de delante pegan y los de detrás empujan): 20 hombres la rompen en unos 3 min (`PUERTA`),
+  y la rota ya no se cierra.
+- **La IA del fuerte:** el defensor pone sus tiradores tras el pretil junto a las puertas de fuera, una escuadra de infantería en cada una y
+  la reserva en la X; tiene cerradas las de fuera y abiertas las dos de dentro mientras no pierda la X. El atacante, con todas cerradas, va a
+  romper la más cercana. La infantería de la IA va a por los de su piso.
+
+### 8.2 Cómo se sabe que está hecho
+
+`pruebas/batallaMuroPisable.test.ts`: la milicia de través forma 12 de frente; dos milicias pelean arriba sin caerse; nadie pega a otro piso,
+tampoco bajo el torreón; el +20 % y la mitad del pretil, y el de la subida sin pretil; 20 hombres rompen una puerta en unos 3 min; el torreón
+aguantado 20 s; la puerta que espera a su boca libre; de un sitio del muro a otro sin bajar; la huida por la subida y la que se queda; en una
+subida pelean el de arriba y el de abajo; y una batalla de la IA en el fuerte acaba antes del tiempo.

@@ -148,6 +148,18 @@ export function obraDeFuerte(spawns: Spawns): { muros: (Caja & { fuera: boolean 
   };
 }
 
+/** Lo alto del fuerte `f` (colocado en el campo) en (x, y), en m sobre el origen de su plano: el paso de un muro, machón o torreón; en una
+ * subida, el de su peldaño; null si ahí no hay nada de eso. Para pintar a los que están arriba (docs/Batallas_Por_Individuos.md, «El muro»). */
+export function arribaDelFuerte(f: { centro: P; giro: number }, x: number, y: number): number | null {
+  const c = Math.cos(f.giro), s = Math.sin(f.giro), dx = x - f.centro.x, dy = y - f.centro.y, u = dx * c + dy * s, v = -dx * s + dy * c;
+  for (const [t, px, py, l, fo, a, suelo, arriba] of FUERTE.piezas) {
+    if (t !== 'muro' && t !== 'machon' && t !== 'torreon' && t !== 'subida') continue;
+    const ca = Math.cos(a), sa = Math.sin(a), lu = (u - px) * ca + (v - py) * sa, lv = -(u - px) * sa + (v - py) * ca;
+    if (Math.abs(lu) <= l / 2 && Math.abs(lv) <= fo / 2) return t === 'subida' ? suelo + (arriba - suelo) * (lu / l + 0.5) : arriba;
+  }
+  return null;
+}
+
 /** Lo ocupado del plano para nacer, cada metro: lo construido, las cercas, la roca y las manzanas; para el defensor, también lo de fuera. */
 let ocupadoYa: ReturnType<typeof hacerOcupado> | undefined;
 function hacerOcupado() {

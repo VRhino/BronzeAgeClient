@@ -14,10 +14,12 @@
 import * as THREE from 'three';
 import type { BattleTicket } from '../contrato/gen/bronzeage/v1/battle_pb';
 import { medir } from '../rendimiento';
-import { EXPULSADO, MODOS, VERSION, type BanderaVisto, type BloqueVisto, type CampoDeBatalla, type CarroVisto, type DelServidor, type HeroeVisto, type Lado, type Modo, type Rect, type Fin, type Paso, type SuministroVisto } from '../../servidor-batalla/protocolo';
+import { EXPULSADO, MODOS, VERSION, type BanderaVisto, type BloqueVisto, type CampoDeBatalla, type CarroVisto, type DelServidor, type HeroeVisto, type Lado, type Modo, type Rect, type Fin, type Paso, type PuertaVisto, type SuministroVisto } from '../../servidor-batalla/protocolo';
 import { campoDelTicket } from './campo/ticket';
 import { alturaDelCampo, type Campo } from './campo/generador';
 import { trazadoDelTicket } from './campo/pueblo';
+import { arribaDelFuerte, obraDeFuerte } from './campo/fuerte';
+import { COLOR } from '../ciudad3d/config';
 import { CALIDADES, type Calidad, Vista3D } from './vistaCampo';
 import { carro as carroDelMundo, soldado, Tropel } from '../mundo3d/figuras';
 import { anotarPerdidas, atacadas, avisosDe, avisosDeBanderas, avisosDeCarros, avisosDeSuministros, elegir, entre, PERDIDA_MS, textoDelFin, type Perdida, type Toma } from './estado';
@@ -193,8 +195,12 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
   /** Las teclas de la batalla (`teclas.ts`): la cámara de `vistaCampo.ts` lee esta misma tabla, así que se cambia en su sitio. */
   const teclas = cargarTeclas(leer(CLAVE_TECLAS));
   vista.teclas = teclas;
-  const campo: Campo = campoDelTicket(op.ticket);
-  vista.pintar(campo, campo.spawns ? trazadoDelTicket(op.ticket, campo.spawns) : null);
+  const campo: Campo = campoDelTicket(op.ticket), trazado = campo.spawns ? trazadoDelTicket(op.ticket, campo.spawns) : null;
+  vista.pintar(campo, trazado);
+  // el fuerte (docs/Batallas_Por_Individuos.md, «El muro»): la altura de lo alto de su muro en (x, y), o null; sus puertas, cerradas, abiertas o rotas
+  const fuerte = trazado?.fuerte, bocas = fuerte && campo.spawns ? obraDeFuerte(campo.spawns).puertas : [];
+  const baseFuerte = fuerte ? alturaDelCampo(campo, fuerte.centro.x, fuerte.centro.y) - fuerte.relieve.altura(0, 0) * fuerte.metrosPorUl : 0;
+  const alturaArriba = (x: number, y: number) => { const a = fuerte ? arribaDelFuerte(fuerte, x, y) : null; return a === null ? null : baseFuerte + a; };
   vista.activa(true);
 
   let info: CampoDeBatalla | null = null, paso: Paso | null = null, ordenes = 0;
@@ -364,6 +370,7 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     else if ('paso' in m) {
       paso = m.paso;
       lanzarDisparos(m.paso.bloques);
+      if (m.paso.puertas) pintarPuertas(m.paso.puertas);
       if (gizmos?.grupo.visible) gizmos.pintarEscuadras(m.paso.bloques);
     }
     else if ('fin' in m) acabar(m.fin);
@@ -675,6 +682,30 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
   }
   /** Los carros del último paso y, por cada uno, su figura, su círculo de influencia (del color de quien lo controla; amarillo si se disputa
    * o si lo tienes elegido) y su barra (la conquista, del color de quien lo toma, o la cuenta de asegurar, en blanco). */
+  /** Las hojas de las puertas del fuerte: la cerrada, de pie en su boca; la abierta, sin pintar (la del fuerte ya va abierta); la rota, caída. */
+  const hojas = new Map<string, THREE.Mesh>();
+  function pintarPuertas(ps: PuertaVisto[]): void {
+    for (const p of ps) {
+      const boca = bocas[Number(p.id.split('-')[1])];
+      if (!boca) continue;
+      let h = hojas.get(p.id);
+      if (!h) {
+        h = new THREE.Mesh(new THREE.BoxGeometry(Math.hypot(boca.b.x - boca.a.x, boca.b.y - boca.a.y) + 0.6, 5, 0.5), new THREE.MeshLambertMaterial({ color: COLOR.madera }));
+        h.rotation.y = -Math.atan2(boca.b.y - boca.a.y, boca.b.x - boca.a.x);
+        vista.escena.add(h);
+        hojas.set(p.id, h);
+      }
+      h.visible = !p.abierta || p.rota;
+      h.position.set(p.x, alturaDelCampo(campo, p.x, p.y) + (p.rota ? 0.3 : 2.5), p.y);
+      h.rotation.x = p.rota ? Math.PI / 2 : 0;
+      (h.material as THREE.MeshLambertMaterial).color.setHex(p.rota ? COLOR.maderaOscura : COLOR.madera);
+    }
+  }
+  /** La puerta tuya del fuerte (no rota) junto a cuya hoja cae el clic en (x, y) de la pantalla, o null. */
+  const puertaEn = (x: number, y: number) => {
+    const q = paso?.puertas?.length && info ? sueloXY(x, y) : null;
+    return (q && paso!.puertas!.find((p) => p.dueno === info!.lado && !p.rota && Math.hypot(p.x - q.x, p.y - q.y) < 4)) || null;
+  };
   let carros: CarroVisto[] = [], rindo = false;
   const figurasCarro = new Map<string, { grupo: THREE.Group; lona: THREE.MeshLambertMaterial; aro: THREE.Mesh; donde: { x: number; y: number }; barra: { sprite: THREE.Sprite; lienzo: HTMLCanvasElement; dibujada: string } }>();
   function pintarCarros(): void {
@@ -854,7 +885,7 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
 
   // clic (sin arrastrar): el izquierdo elige, el derecho manda; el doble clic derecho, a la carrera
   const lienzo = vista.renderer.domElement;
-  let abajo: { x: number; y: number } | null = null, ultimoDerecho = { t: 0, x: 0, y: 0 }, inicioDelTrazo: { x: number; y: number } | null = null;
+  let abajo: { x: number; y: number } | null = null, ultimoDerecho = { t: 0, x: 0, y: 0 }, inicioDelTrazo: { x: number; y: number } | null = null, trazoArriba = false;
   /** Alt y el botón izquierdo, con escuadras elegidas: el grupo entero se lleva arrastrando (`girar`: con Ctrl, girándolo). */
   let llevar: { desde: { x: number; y: number }; girar: boolean } | null = null;
   /** Dónde quedan las elegidas que se llevan con Alt, con el ratón en (x, y) de la pantalla. */
@@ -865,10 +896,24 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
   /** El arrastre derecho (más de 12 px, para que un clic con temblor siga siendo un clic) traza una línea; el izquierdo, un recuadro (más de 4). */
   const umbral = (boton: number) => (boton === 2 ? 12 : 4);
   const sueloXY = (x: number, y: number) => { const q = vista.sueloEn(x, y); return q ? { x: q.x, y: q.z } : null; };
+  /** El punto de lo alto del muro del fuerte bajo (x, y) de la pantalla, o null: el rayo, a pasos de 0,5 m hasta el suelo. */
+  const muroXY = (x: number, y: number) => {
+    const q = fuerte ? vista.sueloEn(x, y) : null;
+    if (!q) return null;
+    const r = lienzo.getBoundingClientRect(), rayo = new THREE.Raycaster();
+    rayo.setFromCamera(new THREE.Vector2(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1), vista.camara);
+    const o = rayo.ray.origin, d = rayo.ray.direction, total = o.distanceTo(q);
+    for (let t = 0; t < total; t += 0.5) {
+      const px = o.x + d.x * t, pz = o.z + d.z * t, h = alturaArriba(px, pz);
+      if (h !== null && o.y + d.y * t <= h + 0.1) return { x: px, y: pz };
+    }
+    return null;
+  };
   lienzo.addEventListener('pointerdown', (e) => {
     abajo = { x: e.clientX, y: e.clientY };
     if (e.button === 1) siguiendo = []; // girar la cámara con el ratón la suelta
-    inicioDelTrazo = e.button === 2 ? sueloXY(e.clientX, e.clientY) : null;
+    const enMuro = e.button === 2 ? muroXY(e.clientX, e.clientY) : null;
+    [inicioDelTrazo, trazoArriba] = [e.button === 2 ? (enMuro ?? sueloXY(e.clientX, e.clientY)) : null, !!enMuro];
     const desde = e.button === 0 && e.altKey && elegidos.size ? sueloXY(e.clientX, e.clientY) : null;
     llevar = desde && { desde, girar: e.ctrlKey || e.metaKey };
   });
@@ -895,8 +940,9 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     }
     if (Math.hypot(e.clientX - abajo.x, e.clientY - abajo.y) > umbral(e.button)) {
       if (e.button === 2 && ini) {
-        const fin = sueloXY(e.clientX, e.clientY);
-        if (fin) ordenarAndando(trazoDe(ini, fin), false, e.shiftKey);
+        // el trazo que empieza en lo alto del muro forma allí (el servidor lo encaja en el paso)
+        const fin = (trazoArriba && muroXY(e.clientX, e.clientY)) || sueloXY(e.clientX, e.clientY);
+        if (fin) ordenarAndando({ ...trazoDe(ini, fin), ...(trazoArriba && { piso: 2 }) }, false, e.shiftKey);
       }
       // el arrastre izquierdo es un recuadro: las tuyas que toca, por su huella en pantalla (con Mayús o Ctrl, suma)
       if (e.button === 0 && paso) {
@@ -919,7 +965,10 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
       return;
     }
     const bloque = bloqueEn(e.clientX, e.clientY);
-    if (e.button === 0) {
+    // un clic en una puerta tuya del fuerte la abre o la cierra
+    const puerta = e.button === 0 && !bloque ? puertaEn(e.clientX, e.clientY) : null;
+    if (puerta) mandar({ orden: { id: ++ordenes, bloques: [], accion: { puerta: { id: puerta.id, abrir: !puerta.abierta } } } });
+    else if (e.button === 0) {
       elegir(elegidos, bloque && info.tuyos.includes(bloque.id) ? bloque.id : null, e);
       // Ctrl+doble clic en una escuadra: todas las tuyas de su tipo
       if ((e.ctrlKey || e.metaKey) && bloque && paso && info.tuyos.includes(bloque.id)) {
@@ -937,8 +986,9 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
       // con Alt, las de tiro van al cuerpo a cuerpo en vez de tirar
       if (bloque && bloque.lado !== info.lado) ordenarAndando({ atacar: { bloque: bloque.id }, ...(e.altKey && { cuerpo: true }) }, correr, e.shiftKey);
       else {
-        const q = vista.sueloEn(e.clientX, e.clientY);
-        if (q) {
+        const m = muroXY(e.clientX, e.clientY), q = vista.sueloEn(e.clientX, e.clientY);
+        if (m) ordenarAndando({ mover: m, piso: 2 }, correr, e.shiftKey);
+        else if (q) {
           ordenarAndando({ mover: { x: q.x, y: q.z } }, correr, e.shiftKey);
           for (const id of carrosElegidos) mandar({ orden: { id: ++ordenes, bloques: [], accion: { carro: { id, mover: { x: q.x, y: q.z } } } } });
         }
@@ -1038,10 +1088,11 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
       const dibujo = DIBUJO[b.tropaId], d = vista.camara.position.distanceTo(enSombra.set(b.x, alturaDelCampo(campo, b.x, b.y), b.y));
       const lejos = !!dibujo && (d > LEJOS[calidad] * 1.1 || (d > LEJOS[calidad] * 0.9 && !!deLejos.get(b.id)));
       deLejos.set(b.id, lejos);
+      const arriba = b.arriba ? new Set(b.arriba) : null;
       tropa.soldados.forEach((s, i) => {
         let g = figuraDe.get(s);
         if (!g) figuraDe.set(s, (g = libres[i]!));
-        const suelo = alturaDelCampo(campo, s.x, s.y);
+        const suelo = (arriba?.has(s.sitio) ? alturaArriba(s.x, s.y) : null) ?? alturaDelCampo(campo, s.x, s.y);
         if (elegidos.has(b.id) && nCirculos < MAX_CIRCULOS) circulos.setMatrixAt(nCirculos++, matriz.makeTranslation(s.x, suelo + 0.05, s.y));
         if (dibujo && nSombras < MAX_SOMBRAS) sombras.setMatrixAt(nSombras++, matrizSombra.compose(enSombra.set(s.x, suelo + 0.04, s.y), giroSombra.setFromAxisAngle(ARRIBA, Math.PI / 2 - s.rumbo), dibujo === 'montada' ? escalaSombra.set(0.7, 1, 1.2) : dibujo === 'carro' ? escalaSombra.set(0.85, 1, 1.6) : escalaSombra.set(0.65, 1, 0.65)));
         // la fila de delante de la línea de la milicia, de rodillas si no anda; luchando, el golpe del arma (cada uno a su ritmo)
@@ -1428,4 +1479,5 @@ const RECHAZO = {
   no_es_caballeria: 'Solo la caballería y los carros pueden retirarse a recargar.',
   en_espera: 'Aún no pueden volver a empujar: están recobrando el aliento.',
   en_reposo: 'En reposo no hay habilidades: forma primero.',
+  puerta_rota: 'Esa puerta está rota: ya no se cierra.',
 } as const;

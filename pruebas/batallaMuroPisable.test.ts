@@ -27,11 +27,12 @@ function fuerte(at: [string, number][], de: [string, number][], ia = false): Bat
   alSeco(b, c.spawns!);
   ponerMuro(b, c.spawns!);
   for (const x of b.bloques) x.mando = ia ? { ia: x.lado } : ({ humano: 'yo' } as never);
-  b.fase = 'en_curso' as never;
   return b;
 }
 const de = (b: Batalla, lado: string, tropa?: string) => b.bloques.find((x) => x.lado === lado && (!tropa || x.tropa.id === tropa) && x.soldados > 0)!;
 const clase = (b: Batalla, p: P) => { const r = b.noSePisa!; return b.pisos!.clase[Math.floor((p.y + r.lado / 2) / r.celda) * r.n + Math.floor((p.x + r.lado / 2) / r.celda)]; };
+/** Una orden de mover a `p` en lo alto del muro. */
+const alMuro = (p: P, rumbo?: number): { mover: P; piso: number; rumbo?: number; columnas?: number } => ({ mover: { x: p.x, y: p.y }, piso: 2, ...(rumbo !== undefined && { rumbo }) });
 /** Pone `x` en `p`, en `piso`, quieto y de cara a `rumbo`; sus hombres nacen en su sitio en el paso siguiente. */
 function poner(x: Bloque, p: P, piso: number, rumbo: number, columnas?: number) {
   Object.assign(x, { x: p.x, y: p.y, piso, rumbo, orden: { quieto: true }, cola: [], hombres: undefined, rastro: undefined, ruta: undefined, ...(columnas && { columnas }) });
@@ -51,10 +52,15 @@ function paseo(b: Batalla, d: number) {
 describe('el muro', { timeout: 120_000 }, () => {
   test('una milicia de 25, de través en el paso, forma 12 de frente; de cara al campo, todo el paso de hondo', () => {
     const b = fuerte([['milicia_lanceros', 25]], [['milicia_lanceros', 25]]), x = de(b, 'defensor'), { m, giro } = paseo(b, 10);
-    expect(enElMuro(b, x, { mover: m, piso: 2, rumbo: giro }).columnas).toBe(12);
-    const campo = enElMuro(b, x, { mover: m, piso: 2 });
+    expect(enElMuro(b, x, alMuro(m, giro)).columnas).toBe(12);
+    const campo = enElMuro(b, x, alMuro(m));
     expect(campo.rumbo).toBeCloseTo(Math.atan2(Math.cos(giro), -Math.sin(giro)));
     expect(Math.ceil(25 / campo.columnas!)).toBeLessThanOrEqual(m.fondo);
+  });
+
+  test('la caballería no sube al muro', () => {
+    const b = fuerte([['exploradores_caballo', 10]], [['milicia_lanceros', 25]]), { m } = paseo(b, 6);
+    expect(ordenar(b, 'yo', de(b, 'atacante').id, { mover: { x: m.x, y: m.y }, piso: 2 })).toBe('no_se_pisa');
   });
 
   test('dos milicias pelean en formación arriba del muro, y ninguno se cae al suelo', () => {
@@ -200,7 +206,7 @@ describe('los caminos y la huida', { timeout: 120_000 }, () => {
   });
 
   test('una batalla de la IA en el fuerte acaba antes del tiempo', () => {
-    const b = fuerte([['hoplitas_ciudadanos', 30], ['arqueros', 20], ['exploradores_caballo', 10]], [['espadachines_bronce', 30], ['honderos', 20], ['lanceros_pesados', 20]], true);
+    const b = fuerte([['hoplitas_ciudadanos', 30], ['espadachines_bronce', 30], ['arqueros', 20]], [['espadachines_bronce', 30], ['honderos', 20], ['lanceros_pesados', 20]], true);
     let f = final(b);
     while (!f) { paso(b, REGLAS.paso); f = final(b); }
     expect(f.razon).not.toBe('tiempo_agotado');
