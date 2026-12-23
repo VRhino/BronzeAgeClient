@@ -275,3 +275,31 @@ cuatro banderas, por el muro y sus subidas. La IA del defensor tiene abiertas la
 en el fuerte, la X; en la ciudadela, en cuanto cae la A o la B de la ciudad, cierra el fuerte. Las zonas sin salida ya eran de los dos pisos (§8).
 `pruebas/batallaEscalas.test.ts` («la ciudadela»): sus 4 juegos se pueden coger y con ellos se toma un tramo vacío de la muralla de la ciudad; en una batalla de la IA
 nadie se queda en otro piso que su escuadra. En la mesa, `?tipo=ciudadela` (y `&lado=defensor`).
+
+## 10. Las torres de asedio (fase 3, 0.271.110)
+
+Cifras en `servidor-batalla/torres.ts` (`TORRE`, por ajustar jugando); lo demás, en `muro.ts`.
+
+- **Dónde.** Una en el fuerte y dos en la ciudadela, en fila 30 m delante de la bandera del atacante (las que caen donde no se pisa, hacia
+  ella: `alPisable`); ninguna en la atalaya. Los sitios donde se arriman vienen del plano (`asedio` en `fuerte-v2.json` y `ciudadela-v2.json`,
+  de `pruebas/planos-aldea/avanzadas2.py`): un punto del muro y su normal de fuera; `obraDeFuerte` los pasa al campo con `cara`, medio fondo
+  del muro. Su carril, de `TORRE.carril` m hasta la cara del muro, se pinta en el suelo para los dos bandos.
+- **Empujarla.** Clic derecho en una torre parada con escuadras de a pie del atacante elegidas (`{coger:{torre}}`): van a ella y la empujan al
+  llegar; con ella, clic derecho en el carril de un sitio libre (`{arrimar:{sitio}}`): van a su pie y, por él, recto hasta el muro. La torre va
+  delante de su escuadra, a `TORRE.velocidad` (1 m/s) con 20 hombres y, con menos, como la toma de un carro (`velocidadDeTorre`). Los que
+  empujan no tiran, y los tiros que les llegan de delante de la torre le dan a ella. Rechazos: `sin_torre`, `torre_ocupada`, `no_se_arrima`.
+- **Arrimada.** Su subida (`subidaDeTorre`: de su espalda a `TORRE.entra` m dentro del paso del muro, `TORRE.puente` m de ancho, 5 hombres)
+  se estampa como la de una escala (`apoyar`, clase `CLASE.puente`, que como la escala pasa sobre la cara del muro); es una subida más del
+  atacante (`subidaDe`). Ya no se mueve ni la tiran.
+- **Romperla.** `TORRE.vida` 36000: cada tiro le quita su daño y cada hombre de a pie del defensor pegado a ella `TORRE.golpe` por s. Una
+  escuadra de 20 arqueros le quita unos 450 por s y la tiene a tiro los últimos ~40 m: con una llega con la mitad; con dos cae a unos 15 m.
+  Si cae arrimada, se quita su subida y muere uno de cada dos de los que hay en ella; los demás, al piso que pisan.
+- **Si la sueltan.** Si la escuadra que la empuja huye o cae, la torre se queda parada donde está y otra la puede coger.
+- **La IA del defensor.** Sus escuadras de tiro tiran a los que empujan una torre si los tienen a tiro, antes que a otro blanco; y manda una
+  escuadra de a pie a lo alto del muro del sitio adonde va o donde está (en `repartir`, tras las de las escalas). El uso de las torres por la IA
+  del atacante queda para la fase 4.
+
+`pruebas/batallaTorres.test.ts`: desde su base, con una escuadra de arqueros llega (y a los que empujan no les da) y con dos cae casi al llegar;
+20 hombres a 1 m/s y 10 más despacio; cuántas hay y solo en un sitio marcado y libre; por el puente de 5 en fondo y arriba en formación; si
+huye su escuadra se queda y otra la coge; si cae, muere la mitad de los de dentro; y la IA del defensor. En la mesa, `?tipo=fuerte` y
+`?tipo=ciudadela` (y `&lado=defensor`).
