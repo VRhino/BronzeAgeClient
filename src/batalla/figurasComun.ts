@@ -15,6 +15,9 @@ export interface Tropa { tipo: 'pie' | 'montada' | 'carro'; piezas: (t: number, 
 
 export const K = 0.136 / 62;
 
+/** El color `c`, más oscuro (`k` < 1) o más claro. */
+export const tono = (c: number, k: number) => new THREE.Color(c).multiplyScalar(k).getHex();
+
 export const BR = 0xe6b04e, BRO = 0xa86e2a, CU = 0x8a5230, CUO = 0x5f3820, LI = 0xf3ead6, RO = 0xb82a22, CAPA = 0x8a1f1c, PI = 0xd19a68, PE = 0x4a2c18, MA = 0x8a5a2e, HI = 0xb4bdc7, T = 0x2a1608;
 
 export function pintar(g: G, color: number): G {
@@ -25,7 +28,7 @@ export function pintar(g: G, color: number): G {
 }
 
 const ARRIBA = new THREE.Vector3(0, 1, 0);
-function apuntar(g: G, a: V, dir: V): G {
+export function apuntar(g: G, a: V, dir: V): G {
   return g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(ARRIBA, new THREE.Vector3(...dir).normalize())).translate(...a);
 }
 export const resta = (b: V, a: V): V => [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
@@ -33,10 +36,12 @@ export const mez = (a: V, b: V, t: number): V => [a[0] + (b[0] - a[0]) * t, a[1]
 const largo = (v: V) => Math.hypot(...v);
 export const mas = (a: V, d: V, l: number): V => { const k = l / largo(d); return [a[0] + d[0] * k, a[1] + d[1] * k, a[2] + d[2] * k]; };
 
-export const tubo = (a: V, b: V, ra: number, rb: number, color: number, n: number) => pintar(apuntar(new THREE.CylinderGeometry(rb, ra, largo(resta(b, a)), n).translate(0, largo(resta(b, a)) / 2, 0), a, resta(b, a)), color);
+/** Haciendo la de lejos: los tubos, sin tapas; las bolas, de dos franjas; brazos y piernas, de tres lados y sin codos ni rodillas, y sin ojos. */
+export const deLejos = { ahora: false };
+export const tubo = (a: V, b: V, ra: number, rb: number, color: number, n: number) => pintar(apuntar(new THREE.CylinderGeometry(rb, ra, largo(resta(b, a)), n, 1, deLejos.ahora).translate(0, largo(resta(b, a)) / 2, 0), a, resta(b, a)), color);
 export const bola = (c: V, r: number, color: number, n: number, e: V = [1, 1, 1]) => {
   const m = r < 4 && e[0] === 1 ? Math.max(4, n - 3) : n;
-  return pintar(new THREE.SphereGeometry(r, m, Math.max(3, Math.round(m * 0.7))).scale(...e).translate(...c), color);
+  return pintar(new THREE.SphereGeometry(r, m, deLejos.ahora ? 2 : Math.max(3, Math.round(m * 0.7))).scale(...e).translate(...c), color);
 };
 export const caja = (w: number, h: number, d: number, c: V, color: number, rx = 0, rz = 0) => pintar(new THREE.BoxGeometry(w, h, d).rotateX(rx).rotateZ(rz).translate(...c), color);
 export const disco = (c: V, r: number, grueso: number, color: number, n: number) => pintar(new THREE.CylinderGeometry(r, r, grueso, n).rotateX(Math.PI / 2).translate(...c), color);
@@ -82,20 +87,21 @@ export function unir(con: G[], sin: G[], grosor: number): G {
 export const HOMBRO_D: V = [-10, 45, 0], HOMBRO_I: V = [10, 45, 0];
 
 export function brazo(h: V, c: V, m: V, manga: number, antebrazo: number, lados: number): G[] {
-  const n = Math.max(4, lados - 2);
-  return [tubo(h, c, 2.8, 2.5, PI, n), tubo(h, mez(h, c, 0.55), 3.7, 3.4, manga, n), bola(c, 2.5, PI, n), tubo(c, m, 2.5, 2.3, antebrazo, n), bola(m, 3.3, PI, n)];
+  const n = Math.max(deLejos.ahora ? 3 : 4, lados - 2);
+  return [tubo(h, c, 2.8, 2.5, PI, n), tubo(h, mez(h, c, 0.55), 3.7, 3.4, manga, n), ...(deLejos.ahora ? [] : [bola(c, 2.5, PI, n)]), tubo(c, m, 2.5, 2.3, antebrazo, n), bola(m, 3.3, PI, n)];
 }
 function pierna(x: number, espinilla: number, lados: number): G[] {
-  const n = Math.max(4, lados - 2);
+  const n = Math.max(deLejos.ahora ? 3 : 4, lados - 2);
   const cadera: V = [x, 27, 0], rodilla: V = [x, 14, 0.8], tobillo: V = [x, 3.2, 0];
-  return [tubo(cadera, rodilla, 3.3, 2.9, PI, n), bola(rodilla, 2.9, PI, n), tubo(rodilla, tobillo, 2.9, 2.2, espinilla, n), caja(4.6, 3.2, 8.6, [x, 1.6, 2.2], CUO)];
+  return [tubo(cadera, rodilla, 3.3, 2.9, PI, n), ...(deLejos.ahora ? [] : [bola(rodilla, 2.9, PI, n)]), tubo(rodilla, tobillo, 2.9, 2.2, espinilla, n), caja(4.6, 3.2, 8.6, [x, 1.6, 2.2], CUO)];
 }
 export const piernas = (espinilla: number, n: number): Pieza[] => [
   { nombre: 'piernaD', pivote: [-4.6, 27, 0], con: pierna(-4.6, espinilla, n) },
   { nombre: 'piernaI', pivote: [4.6, 27, 0], con: pierna(4.6, espinilla, n) },
 ];
-export const cara = (n: number): G[] => [bola([0, 54.5, 0.6], 8.7, PI, n), bola([0, 55, -1.8], 8.6, PE, n), bola([0, 49.3, 4.4], 5.4, PE, n, [1.05, 0.8, 0.7])];
-export const ojos = (): G[] => [-3.2, 3.2].map((x) => caja(1.7, 2.2, 1, [x, 55.5, 8.4], T));
+/** La cabeza: la cara, el pelo y la barba (`barba` nula, lampiño). */
+export const cara = (n: number, pelo = PE, barba: number | null = PE): G[] => [bola([0, 54.5, 0.6], 8.7, PI, n), bola([0, 55, -1.8], 8.6, pelo, n), ...(barba === null ? [] : [bola([0, 49.3, 4.4], 5.4, barba, Math.max(3, n - 2), [1.05, 0.8, 0.7])])];
+export const ojos = (): G[] => deLejos.ahora ? [] : [-3.2, 3.2].map((x) => caja(1.7, 2.2, 1, [x, 55.5, 8.4], T));
 export const perfil = (falda: number, cinto: number, pecho: number, pteruges?: number): [number, number, number][] => [
   [11, 13.5, LI], [10.6, 15.5, falda], ...(pteruges ? [[9.3, 20, pteruges] as [number, number, number]] : []), [7.6, 26.5, cinto], [7.7, 29.5, pecho], [9, 38, pecho], [10.2, 42.5, pecho], [7.5, 46.5, PI], [3.8, 48, PI],
 ];
@@ -106,27 +112,55 @@ export const capa = (y0: number, y1: number, r0: number, r1: number, color: numb
 
 export const corintio = (n: number): { con: G[]; sin: G[] } => ({ con: [bola([0, 54.2, 0.3], 9.6, BR, n, [1, 1.12, 1.05])], sin: [caja(10, 2.2, 2, [0, 56, 9.6], T), caja(2.8, 8, 2, [0, 51, 9.7], T)] });
 export const conico = (n: number): G[] => [pintar(new THREE.ConeGeometry(9.5, 18, n).translate(0, 68.5, 0.3), BR), tubo([0, 58, 0.3], [0, 60, 0.3], 9.7, 9.7, BRO, n)];
-export const tracio = (n: number, cresta: number): G[] => [
+export const tracio = (n: number, cresta?: number): G[] => [
   pintar(new THREE.SphereGeometry(9.4, n, Math.round(n * 0.7), 0, Math.PI * 2, 0, Math.PI * 0.55).translate(0, 54.5, 0.3), BR),
-  caja(14, 1.4, 5, [0, 56.5, 8.6], BR, 0.25), ...[-1, 1].map((s) => caja(2, 8, 7, [s * 8.3, 50.5, 2], BR)), cimera([0, 61, -2], 9, 4, cresta, n, false),
+  caja(14, 1.4, 5, [0, 56.5, 8.6], BR, 0.25), ...[-1, 1].map((s) => caja(2, 8, 7, [s * 8.3, 50.5, 2], BR)), ...(cresta === undefined ? [] : [cimera([0, 61, -2], 9, 4, cresta, n, false)]),
 ];
+/** El casquete: media bola sobre la cabeza con su borde. */
+export const casquete = (color: number, borde: number, n: number): G[] => [pintar(new THREE.SphereGeometry(9.6, n, Math.round(n * 0.45), 0, Math.PI * 2, 0, Math.PI * 0.5).translate(0, 57, -0.8), color), tubo([0, 56.2, -0.8], [0, 57.8, -0.8], 9.9, 9.9, borde, n)];
+/** La cinta de la frente, que asoma por detrás del pelo. */
+export const cinta = (color: number, n: number): G[] => [tubo([0, 56, -0.6], [0, 58.6, -0.6], 10, 10, color, n)];
 
 // ---- armas y escudos ----
 
-export const espada = (m: V, dir: V, color: number, n: number): G[] => [bola(mas(m, dir, -3.2), 1.6, BR, n), tubo(mas(m, dir, -3), mas(m, dir, 2), 1.2, 1.2, CUO, 4), caja(8, 1.6, 2.6, mas(m, dir, 2.6), BR), hoja(mas(m, dir, 3), dir, 26, 6.5, color)];
+export const espada = (m: V, dir: V, color: number, n: number, l = 26, ancho = 6.5): G[] => [bola(mas(m, dir, -3.2), 1.6, BR, n), tubo(mas(m, dir, -3), mas(m, dir, 2), 1.2, 1.2, CUO, 4), caja(8, 1.6, 2.6, mas(m, dir, 2.6), BR), hoja(mas(m, dir, 3), dir, l, ancho, color)];
+/** Media hoja de hacha en el plano del frente, hacia `lado` (−1, la derecha del hombre). */
+export const filo = (c: V, r: number, grueso: number, color: number, n: number, lado: number) => pintar(new THREE.CylinderGeometry(r, r, grueso, n, 1, false, lado < 0 ? Math.PI : 0, Math.PI).rotateX(Math.PI / 2).translate(...c), color);
 export const lanza = (m: V, dir: V, arriba: number, abajo: number, punta: number, moharra = 11): G[] => [
   tubo(mas(m, dir, -abajo), mas(m, dir, arriba), 1.25, 1.25, MA, 4), hoja(mas(m, dir, arriba - 1), dir, moharra, 3.9, punta), tubo(mas(m, dir, -abajo - 3), mas(m, dir, -abajo), 0.4, 1.5, BRO, 4),
 ];
 export const ESCUDO: V = [12, 31, 10];
+/** Una tabla curvada hacia atrás por los lados (escudos de mimbre, de torre): de `w` × `h`, centrada en `c`. */
+export function tabla(w: number, h: number, grueso: number, curva: number, c: V, color: number): G {
+  const g = new THREE.BoxGeometry(w, h, grueso, 6, 1, 1), p = g.getAttribute('position');
+  for (let i = 0; i < p.count; i++) p.setZ(i, p.getZ(i) - curva * (p.getX(i) / (w / 2)) ** 2);
+  g.computeVertexNormals();
+  return pintar(g.translate(...c), color);
+}
+/** Lo que solo se ve de cerca: fuera de la de lejos. */
+export const deCerca = (gs: G[]): G[] => (deLejos.ahora ? [] : gs);
+/** Una lámina plana con la forma de `puntos` (x, y), mirando a +z, centrada en el grueso. */
+export const lamina = (puntos: [number, number][], grueso: number, color: number) => mergeVertices(pintar(new THREE.ExtrudeGeometry(new THREE.Shape(puntos.map(([x, y]) => new THREE.Vector2(x, y))), { depth: grueso, bevelEnabled: false }).translate(0, 0, -grueso / 2), color));
+/** Una estrella de `puntas` en el plano xy, mirando a +z. */
+export function estrella(c: V, r: number, puntas: number, color: number): G {
+  const s = new THREE.Shape();
+  for (let i = 0; i < 2 * puntas; i++) {
+    const a = (i * Math.PI) / puntas, l = i % 2 ? r * 0.45 : r;
+    s[i ? 'lineTo' : 'moveTo'](l * Math.sin(a), l * Math.cos(a));
+  }
+  return mergeVertices(pintar(new THREE.ExtrudeGeometry(s, { depth: 0.6, bevelEnabled: false }).translate(...c), color));
+}
+/** Bolitas en corro (los clavos de una rodela, los rayos de un sol). */
+export const corro = (c: V, r: number, k: number, tam: number, color: number): G[] => Array.from({ length: k }, (_, i) => bola([c[0] + r * Math.sin((i * 2 * Math.PI) / k), c[1] + r * Math.cos((i * 2 * Math.PI) / k), c[2]], tam, color, 4));
 export const aspis = (fondo: number, n: number, borde = BR) => [disco(ESCUDO, 17, 2.4, borde, Math.round(1.5 * n)), disco(ESCUDO, 15, 2.7, fondo, Math.round(1.5 * n))];
 export const TORO = new THREE.Shape().moveTo(-9, 6).bezierCurveTo(-8, 1, -5, 0, -3.5, 0).bezierCurveTo(-4, -5, -2, -9, 0, -9).bezierCurveTo(2, -9, 4, -5, 3.5, 0).bezierCurveTo(5, 0, 8, 1, 9, 6).bezierCurveTo(6, 3, 4, 4, 2, 4).lineTo(-2, 4).bezierCurveTo(-4, 4, -6, 3, -9, 6);
 
 /** El brazo del escudo: el escudo, con su brazo, en la izquierda. */
 export const brazoI = (manga: number, escudo: G[], n: number, sin: G[] = []): Pieza => ({ nombre: 'brazoI', pivote: HOMBRO_I, con: [...brazo(HOMBRO_I, [15, 34, 3], [11, 32, 8], manga, PI, n), ...escudo], sin });
 /** La lanza en la derecha: derecha en reposo (`brazoD`) y en alto para la estocada (`brazoDLucha`). */
-export const lanzas = (manga: number, punta: number, moharra: number, n: number): Pieza[] => [
-  { nombre: 'brazoD', pivote: HOMBRO_D, con: [...brazo(HOMBRO_D, [-14, 36, -1], [-15, 31, 7], manga, PI, n), ...lanza([-15, 31, 7], [0, 1, 0], 52, 29, punta, moharra)] },
-  { nombre: 'brazoDLucha', pivote: HOMBRO_D, con: [...brazo(HOMBRO_D, [-16, 50, -5], [-13, 55, 3], manga, PI, n), ...lanza([-13, 55, 3], [0, -0.1, 1], 48, 32, punta, moharra)], lejos: false },
+export const lanzas = (manga: number, punta: number, moharra: number, n: number, arriba = 52, abajo = 29): Pieza[] => [
+  { nombre: 'brazoD', pivote: HOMBRO_D, con: [...brazo(HOMBRO_D, [-14, 36, -1], [-15, 31, 7], manga, PI, n), ...lanza([-15, 31, 7], [0, 1, 0], arriba, abajo, punta, moharra)] },
+  { nombre: 'brazoDLucha', pivote: HOMBRO_D, con: [...brazo(HOMBRO_D, [-16, 50, -5], [-13, 55, 3], manga, PI, n), ...lanza([-13, 55, 3], [0, -0.1, 1], arriba - 4, abajo + 3, punta, moharra)], lejos: false },
 ];
 
 // ---- el caballo y su jinete ----

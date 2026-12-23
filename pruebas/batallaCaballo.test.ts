@@ -26,51 +26,6 @@ describe('caballería de la batalla', () => {
   });
 });
 
-test('la lanza de la milicia luchando: bajada al frente según el golpe, con su giro puesto de una vez', () => {
-  const g = figuraDeTropa('milicia_lanceros', 0x3366cc)!, arma = g.getObjectByName('arma')!;
-  ponerPostura(g, 'milicia_lanceros', false, 0.5);
-  expect(arma.rotation.x).toBeCloseTo(0.15 + 0.9 + 0.5 * 0.5);
-  expect(arma.quaternion.angleTo(new THREE.Quaternion().setFromEuler(new THREE.Euler(0.15 + 0.9 + 0.25, 0, 0)))).toBeCloseTo(0);
-  ponerPostura(g, 'milicia_lanceros', false, 0);
-  expect(arma.rotation.x).toBeCloseTo(0.15);
-});
-
-test('los lanceros con escudo de mimbre: figura propia con el escudo, y bajan la lanza como la milicia', () => {
-  const g = figuraDeTropa('lanceros_mimbre', 0x3366cc)!;
-  expect(g.children.length).toBe(6);
-  ponerPostura(g, 'lanceros_mimbre', false, 0.5);
-  expect(g.getObjectByName('arma')!.rotation.x).toBeCloseTo(0.15 + 0.9 + 0.5 * 0.5);
-});
-
-test('los espadachines de cobre: figura propia con su espada, que golpea de tajo (sin bajarla al frente como las lanzas)', () => {
-  const g = figuraDeTropa('espadachines_cobre', 0x3366cc)!;
-  expect(g.children.filter((o) => o.name === 'arma')).toHaveLength(3);
-  ponerPostura(g, 'espadachines_cobre', false, 0.5);
-  expect(g.getObjectByName('arma')!.rotation.x).toBeCloseTo(-0.1 + 1.5 * 0.5);
-});
-
-test('los hacheros ligeros: figura propia con rodela y hacha, que golpea de tajo', () => {
-  const g = figuraDeTropa('hacheros_ligeros', 0x3366cc)!;
-  expect(g.children.filter((o) => o.name === 'arma')).toHaveLength(2);
-  expect(g.children.filter((o) => o.name === 'cuerpo')).toHaveLength(4);
-  ponerPostura(g, 'hacheros_ligeros', false, 0.5);
-  expect(g.getObjectByName('arma')!.rotation.x).toBeCloseTo(0.2 + 1.6 * 0.5);
-});
-
-test('los lanceros pesados: escudo de torre y casco, y bajan la lanza como la milicia', () => {
-  const g = figuraDeTropa('lanceros_pesados', 0x3366cc)!;
-  expect(g.children.filter((o) => o.name === 'cuerpo')).toHaveLength(2);
-  ponerPostura(g, 'lanceros_pesados', false, 0.5);
-  expect(g.getObjectByName('arma')!.rotation.x).toBeCloseTo(0.15 + 0.9 + 0.5 * 0.5);
-});
-
-test('los hacheros armados: coraza, casco y hacha doble, que golpea de tajo', () => {
-  const g = figuraDeTropa('hacheros_armados', 0x3366cc)!;
-  expect(g.children.filter((o) => o.name === 'arma')).toHaveLength(2);
-  ponerPostura(g, 'hacheros_armados', false, 0.5);
-  expect(g.getObjectByName('arma')!.rotation.x).toBeCloseTo(0.1 + 1.7 * 0.5);
-});
-
 test('los escaramuzadores con jabalina: al tirar la blanden sobre el hombro, de punta al frente, en vez de voltearla como la honda', () => {
   const g = figuraDeTropa('escaramuzadores_jabalina', 0x3366cc)!, arma = g.getObjectByName('arma')!;
   ponerPostura(g, 'escaramuzadores_jabalina', false, 0, 0);
@@ -83,27 +38,6 @@ test('los arqueros: el arco y el carcaj, sin arma en la mano que se mueva', () =
   const g = figuraDeTropa('arqueros', 0x3366cc)!;
   expect(g.children.filter((o) => o.name === 'cuerpo')).toHaveLength(4);
   expect(g.getObjectByName('arma')).toBeUndefined();
-});
-
-test('los guerreros filisteos: corona de plumas, escudo redondo con bollón y espada larga, con el tajo de los espadachines', () => {
-  const g = figuraDeTropa('guerreros_filisteos', 0x3366cc)!;
-  expect(g.children.filter((o) => o.name === 'cuerpo')).toHaveLength(4);
-  ponerPostura(g, 'guerreros_filisteos', false, 0.5);
-  expect(g.getObjectByName('arma')!.rotation.x).toBeCloseTo(-0.1 + 1.5 * 0.5);
-});
-
-test('los shardana: casco con cuernos y bola, escudo redondo con bollón y espada larga, con el tajo de los espadachines', () => {
-  const g = figuraDeTropa('shardana', 0x3366cc)!;
-  expect(g.children.filter((o) => o.name === 'cuerpo')).toHaveLength(5);
-  ponerPostura(g, 'shardana', false, 0.5);
-  expect(g.getObjectByName('arma')!.rotation.x).toBeCloseTo(-0.1 + 1.5 * 0.5);
-});
-
-test('los hequetai: panoplia con cuello alto y hombreras, casco con cresta, espada larga y escudo en ocho (0.271.54)', () => {
-  const g = figuraDeTropa('hequetai', 0x3366cc)!;
-  expect(g.children.filter((o) => o.name === 'cuerpo')).toHaveLength(6);
-  ponerPostura(g, 'hequetai', false, 0.5);
-  expect(g.getObjectByName('arma')!.rotation.x).toBeCloseTo(-0.1 + 1.5 * 0.5);
 });
 
 test('los jinetes asirios: a caballo, con la gualdrapa y el casco cónico, que botan con el caballo', () => {
@@ -195,32 +129,7 @@ test('peltastas, ificrates y agrianos: su figura con el haz y la jabalina; las p
 });
 
 test('las que quedaban, cada una con su figura (Víctor, 0.271.61)', () => {
-  const ids = ['epilektoi', 'hipaspistas', 'falangitas', 'inmortales', 'arqueros_escitas', 'honderos_rodios'];
+  const ids = ['inmortales', 'arqueros_escitas', 'honderos_rodios'];
   const piezas = ids.map((id) => figuraDeTropa(id, 0x3366cc)!.children.length);
-  expect(piezas).toEqual([8, 7, 8, 9, 8, 7]);
-});
-
-test('la sarisa de los falangitas: andando, derecha; formados, tendida en las dos primeras filas y alzada en las de atrás', () => {
-  const g = figuraDeTropa('falangitas', 0x3366cc)!, arma = g.getObjectByName('arma')!;
-  ponerPostura(g, 'falangitas', false, 0);
-  expect(arma.rotation.x).toBeCloseTo(0.05, 5);
-  for (const [fila, desde, hasta] of [[0, 1.4, 1.6], [1, 1.4, 1.6], [2, 0.5, 0.7], [5, 0.5, 0.7]] as const) {
-    ponerPostura(g, 'falangitas', false, 0, null, undefined, null, fila);
-    expect(arma.rotation.x).toBeGreaterThan(desde);
-    expect(arma.rotation.x).toBeLessThan(hasta);
-  }
-  // en cuadro, las 4 primeras filas tendida desde sus manos, cada una más larga que la de delante; la 5.ª y la 6.ª, alzada en abanico
-  const largos = [0, 1, 2, 3].map((fila) => {
-    ponerPostura(g, 'falangitas', false, 0, null, undefined, null, fila, true);
-    expect(arma.rotation.x).toBeGreaterThan(1.3);
-    expect(arma.position.z).toBe(0.004);
-    return arma.scale.y;
-  });
-  expect(largos).toEqual([...largos].sort((a, b) => a - b));
-  expect(new Set(largos).size).toBe(4);
-  const alzadas = [4, 5].map((fila) => (ponerPostura(g, 'falangitas', false, 0, null, undefined, null, fila, true), arma.rotation.x));
-  expect(alzadas[0]).toBeLessThan(1.2);
-  expect(alzadas[1]).toBeLessThan(alzadas[0]!);
-  expect(alzadas[1]).toBeGreaterThan(0.5);
-  expect(arma.scale.y).toBe(1);
+  expect(piezas).toEqual([9, 8, 7]);
 });

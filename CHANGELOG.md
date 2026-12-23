@@ -3,7 +3,7 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
-## [0.271.101] — 2026-12-23 · Cuatro tropas con la cara de sus cartas
+## [0.271.101] — 2026-12-23 · Las tropas con la cara de sus cartas
 
 Novedades:
 - En la batalla, los espadachines de bronce, los hoplitas, los espartiatas y los compañeros se ven como en sus cartas: con su casco, su escudo pintado, su capa y su contorno oscuro.
@@ -11,8 +11,9 @@ Novedades:
 - Los compañeros montan un caballo de verdad, con su crin, su cola y la piel de leopardo, y la capa al viento al galope.
 - Llevan una sombra bajo los pies, para que no parezcan flotar.
 - El color de tu bando se ve también por la espalda: en la túnica, las mangas, la falda, la parte de abajo de la capa, el borde del escudo o la manta del caballo.
+- Doce tropas de infantería más ya tienen su figura de carta: la milicia (la primera fila, de rodillas), los lanceros de mimbre y los pesados con su escudo de torre, los espadachines de cobre, los dos hacheros, los filisteos con su corona de plumas, los shardana con sus cuernos, los hequetai, los epílektoi, los hipaspistas y los falangitas con su sarisa.
 
-Cliente: `batalla/figurasDibujo.ts`, nuevo: cada figura en pocas piezas (cuerpo, brazo del arma con su arma, brazo del escudo con su escudo y las piernas), cada una una sola geometría con color por vértice, un material para todas y el contorno dentro de la misma geometría (la copia del revés); y una pieza entera y más simple para verlas de lejos (desde 120, 100 o 70 m según la calidad). `figuraDeTropa` y `ponerPostura` siguen siendo la entrada; `ponerPostura` lleva `lejos`. El arma va en la derecha (−x) y el escudo en la izquierda (+x), y en el muro el escudo se corre a +x. `vista.ts`: la sombra (una malla instanciada) y el cambio de lejos por escuadra con margen. Mesas `?tipo=modelos` (las cuatro en los dos bandos) y `?tipo=modelos-muchas` (15 escuadras por bando). Fuera de `figurasTropa.ts` lo que dejan sin uso estas cuatro. Las otras 33, igual.
+Cliente: `batalla/figurasDibujo.ts`, nuevo: cada figura en pocas piezas (cuerpo, brazo del arma con su arma, brazo del escudo con su escudo y las piernas), cada una una sola geometría con color por vértice, un material para todas y el contorno dentro de la misma geometría (la copia del revés); y una pieza entera y más simple para verlas de lejos (desde 120, 100 o 70 m según la calidad). `figuraDeTropa` y `ponerPostura` siguen siendo la entrada; `ponerPostura` lleva `lejos`. El arma va en la derecha (−x) y el escudo en la izquierda (+x), y en el muro el escudo se corre a +x. `vista.ts`: la sombra (una malla instanciada) y el cambio de lejos por escuadra con margen. Mesas `?tipo=modelos` (las cuatro en los dos bandos) y `?tipo=modelos-muchas` (15 escuadras por bando). Fuera de `figurasTropa.ts` lo que dejan sin uso estas cuatro. Las otras 33, igual. Luego, `figurasDibujo.ts` se parte: las piezas comunes en `figurasComun.ts` y las tropas por familias (`figurasInfanteria.ts`, `figurasTiradores.ts`, `figurasMontadas.ts`), cada una `{ tipo, piezas, lanza?, postura? }`; la de lejos, sin tapas, codos, rodillas ni ojos (todas bajo 700 triángulos a pie). Tanda 1: las 12 de infantería de choque, con la milicia de rodillas (pieza `rodilla`) y la sarisa en su pieza (`arma`, con el erizo y el cuadro de antes); `pruebas/batallaModelos.test.ts` recorre todas las de dibujo. Mesas `?tipo=modelos-tanda1`, `-tanda2` y `-tanda3`.
 
 ## [0.271.100] — 2026-12-23 · El cerco
 

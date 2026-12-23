@@ -296,7 +296,7 @@ const MURO_DIBUJO = { ...MURO, abre: -MURO.abre };
 export function ponerPostura(g: THREE.Group, tropaId: string, rodilla: boolean, golpe: number, volteo: number | null = null, paso: { fase: number; velocidad: number } = { fase: 0, velocidad: 0 }, jabalinas: Jabalinas | null = null, erizo: number | null = null, cuadro = false, muro: number | null = null, empujon = 0, lejos = false): void {
   if (DIBUJO[tropaId]) {
     if (verDeLejos(g, lejos)) return;
-    if (DIBUJO[tropaId] === 'montada') ponerPosturaMontada(g, golpe, paso.fase, paso.velocidad, true, hombroJinete());
+    if (DIBUJO[tropaId] !== 'pie') ponerPosturaMontada(g, golpe, paso.fase, paso.velocidad, DIBUJO[tropaId] === 'montada', hombroJinete());
     return posturaDibujo(g, tropaId, { rodilla, golpe, volteo, paso, jabalinas, erizo, cuadro, muro, empujon }, MURO_DIBUJO);
   }
   if (CABALLERIA[tropaId] || tropaId === CARRO) return ponerPosturaMontada(g, golpe, paso.fase, paso.velocidad, tropaId !== CARRO);
