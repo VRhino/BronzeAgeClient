@@ -16,7 +16,7 @@ export type PanelMundo = 'columna' | 'ejercito' | 'fundar' | 'vista' | 'cercar' 
 /** Las ventanas de dentro de un campamento de cerco. */
 export type PanelDeCerco = 'cerco' | 'asalto' | 'gente' | 'almacen';
 
-const esLider = (p: ProyeccionJugador, c: Ejercito): boolean => !c.liderId || c.liderId === p.heroeId;
+export const esLider = (p: ProyeccionJugador, c: Ejercito): boolean => !c.liderId || c.liderId === p.heroeId;
 
 export interface Viveres { hay: number; caben: number; pasan: number; motivo: string }
 

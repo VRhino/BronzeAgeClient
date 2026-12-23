@@ -3,7 +3,7 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
-## [0.271.102] — 2026-12-23 · El fuerte, en piedra
+## [0.271.103] — 2026-12-23 · El fuerte, en piedra
 
 Novedades:
 - El asalto a un fuerte tiene su plano propio: un cerro con un cortado de roca, una muralla de piedra con torres y una puerta grande con su torreón.
@@ -13,6 +13,22 @@ Novedades:
 - La defensa empieza dentro del fuerte y el asaltante delante de su campamento; nadie aparece dentro de una casa, un muro o una cerca.
 
 Cliente: el plano sale de `pruebas/planos-aldea/avanzadas2.py --escena` a `src/batalla/campo/fuerte-v2.json`; `campo/fuerte.ts` lo lleva al trazado (obstáculos, relieve, campamento, banderas y suministros) y `ciudad3d/modelos.ts` (`montarFuerte`) lo pinta en la batalla y en la visita. La muralla es un sólido y las puertas están abiertas: ni se anda por la muralla ni hay escalas; el adarve y sus pretiles solo se ven. Las cercas son sólidas, el despliegue usa los sitios del plano (`sitiosDeFuerte`), también para los que se unen (`incorporar`: el defensor, junto a su base aunque la batalla haya empezado) y el suelo se tiñe por `RelieveDeAldea.tinte`. El servidor ya no cae si una escuadra empujaría a un hombre que acaba de morir (`empujables`). Pruebas cortas de rutas por las cuatro bocas y de 15 contra 15 en `pruebas/batallaFuerte.test.ts`, y la mesa `?tipo=fuerte`. Las decisiones, en `docs/Mundo_3D.md` («El fuerte v2»).
+
+## [0.271.102] — 2026-12-23 · Tu base, Reclutar y la Armería, de barro y bronce
+
+Novedades:
+- Tu base es nueva y vale también en el móvil de pie: tu héroe, su equipo, tus tropas, tu Séquito, tus bienes y tus hazañas. Se abre tocando tu yelmo, el estandarte «Base» o con la tecla B.
+- El equipo va alrededor de tu figura. El color de cada pieza dice su tier, y al tocar una se ve lo que ganas o pierdes frente a la que llevas.
+- Tus grupos de tropa son estandartes. Al tocar una tropa eliges cómo forma, cuándo pelea y si guarda tu base, y la repones.
+- De cada mercenario de tu Séquito se ve cuánto le queda contigo, lo que le mandas, su equipo y sus tropas, cada cosa en su pestaña.
+- En Hazañas quedan tus combates, con las bajas y el botín, y lo que sabes por dentro de otras plazas.
+- Reclutar enseña un patio por edificio con las tropas que puedes tener. La ficha de cada una dice lo que cuesta, cómo pelea, de dónde sale su equipo y a qué tropas lleva.
+- La Armería tiene su puesto para comprar y vender, que marca lo que mejora lo tuyo, y una forja donde se ve trabajar la pieza y la calidad con la que sale.
+- El campamento de mercenarios usa las mismas ventanas de tropa y de Armería.
+- La Crónica, los ajustes y «Cerrar sesión» están ahora en Tu base, al pie del héroe.
+- Corregido: cambiar el orden en que pelean tus tropas no se veía en la lista.
+
+Cliente: `ui/basePersonal.ts` es la ventana y la lista de pestañas; cada una en su fichero: `panelHeroe`, `baseEquipo`, `baseTropas`, `sequito`, `baseBienes` y `baseHazanas`, con lo común en `baseComun` y los objetos en `casillaObjeto`. Reclutar en `reclutar.ts` y `fichaTropa.ts`; la Armería en `armeriaTienda.ts` y `armeriaForja.ts`, con las reglas en `armeria.ts`. Estilos en `estilos/base.css` y `estilos/reclutar.css`. El motor manda las escuadras sin ordenar: `motor/proyeccion.ts` las pone por `escuadronesIds`. Fuera el menú de esquina, el árbol de reclutamiento (queda su grafo, `grafoTropas.ts`), `detallesSequito.css`, `detallesForja.css` y unas 400 reglas de `style.css`. `docs/Diseno_Interfaz.md`, `docs/COMANDOS.md` y `docs/Panel_Asentamiento.md`, al día.
 
 ## [0.271.101] — 2026-12-23 · Las ventanas de la plaza, de barro y bronce
 

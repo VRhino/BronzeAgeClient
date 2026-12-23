@@ -15,7 +15,8 @@ vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => datos })
 
 const { plazaDeContrato } = await import('../src/motor/proyeccion');
 const { traducirOrden } = await import('../src/motor/ordenes');
-const { permisoDeReclutar, liderazgoFuera, mandaReclutamiento, htmlCierreACiudadanos, htmlNotaDeCiudadano } = await import('../src/ui/reclutamiento');
+const { cablearReclutar, htmlReclutar, permisoDeReclutar, liderazgoFuera, mandaReclutamiento } = await import('../src/ui/reclutar');
+const { bloqueDeDatos } = await import('../src/apiCliente');
 const { lineaDeNutricion, pausaConsumo, textoPausados } = await import('../src/ui/consumoPausado');
 const { cablearMesa, htmlMesa } = await import('../src/ui/panelComida');
 const { htmlSubir } = await import('../src/ui/panelCentro');
@@ -96,31 +97,56 @@ describe('reclutar en una plaza de tu Facción donde no resides', () => {
     expect(liderazgoFuera(p, a)).toBe(10);
   });
 
-  test('encima del árbol, quien no reside lee cómo recluta aquí', () => {
-    const a = plaza();
-    expect(htmlNotaDeCiudadano(proy(a, { columna: true }), a)).toContain('va a tu columna');
-    expect(htmlNotaDeCiudadano(proy(a), a)).toContain('has entrado sin columna');
-    const cerrada = plaza({ reclutamientoCerradoACiudadanos: true });
-    expect(htmlNotaDeCiudadano(proy(cerrada, { columna: true }), cerrada)).toContain('solo repones');
-    const suya = plaza({ casasCompradas: ['heroe-1'], reclutamientoCerradoACiudadanos: true });
-    expect(htmlNotaDeCiudadano(proy(suya), suya)).toBe('');
+  /** Micenas con su barracón y lo que cuestan los lanceros de mimbre; la Facción tiene su tecnología. */
+  const conTropas = async (x: Partial<Asentamiento>, o: Parameters<typeof proy>[1] = {}) => {
+    for (const b of ['TROPAS_RECLUTABLES', 'TECNOLOGIAS', 'ERAS', 'TARIFA_ADOPCION', 'EDIFICIO_CATALOGO']) await new Promise<void>((listo) => { if (bloqueDeDatos(b, listo)) listo(); });
+    const a = plaza({ edificios: [{ id: 'e1', tipo: 'barracon', estado: 'activo', nivelInterno: 3 }] as never, poblacion: { pesants: 500, artesanos: 500, nobleza: 500 } as never, almacen: {}, ...x });
+    const p = { ...proy(a, o), tecnologia: { era: 'crisis_adaptacion', propias: { adoptadas: ['leva_comunal', 'escudos_ligeros', 'aleacion_bronce'], aparecidas: [] } } } as unknown as ProyeccionJugador;
+    return contextoDe(a, p, { asentamiento: a, proyeccion: p });
+  };
+
+  test('quien no vive en la plaza lee cómo recluta aquí', async () => {
+    const dice = async (x: Partial<Asentamiento>, o?: Parameters<typeof proy>[1]) => texto(htmlReclutar(await conTropas(x, o)).html);
+    expect(await dice({}, { columna: true })).toContain('la tropa nueva va a tu columna');
+    expect(await dice({})).toContain('Has entrado sin tu columna');
+    expect(await dice({ reclutamientoCerradoACiudadanos: true }, { columna: true })).toContain('solo repones');
+    expect(await dice({ vetadosIds: ['heroe-1'] })).toContain('Estás vetado');
+    expect(await dice({ casasCompradas: ['heroe-1'], reclutamientoCerradoACiudadanos: true })).not.toMatch(/columna|repones/);
   });
 
-  test('el interruptor sale al Gobernador y al General que residen, a nadie más', () => {
+  test('la palanca de abrir a otros sale al Gobernador y al General que residen, a nadie más', async () => {
     const a = plaza({ casasCompradas: ['heroe-1'] });
     expect(mandaReclutamiento(proy(a), a)).toBe(false);
-    expect(htmlCierreACiudadanos(proy(a), a)).toBe('');
-    const gob = plaza({ casasCompradas: ['heroe-1'], cargos: { gobernadorId: 'heroe-1' } });
-    expect(htmlCierreACiudadanos(proy(gob), gob)).toContain('data-recl-cerrar="as-1"');
-    const general = plaza({ casasCompradas: ['heroe-1'] });
-    expect(mandaReclutamiento(proy(general, { cargos: ['general@as-1'] }), general)).toBe(true);
+    expect(htmlReclutar(await conTropas({ casasCompradas: ['heroe-1'] })).html).not.toContain('data-abre');
+    expect(mandaReclutamiento(proy(a, { cargos: ['general@as-1'] }), a)).toBe(true);
     // el General que no reside no lo toca
     const fuera = plaza({ cargos: { generalId: 'heroe-1' } });
     expect(mandaReclutamiento(proy(fuera), fuera)).toBe(false);
-    const cerrada = plaza({ casasCompradas: ['heroe-1'], cargos: { gobernadorId: 'heroe-1' }, reclutamientoCerradoACiudadanos: true });
-    const html = htmlCierreACiudadanos(proy(cerrada), cerrada);
-    expect(html).toContain(' checked');
-    expect(html).toContain('solo reponen');
+    const gob = { casasCompradas: ['heroe-1'], cargos: { gobernadorId: 'heroe-1' } };
+    for (const cerrado of [false, true]) {
+      const c = await conTropas({ ...gob, reclutamientoCerradoACiudadanos: cerrado }), b = botones();
+      expect(texto(htmlReclutar(c).html)).toContain(cerrado ? 'Cerrado a los de otras plazas' : 'Abierto a los de otras plazas');
+      cablearReclutar({ ...c, cuerpo: b.cuerpo });
+      await b.tocar('data-abre');
+      expect(c.ejecutar).toHaveBeenCalledWith('cerrarReclutamientoACiudadanos', { asentamientoId: 'as-1', cerrado: !cerrado });
+    }
+  });
+
+  test('una tropa: lo que pide junto a lo que hay, apagada con lo que falta, y la orden', async () => {
+    const c = await conTropas({ casasCompradas: ['heroe-1'] }), b = botones(), t = bloqueDeDatos<{ id: string; costoEquipo: Record<string, number>; unidadesPorDefecto: number }[]>('TROPAS_RECLUTABLES')!.find((x) => x.id === 'lanceros_mimbre')!;
+    expect(htmlReclutar(c).ficha).toBeUndefined();
+    cablearReclutar({ ...c, cuerpo: b.cuerpo });
+    await b.tocar('data-tropa', 'lanceros_mimbre');
+    expect(htmlReclutar(c).ficha).toMatch(/disabled[^>]*>.*Reclutar \d+/s);
+    c.asentamiento.almacen = Object.fromEntries([...Object.keys(t.costoEquipo), 'oro'].map((r) => [r, { cantidad: 9999 }])) as never;
+    expect(htmlReclutar(c).ficha).not.toContain('disabled');
+    await b.tocar('data-recluta');
+    expect(c.ejecutar).toHaveBeenCalledWith('reclutarTropa', { asentamientoId: 'as-1', heroeId: 'heroe-1', tropaId: 'lanceros_mimbre' });
+    // la que ya es tuya no se recluta otra vez: se ve en tu base
+    c.proyeccion.heroe.escuadrones = [{ id: 'esc-1', tropaId: 'lanceros_mimbre', cantidad: 3, nivel: 2, contenedor: { tipo: 'campamento' } }] as never;
+    expect(htmlReclutar(c).ficha).toContain('Reponerla en tu base');
+    await b.tocar('data-en-base', 'esc-1');
+    expect(c.verTropa).toHaveBeenCalledWith('esc-1');
   });
 });
 

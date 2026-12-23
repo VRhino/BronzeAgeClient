@@ -34,9 +34,9 @@ export const cinta = (texto: string): string => `<h3 class="cinta">${escapar(tex
 export const nota = (imagen: string, titulo: string, texto: string, fin = '', clase = ''): string =>
   `<div class="nota ${clase}"><span class="nota-dib">${imagen}</span><span class="nota-tx"><b>${escapar(titulo)}</b><span>${texto}</span></span>${fin}</div>`;
 
-/** La cabecera de una ventana o de una carta, con su ✕ (`cerrar`: sus atributos). */
-export const cabecera = (titulo: string, cerrar: string, id = ''): string =>
-  `<header>${id ? dibujo(id) : ''}<h2>${escapar(titulo)}</h2><button type="button" class="losa-x" ${cerrar} aria-label="Cerrar">✕</button></header>`;
+/** La cabecera de una ventana o de una carta, con su ✕ (`cerrar`: sus atributos) y, delante, `mas` (HTML). */
+export const cabecera = (titulo: string, cerrar: string, id = '', mas = ''): string =>
+  `<header>${id ? dibujo(id) : ''}<h2>${escapar(titulo)}</h2>${mas}<button type="button" class="losa-x" ${cerrar} aria-label="Cerrar">✕</button></header>`;
 
 /** Las lengüetas de una ventana; `atributo` lleva el número de la suya. Las de `avisan` llevan su «!». */
 export const lenguetas = (nombres: string[], elegida: number, atributo: string, avisan: boolean[] = []): string =>

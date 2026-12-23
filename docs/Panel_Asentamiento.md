@@ -306,16 +306,13 @@ La columna derecha (`.asent-lado`) es un **panel de gestión con pestañas**, es
 > silla por cargo con su emblema (lápiz para cambiar, ＋ en una vacante) y los residentes en ranking (medallas, emblemas de sus cargos, barra de
 > puntos), en la ventana Gobierno.
 >
-> **Reclutamiento y Taberna** (0.87.0, 2026-11-02, `ui/reclutamiento.ts`, `ui/panelIntel.ts`). **Reclutamiento**: la ficha
-> de la tropa como una carta (retrato, escalón en estrellas, poder y velocidad en barras contra lo mejor del catálogo, liderazgo, hombres libres,
-> tu escuadra con su barra, coste en chips y botón Reclutar / Reponer / Completa) y una rejilla por edificio militar con barra de escuadra en cada
-> casilla. **Taberna**: cabecera con oro y Miradas en ojos, tarjetas de servicio (Mirada, Informe) con el precio en chip, Miradas con su barra de
+> **Taberna** (0.87.0, 2026-11-02, `ui/panelIntel.ts`; Reclutar es desde 0.271.102 una ventana de barro, en `docs/Diseno_Interfaz.md`): cabecera con oro y Miradas en ojos, tarjetas de servicio (Mirada, Informe) con el precio en chip, Miradas con su barra de
 > tiempo e Informes con el nivel en escudo; el Informe abierto con edificios y guarnición en iconos y la muralla en barras.
 >
 > **Las cinco ideas del motor 906fb24** (0.200.0, 2026-11-10). **Reclutamiento**: el
 > ciudadano que no reside recluta escuadras nuevas a la columna con la que entró (si no está vetado y la plaza no lo cerró; tiene que caber en su
-> Liderazgo), con una línea encima del árbol que lo explica; el Gobernador y el General residentes tienen el interruptor «Cerrar el reclutamiento
-> a los ciudadanos» (`ui/reclutamiento.ts`). **Taberna**: la tarjeta «Rumores» con las vetas de estaño de la región (`ui/rumores.ts`), sin botón si
+> Liderazgo), con una línea encima que lo explica; el Gobernador y el General residentes tienen el interruptor que cierra el reclutamiento
+> a los de otras plazas (`ui/reclutar.ts`). **Taberna**: la tarjeta «Rumores» con las vetas de estaño de la región (`ui/rumores.ts`), sin botón si
 > la Facción ya las tiene exploradas. **Almacén** (desde 0.230.0, en la ventana del Estado): «Pausar consumo», un interruptor por bien de consumo para el Gobernador y el Tesorero
 > (`ui/consumoPausado.ts`); lo pausado sale en la Nutrición, el tooltip del recurso y la ventana de Facción. **Ascenso**: la solvencia es un aviso
 > debajo de la tarjeta (`insolvenciaAscenso`), no un requisito.

@@ -1,77 +1,16 @@
-// Piezas del HÉROE (docs/Features_Pendientes.md §0.2): la ficha con sus atributos y los loadouts. Desde la 0.161.0 viven en la Base personal
-// (`basePersonal.ts`), que las pinta en sus pestañas «Héroe» y «Loadouts». Todo lo que enseñan llega calculado en `proyeccion.heroe`
-// (coste de Liderazgo de cada escuadra, lo que suma cada loadout, cupo y ocupación de la guarnición): aquí no se
-// decide ninguna regla, solo se suma el loadout que se está editando para avisar antes de guardar. Quien valida
-// es el backend (`heroe.invalido`).
-import { chipLiderazgo } from './liderazgo';
-import { borrarLoadout, guardarLoadout, repartirPuntos, type ProyeccionJugador, type RespuestaComando } from '../apiCliente';
-import type { AtributoHeroe, HeroeProyectado, Loadout } from '../tiposDominio';
-import { ayuda } from './ayuda';
-import { estadoCliente } from './estadoCliente';
-import { confirmar } from './dialogo';
-import { iconoEnFila } from './iconosTropa';
-import { tropaConColor } from './tropaConColor';
-
-/** Manda el comando, comprueba `resultado.ok` y refresca; devuelve el mensaje de error o `null`. Lo pone `main.ts`. */
-export type Aplicar = (peticion: Promise<RespuestaComando>) => Promise<string | null>;
-type Escapar = (valor: string) => string;
-const ATRIBUTOS: [AtributoHeroe, string][] = [['fuerza', 'Fuerza'], ['destreza', 'Destreza'], ['armadura', 'Armadura'], ['vitalidad', 'Vitalidad']];
-const DONDE = { campamento: 'Campamento', ejercito: 'En columna', escolta: 'Escoltando', pueblo: 'Guarneciendo un pueblo', plaza: 'En la guarnición de otra plaza', avanzada: 'Guarneciendo una avanzada', cerco: 'De guardia en vuestro cerco', fuera: 'Fuera del mundo' } as const;
-
-/** El loadout que se está editando (`loadoutId` ausente = uno nuevo), o `null`. Mientras exista, el sondeo de 3 s no
- * repinta la ventana: se llevaría por delante lo escrito. */
-let borrador: { loadoutId?: string; displayName: string; squadIds: Set<string>; activo: boolean } | null = null;
-
-/** Los puntos de atributo que vas poniendo (aún sin confirmar). Vive entre repintados; se suelta al confirmar, al deshacer o al cambiar de pestaña. */
-let reparto: Partial<Record<AtributoHeroe, number>> = {};
-const puestos = (): number => Object.values(reparto).reduce((t, n) => t + (n ?? 0), 0);
-
-/** Un dibujo por atributo (trazo, 24×24), del color del texto. */
-const ICONO_ATRIBUTO: Record<AtributoHeroe, string> = {
-  fuerza: '<path d="M14 5l6-1-1 6-9 9-5-5z"/><path d="M5 15l4 4M3 21l3-3"/>',
-  destreza: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="0.8"/>',
-  armadura: '<path d="M12 3l7 3v5c0 4.500-3 8-7 10-4-2-7-5.500-7-10V6z"/>',
-  vitalidad: '<path d="M12 20s-7-4.500-7-10a4 4 0 0 1 7-2.500A4 4 0 0 1 19 10c0 5.500-7 10-7 10z"/>',
-};
-const svgAtributo = (id: AtributoHeroe): string => `<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONO_ATRIBUTO[id]}</svg>`;
-
-/** El reparto de puntos como en un juego: una tarjeta por atributo (icono, valor, barra y ± si quedan puntos) y «Confirmar» abajo. */
-function htmlAtributos(h: HeroeProyectado): string {
-  const puntos = h.puntosDeAtributoSinGastar;
-  if (puestos() > puntos) reparto = {};
-  const quedan = puntos - puestos();
-  const tope = Math.max(20, Math.ceil((Math.max(...ATRIBUTOS.map(([id]) => h.atributosBase[id] + (reparto[id] ?? 0))) + 4) / 5) * 5);
-  const tarjetas = ATRIBUTOS.map(([id, nombre]) => {
-    const base = h.atributosBase[id];
-    const extra = reparto[id] ?? 0;
-    const botones = puntos > 0
-      ? `<span class="atr-botones"><button type="button" class="atr-menos" data-atr-menos="${id}" aria-label="Quitar un punto de ${nombre}"${extra > 0 ? '' : ' disabled'}>−</button><button type="button" class="atr-mas" data-atr-mas="${id}" aria-label="Poner un punto en ${nombre}"${quedan > 0 ? '' : ' disabled'}>+</button></span>`
-      : '';
-    return `<div class="atr-tarjeta${extra > 0 ? ' con-extra' : ''}">
-      <span class="atr-icono">${svgAtributo(id)}</span>
-      <span class="atr-nombre">${nombre}</span>
-      <span class="atr-valor">${base + extra}${extra > 0 ? `<em>+${extra}</em>` : ''}</span>
-      <span class="atr-barra" role="presentation"><i style="width:${(base / tope) * 100}%"></i><i class="extra" style="width:${(extra / tope) * 100}%"></i></span>
-      ${botones}
-    </div>`;
-  }).join('');
-  const gema = puntos > 0
-    ? `<span class="atr-gema" title="Puntos de atributo que puedes repartir">◆ <strong>${quedan}</strong> ${quedan === 1 ? 'punto' : 'puntos'} por repartir</span>`
-    : '<span class="atr-gema vacia">Sin puntos por repartir</span>';
-  const pie = puestos() > 0
-    ? `<div class="atr-pie"><button type="button" class="btn-secondary" data-atr-deshacer>Deshacer</button><button type="button" class="btn-primary" data-accion="repartir">Confirmar${quedan > 0 ? ` (${quedan} sin poner)` : ''}</button></div>`
-    : '';
-  return `<div class="atr-panel">
-    <div class="atr-cab"><strong class="heroe-sub">Atributos</strong>${gema}</div>
-    <div class="atr-fila">${tarjetas}</div>
-    ${pie}
-  </div>`;
-}
-
-/** ¿Hay un loadout a medio editar? La Base no se repinta sola mientras tanto. */
-export const editandoLoadout = (): boolean => borrador !== null;
-/** Suelta el loadout a medio editar (al cambiar de pestaña o cerrar la Base). */
-export function soltarBorrador(): void { borrador = null; reparto = {}; }
+// Tu base › Héroe: quién eres, tus atributos y sus puntos, tus cargos, dónde estás y dónde vives.
+import { bloqueDeDatos, type ProyeccionJugador } from '../apiCliente';
+import { dibujoA } from '../dibujos/dibujos';
+import type { AtributoHeroe, HeroeProyectado } from '../tiposDominio';
+import { nombreCampamento, nombrePlaza, plaza, residencia, type ContextoBase, type PestanaDeBase } from './baseComun';
+import { ATRIBUTOS } from './casillaObjeto';
+import { clasesDeHeroe, nombreDeClase, NOMBRE_DE_ATRIBUTO, textoDeArmaduras } from './clasesHeroe';
+import { miles } from './juegoVisual';
+import { cifrasDe } from './objetosHeroe';
+import { acto, cinta, cuantos, escapar, heroe, letrero } from './piezas';
+import { progresoDeNivel } from './progresionHeroe';
+import { nombreDePueblo } from './pueblos';
+import { alTocar, fila, mandar, palanca } from './ventanaPlaza';
 
 /** Minutos que le quedan de Herido a tu héroe (Doc 5.16.4), o `null` si está sano. */
 export function minutosHerido(proyeccion: ProyeccionJugador): number | null {
@@ -79,169 +18,114 @@ export function minutosHerido(proyeccion: ProyeccionJugador): number | null {
   return hasta !== undefined && hasta > proyeccion.instante ? Math.ceil((hasta - proyeccion.instante) / 60_000) : null;
 }
 
-/** ¿Está el héroe dentro de su residencia? Solo ahí defiende su loadout activo (Doc 5.12.4). */
-export function dentroDeSuResidencia(proyeccion: ProyeccionJugador): boolean {
-  const aqui = proyeccion.asentamientos[0];
-  return Boolean(aqui && (aqui.casasCompradas ?? []).includes(proyeccion.heroeId));
+/** Los puntos de atributo que vas poniendo, aún sin confirmar. */
+let reparto: Partial<Record<AtributoHeroe, number>> = {};
+const puestos = (): number => Object.values(reparto).reduce((t, n) => t + (n ?? 0), 0);
+let ajustando = false;
+
+/** El Liderazgo de un nivel, como el motor (`Heroe::liderazgo_base`). */
+function liderazgoDelNivel(nivel: number): number | null {
+  const l = bloqueDeDatos<{ base: number; tope: number; nivelDelTope: number }>('LIDERAZGO');
+  return l && l.base + Math.trunc(((l.tope - l.base) * (Math.min(nivel, l.nivelDelTope) - 1)) / (l.nivelDelTope - 1));
 }
 
-export function dondeEsta(heroe: HeroeProyectado, proyeccion: ProyeccionJugador): string {
-  const u = heroe.ubicacion;
-  if (u.tipo === 'columna') return 'en su columna';
-  if (u.tipo === 'desconectado') return 'desconectado';
-  if (u.tipo === 'mercenarios') return `en el campamento ${u.campamentoId}`;
-  if (u.tipo === 'pueblo') return 'dentro de un pueblo';
-  if (u.tipo === 'avanzada') return 'dentro de una avanzada';
-  if (u.tipo === 'cerco') return 'en el campamento del cerco';
-  if (u.tipo === 'caravana') return 'dentro de una caravana';
-  const plaza = [...proyeccion.asentamientos, ...proyeccion.asentamientosAvistados].find((a) => a.id === u.asentamientoId);
-  return `en ${plaza?.nombre ?? u.asentamientoId}`;
+/** Lo que trae el nivel siguiente y, más adelante, la próxima habilidad. */
+function loQueViene(h: HeroeProyectado): string {
+  const r = bloqueDeDatos<{ nivelDeTope: number; habilidadesEnNivel: number[]; perksEnNivel: number[] }>('PROGRESION_HEROE');
+  if (!r || h.nivel >= r.nivelDeTope) return '';
+  const ahora = liderazgoDelNivel(h.nivel), luego = liderazgoDelNivel(h.nivel + 1), mas = ahora !== null && luego !== null ? luego - ahora : 0;
+  const proxima = [...r.habilidadesEnNivel.map((n) => [n, 'habilidad'] as const), ...r.perksEnNivel.map((n) => [n, 'mejora'] as const)].filter(([n]) => n > h.nivel).sort(([a], [b]) => a - b)[0];
+  return `<p class="bp-sig">${dibujoA('brote', 24)}<span>Al nivel ${h.nivel + 1}: <b>1 punto</b>${mas ? ` y <b>${mas} de Liderazgo</b>` : ''}.${proxima ? ` Al ${proxima[0]}, una ${proxima[1]} de batalla.` : ''}</span></p>`;
 }
 
-/** La pestaña «Héroe» de la Base: herido, los atributos con su reparto. Nivel, Liderazgo y monedas van en el lateral. */
-// `_e` queda por el llamador (`basePersonal.ts`, del otro encargo): se quita cuando él lo toque.
-export function htmlFichaHeroe(h: HeroeProyectado, proyeccion: ProyeccionJugador, _e: Escapar): string {
-  const herido = minutosHerido(proyeccion);
-  return `
-    ${herido !== null ? `<p class="heroe-herido">Herido: ${herido} min. No atacas, no persigues y tus escuadras no combaten.</p>` : ''}
-    ${htmlAtributos(h)}
-    <p class="faction-error" data-campo="error" role="alert"></p>`;
+function atributos(h: HeroeProyectado): string {
+  const puntos = h.puntosDeAtributoSinGastar;
+  if (puestos() > puntos) reparto = {};
+  const quedan = puntos - puestos();
+  return `${cinta('Atributos')}${puntos ? `<p class="bp-gema"><i></i>${quedan ? `<span><b>${quedan}</b> ${quedan === 1 ? 'punto' : 'puntos'} por repartir</span>` : 'Todos puestos. Confirma abajo.'}</p>` : ''}
+    <div class="bp-atrs">${ATRIBUTOS.map((a) => {
+      const pones = reparto[a] ?? 0, tuyo = h.atributosBase[a] + pones, equipo = Object.values(h.equipamiento).reduce((t, x) => t + (x ? cifrasDe(x).atributos?.[a] ?? 0 : 0), 0), nombre = NOMBRE_DE_ATRIBUTO[a];
+      return `<div class="bp-atr${pones ? ' bp-va' : ''}"${letrero(nombre, [`${tuyo} ${tuyo === 1 ? 'tuyo' : 'tuyos'} y ${equipo} de lo que llevas puesto`])} tabindex="0">${dibujoA(a, 40)}<b>${tuyo + equipo}</b><span>${nombre}</span><small>${equipo ? `+${equipo} equipo` : 'sin equipo'}</small>${
+        puntos ? `<span class="bp-mm"><button type="button" data-atr-menos="${a}" aria-label="Quitar un punto de ${nombre}"${pones ? '' : ' disabled'}>−</button><em>${pones || ''}</em><button type="button" data-atr-mas="${a}" aria-label="Poner un punto en ${nombre}"${quedan ? '' : ' disabled'}>+</button></span>` : ''}</div>`;
+    }).join('')}</div>`;
 }
 
-function sumaDelBorrador(h: HeroeProyectado): number {
-  return h.escuadrones.filter((s) => borrador?.squadIds.has(s.id)).reduce((total, s) => total + s.costeLiderazgo, 0);
+const CARGO: Record<string, [string, string]> = {
+  rey: ['corona', 'Rey'], embajador: ['c-embajador', 'Embajador'], gobernador: ['c-gobernador', 'Gobernador'], maestroObras: ['c-maestroObras', 'Maestro de Obras'],
+  maestroCaravanas: ['c-maestroCaravanas', 'Maestro de Caravanas'], tesorero: ['c-tesorero', 'Tesorero'], general: ['c-general', 'General'],
+};
+/** Tus cargos (`rey`, `embajador`, `gobernador@as-3`…): cada uno lleva a lo que manda. */
+function cargos(p: ProyeccionJugador): string {
+  const mios = p.facciones.find((f) => f.id === p.faccionId)?.miembros?.find((m) => m.heroeId === p.heroeId)?.cargos ?? [];
+  return mios.length ? `${cinta('Tus cargos')}<div class="bp-cargos">${mios.map((c) => {
+    const [clave, sitio] = c.split('@') as [string, string?], [id, nombre] = CARGO[clave] ?? ['corona', clave];
+    return `<button type="button" data-cargo="${escapar(c)}"><span class="bp-sel">${dibujoA(id, 40)}</span><span><b>${escapar(nombre)}</b>${sitio ? `de ${escapar(nombrePlaza(p, sitio))}` : 'de tu Facción'}</span></button>`;
+  }).join('')}</div>` : '';
 }
 
-function renderEditor(h: HeroeProyectado, e: Escapar): string {
-  const b = borrador!;
-  return `
-    <strong class="heroe-sub">${b.loadoutId ? 'Editar loadout' : 'Nuevo loadout'}</strong>
-    <input class="asent-cargo-sel" type="text" data-campo="nombre" value="${e(b.displayName)}" placeholder="Nombre" maxlength="32" autocomplete="off" />
-    <div class="mapa-lista">${
-      h.escuadrones
-        .map((s) => `<label class="mapa-lista-item heroe-fila con-tropa">${iconoEnFila(s.tropaId)}<div><strong>${tropaConColor(s.tropaId, { nombre: s.nombre })}</strong><span>${s.cantidad} hombres ${chipLiderazgo(s)} · ${DONDE[s.contenedor.tipo]}</span></div><input type="checkbox" data-squad="${e(s.id)}"${b.squadIds.has(s.id) ? ' checked' : ''} /></label>`)
-        .join('') || '<p class="mapa-lista-vacia">No tienes escuadras: el loadout irá vacío.</p>'
-    }</div>
-    <label class="heroe-check"><input type="checkbox" data-campo="activo"${b.activo ? ' checked' : ''} /> Activo (defiende tu residencia)</label>
-    <p class="heroe-nota" data-campo="suma"></p>
-    <div class="heroe-acciones"><button type="button" class="btn-secondary" data-accion="guardar">Guardar</button><button type="button" class="btn-secondary" data-accion="cancelar">Cancelar</button></div>`;
+/** Dónde está el héroe: su dibujo y cómo se dice. */
+function estas(p: ProyeccionJugador): [string, string] {
+  const u = p.heroe.ubicacion;
+  switch (u.tipo) {
+    case 'asentamiento': return ['ciudad1', `Estás en ${nombrePlaza(p, u.asentamientoId)}`];
+    case 'mercenarios': return ['mercenarios', `Estás en ${nombreCampamento(p, u.campamentoId)}`];
+    case 'pueblo': { const x = p.pueblos?.find((q) => q.id === u.puebloId); return ['o-pueblo', `Estás en ${x ? nombreDePueblo(x) : 'un pueblo'}`]; }
+    case 'avanzada': { const x = p.avanzadas?.find((q) => q.id === u.avanzadaId); return ['o-avanzada', `Estás en una avanzada${x ? ` de ${nombrePlaza(p, x.madreId)}` : ''}`]; }
+    case 'cerco': return ['cerco', 'Estás en el campamento del cerco'];
+    case 'caravana': return ['caravana', 'Vas con una caravana'];
+    default: return ['columna', 'Vas en tu columna'];
+  }
 }
 
-/** La pestaña «Loadouts» de la Base: la lista, o el editor si hay uno abierto. */
-export function htmlLoadouts(h: HeroeProyectado, e: Escapar): string {
-  if (borrador) return renderEditor(h, e) + '<p class="faction-error" data-campo="error" role="alert"></p>';
-  return `
-    <strong class="heroe-sub">Loadouts${ayuda('jugador:heroe-loadouts', 'El loadout activo es el que defiende tu residencia mientras estás dentro.')}</strong>
-    <div class="mapa-lista">${h.loadouts
-      .map((l) => `<div class="mapa-lista-item heroe-fila">
-        <div><strong>${e(l.displayName)}${l.activo ? ' <em class="heroe-marca">activo</em>' : ''}</strong><span>${l.squadIds.length} escuadras · ${l.liderazgoTotal} / ${h.liderazgoBase} de Liderazgo</span></div>
-        <div class="heroe-acciones">
-          ${l.activo ? '' : `<button type="button" class="btn-secondary" data-accion="activar" data-loadout="${e(l.id)}">Activar</button>`}
-          <button type="button" class="btn-secondary" data-accion="editar" data-loadout="${e(l.id)}">Editar</button>
-          <button type="button" class="btn-secondary" data-accion="borrar" data-loadout="${e(l.id)}">Borrar</button>
-        </div>
-      </div>`)
-      .join('')}</div>
-    <button type="button" class="btn-secondary" data-accion="nuevo">Nuevo loadout</button>
-    <p class="faction-error" data-campo="error" role="alert"></p>`;
+function donde({ proyeccion: p, irA }: ContextoBase): string {
+  const [id, texto] = estas(p), r = residencia(p);
+  return `${cinta('Dónde')}${fila(dibujoA(id, 44), texto, '')}
+    ${fila(dibujoA('hogar', 44), r ? `Vives en ${r.nombre}` : 'No vives en ningún sitio', r ? 'Aquí se guardan tu tropa y tus cosas.' : 'Puedes hacer tu base en una ciudad de tu Facción.')}
+    <div class="bp-lin">${r?.posicion ? '<button type="button" class="vp-liso" data-casa-mapa>Verla en el mapa</button>' : ''}${irA('base') ? '<button type="button" class="vp-liso" data-ir="base">Cambiar de residencia</button>' : ''}</div>`;
 }
 
-/** Cablea las pestañas «Héroe» y «Loadouts» de la Base; `repintar` la vuelve a pintar a la fuerza (con la proyección de ahora). */
-export function cablearHeroe(panel: HTMLElement, h: HeroeProyectado, aplicar: Aplicar, repintar: () => void): void {
-  const gameId = estadoCliente.gameIdActivo;
-  const mostrarError = (mensaje: string | null): void => {
-    const error = panel.querySelector<HTMLElement>('[data-campo="error"]');
-    if (error) error.textContent = mensaje ?? '';
-  };
-  /** Manda, y si va bien suelta el borrador y repinta con la proyección nueva. */
-  const accion = async (boton: HTMLButtonElement, peticion: () => Promise<RespuestaComando>): Promise<void> => {
-    boton.disabled = true;
-    const mensaje = await aplicar(peticion());
-    if (mensaje) { boton.disabled = false; mostrarError(mensaje); return; }
-    borrador = null;
-    repintar();
-  };
-  const loadout = (id: string | undefined): Loadout | undefined => h.loadouts.find((l) => l.id === id);
-
-  // Los puntos se van poniendo con + y − (nada se manda hasta «Confirmar»).
-  panel.querySelectorAll<HTMLButtonElement>('[data-atr-mas]').forEach((b) => b.addEventListener('click', () => {
-    if (puestos() >= h.puntosDeAtributoSinGastar) return;
-    const id = b.dataset.atrMas as AtributoHeroe;
-    reparto[id] = (reparto[id] ?? 0) + 1;
-    repintar();
-  }));
-  panel.querySelectorAll<HTMLButtonElement>('[data-atr-menos]').forEach((b) => b.addEventListener('click', () => {
-    const id = b.dataset.atrMenos as AtributoHeroe;
-    if ((reparto[id] ?? 0) > 0) reparto[id] = (reparto[id] ?? 0) - 1;
-    repintar();
-  }));
-  panel.querySelector('[data-atr-deshacer]')?.addEventListener('click', () => { reparto = {}; repintar(); });
-  panel.querySelectorAll<HTMLButtonElement>('[data-accion]').forEach((boton) => boton.addEventListener('click', () => {
-    const elegido = loadout(boton.dataset.loadout);
-    switch (boton.dataset.accion) {
-      case 'repartir': {
-        const atributos = Object.fromEntries(Object.entries(reparto).filter(([, n]) => (n ?? 0) > 0));
-        if (Object.keys(atributos).length === 0) { mostrarError('Pon al menos un punto en algún atributo.'); return; }
-        void accion(boton, async () => {
-          const respuesta = await repartirPuntos(gameId, { atributos });
-          if (respuesta.ok) reparto = {};
-          return respuesta;
-        });
-        return;
-      }
-      case 'activar':
-        if (elegido) void accion(boton, () => guardarLoadout(gameId, { loadoutId: elegido.id, displayName: elegido.displayName, squadIds: elegido.squadIds, activo: true }));
-        return;
-      case 'borrar':
-        if (elegido) void confirmar(`Se borra el loadout «${elegido.displayName}».`, { titulo: '¿Borrar el loadout?', aceptar: 'Borrar', peligro: true }).then((ok) => { if (ok) void accion(boton, () => borrarLoadout(gameId, elegido.id)); });
-        return;
-      case 'nuevo': borrador = { displayName: '', squadIds: new Set(), activo: false }; repintar(); return;
-      case 'editar':
-        if (elegido) { borrador = { loadoutId: elegido.id, displayName: elegido.displayName, squadIds: new Set(elegido.squadIds), activo: elegido.activo }; repintar(); }
-        return;
-      case 'cancelar': borrador = null; repintar(); return;
-      case 'guardar': {
-        const b = borrador;
-        if (!b) return;
-        void accion(boton, () => guardarLoadout(gameId, {
-          ...(b.loadoutId ? { loadoutId: b.loadoutId } : {}),
-          displayName: b.displayName.trim(),
-          squadIds: [...b.squadIds],
-          activo: b.activo,
-        }));
-      }
-    }
-  }));
-
-  if (!borrador) return;
-  // Editor abierto: lo escrito vive en `borrador`, y la suma de Liderazgo se recalcula sin repintar.
-  const actualizarSuma = (): void => {
-    const suma = sumaDelBorrador(h);
-    const excede = suma > h.liderazgoBase;
-    const texto = panel.querySelector<HTMLElement>('[data-campo="suma"]');
-    if (texto) texto.innerHTML = `Liderazgo <strong>${suma} / ${h.liderazgoBase}</strong>${excede ? ' — no cabe' : ''}`;
-    const guardar = panel.querySelector<HTMLButtonElement>('[data-accion="guardar"]');
-    if (guardar) guardar.disabled = excede || !borrador?.displayName.trim();
-    // Las escuadras sin marcar que harían pasarse del Liderazgo no se pueden marcar.
-    panel.querySelectorAll<HTMLInputElement>('input[data-squad]').forEach((c) => {
-      const s = h.escuadrones.find((x) => x.id === c.dataset.squad);
-      const noCabe = !c.checked && !!s && suma + s.costeLiderazgo > h.liderazgoBase;
-      c.disabled = noCabe;
-      c.title = noCabe ? `No cabe: te quedan ${Math.max(0, h.liderazgoBase - suma)} de Liderazgo` : '';
+export const PESTANA_HEROE: PestanaDeBase = {
+  pintar: (c) => {
+    const { proyeccion: p, repintar, irA, ajustes } = c, h = p.heroe, clase = clasesDeHeroe(repintar)?.find((c) => c.id === h.classDefinitionId), herido = minutosHerido(p), x = progresoDeNivel(h, repintar), faccion = p.facciones.find((f) => f.id === p.faccionId);
+    return {
+      html: `<div class="bp-yo"><div class="bp-podio${herido === null ? '' : ' bp-mal'}">${heroe(h.classDefinitionId, 160, 'y')}<span class="vp-medalla"${letrero(`Nivel ${h.nivel}`)}>${h.nivel}</span>${herido === null ? '' : `<span class="bp-herida">Herido, ${herido} min</span>`}</div>
+          <div class="bp-quien"><h3>${escapar(h.displayName)}</h3><p>${escapar(nombreDeClase(h.classDefinitionId))}${clase ? `, armadura ${textoDeArmaduras(clase)}` : ''}${faccion ? `. ${escapar(faccion.nombre)}` : ''}</p>
+            <div class="bp-xp">${x ? `<span class="bp-cta" role="img" aria-label="${x.pct} por ciento">${Array.from({ length: 10 }, (_, i) => `<i${i < Math.round(x.pct / 10) ? ' class="ll"' : ''}></i>`).join('')}</span><small>${Math.floor(x.lleva)} de ${x.pide} para el nivel ${h.nivel + 1}</small>` : `<small>Faltan ${Math.ceil(h.experienciaHaciaSiguienteNivel)} para el nivel ${h.nivel + 1}</small>`}</div>
+            <div class="bp-dos"><span${letrero('Liderazgo', ['Cuánta tropa puedes llevar contigo. Sube con el nivel.'])} tabindex="0">${dibujoA('corona', 28)}<b>${h.liderazgoBase}</b>Liderazgo</span><span${letrero('Monedas', ['Las ganas combatiendo y pagan contratos de mercenario y equipo. 100 monedas valen 1 de oro.'])} tabindex="0">${dibujoA('moneda', 28)}<b>${miles(h.monedas)}</b>Monedas</span></div>
+            ${loQueViene(h)}</div></div>
+        ${herido === null ? '' : `<div class="bp-avi r">${dibujoA('peligro', 34)}<p><b>Estás herido.</b> No atacas, no persigues y tus tropas no combaten hasta que te cures.</p></div>`}
+        ${atributos(h)}${cargos(p)}${donde(c)}
+        <div class="bp-lin bp-pie"><button type="button" class="vp-liso" data-cronica>Crónica</button>${irA('informacion') ? '<button type="button" class="vp-liso" data-ir="informacion">Información</button>' : ''}<button type="button" class="vp-liso" data-ajustes>Ajustes</button><button type="button" class="vp-liso" data-cerrar-sesion>Cerrar sesión</button></div>`,
+      pie: puestos() ? `<div class="losa-pie">${acto('Deshacer', 'data-atr-deshacer')}${acto(h.puntosDeAtributoSinGastar > puestos() ? `Confirmar, ${cuantos(puestos(), 'punto')}` : 'Confirmar', 'data-atr-confirmar', { clase: 'fuerte' })}</div>` : undefined,
+      ficha: ajustando ? `<h4 class="bp-h4">Ajustes</h4><div class="bp-aju">${ajustes.map((a, i) => (a.encendido === undefined ? `<button type="button" class="vp-liso" data-ajuste="${i}">${escapar(a.nombre)}</button>` : `<div class="bp-int"><span>${escapar(a.nombre)}</span>${palanca(a.encendido, a.nombre, `data-ajuste="${i}"`)}</div>`)).join('')}</div>` : undefined,
+    };
+  },
+  cablear: (c) => {
+    const { cuerpo, proyeccion: p, repintar } = c;
+    const poner = (a: AtributoHeroe, n: number): void => { reparto[a] = Math.max(0, (reparto[a] ?? 0) + n); repintar(); };
+    alTocar(cuerpo, 'data-atr-mas', (a) => poner(a as AtributoHeroe, 1));
+    alTocar(cuerpo, 'data-atr-menos', (a) => poner(a as AtributoHeroe, -1));
+    alTocar(cuerpo, 'data-atr-deshacer', () => { reparto = {}; repintar(); });
+    alTocar(cuerpo, 'data-atr-confirmar', async (_v, b) => {
+      const manda = Object.fromEntries(Object.entries(reparto).filter(([, n]) => n));
+      if (await mandar(c, b, 'repartirPuntos', { atributos: manda })) { reparto = {}; repintar(); }
     });
-  };
-  panel.querySelector<HTMLInputElement>('[data-campo="nombre"]')?.addEventListener('input', (evento) => {
-    if (borrador) borrador.displayName = (evento.target as HTMLInputElement).value;
-    actualizarSuma();
-  });
-  panel.querySelector<HTMLInputElement>('[data-campo="activo"]')?.addEventListener('change', (evento) => {
-    if (borrador) borrador.activo = (evento.target as HTMLInputElement).checked;
-  });
-  panel.querySelectorAll<HTMLInputElement>('input[data-squad]').forEach((casilla) => casilla.addEventListener('change', () => {
-    const id = casilla.dataset.squad ?? '';
-    if (casilla.checked) borrador?.squadIds.add(id);
-    else borrador?.squadIds.delete(id);
-    actualizarSuma();
-  }));
-  actualizarSuma();
+    alTocar(cuerpo, 'data-cargo', (cargo) => irAlCargo(c, cargo));
+    alTocar(cuerpo, 'data-casa-mapa', () => c.verEnMapa(residencia(p)!.posicion!));
+    alTocar(cuerpo, 'data-cronica', c.abrirCronica);
+    alTocar(cuerpo, 'data-ajustes', () => { ajustando = !ajustando; repintar(); });
+    alTocar(cuerpo, 'data-ficha-x', () => { ajustando = false; repintar(); });
+    alTocar(cuerpo, 'data-ajuste', (i) => { c.ajustes[Number(i)]!.hacer(); });
+    alTocar(cuerpo, 'data-cerrar-sesion', c.cerrarSesion);
+  },
+  soltar: () => { reparto = {}; ajustando = false; },
+};
+
+function irAlCargo(c: ContextoBase, cargo: string): void {
+  const [clave, sitio] = cargo.split('@');
+  if (!sitio) return c.abrirFaccion(clave === 'embajador' ? 'diplomacia' : 'miembros');
+  const aqui = c.proyeccion.asentamientos[0]?.id === sitio ? c.irA('gobierno') : null, punto = plaza(c.proyeccion, sitio)?.posicion;
+  if (aqui) aqui();
+  else if (punto) c.verEnMapa(punto);
 }
+

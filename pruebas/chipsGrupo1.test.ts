@@ -1,47 +1,23 @@
-// Chips en lugar de desplegables, grupo 1 (lista del 2026-12-07, 5.1 a 5.15): la forja de la Armería, el encargo de caravana y sus paradas, la
-// fusión, la anexión, las propuestas, la formación y la escuadra que recibe un objeto. Cada uno trae su `.eleccion` con las opciones, la elegida
+// Chips en lugar de desplegables, grupo 1 (lista del 2026-12-07, 5.2 a 5.15): el encargo de caravana y sus paradas, la fusión, la anexión y las
+// propuestas. Cada uno trae su `.eleccion` con las opciones, la elegida
 // marcada y el input oculto con el atributo que tenía el select (así sus lectores siguen igual). Sin DOM.
-import { beforeAll, describe, expect, test, vi } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 import datos from './plaza/datos.json';
 import type { ProyeccionJugador } from '../src/apiCliente';
-import type { Asentamiento, Caravana, Escuadron, Faccion } from '../src/tiposDominio';
+import type { Asentamiento, Caravana, Faccion } from '../src/tiposDominio';
 
 vi.stubGlobal('location', { protocol: 'http:', host: 'localhost' });
 vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => datos })));
 
-const { bloqueDeDatos } = await import('../src/apiCliente');
-const { htmlArmeria } = await import('../src/ui/armeria');
 const { htmlFormulario, htmlPlazaDeParada } = await import('../src/ui/encargoCaravana');
 const { htmlFusion } = await import('../src/ui/panelFusion');
 const { htmlAnexion } = await import('../src/ui/panelAnexion');
 const { tarjeta } = await import('../src/ui/panelDiplomacia');
-const { htmlSelectorFormacion, formacionesPermitidas } = await import('../src/ui/progresionEscuadra');
-const { htmlAccion } = await import('../src/ui/objetosHeroe');
-const { fichaDeObjeto } = await import('../src/ui/clasesHeroe');
-
-beforeAll(async () => {
-  for (const b of ['OBJETOS', 'CLASES_HEROE', 'FORMACIONES']) await new Promise<void>((listo) => { if (bloqueDeDatos(b, listo)) listo(); });
-});
 
 const e = (v: string): string => v.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 /** Los valores de los chips, en orden, y el marcado. */
 const valores = (h: string): string[] => [...h.matchAll(/data-eleccion-valor="([^"]*)"/g)].map((m) => m[1]!);
 const marcado = (h: string): string | undefined => /class="eleccion-op activo"[^>]*data-eleccion-valor="([^"]*)"/.exec(h)?.[1];
-
-describe('5.1 la forja de la Armería', () => {
-  test('abierta o cerrada y el recargo, en chips con el borrador marcado y sus inputs data-arm-abierta y data-arm-recargo', () => {
-    const a = { id: 'as-1', faccionId: 'f-1', metalesArmeria: [], forja: { aliados: { abierta: true, recargoPct: 100 }, neutrales: { abierta: false, recargoPct: 200 }, enemigos: { abierta: false, recargoPct: 500 }, fondo: 0 } } as unknown as Asentamiento;
-    const h = htmlArmeria({ faccionId: 'f-1' } as ProyeccionJugador, a, true, 'abrir', e);
-    const aliados = h.slice(h.indexOf('data-arm-grupo="aliados"'), h.indexOf('data-arm-grupo="neutrales"'));
-    expect(aliados).toContain('<input type="hidden" data-arm-abierta value="1" />');
-    expect(aliados).toContain('<input type="hidden" data-arm-recargo value="100" />');
-    expect(aliados).not.toContain('<select');
-    const [abierta, recargo] = aliados.split('data-arm-recargo');
-    expect(valores(abierta!)).toEqual(['1', '0']);
-    expect(marcado(recargo!)).toBe('100');
-    expect(valores(recargo!)).toContain('500');
-  });
-});
 
 describe('5.2 y 5.14 el encargo de caravana', () => {
   const pos = (x: number, y: number) => ({ x, y });
@@ -112,27 +88,5 @@ describe('5.3 y 5.15 la fusión y la anexión', () => {
     expect(tributo).toContain('<input type="hidden" data-propuesta-campo="recurso" data-i="0" value="cobre" />');
     expect(valores(tributo)).toEqual(['trigo', 'madera', 'piedra', 'cobre', 'estano', 'oro']);
     expect(marcado(tributo)).toBe('cobre');
-  });
-});
-
-describe('5.7 y 5.10 la escuadra', () => {
-  test('la formación en chips con su dibujo y la elegida marcada; una que ya no se permite, a la vista y apagada', () => {
-    const h = htmlSelectorFormacion({ id: 'esc-3', formacion: 'cuna', enBatalla: false }, formacionesPermitidas(['disciplina_formacion']), e);
-    expect(h).toContain('<input type="hidden" data-base-formacion="esc-3" value="cuna" />');
-    expect(valores(h)).toHaveLength(8);
-    expect(marcado(h)).toBe('cuna');
-    expect(h.match(/<svg viewBox="0 0 18 18"/g)).toHaveLength(8);
-    const fuera = htmlSelectorFormacion({ id: 'esc-3', formacion: 'testudo', enBatalla: false }, formacionesPermitidas(null), e);
-    expect(marcado(fuera)).toBe('testudo');
-    expect(fuera).toMatch(/data-eleccion-valor="testudo" disabled>/);
-    expect(fuera).toContain('ya no la permite tu Facción');
-  });
-
-  test('la escuadra que recibe el objeto, en chips con el nivel, en el input data-obj-escuadra', () => {
-    const escuadras = [{ id: 'esc-1', nombre: 'Lanceros', nivel: 3 }, { id: 'esc-2', nombre: 'Arqueros', nivel: 7 }] as Escuadron[];
-    const h = htmlAccion({ accion: 'usar', casilla: 0, escuadras }, fichaDeObjeto('medalla_tropa_pequena')!, e);
-    expect(h).toContain('<input type="hidden" data-obj-escuadra value="esc-1" />');
-    expect(valores(h)).toEqual(['esc-1', 'esc-2']);
-    expect(h).toContain('<small>nivel 7</small>');
   });
 });

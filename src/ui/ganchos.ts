@@ -47,6 +47,8 @@ export interface ContextoPlaza {
   verEnMapa: (punto: { x: number; y: number }) => void;
   /** Abre la ventana de salir al mundo. */
   salir: () => void;
+  /** Abre Tu base por esa escuadra. */
+  verTropa: (escuadraId: string) => void;
 }
 
 /** Una subpestaña de «Centro urbano» o de «Mercado». El HTML se repinta con el sondeo solo si cambió (`ui/repintado.ts`): que sea determinista. */

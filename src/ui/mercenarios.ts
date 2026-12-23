@@ -7,6 +7,7 @@
 // va a decir (quién firma, qué orden cabe en cada contrato, si llega el oro) para no dejar pulsar lo que se va a rechazar; quien decide sigue siendo el motor.
 import { bloqueDeDatos, type ProyeccionJugador } from '../apiCliente';
 import type { Asentamiento, CampamentoMercenarios, Convocatoria, ContratoMercenario, EventoDominio, FichaMercenario, ObjetivoMercenario, OfertaMercenario, Point, SlotEquipo } from '../tiposDominio';
+import { dibujoA } from '../dibujos/dibujos';
 import { agarre } from './agarre';
 import { insigniaDeRango } from './juegoVisual';
 import { ayuda } from './ayuda';
@@ -16,13 +17,16 @@ import { htmlEleccion } from './eleccion';
 import { estadoCliente, textoEnTiempoReal } from './estadoCliente';
 import { iconoMini } from './iconosTropa';
 import { tropaConColor } from './tropaConColor';
-import { pintarLoQueDecides } from './mercenarioDecide';
+import { cablearLoQueDecides, htmlLoQueDecides } from './mercenarioDecide';
+import { tieneQueDecidir } from './mercenarioDecideReglas';
 import { nombreDeHeroe } from './nombres';
 import type { Ejecutar } from './panelCarro';
 import { fichaDeObjeto, nombreDeClase } from './clasesHeroe';
 import { HUECOS, ICONO_HUECO, htmlFichaDePieza, iconoDeObjeto, nombreDeObjeto, rarezaDeObjeto } from './objetosHeroe';
 import { estaContigo, plazasLibres } from './sequitoReglas';
+import { escapar, letrero } from './piezas';
 import { atributoTip, registrarTip } from './tipFicha';
+import { mandar } from './ventanaPlaza';
 
 type Escapar = (s: string) => string;
 
@@ -71,6 +75,12 @@ function medallaHtml(m: FichaMercenario['medallas'][number], e: Escapar, entera:
   return `<span class="merc-medalla merc-grado-${m.grado}" title="${e(titulo)}">${x.icono}${entera && m.siguienteUmbral !== undefined ? `<small>${m.cuenta}/${m.siguienteUmbral}</small>` : ''}</span>`;
 }
 
+/** Las medallas de un mercenario, en barro: de más metal cuanto mejor es su grado. */
+export function medallasDe(f: FichaMercenario): string {
+  const suyas = f.medallas.filter((m) => m.grado > 0);
+  return suyas.length ? `<div class="bp-aq">${suyas.map((m) => `<span${letrero(MEDALLA[m.id]?.nombre ?? m.id, [`De ${GRADO[m.grado]}`])} tabindex="0">${dibujoA(`ob-medalla_tropa_${['muy_pequena', 'pequena', 'mediana', 'grande'][m.grado]}`, 34)}<small>${escapar(MEDALLA[m.id]?.nombre ?? m.id)}</small></span>`).join('')}</div>` : '';
+}
+
 /** Cómo sube el renombre, con las cifras del bloque `MERCENARIOS_CONTRATO` (Mercenarios_Por_Contrato §8.2-§8.3); sin el bloque, nada. */
 function ayudaRenombre(): string {
   const b = bloqueDeDatos<{ plazos: { dias: number; renombre: number }[]; renombre: { atacar: { bandidosPorNivel: number }; defensaGanada: number; escoltaLlegada: number; gradoMedalla: number[] }; rangos: { id: string; renombre: number }[] }>('MERCENARIOS_CONTRATO');
@@ -81,7 +91,7 @@ function ayudaRenombre(): string {
 }
 
 /** El renombre que pide el siguiente rango: el de la ficha completa o, si llega reducida (sin `renombreSiguienteRango`), el del bloque `MERCENARIOS_CONTRATO`; `undefined` en el último rango o sin el bloque. */
-function renombreDelSiguienteRango(f: FichaMercenario): number | undefined {
+export function renombreDelSiguienteRango(f: FichaMercenario): number | undefined {
   return f.renombreSiguienteRango ?? bloqueDeDatos<{ rangos: { id: string; renombre: number }[] }>('MERCENARIOS_CONTRATO')?.rangos.find((x) => x.id === RANGO_POR_NUMERO[f.rango + 1])?.renombre;
 }
 
@@ -590,7 +600,7 @@ export function anotarHechoMercenario(e: EventoDominio): void {
 const horasDeValoracion = (): number => bloqueDeDatos<{ valoracionHoras?: number }>('MERCENARIOS_CONTRATO')?.valoracionHoras ?? 72;
 
 /** Los contratos acabados que aún puedes valorar: los de tu Facción (`personal` falso) o los de tu Séquito, que valora su comandante (§3.4). */
-function porValorar(p: ProyeccionJugador, personal: boolean): [string, Terminado][] {
+export function porValorar(p: ProyeccionJugador, personal: boolean): [string, Terminado][] {
   const f = p.facciones.find((x) => x.id === p.faccionId);
   const horas = horasDeValoracion();
   return [...terminados.entries()].filter(([id, t]) => p.instante - t.momento < horas * 3_600_000 && !valorados.has(`${id}|${t.momento}`)
@@ -599,21 +609,17 @@ function porValorar(p: ProyeccionJugador, personal: boolean): [string, Terminado
 export const pendientesDeValorar = (p: ProyeccionJugador, personal: boolean): number => porValorar(p, personal).length;
 
 /** La lista de contratos acabados por valorar, con 👍 y 👎. */
-export function htmlValorar(p: ProyeccionJugador, e: Escapar, personal: boolean): string {
-  const pendientes = porValorar(p, personal);
+function htmlValorar(p: ProyeccionJugador, e: Escapar): string {
+  const pendientes = porValorar(p, false);
   return pendientes.length ? `<section class="merc-valorar"><strong class="heroe-sub">Contratos acabados: valóralos</strong>
       ${pendientes.map(([id, t]) => `<div class="merc-valorar-fila"><span><strong>${e(nombreDeHeroe(p, id))}</strong><small>${e(TRABAJO[t.trabajo ?? '']?.nombre ?? 'Contrato')} · ${e(FIN[t.motivo] ?? t.motivo)} · quedan ${textoEnTiempoReal(Math.max(0, t.momento + horasDeValoracion() * 3_600_000 - p.instante))}</small></span><button class="btn-secondary" type="button" data-merc-valorar="${e(id)}" data-buena="si" data-momento="${t.momento}" title="Suma la mitad del renombre que ganó con este contrato">👍 Buena</button><button class="btn-secondary" type="button" data-merc-valorar="${e(id)}" data-buena="no" data-momento="${t.momento}" title="Le quita el renombre que ganó con este contrato">👎 Mala</button></div>`).join('')}
     </section>` : '';
 }
 
-/** Los botones de `htmlValorar`. */
-export function cablearValorar(raiz: HTMLElement, ejecutar: Ejecutar, error: (m: string) => void, repintar: () => void): void {
+/** Los botones de valorar, también los del Séquito. */
+export function cablearValorar(raiz: HTMLElement, ejecutar: Ejecutar, repintar: () => void): void {
   raiz.querySelectorAll<HTMLButtonElement>('[data-merc-valorar]').forEach((b) => b.addEventListener('click', async () => {
-    b.disabled = true;
-    const m = await ejecutar('valorarMercenario', { mercenarioId: b.dataset.mercValorar, buena: b.dataset.buena === 'si' });
-    b.disabled = false;
-    error(m ?? '');
-    if (!m) { valorados.add(`${b.dataset.mercValorar}|${b.dataset.momento}`); repintar(); }
+    if (await mandar({ ejecutar }, b, 'valorarMercenario', { mercenarioId: b.dataset.mercValorar, buena: b.dataset.buena === 'si' })) { valorados.add(`${b.dataset.mercValorar}|${b.dataset.momento}`); repintar(); }
   }));
 }
 
@@ -709,7 +715,7 @@ function htmlContrato(p: ProyeccionJugador, a: Asentamiento, c: ContratoMercenar
     ${htmlTropaDeContrato(p, a, c.mercenarioId, e)}
     ${retenido ? `<small class="merc-motivo">Retenido: sigue en su puesto ${textoEnTiempoReal(c.retenidoHasta! - p.instante)} más.</small>` : ''}
     ${c.finAplazado ? `<small class="merc-motivo">Contrato acabado (${e(FIN[c.finAplazado] ?? c.finAplazado)}): sale al terminar su batalla.</small>` : ''}
-    ${c.firmadoPorId === p.heroeId && !c.comandanteId ? `<div class="merc-decisiones" data-merc-decisiones="${id}"></div>` : ''}
+    ${c.firmadoPorId === p.heroeId && !c.comandanteId && tieneQueDecidir(p, c.mercenarioId, c) ? `<div class="losa vp">${htmlLoQueDecides(p, c.mercenarioId, c)}</div>` : ''}
     <footer class="merc-acciones">
       <small class="merc-firma">✍ ${e(nombreDeHeroe(p, c.firmadoPorId))}, ${e(textoDePuesto(p, c.puestoFirma))}${c.renombre ? ` · +${c.renombre} de renombre al acabar` : ''}</small>
       <span class="merc-acciones-botones">
@@ -763,7 +769,7 @@ export function htmlMercenariosPlaza(p: ProyeccionJugador, a: Asentamiento, e: E
   </div>`;
   return `<section class="plaza-mercenarios">
     <div class="merc-tablon-cab"><h3>Mercenarios${info}</h3></div>
-    ${htmlValorar(p, e, false)}
+    ${htmlValorar(p, e)}
     ${contratos.length ? `${herramientas}<div class="merc-contratos">${mostrados.map((c) => htmlContrato(p, a, c, yo, e)).join('')}</div>
     <p class="mapa-lista-vacia" data-merc-sin-coincidencias${mostrados.length === 0 ? '' : ' hidden'}>Ningún mercenario coincide.</p>`
     : '<p class="mapa-lista-vacia">Esta plaza no tiene mercenarios a sueldo.</p>'}
@@ -825,11 +831,8 @@ export function cablearMercenariosPlaza(raiz: HTMLElement, p: ProyeccionJugador,
     return { mercenarioId: b.dataset.mercMudar, asentamientoId: a };
   });
   con('[data-merc-despedir]', 'despedirMercenario', async (b) => (await confirmar('El oro pagado no se devuelve, pierde el renombre de este contrato y tu Facción tardará en poder recontratarlo.', { titulo: '¿Despedirlo?', aceptar: 'Despedir' }) ? { mercenarioId: b.dataset.mercDespedir } : null));
-  cablearValorar(raiz, ejecutar, error, repintar);
-  raiz.querySelectorAll<HTMLElement>('[data-merc-decisiones]').forEach((caja) => {
-    const c = a.contratos?.find((x) => x.mercenarioId === caja.dataset.mercDecisiones);
-    if (c) pintarLoQueDecides(caja, p, c.mercenarioId, c, ejecutar, repintar);
-  });
+  cablearValorar(raiz, ejecutar, repintar);
+  cablearLoQueDecides(raiz, ejecutar, repintar);
   con('[data-merc-ceder]', 'proponerCesion', (b) => {
     const a = raiz.querySelector<HTMLSelectElement>(`[data-merc-ceder-a="${b.dataset.mercCeder}"]`)?.value;
     if (!a) { error('Elige a quién cederlo.'); return null; }
