@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import {
   bola, BR, BRD, BRO, capucha, brazo, caballo, caja, cara, CAPA, capa, cinta, conico, CU, CUO, lejos, HI, hoja, HOMBRO_D, HOMBRO_I, hombreras, hombroJinete, jinete, K, lanzaJinete,
-  LI, MA, manta, mas, metros, patas, PI, piernaJinete, pintar, RO, tono, tracio, tronco, tubo,
+  LI, MA, manta, mas, metros, patas, PI, piernaJinete, pintar, TEJA, tono, tracio, tronco, tubo,
   type G, type Pieza, type Postura, type Tropa, type V,
 } from './figurasComun';
 import { ZANCADA } from './soldados';
@@ -12,7 +12,7 @@ const companeros = (t: number, n: number): Pieza[] => {
   const CAST = 0x5b3b27, CRIN = 0x24160e, LEOPARDO = 0xe3ab4a, MANCHA = 0x5b3716;
   const manchas = [[-0.95, 0.2], [-0.6, -0.15], [-0.25, 0.25], [0.25, -0.2], [0.6, 0.15], [0.95, -0.25], [-0.75, -0.32], [0.75, 0.3], [0, -0.05]].map(([a, z]) => bola([0.345 * Math.sin(a!), 0.86 + 0.345 * Math.cos(a!), z!], 0.045, MANCHA, 6)).map(metros);
   return montada(CAST, CRIN, LI, n, [manta(0.335, 0.86, 0.85, t), manta(0.35, 0.74, 0.45, LEOPARDO)],
-    hombre(t, n, [...tracio(n, RO), ...hombreras(t), ...vuela(CAPA, t, n)], { tronco: torso(t, LI, n, 29.5, t) }), lanzaJinete(t, n, HI), manchas);
+    hombre(t, n, [...tracio(n, t), ...hombreras(t), ...vuela(CAPA, t, n)], { tronco: torso(t, LI, n, 29.5, t) }), lanzaJinete(t, n, HI), manchas);
 };
 
 // ---- lo común de las demás: el paño a la medida del caballo, el jinete y el arquero ----
@@ -100,12 +100,12 @@ const asirios = (t: number, n: number): Pieza[] => montada(0x35302d, 0x14100e, 0
   ...conico(n), ...hombreras(t),
 ]), lanzaJinete(t, n, BR, 52, 26));
 
-/** Jinetes escitas: bayo claro, manta verdemar, gorro rojo en punta, calzas, gorito a la cadera y el arco. */
+/** Jinetes escitas: bayo claro, manta verdemar, gorro en punta, calzas, gorito a la cadera y el arco. */
 const escitas = (t: number, n: number): Pieza[] => {
   const l = Math.min(n, 6);
   const gorro = [
-    bola([0, 58, -0.5], 9.8, RO, l, [1.02, 0.85, 1.05]), tubo([0, 61, -0.5], [0, 71, -2], 8, 4.2, RO, l), tubo([0, 71, -2], [0, 77, -8], 4.2, 0.8, RO, l),
-    tubo([0, 58, -6], [0, 45, -9], 6, 2.5, RO, l),
+    bola([0, 58, -0.5], 9.8, TEJA, l, [1.02, 0.85, 1.05]), tubo([0, 61, -0.5], [0, 71, -2], 8, 4.2, TEJA, l), tubo([0, 71, -2], [0, 77, -8], 4.2, 0.8, TEJA, l),
+    tubo([0, 58, -6], [0, 45, -9], 6, 2.5, TEJA, l),
   ];
   const gorito = [tubo([13, 14, -9], [13, 33, -3], 3.6, 5, 0x7d2f22, l), tubo([13, 29, -4.3], [13, 31, -3.7], 5.3, 5.4, BR, l), tubo([13, 33, -3], [14, 45, -5], 1.6, 0.8, 0x5a2c14, 4)];
   return montada(0xe3cfa0, 0x7a5a34, 0xbfa878, n, mantilla(0x3f6f62, t, n), hombre(t, l, [...gorro, ...gorito], { muslo: 0xa8442e, canilla: 0xa8442e, riendas: false }),
@@ -171,7 +171,7 @@ function carro(t: number, n: number): Pieza[] {
   const de = (x: number, z: number, alto = 0.88 * K) => (g: G) => g.scale(alto, alto, alto).translate(x * M, PISO * M, z * M);
   const piernasDe = [-1, 1].flatMap((s) => [tubo([s * 5, 22, 0], [s * 5.5, 0, 0], 3.4, 2.6, PI, l)]);
   const auriga = [
-    torso(t, LI, l, 33), ...cara(l, 0x3a2416, null), ...piernasDe, ...cinta(RO, l), tubo([0, 58, -9], [3, 48, -11], 1.8, 0.8, RO, 4),
+    torso(t, LI, l, 33), ...cara(l, 0x3a2416, null), ...piernasDe, ...cinta(TEJA, l), tubo([0, 58, -9], [3, 48, -11], 1.8, 0.8, TEJA, 4),
     ...brazo(HOMBRO_D, [-12, 34, 6], [-4, 34, 15], t, PI, l), ...brazo(HOMBRO_I, [12, 34, 6], [4, 34, 15], t, PI, l),
   ].map(de(0.24, -0.72, 0.8 * K));
   const sitio = de(-0.24, -1.1);

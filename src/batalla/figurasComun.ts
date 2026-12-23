@@ -18,7 +18,7 @@ export const K = 0.136 / 62;
 /** El color `c`, más oscuro (`k` < 1) o más claro. */
 export const tono = (c: number, k: number) => new THREE.Color(c).multiplyScalar(k).getHex();
 
-export const BR = 0xe6b04e, BRO = 0xa86e2a, BRD = 0xb8803a, MI = 0xdcb870, CU = 0x8a5230, CUO = 0x5f3820, LI = 0xf3ead6, RO = 0xb82a22, CAPA = 0x8a1f1c, PI = 0xd19a68, PE = 0x4a2c18, MA = 0x8a5a2e, HI = 0xb4bdc7, T = 0x2a1608;
+export const BR = 0xe6b04e, BRO = 0xa86e2a, BRD = 0xb8803a, MI = 0xdcb870, CU = 0x8a5230, CUO = 0x5f3820, LI = 0xf3ead6, RO = 0xb82a22, TEJA = 0x9a5236, CAPA = 0x8a1f1c, PI = 0xd19a68, PE = 0x4a2c18, MA = 0x8a5a2e, HI = 0xb4bdc7, T = 0x2a1608;
 
 export function pintar(g: G, color: number): G {
   g.deleteAttribute('uv');

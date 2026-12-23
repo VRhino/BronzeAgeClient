@@ -25,7 +25,7 @@ const hoplitas = (t: number, n: number): Pieza[] => {
   const yelmo = corintio(n);
   const toro = [mergeVertices(pintar(new THREE.ExtrudeGeometry(TORO, { depth: 0.6, bevelEnabled: false, curveSegments: 3 }).scale(1.05, 1.05, 1).translate(12, 32, 11.4), LI))];
   return [
-    { nombre: 'cuerpo', pivote: [0, 0, 0], con: [tronco(perfil(t, t, LI, LI), n), ...yelmo.con, cimera([0, 59, -1], 16, 5.5, RO, n, false, 1.25 * Math.PI), ...hombreras(t)], sin: yelmo.sin },
+    { nombre: 'cuerpo', pivote: [0, 0, 0], con: [tronco(perfil(t, t, LI, LI), n), ...yelmo.con, cimera([0, 59, -1], 16, 5.5, t, n, false, 1.25 * Math.PI), ...hombreras(t)], sin: yelmo.sin },
     ...lanzas(t, BR, 11, n), brazoI(t, aspis(t, n), n, toro), ...piernas(BR, n),
   ];
 };
@@ -34,7 +34,7 @@ const espartiatas = (t: number, n: number): Pieza[] => {
   const yelmo = corintio(n);
   const lambda = [-1, 1].map((s) => caja(2.4, 18, 1.4, [12 + s * 3, 31, 11.6], RO, 0, s * 0.33));
   return [
-    { nombre: 'cuerpo', pivote: [0, 0, 0], con: [tronco(perfil(t, BR, BR), n), ...yelmo.con, cimera([0, 58, -0.5], 18, 5.5, RO, n, true), capa(35, 46, 10.1, 9.5, CAPA, n), capa(24, 35, 10.8, 10.1, t, n)], sin: yelmo.sin },
+    { nombre: 'cuerpo', pivote: [0, 0, 0], con: [tronco(perfil(t, BR, BR), n), ...yelmo.con, cimera([0, 58, -0.5], 18, 5.5, t, n, true), capa(35, 46, 10.1, 9.5, CAPA, n), capa(24, 35, 10.8, 10.1, t, n)], sin: yelmo.sin },
     ...lanzas(t, HI, 13, n), brazoI(t, aspis(LI, n, t), n, lambda), ...piernas(BR, n),
   ];
 };
@@ -169,7 +169,7 @@ const hequetai = (t: number, n: number): Pieza[] => {
   const ocho = [disco([13, 38, 10], 10.5, 2.6, BUEY, Math.round(1.5 * n)), disco([13, 23, 10], 12.5, 2.6, BUEY, Math.round(1.5 * n))];
   const pinta = deCerca(n, [[9.5, 40, 4.4], [16, 26, 5.4], [9.5, 19, 4.4], [17, 38, 3.2]].map(([x, y, r]) => disco([x!, y!, 11.5], r!, 0.6, CU, 6)));
   return [
-    cuerpo([tronco(bandas, n), ...cara(n, 0x2f2019, null), ...casquete(BRD, BRO, n), cimera([0, 61, -1.5], 18, 6, RO, n, false, 1.25 * Math.PI), ...[-1, 1].map((s) => bola([s * 10, 45, 0], 6.2, BRD, Math.max(4, n - 2), [1, 0.55, 1.1]))], ojos(n)),
+    cuerpo([tronco(bandas, n), ...cara(n, 0x2f2019, null), ...casquete(BRD, BRO, n), cimera([0, 61, -1.5], 18, 6, t, n, false, 1.25 * Math.PI), ...[-1, 1].map((s) => bola([s * 10, 45, 0], 6.2, BRD, Math.max(4, n - 2), [1, 0.55, 1.1]))], ojos(n)),
     brazoD([-18, 37, 3], [-24, 44, 8], t, espada([-24, 44, 8], [-0.1, 1, 0.2], BR, n, 34, 6), n, BRD),
     brazoI(t, ocho, n, pinta),
     ...piernas(BRD, n),

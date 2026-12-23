@@ -1,11 +1,11 @@
 // Las levas y los tiradores de dibujo: cada tropa, con las piezas comunes.
 import * as THREE from 'three';
 import {
-  bola, BR, BRD, BRO, capucha, tono, brazo, brazoI, caja, capa, conico, CU, CUO, lejos, disco, HI, hoja, hombreras, HOMBRO_D, HOMBRO_I, K, lanza, LI, MA, mas, mez, MI, mimbre, ojos, perfil, PI, piernas, pintar, resta, tronco, tubo,
+  bola, BR, BRD, BRO, capucha, tono, brazo, brazoI, caja, capa, conico, CU, CUO, lejos, disco, HI, hoja, hombreras, HOMBRO_D, HOMBRO_I, K, lanza, LI, MA, mas, mez, MI, mimbre, ojos, perfil, PI, piernas, pintar, resta, tronco, TEJA, tubo,
   type G, type Pieza, type Postura, type Tropa, type V,
 } from './figurasComun';
 
-const PA = 0xecc860, HU = 0xf4ead0, PIEDRA = 0x9da6ae, TEJA = 0x9a5236;
+const PA = 0xecc860, HU = 0xf4ead0, PIEDRA = 0x9da6ae;
 
 // ---- piezas ----
 
