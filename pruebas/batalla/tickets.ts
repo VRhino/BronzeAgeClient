@@ -53,6 +53,14 @@ export const MESAS: Record<string, Mesa> = {
     contexto: { case: 'campamentoBandidos', value: { campamentoId: 'campamento-mesa', punto, nivel: 2 } },
     atacante: () => ({ participantes: [tu()] }), defensor: vacio,
   },
+  // el tutorial de combate (Víctor, 2026-12-23): un héroe nuevo, solo, contra los merodeadores (`campo/bandidos.ts`); `&consejos=1` olvida
+  // los consejos ya hechos
+  'bandidos-1': {
+    nombre: 'Bandidos nivel 1: los merodeadores',
+    contexto: { case: 'campamentoBandidos', value: { campamentoId: 'campamento-mesa', punto, nivel: 1 } },
+    atacante: () => ({ participantes: [{ ...heroe(YO, 'Tu héroe', 'lanza_escudo_redondo', [['granjeros', 30], ['lenadores', 30]]), heroe: { displayName: 'Tu héroe', classDefinitionId: 'lanza_escudo_redondo', nivel: 1 } }] }),
+    defensor: vacio,
+  },
   'campo-abierto': {
     nombre: 'Campo abierto',
     contexto: { case: 'campoAbierto', value: { punto, solitarios: false } },

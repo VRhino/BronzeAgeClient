@@ -3,6 +3,16 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.104] — 2026-12-23 · Los merodeadores, el campamento de bandidos de nivel 1
+
+Novedades:
+- El campamento de bandidos de nivel 1 tiene su propio mapa: un camino, dos rocas grandes, bosque, tiendas, una hoguera y un carro volcado.
+- Los bandidos esperan en tres grupos y no se mueven hasta que te ven o les cae un hombre. Los leñadores solo pelean si te acercas a su puesto.
+- Junto al carro volcado hay un suministro sin dueño: quédate a su lado y será tuyo.
+- La primera vez te van dando cuatro consejos para aprender a atacar, a curar a tus heridos, a coger al enemigo por la espalda y a hacerle huir.
+
+Cliente y servidor de batallas: el plano en `src/batalla/campo/bandidos-1.json` y `bandidos.ts` (girado al eje de llegada; se aplana debajo, rocas de relieve que no se pisan, caminos pintados en curva, bosques propios; si el recorte trae agua honda o acantilado dentro, el campo llano de las aldeas). Se engancha por `trazadoDelTicket` con `Trazado.bandidos`. Los grupos, con `Bloque.vigia` (`vigilar` en `ia.ts`): de frente ±70° a su alcance y por detrás al de espalda; los leñadores guardan 14 m de su puesto. Siempre los mismos 20, sin rehacerse; huyen a (190,−84) del plano. Un suministro de nadie y sin banderas. Consejos en `consejos.ts`, guardados por héroe en `localStorage`. Mesa `?tipo=bandidos-1` (`&consejos=1` los olvida). El nivel 2 y el saqueo de caravana, igual. Pruebas en `pruebas/batallaBandidos.test.ts`.
+
 ## [0.271.103] — 2026-12-23 · Las tropas con la cara de sus cartas
 
 Novedades:

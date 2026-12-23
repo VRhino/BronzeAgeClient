@@ -10,6 +10,7 @@ import type { Spawns } from '../src/batalla/campo/generador';
 import { formacionesDe, formaDe } from '../src/batalla/formasDeTropa';
 import { combateDe } from '../src/batalla/tirosDeTropa';
 import { trazadoDelTicket } from '../src/batalla/campo/pueblo';
+import type { CampamentoDeBandidos } from '../src/batalla/campo/bandidos';
 import { BANDERAS_POR_TIPO, type Sitio } from './banderas';
 import type { Lado, Razon, Rect } from './protocolo';
 import { azarDe, bloqueada, CARROS, CATEGORIA, FORMACIONES_CABALLERIA, FORMACIONES_FALANGE, MURO_DE_ESCUDOS, VELOCIDAD_CARRO, columnasPara, fondo, frente, pisable, REGLAS, SIN_TECNOLOGIA, type Bandera, type Batalla, type Bloque, type Carro, type Mando, type Suministro, type Tropa } from './reglas';
@@ -147,6 +148,19 @@ const PLANTILLA_BANDIDOS: Record<number, [string, number][]> = {
   4: [['lanceros_mimbre', 25], ['lanceros_mimbre', 25], ['honderos', 18]],
   5: [['espadachines_bronce', 18], ['espadachines_bronce', 18], ['lanceros_mimbre', 25], ['honderos', 10]],
 };
+/** Los grupos del campamento de bandidos de nivel 1, cada uno en su sitio del plano y vigilando (`vigilar`, ia.ts); el que huye no se rehace. */
+function gruposDeBandidos(c: CampamentoDeBandidos, datos: DatosDeBatalla, azar: () => number): Bloque[] {
+  return c.escena.grupos.map((g, i) => {
+    const tropa = datos.tropas.find((q) => q.id === g.tropa)!, formacion = formaDe(tropa.id, 'reposo') ? 'reposo' : 'linea', p = c.en(g.en), rumbo = g.rumbo + c.giro;
+    return {
+      id: `bandidos-${i + 1}`, squadId: null, lado: 'defensor', nombre: tropa.nombre, mando: { ia: 'defensor' }, tropa, nivel: 1, ...p, rumbo,
+      columnas: columnasPara(tropa.id, formacion, g.hombres, tropa.tier), formacion, permitidas: SIN_TECNOLOGIA, soldados: g.hombres, iniciales: g.hombres, herida: 0, moral: 100, moralInicial: 100,
+      estado: 'firme', rehecho: true, orden: { quieto: true }, ignorar: [], dia: 1 + (azar() * 2 - 1) * datos.varianza, vistos: [],
+      vigia: { frente: g.frente, espalda: g.espalda, ...(g.guarda ? { guarda: g.guarda } : {}), puesto: { ...p }, rumbo, alerta: false },
+    };
+  });
+}
+
 /** 60 s para desplegar a mano (o hasta que todos digan «listo»), empezando en línea delante de la placa, y la duración del ticket menos 5
  * min de margen (§3.1). */
 export const PREPARACION_S = 60;
@@ -224,8 +238,10 @@ function bloquesNuevos(t: BattleTicket, incorporaciones: IncorporacionBatalla[],
 /** La batalla del ticket, con cada bloque desplegado en línea delante de la placa de su bando, en el orden del ticket. */
 export function crearBatalla(t: BattleTicket, datos: DatosDeBatalla, spawns: Spawns, jugable: number): Batalla {
   const azar = azarDe(t.battleId), porLado = bloquesNuevos(t, [], datos, azar, []);
+  // en el campamento de bandidos de nivel 1, su plano (`bandidos.ts`): sin pueblo, con sus grupos y su suministro
+  const trazado = trazadoDelTicket(t, spawns), merodeadores = trazado?.bandidos, pueblo = merodeadores ? null : trazado;
   const bandidos = bandidosDeLaBatalla(t);
-  (PLANTILLA_BANDIDOS[bandidos?.nivel ?? 0] ?? []).forEach(([id, n], i) => {
+  (merodeadores ? [] : PLANTILLA_BANDIDOS[bandidos?.nivel ?? 0] ?? []).forEach(([id, n], i) => {
     const lado = bandidos!.lado, tropa = datos.tropas.find((q) => q.id === id)!;
     porLado[lado].push({
       id: `bandidos-${i + 1}`, squadId: null, lado, nombre: 'Bandidos', mando: { ia: lado }, tropa, nivel: 1, x: 0, y: 0, rumbo: 0,
@@ -268,6 +284,7 @@ export function crearBatalla(t: BattleTicket, datos: DatosDeBatalla, spawns: Spa
       antes = hondo;
     }
   }
+  if (merodeadores) porLado.defensor.push(...gruposDeBandidos(merodeadores, datos, azar));
   const norma = (q: { x: number; y: number }) => Math.hypot(q.x, q.y) || 1;
   const suministro = (id: string, de: Lado, p: { x: number; y: number }): Suministro => ({ id, x: p.x, y: p.y, de, dueno: de, progreso: 0, tomando: null, disputado: false });
   // un sitio de las tablas de banderas (`banderas.ts`) en el campo: desde la placa de su bando, hacia el enemigo y a su izquierda
@@ -275,8 +292,10 @@ export function crearBatalla(t: BattleTicket, datos: DatosDeBatalla, spawns: Spa
     const f = lado === 'atacante' ? { x: -spawns.eje.x, y: -spawns.eje.y } : spawns.eje, placa = spawns[lado];
     return { x: placa.x + f.x * s.adelante - f.y * s.lateral, y: placa.y + f.y * s.adelante + f.x * s.lateral };
   };
-  const plan = BANDERAS_POR_TIPO[t.contextoEstrategico?.tipo.case ?? ''], pueblo = trazadoDelTicket(t, spawns);
-  const suministros = pueblo
+  const plan = merodeadores ? undefined : BANDERAS_POR_TIPO[t.contextoEstrategico?.tipo.case ?? ''];
+  const suministros = merodeadores
+    ? merodeadores.escena.suministros.map((q, i) => ({ ...suministro(`carro-${i + 1}`, 'atacante', merodeadores.en(q)), dueno: null }))
+    : pueblo
     ? [suministro('atacante-A', 'atacante', pueblo.suministros.atacante), suministro('defensor-A', 'defensor', pueblo.suministros.defensor),
       // los de los complejos de los lados de la aldea, de nadie al empezar: se toman como los demás
       ...(pueblo.afueras ?? []).map((p, i) => ({ ...suministro(`afueras-${i + 1}`, i ? 'defensor' : 'atacante', p), dueno: null }))]
@@ -297,7 +316,7 @@ export function crearBatalla(t: BattleTicket, datos: DatosDeBatalla, spawns: Spa
   for (const f of banderas ?? []) f.bloqueada = bloqueada(banderas!, f);
   const huida = {
     atacante: { x: spawns.atacante.x / norma(spawns.atacante), y: spawns.atacante.y / norma(spawns.atacante) },
-    defensor: { x: spawns.defensor.x / norma(spawns.defensor), y: spawns.defensor.y / norma(spawns.defensor) },
+    defensor: merodeadores?.huida ?? { x: spawns.defensor.x / norma(spawns.defensor), y: spawns.defensor.y / norma(spawns.defensor) },
   };
   // en una caravana, los carros de cada bando en la zona de arranque (40 × 20 m, filas de 8 a 5 m, 20 m detrás de su placa) y el círculo de
   // llegada a 40 m del borde de su bando (§3.10.1, apartados 5 y 8)
@@ -331,6 +350,7 @@ export function crearBatalla(t: BattleTicket, datos: DatosDeBatalla, spawns: Spa
     jugable,
     duracion: Math.max(60, (t.reglas?.duracionMaximaSegundos ?? 900) - MARGEN_S),
     huida,
+    ...(merodeadores ? { despliegues: { atacante: merodeadores.despliegue, defensor: { ...spawns.defensor, eje: huida.defensor, ...REGLAS.despliegue } } } : {}),
     ...(pueblo ? { despliegues: { atacante: despliegue('atacante'), defensor: despliegue('defensor') } } : {}),
     ...(conCarros(t) ? {
       ...(t.contextoEstrategico?.tipo.case === 'saqueoCaravana' ? { saqueo: true } : {}),

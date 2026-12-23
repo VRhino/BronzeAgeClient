@@ -145,6 +145,9 @@ export interface Bloque {
   /** La IA (`ia.ts`): va a su suministro a reponerse; y si ya se curó de las heridas, no vuelve por ellas (el suministro no devuelve a los muertos). */
   repone?: boolean;
   curada?: boolean;
+  /** Los bandidos del campamento de nivel 1 (`ia.ts`, `vigilar`): lo que ven de frente y de espaldas (m), su sitio y su rumbo, hasta dónde lo
+   * guardan (sin `guarda`, persiguen) y si ya los alertaron. */
+  vigia?: { frente: number; espalda: number; guarda?: number; puesto: P; rumbo: number; alerta: boolean };
   /** Los enemigos abatidos: cada baja se reparte entre quienes la dañaron en ese paso, por el daño de cada uno (con decimales). */
   abatidos?: number;
   /** El camino que lleva (`haciaPorCamino`). */
