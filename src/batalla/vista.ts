@@ -1003,7 +1003,6 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     vista.camara.position.set(p.x - c.spawns.eje.x * 90 * (c.lado === 'atacante' ? -1 : 1), h + 70, p.y - c.spawns.eje.y * 90 * (c.lado === 'atacante' ? -1 : 1));
   }
 
-  // shortcut: los de las figuras viejas andan con un vaivén, sin piernas; las de dibujo (`figurasDibujo.ts`) ya las mueven; las demás, en su tanda
   /** Cada bloque, con un soldado de la miniatura del mapa por cada hombre que le queda (cada uno camina a su sitio de la formación,
    * `soldados.ts`), su huella y su barra de moral. Cada cuadro, `dt` segundos después del anterior. */
   function pintarBloques(bloques: BloqueVisto[], dt: number): void {
