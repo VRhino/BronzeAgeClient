@@ -37,15 +37,15 @@ let reloj: ReturnType<typeof setInterval> | undefined;
 let enCurso = false;
 
 export const quienSigo = (): string | null => actual?.id ?? null;
+export const nombreSeguido = (): string | null => actual?.nombre ?? null;
 
 function pintarIndicador(): void {
   const pantalla = document.querySelector<HTMLElement>('.mapa-screen');
   pantalla?.querySelector('.mapa-siguiendo')?.remove();
   if (!actual || !pantalla) return;
   const el = document.createElement('div');
-  el.className = 'mapa-aviso mapa-siguiendo';
+  el.className = 'mapa-siguiendo';
   el.setAttribute('role', 'status');
-  el.style.bottom = '70px';
   el.append(`Siguiendo a ${actual.nombre} `);
   const parar = document.createElement('button');
   parar.type = 'button';

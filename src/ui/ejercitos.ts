@@ -1,5 +1,4 @@
-// EJÉRCITOS de tu Facción (backend Doc 5.12 y 5.14): la ventana «Ejército» del riel del mapa (centrada, como la de Misiones, desde la 0.132.0: quiénes
-// van con su tropa, la carga, las caravanas y lo que toca hacer), la pestaña «Ejércitos» de la Facción (los demás ejércitos y formaciones, para verlos y
+// EJÉRCITOS de tu Facción (backend Doc 5.12 y 5.14): la ventana «Ejército» del mundo (quiénes van con su tropa y lo que toca hacer), la pestaña «Ejércitos» de la Facción (los demás ejércitos y formaciones, para verlos y
 // unirse) y la ficha de un ejército en el panel de Selección.
 // Aquí no se decide ninguna regla: el backend valida quién puede unirse, la distancia y el Liderazgo, y el rechazo se enseña con su motivo. Este módulo
 // ofrece lo que tiene sentido en cada estado de TU columna:
@@ -7,22 +6,19 @@
 //   columna personal    `organizarEjercito` (formar con otros dos) o `unirseEnCampo` a un ejército/formación de tu Facción que tengas al lado
 //   formación           `cancelarFormacion` (Líder) / `separarseDelEjercito`
 //   ejército            Líder: `responderPeticionDeUnion`, `cederLiderazgo`, `estacionarEjercito`; el resto: `separarseDelEjercito`
-// La marcha forzada se pone junto a los víveres, abajo en el mapa (`main.ts`); desde la 0.132.0 ya no sale aquí.
 // La política de unión («abierto» = aceptar, «decide el Líder» = preguntar, «cerrado» = rechazar) la fija el Líder al formar y no cambia.
 import type { ProyeccionJugador } from '../apiCliente';
-import { capacidadDeCarga, radioDeEncuentro } from '../apiCliente';
+import { radioDeEncuentro, tropasReclutables } from '../apiCliente';
+import { dibujo } from '../dibujos/dibujos';
 import { aLaPuerta } from './puerta';
 import type { Ejercito } from '../tiposDominio';
 import { ayuda } from './ayuda';
+import { nombreDeClase } from './clasesHeroe';
+import { confirmar } from './dialogo';
 import { nombreDeHeroe } from './nombres';
 import { textoEnTiempoReal } from './estadoCliente';
-import { ocupacion, type Ejecutar } from './panelCarro';
-import { tropasReclutables } from '../apiCliente';
-import { htmlEleccion } from './eleccion';
-import { iconoEnFila } from './iconosTropa';
-import { tropaConColor } from './tropaConColor';
-import { htmlEscoltaPuesta, nombreDeCaravana } from './panelMercado';
-import { RECURSO_ICONO, RECURSO_NOMBRE } from '../paletas';
+import type { Ejecutar } from './panelCarro';
+import { acto, banda, cabecera, cinta, cuantos, escapar, heroe, letrero, tropa } from './piezas';
 
 type Escapar = (valor: string) => string;
 
@@ -56,12 +52,12 @@ export function ejercitosDeLaFaccion(p: ProyeccionJugador): Ejercito[] {
 }
 
 /** Las peticiones de unión que siguen vivas (`peticionesDeUnion`; el backend no las caduca: se miran contra el instante de mundo). */
-function peticionesVivas(c: Ejercito, ahora: number): { heroeId: string; pedidoEn: number; expiraEn: number }[] {
+export function peticionesVivas(c: Ejercito, ahora: number): { heroeId: string; pedidoEn: number; expiraEn: number }[] {
   return (c.peticionesDeUnion ?? []).filter((x) => x.expiraEn > ahora);
 }
 
 /** Qué impide unirse en campo a ese ejército ahora mismo, o `''` si nada. Es solo un aviso: el backend decide (`unirseEnCampo`). */
-function motivoParaUnirse(p: ProyeccionJugador, c: Ejercito): string {
+export function motivoParaUnirse(p: ProyeccionJugador, c: Ejercito): string {
   const mi = miColumna(p);
   if (!p.faccionId) return 'Un ejército lo componen ciudadanos de una Facción: tú no tienes.';
   if (c.faccionId !== p.faccionId) return 'Solo se unen ciudadanos de su Facción.';
@@ -91,43 +87,10 @@ function filaEjercito(p: ProyeccionJugador, c: Ejercito, e: Escapar): string {
     ${motivo && mi ? `<small>${e(motivo)}</small>` : ''}</div>`;
 }
 
-/** «Mi columna»: lo que toca según el estado de la tuya. */
-function htmlMiSituacion(p: ProyeccionJugador, mi: Ejercito | undefined, e: Escapar): string {
-  if (!mi) return `<p class="asent-lado-nota">Estás dentro.${ayuda('ejercito:dentro', 'Para salir como ejército, usa «Salir» en un campamento o «Salir al mundo» en tu plaza, elige «Ejército» y convoca uno, o únete al que esté preparando un héroe de tu Facción.')}</p>`;
-  const lider = mi.liderId === p.heroeId;
-  if (mi.formacion) {
-    const plazo = textoEnTiempoReal(mi.formacion.expiraEn - p.instante);
-    return `<p class="asent-lado-nota"><strong>Formación</strong>: ${mi.participantes.length}/${MINIMO_FORMACION} héroes, ${POLITICA[mi.politicaDeUnion ?? 'aceptar']}. Se deshace en ${plazo}.${ayuda('ejercito:formacion', `Se deshace si no llegáis a ${MINIMO_FORMACION}: con menos de ${MINIMO_FORMACION} no es un ejército y no se mueve. Te quedas quieto hasta entonces.`)}</p>
-      ${lider ? '<button class="btn-secondary" type="button" data-ej="cancelar-formacion">Cancelar la formación</button>' : '<button class="btn-secondary" type="button" data-ej="separarme">Separarme</button>'}`;
-  }
-  if (mi.tipo === 'ejercito') {
-    const peticiones = lider ? peticionesVivas(mi, p.instante) : [];
-    const resto = mi.participantes.filter((x) => x.heroeId !== p.heroeId);
-    return `<p class="asent-lado-nota"><strong>Unión</strong>: ${POLITICA[mi.politicaDeUnion ?? 'rechazar']}.
-        ${ayuda(lider ? 'ejercito:lider' : 'ejercito:integrante', `${lider ? 'Tú lo diriges: haz clic en el mapa y marchará hacia allí; cada clic cambia el rumbo.' : 'Lo dirige su Líder con clics en el mapa.'}${(mi.caravanasAdjuntasIds?.length ?? 0) > 0 ? ' Las caravanas enganchadas se cargan y entregan en «Lo que llevas» (⚔); se dejan dentro de una plaza, en «Salir al mundo».' : ''}${lider && resto.length > 0 ? ' El Líder no puede separarse: para irse tiene que ceder el mando antes.' : ''}${lider ? '' : ' Si te separas, te llevas lo tuyo y vuelves a ser una columna personal donde estés.'}`)}</p>
-      ${peticiones.length > 0 ? `<strong class="heroe-sub">Piden unirse</strong>${peticiones.map((x) => `<div class="ejercito-fila"><div><strong>${e(nombreDeHeroe(p, x.heroeId))}</strong><span>${textoEnTiempoReal(x.expiraEn - p.instante)} para contestar</span></div>
-          <button class="btn-primary" type="button" data-peticion="${e(x.heroeId)}" data-aceptar="si">Aceptar</button><button class="btn-secondary" type="button" data-peticion="${e(x.heroeId)}" data-aceptar="no">Rechazar</button></div>`).join('')}` : ''}
-      ${lider
-        ? `<div class="mapa-seleccion-acciones">
-            ${mi.estado === 'marchando' ? '<button class="btn-secondary" type="button" data-ej="estacionar">Acampar aquí</button>' : ''}</div>
-          ${resto.length > 0 ? `<div class="campamento-fila">${htmlEleccion('id="ej-sucesor"', resto.map((x) => ({ valor: x.heroeId, etiqueta: nombreDeHeroe(p, x.heroeId) })), undefined, e, 'fila', 'Sucesor en el mando')}<button class="btn-secondary" type="button" data-ej="ceder">Ceder el mando</button></div>` : ''}`
-        : '<button class="btn-secondary" type="button" data-ej="separarme">Separarme del ejército</button>'}`;
-  }
-  // Columna personal
-  if (mi.participantes.length === 1) {
-    return `<p class="asent-lado-nota">Vas por tu cuenta.${ayuda('ejercito:personal', 'Con otros dos héroes de tu Facción puedes formar un ejército aquí, sin pasar por una plaza: te quedas quieto hasta que se unan.')}</p>
-      ${p.faccionId ? '' : '<p class="asent-lado-nota"><strong>Sin Facción nadie podrá unirse a ti</strong>: un ejército lo componen ciudadanos de una sola Facción.</p>'}
-      <div class="mapa-seleccion-acciones"><button class="btn-secondary" type="button" data-ej="organizar" data-politica="aceptar">Organizar ejército (abierto)</button>
-      <button class="btn-secondary" type="button" data-ej="organizar" data-politica="preguntar">Organizar ejército (decido yo)</button></div>`;
-  }
-  return '';
-}
-
-const nombreRecurso = (r: string): string => RECURSO_NOMBRE[r] ?? r;
 export const nombreDeTropa = (id: string): string => tropasReclutables()?.find((t) => t.id === id)?.nombre ?? (id.charAt(0).toUpperCase() + id.slice(1)).replace(/_/g, ' ');
 
 /** Lo que lleva cada uno: lo tuyo, con el nombre de cada escuadra; lo de los demás, lo que el servidor deja ver (`heroesVisibles[].escuadrasQueLleva`). */
-function tropaDe(p: ProyeccionJugador, c: Ejercito, heroeId: string): { tropaId: string; nombre: string; cantidad: number; nivel: number }[] | null {
+export function tropaDe(p: ProyeccionJugador, c: Ejercito, heroeId: string): { tropaId: string; nombre: string; cantidad: number; nivel: number }[] | null {
   if (heroeId === p.heroeId) {
     return p.heroe.escuadrones.filter((s) => c.escuadronIds.includes(s.id) || (s.contenedor.tipo === 'ejercito' && s.contenedor.ejercitoId === c.id))
       .map((s) => ({ tropaId: s.tropaId, nombre: s.nombre, cantidad: s.cantidad, nivel: s.nivel }));
@@ -136,60 +99,59 @@ function tropaDe(p: ProyeccionJugador, c: Ejercito, heroeId: string): { tropaId:
   return visto ? visto.escuadrasQueLleva.map((t) => ({ ...t, nombre: nombreDeTropa(t.tropaId) })) : null;
 }
 
-function htmlIntegrantes(p: ProyeccionJugador, c: Ejercito, e: Escapar): string {
-  const filas = [...c.participantes].sort((a, b) => Number(b.heroeId === c.liderId) - Number(a.heroeId === c.liderId) || a.unidoEn - b.unidoEn).map((x) => {
-    const tropa = tropaDe(p, c, x.heroeId);
-    const papel = [x.heroeId === c.liderId ? 'Líder' : '', x.heroeId === p.heroeId ? 'tú' : ''].filter(Boolean).join(' · ');
-    const hombres = (tropa ?? []).reduce((t, s) => t + s.cantidad, 0);
-    return `<li class="conv-integrante"><div class="conv-integrante-cab"><strong>${e(nombreDeHeroe(p, x.heroeId))}</strong>${papel ? ` <em>${papel}</em>` : ''}<span>${tropa ? `${tropa.length} escuadra(s) · ${hombres} hombres` : ''}</span></div>
-      ${tropa === null ? '<small class="asent-lado-nota">Su tropa no se ve desde aquí.</small>'
-        : tropa.length === 0 ? '<small class="asent-lado-nota">Sin tropa.</small>'
-        : `<ul class="ejv-tropas">${tropa.map((s) => `<li class="ejv-tropa">${iconoEnFila(s.tropaId)}<strong>${tropaConColor(s.tropaId, { nombre: s.nombre })}</strong><span class="ejv-tropa-dato">${s.cantidad} hombres · nivel ${s.nivel}</span></li>`).join('')}</ul>`}</li>`;
-  }).join('');
-  return `<strong class="heroe-sub">Integrantes</strong><ul class="conv-integrantes">${filas}</ul>`;
+export const ENTRA: Record<'aceptar' | 'preguntar' | 'rechazar', string> = { aceptar: 'Entra quien llegue a vuestro lado.', preguntar: 'El Líder acepta a cada uno.', rechazar: 'No entra nadie más.' };
+
+/** La fila de un héroe con su tropa en muñecos; `fin`, lo que va al final (la corona del Líder, darle el mando). */
+export function filaHeroe(p: ProyeccionJugador, c: Ejercito, heroeId: string, fin = '', suyo = false): string {
+  const yo = heroeId === p.heroeId, h = p.heroesVisibles.find((x) => x.heroeId === heroeId), nivel = yo ? p.heroe.nivel : h?.nivel, van = tropaDe(p, c, heroeId);
+  const mercenario = suyo || h?.fichaMercenario !== undefined || h?.contratado !== undefined, clase = yo ? p.heroe.classDefinitionId : h?.classDefinitionId ?? '';
+  const quien = [mercenario ? 'Mercenario' : yo ? 'Tú' : '', nivel ? `${mercenario || yo ? 'nivel' : 'Nivel'} ${nivel}` : ''].filter(Boolean).join(', ');
+  return `<div class="mu-heroe${suyo ? ' suyo' : ''}"><span class="mu-quien">${heroe(clase, suyo ? 62 : 76, yo ? 'y' : mercenario ? 'm' : '')}</span>
+    <span class="nota-tx"><b>${escapar(nombreDeHeroe(p, heroeId))}</b>${clase ? `<span>${escapar(nombreDeClase(clase))}</span>` : ''}<span>${quien}</span></span>
+    ${van === null ? '<small>Su tropa no se ve desde aquí.</small>' : van.length ? `<span class="tropitas">${van.map((s) => tropa(s.tropaId, suyo ? 52 : 60, [`${s.cantidad} hombres, nivel ${s.nivel}.`])).join('')}</span>` : '<small>Sin tropa</small>'}${fin}</div>`;
 }
 
-const recursos = (r: Record<string, number> | undefined, e: Escapar): string => {
-  const hay = Object.entries(r ?? {}).filter(([, n]) => n >= 1).sort((a, b) => b[1] - a[1]);
-  return hay.length ? `<div class="ejv-recursos">${hay.map(([k, n]) => `<span title="${e(nombreRecurso(k))}">${RECURSO_ICONO[k] ?? '📦'} ${Math.floor(n)}</span>`).join('')}</div>` : '<small class="asent-lado-nota">Nada.</small>';
-};
+/** Tus mercenarios del Séquito que van contigo en la columna. */
+const mercenariosMios = (p: ProyeccionJugador, c: Ejercito): string[] =>
+  (p.heroe.sequito ?? []).map((m) => m.mercenarioId).filter((id) => c.participantes.some((x) => x.heroeId === id));
 
-const CARRO: Record<string, string> = { basico: 'básico', reforzado: 'reforzado' };
-
-/** Las caravanas que lleva la columna (enganchadas y la de Fundación), con sus carros y su carga. */
-function htmlCaravanasDeLaColumna(p: ProyeccionJugador, c: Ejercito, e: Escapar): string {
-  const ids = [...new Set([...(c.caravanasAdjuntasIds ?? []), ...(c.caravanaFundacionId ? [c.caravanaFundacionId] : [])])];
-  if (ids.length === 0) return '';
-  const filas = ids.map((id) => {
-    const k = p.caravanas.find((x) => x.id === id);
-    if (!k) return '<div class="ejv-caravana"><small class="asent-lado-nota">Una caravana que no llega en tu proyección.</small></div>';
-    const fundacion = id === c.caravanaFundacionId || k.titularId !== undefined;
-    const carros = (k.carros ?? []).map((r) => `${CARRO[r.tipoCarro] ?? r.tipoCarro} ${r.animal ? `con ${r.animal}` : 'sin animal'}`);
-    const carga = Math.floor(Object.values(k.contenido ?? {}).reduce((t, n) => t + n, 0));
-    return `<div class="ejv-caravana"><div class="conv-integrante-cab"><strong>${e(fundacion ? 'Caravana de Fundación' : nombreDeCaravana(k))}</strong><span>lleva ${carga}</span></div>
-      ${carros.length ? `<small>${carros.length} carro(s): ${e(carros.join(' · '))}</small>` : ''}
-      ${htmlEscoltaPuesta(k, p, e)}
-      ${recursos(k.contenido, e)}</div>`;
-  }).join('');
-  return `<strong class="heroe-sub">Caravanas${ayuda('ejercito:caravanas', 'Van con la columna, a su paso. Se cargan, entregan y sueltan en «Lo que llevas» (⚔).')}</strong>${filas}`;
+function htmlHeroes(p: ProyeccionJugador, c: Ejercito): string {
+  const mios = mercenariosMios(p, c), mando = c.liderId === p.heroeId && !c.formacion && c.tipo === 'ejercito';
+  const fin = (id: string): string => (c.participantes.length < 2 ? '' : id === c.liderId ? `<span class="mu-fin" tabindex="0"${letrero('Líder', ['Lleva la columna.'])}>${dibujo('corona')}</span>`
+    : mando && !mios.includes(id) ? `<button type="button" class="mu-ojo" data-ej="ceder" data-sucesor="${escapar(id)}" aria-label="Dar el mando a ${escapar(nombreDeHeroe(p, id))}"${letrero('Dar el mando', [`${nombreDeHeroe(p, id)} pasaría a ser el Líder.`])}>${dibujo('corona')}</button>` : '');
+  const orden = c.participantes.filter((x) => !mios.includes(x.heroeId)).sort((a, b) => Number(b.heroeId === c.liderId) - Number(a.heroeId === c.liderId) || a.unidoEn - b.unidoEn);
+  return orden.map(({ heroeId }) => `<section class="mu-hueste">${filaHeroe(p, c, heroeId, fin(heroeId))}${heroeId === p.heroeId ? mios.map((id) => filaHeroe(p, c, id, '', true)).join('') : ''}</section>`).join('');
 }
 
-/** La ventana «Ejército» del riel del mapa, centrada como la de Misiones: a la izquierda quiénes van y su tropa; a la derecha lo que toca hacer, la carga y
- * las caravanas. */
-export function htmlPanelEjercito(p: ProyeccionJugador, e: Escapar): string {
+const organizar = (politica: 'aceptar' | 'preguntar', titulo: string, detalle: string, id: string): string =>
+  `<button type="button" data-ej="organizar" data-politica="${politica}">${dibujo(id)}<b>${titulo}</b><span>${detalle}</span></button>`;
+
+/** Lo que toca según el estado de tu columna. */
+function htmlMiSituacion(p: ProyeccionJugador, mi: Ejercito): string {
+  const lider = mi.liderId === p.heroeId;
+  if (mi.formacion) {
+    return `<p class="mu-pista">Faltan ${cuantos(Math.max(0, MINIMO_FORMACION - mi.participantes.length), 'héroe')} para ser un ejército. Se deshace en ${textoEnTiempoReal(mi.formacion.expiraEn - p.instante)}. ${ENTRA[mi.politicaDeUnion ?? 'aceptar']}</p>
+      <div class="mu-actos">${lider ? acto('Cancelar la formación', 'data-ej="cancelar-formacion"') : acto('Separarme', 'data-ej="separarme"', { clase: 'peligroso' })}</div>`;
+  }
+  if (mi.tipo === 'ejercito') {
+    const peticiones = lider ? peticionesVivas(mi, p.instante) : [];
+    return `<p class="mu-pista">${ENTRA[mi.politicaDeUnion ?? 'rechazar']}</p>
+      ${peticiones.length ? `${cinta(peticiones.length > 1 ? 'Piden entrar' : 'Pide entrar')}${peticiones.map((x) => `<section class="mu-hueste">${filaHeroe(p, mi, x.heroeId)}</section>
+        <div class="mu-actos">${acto('Aceptar', `data-peticion="${escapar(x.heroeId)}" data-aceptar="si"`, { clase: 'fuerte' })}${acto('Rechazar', `data-peticion="${escapar(x.heroeId)}" data-aceptar="no"`)}</div><p class="mu-pista">Quedan ${textoEnTiempoReal(x.expiraEn - p.instante)} para contestar.</p>`).join('')}` : ''}
+      ${lider ? (mi.estado === 'marchando' ? `<div class="mu-actos">${acto('Acampar aquí', 'data-ej="estacionar"')}</div>` : '') : `<div class="mu-actos">${acto('Separarme del ejército', 'data-ej="separarme"', { clase: 'peligroso' })}</div>`}`;
+  }
+  return `${cinta('Vas por tu cuenta')}<p class="mu-pista">${p.faccionId ? 'Organiza un ejército para que otros dos héroes de tu Facción marchen contigo. Esperas quieto hasta que lleguen.' : 'Sin Facción nadie puede unirse a ti: un ejército lo forman ciudadanos de una sola Facción.'}</p>
+    ${p.faccionId ? `<div class="mu-elige">${organizar('aceptar', 'Abierto', 'Entra quien quiera', 'ejercito')}${organizar('preguntar', 'Con permiso', 'Tú aceptas a cada uno', 'columna')}</div>` : ''}`;
+}
+
+/** La ventana «Ejército» del mundo: quiénes van con su tropa (tus mercenarios, debajo de ti) y lo que toca hacer. */
+export function htmlPanelEjercito(p: ProyeccionJugador): string {
   const mi = miColumna(p);
-  const titulo = !mi ? 'Ejército' : mi.formacion ? 'Formación' : mi.tipo === 'ejercito' ? `Ejército de ${nombreDeHeroe(p, mi.liderId ?? p.heroeId)}` : 'Tu columna';
-  const hombres = mi ? mi.participantes.reduce((t, x) => t + (tropaDe(p, mi, x.heroeId) ?? []).reduce((u, s) => u + s.cantidad, 0), 0) : 0;
-  const resumen = mi ? `${mi.participantes.length} héroe(s) · ${hombres} hombres${mi.formacion ? '' : ` · ${ESTADO[mi.estado]}`}` : '';
-  const carga = mi
-    ? `${ocupacion('Carga', mi.suministro ?? {}, capacidadDeCarga(mi, p.caravanas))}${recursos(mi.suministro, e)}<small class="asent-lado-nota">Se carga y descarga en «Lo que llevas» (⚔).</small>`
-    : '';
-  return `<header class="diario-cab"><span class="diario-cab-titulo">${e(titulo)}</span>${resumen ? `<small>${e(resumen)}</small>` : ''}<button class="btn-secondary" type="button" data-cerrar-ejercito aria-label="Cerrar">✕</button></header>
-    <div class="ejv-cuerpo">
-      ${mi ? `<section class="ejv-col">${htmlIntegrantes(p, mi, e)}</section>` : ''}
-      <section class="ejv-col">${htmlMiSituacion(p, mi, e)}${carga}${mi ? htmlCaravanasDeLaColumna(p, mi, e) : ''}
-        <p class="faction-error" data-campo="error-ejercito" role="alert"></p></section>
-    </div>`;
+  if (!mi) return '';
+  const titulo = mi.formacion ? 'Formación' : mi.tipo !== 'ejercito' ? 'Ejército' : mi.liderId === p.heroeId || !mi.liderId ? 'Tu ejército' : `Ejército de ${nombreDeHeroe(p, mi.liderId)}`;
+  return `${cabecera(titulo, 'data-panel-cerrar', 'ejercito')}${banda}
+    <div class="losa-cuerpo">${mi.participantes.length > 1 ? cinta('Van contigo') : ''}${htmlHeroes(p, mi)}${htmlMiSituacion(p, mi)}
+      <p class="losa-fallo" data-campo="error-ejercito" role="alert"></p></div>${banda}`;
 }
 
 /** La pestaña «Ejércitos» de la Facción (antes, al pie del panel del mapa): los ejércitos y formaciones de tu Facción que no son tu columna. */
@@ -224,33 +186,14 @@ export function cablearPanelEjercito(raiz: ParentNode, p: ProyeccionJugador, eje
       case 'separarme': return void enviar(b, 'separarseDelEjercito', { heroeId: p.heroeId });
       case 'estacionar': return void (mi && enviar(b, 'estacionarEjercito', { ejercitoId: mi.id }));
       case 'ceder': {
-        const sucesorId = raiz.querySelector<HTMLInputElement>('#ej-sucesor')?.value;
-        if (mi && sucesorId) void enviar(b, 'cederLiderazgo', { ejercitoId: mi.id, heroeId: p.heroeId, sucesorId });
-        return;
+        const sucesorId = b.dataset.sucesor!;
+        return void (mi && confirmar(`¿Dar el mando a ${nombreDeHeroe(p, sucesorId)}? El ejército irá a donde diga.`, { aceptar: 'Dar el mando' }).then((si) => { if (si) void enviar(b, 'cederLiderazgo', { ejercitoId: mi.id, heroeId: p.heroeId, sucesorId }); }));
       }
     }
   }));
   raiz.querySelectorAll<HTMLButtonElement>('[data-peticion]').forEach((b) => b.addEventListener('click', () => {
     if (mi) void enviar(b, 'responderPeticionDeUnion', { ejercitoId: mi.id, heroeId: p.heroeId, solicitanteId: b.dataset.peticion, aceptar: b.dataset.aceptar === 'si' });
   }));
-}
-
-/** Ficha de un ejército de tu Facción en el panel de Selección del mapa. */
-export function htmlFichaEjercito(p: ProyeccionJugador, c: Ejercito, e: Escapar): string {
-  const politica = c.politicaDeUnion ?? 'rechazar';
-  const motivo = motivoParaUnirse(p, c);
-  return `
-    <button class="mapa-seleccion-cerrar" type="button" aria-label="Cerrar selección">×</button>
-    <span class="faction-kicker">${c.formacion ? 'Formación' : 'Ejército'} de tu Facción${motivo ? '' : ayuda('ejercito:ficha', 'Estás junto a él con tu columna personal: te unes con lo que llevas encima (tropa y carro) y pasas a ir donde lo dirija su Líder.')}</span>
-    <h3>${e(c.liderId ? nombreDeHeroe(p, c.liderId) : c.id)}</h3>
-    <div class="mapa-seleccion-datos">
-      <div><span>Héroes</span><strong>${c.participantes.length}</strong></div>
-      <div><span>Estado</span><strong>${c.formacion ? 'formándose' : ESTADO[c.estado]}</strong></div>
-      <div><span>Unión</span><strong>${POLITICA[politica]}</strong></div></div>
-    <ul class="ejercito-lista">${c.participantes.map((x) => `<li>${e(nombreDeHeroe(p, x.heroeId))}${x.heroeId === c.liderId ? ' <em>(Líder)</em>' : ''}</li>`).join('')}</ul>
-    <div class="mapa-seleccion-acciones"><button class="btn-primary" type="button" data-unirse-ejercito="${e(c.id)}"${motivo ? ' disabled' : ''}>${politica === 'preguntar' ? 'Pedir unirme' : 'Unirme'}</button></div>
-    ${motivo ? `<p class="mapa-lista-vacia">${e(motivo)}</p>` : ''}
-    <p class="faction-error" data-campo="error-ejercito" role="alert"></p>`;
 }
 
 /** Peticiones de unión a tu ejército ya avisadas (`heroeId@expiraEn`, el mismo `expiraEn` en la petición y en el evento `columna.union_pedida`): el aviso por

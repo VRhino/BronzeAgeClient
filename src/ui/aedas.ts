@@ -10,14 +10,14 @@ import { catalogoDeTecnologia, type CatalogoTecnologia, type ProyeccionJugador }
 import type { AedaAvistado, Asentamiento, EventoDominio } from '../tiposDominio';
 import type { FichaMapaExtra, ObjetoBajoElClic } from './ganchos';
 import { agarre } from './agarre';
-import { miColumna } from './ejercitos';
-import { textoTiempoHasta } from '../mundo/tiempoDeMarcha';
 import { textoEnTiempoReal } from './estadoCliente';
-import { ayuda } from './ayuda';
+import { htmlFicha, lejania } from './fichaMundo';
+import { miles } from './juegoVisual';
+import { acto, escapar, letrero, recursos } from './piezas';
+import { dibujo } from '../dibujos/dibujos';
 import { COLOR_AEDA, nombreDeAeda } from '../mundo/aedas';
 
 type Punto = { x: number; y: number };
-type Escapar = (valor: string) => string;
 
 /** El nombre de una tecnología (del catálogo) o su id legible. */
 export function nombreDeTecnologia(cat: CatalogoTecnologia | null, id: string): string {
@@ -73,52 +73,34 @@ function motivoCompra(p: ProyeccionJugador, plaza: { id: string; dentro?: Asenta
   return u.tipo === 'asentamiento' && u.asentamientoId === plaza.id && plaza.dentro ? null : `Para comprarle, el Rey o el Gobernador tiene que estar en ${nombrePlaza(p, plaza.id)}.`;
 }
 
-function htmlFichaAeda(p: ProyeccionJugador, a: AedaAvistado, e: Escapar): string {
-  const cat = catalogoDeTecnologia(() => {});
-  const mi = miColumna(p);
-  const d = mi && !a.enAsentamientoId ? Math.round(Math.hypot(mi.posicionActual.x - a.posicion.x, mi.posicionActual.y - a.posicion.y)) : null;
-  const estancia = cat?.AEDAS.itinerantes?.estanciaMinutos;
-  const donde = a.enAsentamientoId ? `Parado en ${nombrePlaza(p, a.enAsentamientoId)}` : 'De camino a otra plaza';
-  const propia = plazaPropia(p, a);
-  let venta = '';
-  if (propia) {
-    const motivo = motivoCompra(p, propia);
-    const reveladas = (p.tecnologia?.reveladas ?? []).filter((r) => precioDeAeda(p, cat, r.tecnologiaId) !== null);
-    const oro = Math.floor(propia.dentro?.almacen?.['oro']?.cantidad ?? 0);
-    if (reveladas.length === 0) venta = '<p class="asent-lado-nota">Ha revelado a tu Facción todo lo que sabe que os falta; no tiene nada más que venderos.</p>';
-    else if (motivo) venta = `<p class="asent-lado-nota">Os vende ${reveladas.length === 1 ? 'una tecnología revelada' : `${reveladas.length} tecnologías reveladas`}. ${e(motivo)}</p>`;
-    else venta = `<strong class="heroe-sub">Lo que te vende${ayuda('aeda:venta', 'Comprarla te salta el hito de tu Facción, no el logro del mundo; luego hay que adoptarla como cualquier otra. Paga el almacén de la plaza.')}</strong>
-      <div class="mapa-lista">${reveladas.map((r) => {
-        const precio = precioDeAeda(p, cat, r.tecnologiaId)!;
-        return `<div class="aeda-venta"><span>${e(nombreDeTecnologia(cat, r.tecnologiaId))}</span><button class="btn-primary" type="button" data-comprar-aeda="${e(r.tecnologiaId)}" data-plaza="${e(propia.id)}"${oro < precio ? ' disabled title="El almacén de la plaza no tiene bastante oro"' : ''}>Comprar · ${precio.toLocaleString('es')} de oro</button></div>`;
-      }).join('')}</div>
-      <p class="asent-lado-nota">Almacén de la plaza: ${oro.toLocaleString('es')} de oro.</p>`;
-  }
-  const tiempo = !a.enAsentamientoId ? textoTiempoHasta(p, a.posicion) : null;
-  return `
-    <button class="mapa-seleccion-cerrar" type="button" aria-label="Cerrar selección">×</button>
-    <span class="faction-kicker">Aeda itinerante</span>
-    <h3>📜 ${e(nombreDeAeda(a.id))}</h3>
-    <div class="mapa-seleccion-datos"><div><span>Dónde</span><strong>${e(donde)}</strong></div>${d !== null ? `<div><span>Distancia a tu columna</span><strong>${d}</strong></div>` : ''}${tiempo ? `<div><span>Tiempo hasta allí</span><strong>${e(tiempo)}</strong></div>` : ''}</div>
-    <p class="asent-lado-nota">Va de plaza en plaza cantando lo que se descubre en el mundo${estancia ? ` y se queda ${e(textoEnTiempoReal(estancia * 60_000))} en cada una` : ''}. Al pararse en una plaza le revela a su Facción las tecnologías que conoce y le faltan, y se las vende. No se le puede atacar ni capturar.${ayuda('aeda:itinerante', 'Una plaza puede cerrarle la puerta (Centro urbano → Puerta, grupo «Aedas»): entonces no se para en ella. Lo que ya reveló queda revelado.')}</p>
-    ${venta}
-    <p class="faction-error" id="mapa-seleccion-error" role="alert"></p>`;
+/** Lo que un Aeda parado en tu plaza te vende: cada saber con su precio y lo que hay en el almacén, que es quien paga. */
+function htmlVenta(p: ProyeccionJugador, plaza: { id: string; dentro?: Asentamiento }): string {
+  const cat = catalogoDeTecnologia(() => {}), motivo = motivoCompra(p, plaza), oro = Math.floor(plaza.dentro?.almacen?.['oro']?.cantidad ?? 0);
+  const venta = (p.tecnologia?.reveladas ?? []).flatMap((r) => { const precio = precioDeAeda(p, cat, r.tecnologiaId); return precio === null ? [] : [{ id: r.tecnologiaId, precio }]; });
+  if (!venta.length) return '<p>Ya os ha contado todo lo que sabe y os falta.</p>';
+  const filas = venta.map(({ id, precio }) => `<div class="mu-venta"><b>${escapar(nombreDeTecnologia(cat, id))}</b>${recursos([['oro', precio]])}${motivo ? '' : acto('Comprar', `data-comprar-aeda="${escapar(id)}" data-plaza="${escapar(plaza.id)}"`, { clase: 'fuerte', apagado: oro < precio })}</div>`).join('');
+  return `<b${letrero('Lo que vende', ['Comprarlo salta el hito de tu Facción, no el logro del mundo. Luego hay que adoptarlo.'])} tabindex="0">Lo que vende</b>${filas}<p>${motivo ? escapar(motivo) : `Paga el almacén: tiene ${miles(oro)} de oro.`}</p>`;
 }
 
 export const FICHA_AEDA: FichaMapaExtra = {
   tipo: 'aeda',
   buscar: (p, id) => (p.aedasAvistados ?? []).find((x) => x.id === id),
-  html: (p, a: AedaAvistado, c) => htmlFichaAeda(p, a, c.escapar),
-  cablear: (cont, _p, _a: AedaAvistado, c) => {
-    cont.querySelectorAll<HTMLButtonElement>('[data-comprar-aeda]').forEach((b) => b.addEventListener('click', async () => {
-      b.disabled = true;
-      const error = await c.ejecutar('comprarTecnologiaAeda', { asentamientoId: b.dataset.plaza, tecnologiaId: b.dataset.comprarAeda });
-      b.disabled = false;
-      const campo = cont.querySelector<HTMLElement>('#mapa-seleccion-error');
-      if (campo) campo.textContent = error ?? '';
-      if (!error) c.aviso('Compra hecha: la tecnología ya es de tu Facción. Adóptala en Facción → Tecnología.');
-    }));
+  html: (p, a: AedaAvistado) => {
+    const estancia = catalogoDeTecnologia(() => {})?.AEDAS.itinerantes?.estanciaMinutos, plaza = plazaPropia(p, a);
+    return htmlFicha(p, {
+      titulo: `Aeda ${nombreDeAeda(a.id)}`, escena: dibujo('aedaCanta'),
+      dice: [a.enAsentamientoId ? `Parado en ${escapar(nombrePlaza(p, a.enAsentamientoId))}.` : `De camino a otra plaza. ${lejania(p, a.posicion)}`,
+        `${estancia ? `Se queda ${textoEnTiempoReal(estancia * 60_000)} en cada plaza.` : 'Va de plaza en plaza.'} Allí canta y vende los saberes que os faltan. No se le ataca.`],
+      cuerpo: plaza ? htmlVenta(p, plaza) : '',
+    });
   },
+  cablear: (cont, _p, _a: AedaAvistado, c) => cont.querySelectorAll<HTMLButtonElement>('[data-comprar-aeda]').forEach((b) => b.addEventListener('click', async () => {
+    b.disabled = true;
+    const mensaje = await c.ejecutar('comprarTecnologiaAeda', { asentamientoId: b.dataset.plaza, tecnologiaId: b.dataset.comprarAeda });
+    b.disabled = false;
+    c.fallo(mensaje);
+    if (!mensaje) c.aviso('Compra hecha: la tecnología ya es de tu Facción. Adóptala en Facción, Tecnología.');
+  })),
 };
 
 // --- Avisos ---------------------------------------------------------------------------------------------------------------------------------

@@ -1,16 +1,17 @@
-// Batallas de Unity y ejércitos formados en campo (backend Doc 5.14.4, 5.15.1b). Fichas del panel de Selección del mapa y la sección
-// «Mi columna» de «Mis cosas». Aquí no se decide ninguna regla: el backend valida quién puede unirse y a qué bando; este panel solo ofrece
-// los botones que tienen sentido y deja su rechazo (`batalla.invalida`, `movilizacion.invalida`…) en el propio panel.
+// Las batallas y las formaciones de ejército a la vista: sus cartas en el mundo. Aquí no se decide ninguna regla: el motor valida quién puede unirse y a qué bando; la carta solo ofrece
+// los botones que tienen sentido y enseña el rechazo.
 import type { ProyeccionJugador } from '../apiCliente';
+import { instanteDeMundo, radioDeEncuentro } from '../apiCliente';
+import { dibujo } from '../dibujos/dibujos';
 import type { BatallaVisible, EjercitoAvistado } from '../tiposDominio';
-import { ayuda } from './ayuda';
-import { crearEnvio, type Ejecutar } from './panelAnexion';
-import { MINIMO_FORMACION } from './ejercitos';
-import { esSaqueo, fraccionQueQueda, reloj, segundosParaEntrar } from './saqueo';
-import { instanteDeMundo } from '../apiCliente';
-
-type Escapar = (valor: string) => string;
-
+import type { AccionPuerta } from './accionesPuerta';
+import { MINIMO_FORMACION, miColumna } from './ejercitos';
+import { cablearOrden, dibujoDeBandidos, escoltaDe, escudoDe, filaDeHuecos, htmlFicha, lejania, nombreDeBandidos, selloDe } from './fichaMundo';
+import type { FichaMapaExtra } from './ganchos';
+import { nombreDeFaccion } from './interaccionAjena';
+import { nombreDeHeroe } from './nombres';
+import { cuantos, escapar, heroe, lacre } from './piezas';
+import { esSaqueo, fraccionQueQueda, impideUnirseASaqueo, reloj, segundosParaEntrar } from './saqueo';
 
 /** Qué clase de batalla es, con la palabra que usa el canon (Doc 5.15.1b). */
 export function nombreDeBatalla(batalla: BatallaVisible): string {
@@ -27,69 +28,54 @@ export function nombreDeBatalla(batalla: BatallaVisible): string {
 }
 
 const ESTADO: Record<BatallaVisible['estado'], string> = {
-  convocando: 'convocándose',
-  asignada: 'a punto de empezar',
-  en_curso: 'en curso',
-  aplicada: 'terminada',
-  cancelada: 'cancelada',
-  fallida: 'fallida',
+  convocando: 'Se reúnen los héroes.',
+  asignada: 'Está a punto de empezar.',
+  en_curso: 'Se está luchando.',
+  aplicada: 'Ha terminado.',
+  cancelada: 'Cancelada.',
+  fallida: 'Fallida.',
 };
+const CONTRA_REBELDES = ['intento_ocupacion', 'contra_rebeldes', 'levantamiento', 'retoma'];
 
-/** Lo que la ficha del saqueo añade (maqueta 33): el nivel del campamento, lo que queda para entrar (reloj y barra) y la escolta de las caravanas asaltadas que se ven. */
-function contextoDeSaqueo(proyeccion: ProyeccionJugador, batalla: BatallaVisible): string {
-  const ahora = instanteDeMundo() ?? proyeccion.instante;
-  const hasta = batalla.estado === 'convocando' ? batalla.convocatoriaHasta : undefined;
-  const falta = hasta !== undefined ? segundosParaEntrar(hasta, ahora) : 0;
-  const caravanas = proyeccion.caravanas.filter((c) => ((batalla.contexto['caravanaIds'] as string[] | undefined) ?? []).includes(c.id));
-  const soldados = caravanas.reduce((n, c) => n + (c.escolta ?? []).reduce((m, x) => m + x.cantidad, 0), 0);
-  const mercenarios = caravanas.reduce((n, c) => n + (c.escoltaMercenarios ?? []).length, 0);
-  const escolta = soldados + mercenarios > 0 ? `<div><span>Escolta</span><strong>🛡 ${soldados}${mercenarios ? ` · 🗡 ${mercenarios} ${mercenarios === 1 ? 'mercenario' : 'mercenarios'}` : ''}</strong></div>` : '';
-  return `${falta > 0 && hasta !== undefined ? `<div class="saqueo-espera"><span class="escolta-barra"><i style="width:${(fraccionQueQueda(hasta, ahora) * 100).toFixed(1)}%"></i></span><small>⏳ ${reloj(falta)} para entrar</small></div>` : ''}
-    <div class="mapa-seleccion-datos"><div><span>Campamento</span><strong>Nivel ${Number(batalla.contexto['nivel'] ?? 0)}</strong></div>${escolta}</div>`;
+/** El reloj para entrar en un saqueo de caravana, con su barra, y la escolta de las asaltadas que se ven. */
+function htmlSaqueo(p: ProyeccionJugador, b: BatallaVisible): string {
+  const ahora = instanteDeMundo() ?? p.instante, hasta = b.estado === 'convocando' ? b.convocatoriaHasta : undefined, falta = hasta === undefined ? 0 : segundosParaEntrar(hasta, ahora);
+  const escolta = p.caravanas.filter((c) => ((b.contexto['caravanaIds'] as string[] | undefined) ?? []).includes(c.id)).map((c) => escoltaDe(p, c)).join('');
+  return `${falta > 0 ? `<div class="mu-cuenta"><b>${reloj(falta)}</b> para entrar<i style="--l:${(fraccionQueQueda(hasta!, ahora) * 100).toFixed(1)}%"></i></div>` : ''}${escolta && `<b>Escolta de la caravana</b>${escolta}`}`;
 }
 
-/** Ficha de una batalla a la vista. `impide` es el aviso de alcance o herida (vacío = puedes unirte). */
-export function htmlFichaBatalla(proyeccion: ProyeccionJugador, batalla: BatallaVisible, impideFuera: string, escapar: Escapar): string {
-  const nombreFaccion = (id: string | null) => (id === null ? 'Bandidos' : escapar(proyeccion.facciones.find((f) => f.id === id)?.nombre ?? proyeccion.directorioFacciones?.find((f) => f.id === id)?.nombre ?? id));
-  const bando = (lado: 'atacante' | 'defensor') => {
-    const b = batalla.bandos[lado];
-    return `<div><span>${lado === 'atacante' ? 'Atacan' : 'Defienden'}</span><strong>${nombreFaccion(b.faccionId)} · ${b.heroes}/${b.capacidadMaxima}</strong></div>`;
-  };
+/** La carta de una batalla a la vista. `impideFuera`: por qué no llegas o estás herido (vacío = puedes unirte). */
+export function htmlFichaBatalla(p: ProyeccionJugador, b: BatallaVisible, impideFuera: string): string {
+  const { atacante, defensor } = b.bandos, nivel = Number(b.contexto['nivel'] ?? 0), bandidos = b.contexto.tipo === 'campamento_bandidos', solitarios = b.contexto['columnas'] === 'solitarios';
+  const campal = b.contexto.tipo === 'campo_abierto' && !solitarios;
   // contra bandidos se entra siempre al ataque; si el bando que te toca ya está lleno, no hay hueco (el motor lo rechazaría)
-  const bandidos = batalla.contexto.tipo === 'campamento_bandidos';
-  const tuyo = batalla.ladoParaUnirse ?? (bandidos ? 'atacante' : undefined);
-  const lleno = tuyo !== undefined && batalla.bandos[tuyo].capacidadMaxima > 0 && batalla.bandos[tuyo].heroes >= batalla.bandos[tuyo].capacidadMaxima;
-  const impide = impideFuera || (lleno ? 'No queda hueco: ese bando ya está lleno.' : '');
-  const persecucion = batalla.contexto.tipo === 'campo_abierto' && batalla.contexto['columnas'] === 'solitarios';
-  const campal = batalla.contexto.tipo === 'campo_abierto' && batalla.contexto['columnas'] === 'ejercitos';
-  const deshabilitado = impide ? ' disabled' : '';
-  const acciones = batalla.ladoPropio
-    ? `<p class="mapa-lista-vacia">Combates aquí, en el bando ${batalla.ladoPropio}.</p>`
-    : campal
-      ? '<p class="mapa-lista-vacia">Una batalla campal no admite a nadie de fuera.</p>'
-      : persecucion
-        ? `<div class="mapa-seleccion-acciones"><button class="btn-primary" type="button" data-unirse-lado="atacante"${deshabilitado}>Con quien persigue</button><button class="btn-primary" type="button" data-unirse-lado="defensor"${deshabilitado}>Con el perseguido</button></div>`
-        : `<div class="mapa-seleccion-acciones"><button class="btn-primary" type="button" data-unirse-lado=""${deshabilitado}>Unirse</button></div>`;
-  return `
-    <button class="mapa-seleccion-cerrar" type="button" aria-label="Cerrar selección">×</button>
-    <span class="faction-kicker">${nombreDeBatalla(batalla)} · ${ESTADO[batalla.estado]}</span>
-    <h3>${batalla.bandos.defensor.faccionId === null ? 'Contra bandidos' : 'Batalla'}</h3>
-    ${esSaqueo(batalla) ? contextoDeSaqueo(proyeccion, batalla) : ''}
-    <div class="mapa-seleccion-datos">${bando('atacante')}${bandidos ? `<div><span>Campamento</span><strong>Bandidos · nivel ${Number(batalla.contexto['nivel'] ?? 0)}</strong></div>` : bando('defensor')}</div>
-    ${acciones}
-    ${!batalla.ladoPropio && !campal && impide ? `<p class="mapa-lista-vacia">${escapar(impide)}</p>` : ''}
-    <p id="mapa-seleccion-error" class="faction-error" role="alert"></p>`;
-}
-
-export function cablearFichaBatalla(raiz: ParentNode, proyeccion: ProyeccionJugador, batalla: BatallaVisible, ejecutar: Ejecutar, avisar: (mensaje: string) => void): void {
-  const enviar = crearEnvio(raiz, 'mapa-seleccion-error', ejecutar, avisar);
-  raiz.querySelectorAll<HTMLButtonElement>('[data-unirse-lado]').forEach((boton) => {
-    boton.addEventListener('click', () => {
-      const lado = boton.dataset.unirseLado;
-      void enviar(boton, 'unirseABatalla', { heroeId: proyeccion.heroeId, battleId: batalla.battleId, ...(lado ? { lado } : {}) });
-    });
+  const tuyo = b.ladoParaUnirse ?? (bandidos ? 'atacante' : undefined), lleno = tuyo !== undefined && b.bandos[tuyo].capacidadMaxima > 0 && b.bandos[tuyo].heroes >= b.bandos[tuyo].capacidadMaxima;
+  const motivo = impideFuera || (lleno ? 'No queda hueco: ese bando ya está lleno.' : '') || undefined;
+  const quien = (id: string | null): string => (id === null ? (CONTRA_REBELDES.includes(b.contexto.tipo) ? 'los rebeldes' : 'los bandidos') : p.facciones.find((f) => f.id === id)?.nombre ?? p.directorioFacciones?.find((f) => f.id === id)?.nombre ?? id);
+  const escudo = (id: string | null): string => (id === null ? dibujo(CONTRA_REBELDES.includes(b.contexto.tipo) ? 'levanta' : 'bandidos1') : escudoDe(p, id, 62));
+  const bando = (lado: 'atacante' | 'defensor', verbo: string): string => {
+    const x = b.bandos[lado];
+    return `<div class="mu-bando"><span>${verbo}</span><b>${escapar(quien(x.faccionId))}</b><span>${x.capacidadMaxima > 0 ? `${x.heroes} de ${cuantos(x.capacidadMaxima, 'héroe')}` : ''}</span></div>`;
+  };
+  const unirse = (etiqueta: string, lado: string, principal = false): AccionPuerta => ({ id: 'unirse', etiqueta, icono: 'batalla', principal, motivo, atributos: `data-unirse-lado="${lado}"` });
+  return htmlFicha(p, {
+    titulo: bandidos ? `Contra ${nombreDeBandidos(nivel)}` : nombreDeBatalla(b),
+    escena: bandidos ? `${dibujo(`guarida${dibujoDeBandidos(nivel)}`)}${filaDeHuecos(atacante.heroes, atacante.capacidadMaxima)}` : `<span class="mu-frente">${escudo(atacante.faccionId)}${dibujo('batalla')}${escudo(defensor.faccionId)}</span>`,
+    sello: b.ladoPropio ? lacre('Luchas aquí', 'v') : '',
+    dice: [ESTADO[b.estado], esSaqueo(b) && `Asaltan ${nombreDeBandidos(nivel)}.`, b.ladoPropio ? `Estás con los que ${b.ladoPropio === 'atacante' ? 'atacan' : 'defienden'}.` : campal && 'Una batalla campal no admite a nadie de fuera.'],
+    cuerpo: `<div class="mu-bandos">${bando('atacante', 'Atacan')}${bandidos ? '' : bando('defensor', 'Defienden')}</div>${esSaqueo(b) ? htmlSaqueo(p, b) : ''}`,
+    acciones: b.ladoPropio || campal ? [] : solitarios ? [unirse('Con quien persigue', 'atacante'), unirse('Con el perseguido', 'defensor')] : [unirse('Unirme', '', true)],
   });
 }
+
+export const FICHA_BATALLA: FichaMapaExtra = {
+  tipo: 'batalla',
+  buscar: (p, id) => p.batallas?.find((b) => b.battleId === id),
+  html: (p, b: BatallaVisible, c) => htmlFichaBatalla(p, b, esSaqueo(b) ? impideUnirseASaqueo(b) : c.alcance(b.punto).impide),
+  cablear: (cont, p, b: BatallaVisible, c) => {
+    for (const lado of ['', 'atacante', 'defensor']) cablearOrden(cont, `[data-unirse-lado="${lado}"]`, c, 'unirseABatalla', { heroeId: p.heroeId, battleId: b.battleId, ...(lado ? { lado } : {}) });
+  },
+};
 
 /** Las formaciones a la vista que no son la tuya, con la forma de un ejército avistado. Las de tu Facción llegan completas en `ejercitos`
  * (son «propias»); las demás, redactadas, en `ejercitosAvistados`. */
@@ -101,23 +87,20 @@ export function formacionesVisibles(proyeccion: ProyeccionJugador): EjercitoAvis
 }
 
 /** Una formación a la vista (de otra Facción o de la tuya): se le une una columna personal de su Facción, junto a ella. */
-export function htmlFichaFormacion(proyeccion: ProyeccionJugador, formacion: EjercitoAvistado, escapar: Escapar): string {
-  const faccion = proyeccion.facciones.find((f) => f.id === formacion.faccionId);
-  const mia = formacion.faccionId === proyeccion.faccionId;
-  const mi = proyeccion.ejercitos.find((e) => e.participantes.some((p) => p.heroeId === proyeccion.heroeId));
-  const enUna = !mi || mi.participantes.length > 1 || mi.formacion !== undefined || mi.tipo === 'ejercito';
-  return `
-    <button class="mapa-seleccion-cerrar" type="button" aria-label="Cerrar selección">×</button>
-    <span class="faction-kicker">Formación de ejército${mia ? ayuda('batalla:formacion', 'Estás junto a ella con tu columna personal: te unes con lo que llevas encima (tropa y carro).') : ''}</span>
-    <h3>${escapar(faccion?.nombre ?? formacion.faccionId)}</h3>
-    <div class="mapa-seleccion-datos"><div><span>Héroes</span><strong>${formacion.participantes}/${MINIMO_FORMACION}</strong></div></div>
-    <div class="mapa-seleccion-acciones"><button id="btn-unirse-formacion" class="btn-primary" type="button"${mia && !enUna ? '' : ' disabled'}>Unirse</button></div>
-    ${mia ? '' : '<p class="mapa-lista-vacia">Solo se unen ciudadanos de su Facción.</p>'}
-    <p id="mapa-seleccion-error" class="faction-error" role="alert"></p>`;
-}
-
-export function cablearFichaFormacion(raiz: ParentNode, proyeccion: ProyeccionJugador, formacion: EjercitoAvistado, ejecutar: Ejecutar, avisar: (mensaje: string) => void): void {
-  const enviar = crearEnvio(raiz, 'mapa-seleccion-error', ejecutar, avisar);
-  const boton = raiz.querySelector<HTMLButtonElement>('#btn-unirse-formacion');
-  boton?.addEventListener('click', () => void enviar(boton, 'unirseEnCampo', { ejercitoId: formacion.id, heroeId: proyeccion.heroeId }));
-}
+export const FICHA_FORMACION: FichaMapaExtra = {
+  tipo: 'formacion',
+  buscar: (p, id) => formacionesVisibles(p).find((x) => x.id === id),
+  html: (p, x: EjercitoAvistado) => {
+    const mi = miColumna(p), mia = x.faccionId === p.faccionId, faltan = MINIMO_FORMACION - x.participantes;
+    return htmlFicha(p, {
+      titulo: `Formación de ${x.faccionId ? nombreDeFaccion(p, x.faccionId) : 'héroes sin Facción'}`,
+      escena: x.heroeIds.map((id) => heroe(p.heroesVisibles.find((h) => h.heroeId === id)?.classDefinitionId ?? '', 80)).join(''), faccionId: x.faccionId, sello: selloDe(p, x.faccionId),
+      dice: [`Un ejército que se forma: ${x.participantes} de ${MINIMO_FORMACION} héroes.`, lejania(p, x.posicionActual), !mia && 'Solo se unen los de su Facción.'],
+      cuerpo: `<p>${x.heroeIds.map((id) => escapar(nombreDeHeroe(p, id))).join(', ')}</p>`,
+      acciones: !mia ? [] : [{ id: 'unirme', etiqueta: 'Unirme', icono: 'ejercito', principal: true, titulo: `Te unes con lo que llevas encima, tropa y carro.${faltan > 0 ? ` Faltan ${cuantos(faltan, 'héroe')}.` : ''}`,
+        motivo: !mi ? 'Sal al mundo con tu columna.' : mi.participantes.length > 1 || mi.formacion !== undefined || mi.tipo === 'ejercito' ? 'Ya vas con otros: solo se une quien va por su cuenta.'
+          : Math.hypot(mi.posicionActual.x - x.posicionActual.x, mi.posicionActual.y - x.posicionActual.y) > radioDeEncuentro() ? 'Acércate más.' : undefined }],
+    });
+  },
+  cablear: (cont, p, x: EjercitoAvistado, c) => cablearOrden(cont, '[data-puerta="unirme"]', c, 'unirseEnCampo', { ejercitoId: x.id, heroeId: p.heroeId }),
+};

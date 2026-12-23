@@ -15,8 +15,7 @@
 //   dentro     se entra en un pueblo activo como de visita, con la columna entera (`entrarEnPueblo` / `salirDePueblo`); dentro se gestiona con esa
 //              columna (las partes de `pestanasDePueblo`): guarnición, carga, escolta del carro de acarreo y mejora del pueblo. La escolta también se cede desde la plaza.
 import { chipLiderazgo } from './liderazgo';
-import { bloqueDeDatos, catalogoDeCaravanas, catalogoDeTecnologia, radioDePuerta, techosDeZona, type ProyeccionJugador } from '../apiCliente';
-import { distanciaAlBorde } from './puerta';
+import { bloqueDeDatos, catalogoDeCaravanas, catalogoDeTecnologia, techosDeZona, type ProyeccionJugador } from '../apiCliente';
 import { estadoCliente, textoEnTiempoReal } from './estadoCliente';
 import { EDIFICIO_NOMBRE, RECURSO_ICONO, RECURSO_NOMBRE, faccionColor } from '../paletas';
 import { iconoEdificio } from './iconosEdificio';
@@ -38,10 +37,13 @@ import type { Ejecutar } from './panelCarro';
 import { nombreDeHeroe } from './nombres';
 import { confirmar } from './dialogo';
 import { cartaDeEscuadra, candidataDeEscuadra } from './tropaConColor';
-import { ICONO_CARRETA, barraAvance, barraDeRitmo, chipRinde, chipsDeCoste, duracion, medallonNivel } from './juegoVisual';
+import { ICONO_CARRETA, barraAvance, barraDeRitmo, chipRinde, chipsDeCoste, duracion, medallonNivel, miles } from './juegoVisual';
 import { mostrar as mostrarAviso } from './avisos';
-import { cablearPuertaDeAvanzada, claveDeEtapa, faccionAmiga, iconoDeAvanzada, htmlEleccionDeTropa, madreDe, nombreDeEtapa, puertaDeAvanzada, reglasDeObra as reglasDeObraDeAvanzada } from './avanzadas';
-import { htmlAccionesPuerta, type AccionPuerta, type VentanaPuerta } from './accionesPuerta';
+import { claveDeEtapa, faccionAmiga, iconoDeAvanzada, htmlEleccionDeTropa, madreDe, nombreDeEtapa, puertaDeAvanzada, reglasDeObra as reglasDeObraDeAvanzada } from './avanzadas';
+import type { AccionPuerta, VentanaPuerta } from './accionesPuerta';
+import { cablearOrden, htmlFicha, lejania, rasgo, rasgos, selloDe } from './fichaMundo';
+import { adobes, escapar } from './piezas';
+import { dibujo } from '../dibujos/dibujos';
 import { cablearAlmacenes, cablearAlmacenPuerta, htmlAlmacenPuerta, htmlAlmacenes, sitioDePueblo } from './almacenPuerta';
 import { tieneCargoEnPlaza } from './cargosPlaza';
 import { recursoDeExtractor } from '../motor/proyeccion';
@@ -1053,117 +1055,84 @@ export function nombreDeObra(o: ObraDeMapa, p: ProyeccionJugador | null | undefi
 const obraSobre = (p: ProyeccionJugador, destinoId: string): ObraDeMapa | undefined =>
   (p.obrasDeMapa ?? []).find((o) => o.destinoId === destinoId && (o.tipo === 'mejoraAvanzada' || o.tipo === 'reparacion' || o.tipo === 'mejoraAldea'));
 
-/** La obra a la puerta (0.193.0): si es tuya y aún pide materiales, un botón «Obra» que abre la entrega; si ya se levanta, una línea con lo que falta. */
-function puertaDeObra(p: ProyeccionJugador, o: ObraDeMapa | undefined, c: ContextoFicha): { accion?: AccionPuerta; ventana?: () => VentanaPuerta; nota: string } {
-  if (!o || !o.propia) return { nota: '' };
-  if (o.terminaEn !== undefined && !cancelaObraALaPuerta(p, o)) return { nota: `<p class="asent-lado-nota">🔨 ${c.escapar(nombreDeObra(o, p))}: se levanta, ${c.escapar(textoEnTiempoReal(o.terminaEn - p.instante))}.</p>` };
-  return {
-    accion: { id: 'obra', etiqueta: 'Obra', icono: '🔨', ventana: true },
-    ventana: () => ({ titulo: nombreDeObra(o, p), icono: '🔨', ancho: 'estrecha', html: htmlEntrega(p, o, c), cablear: (cuerpo) => cablearEntrega(cuerpo, p, o, c) }),
-    nota: '',
-  };
-}
-
 /** «Atacar» un pueblo o una avanzada ajenos (no de una Facción aliada ni vasalla), y «La batalla» si ya la hay; con el motivo si aún no se puede. */
 function puertaDeAtaque(p: ProyeccionJugador, x: { madreId: string; posicion: Point; batallaId?: string }, propio: boolean, c: ContextoFicha): AccionPuerta[] {
   const acciones: AccionPuerta[] = [];
-  if (x.batallaId && (p.batallas ?? []).some((b) => b.battleId === x.batallaId)) acciones.push({ id: 'batalla', etiqueta: 'La batalla', icono: '⚔', titulo: 'Abre la batalla: desde ella te unes a un lado.' });
+  if (x.batallaId && (p.batallas ?? []).some((b) => b.battleId === x.batallaId)) acciones.push({ id: 'batalla', etiqueta: 'La batalla', icono: 'batalla', titulo: 'Abre la batalla: desde ella te unes a un lado.' });
   if (propio || faccionAmiga(p, madreDe(p, x).faccionId) || x.batallaId) return acciones;
   const { distancia: d, impide } = c.alcance(x.posicion, true);
   if (d === null) return acciones;
-  acciones.push({ id: 'atacar', etiqueta: 'Atacar', icono: '⚔', principal: true, motivo: impide || undefined });
+  acciones.push({ id: 'atacar', etiqueta: 'Atacar', icono: 'batalla', principal: true, motivo: impide || undefined });
   return acciones;
 }
 
-/** Lo que la ficha del mapa añade de un incidente: en resistencia o ocupada por los rebeldes (con su gravedad). */
-const notaDeIncidente = (x: PuebloDeMapa | AvanzadaDeMapa): string => (!x.incidente ? '' : x.incidente.tipo === 'resistencia' ? ' <strong>En resistencia.</strong>' : ` <strong>Ocupada por los rebeldes (gravedad ${x.incidente.gravedad} de 4).</strong>`);
+/** Lo que le pasa a un pueblo o a una avanzada: la atacan, está en resistencia, la tienen los rebeldes o está en ruinas. */
+const rasgosDe = (x: PuebloDeMapa | AvanzadaDeMapa): string => rasgos(
+  Boolean(x.batallaId) && rasgo('batalla', 'La están atacando'),
+  x.incidente !== undefined && (x.incidente.tipo === 'resistencia' ? rasgo('levanta', 'En resistencia') : rasgo('levanta', 'La tienen los rebeldes', [`Gravedad ${x.incidente.gravedad} de 4.`])),
+  'enRuinas' in x && x.enRuinas && rasgo('ruinas', 'En ruinas'),
+);
 
 /** «Recuperar» a la puerta de una estructura ocupada de tu Facción: apagado, con el motivo, hasta que tu columna esté en su puerta. */
 function accionRecuperar(p: ProyeccionJugador, x: PuebloDeMapa | AvanzadaDeMapa): AccionPuerta[] {
   if (!ocupada(x) || !('propio' in x ? x.propio : x.propia)) return [];
-  return [{ id: 'recuperar', etiqueta: 'Recuperar', icono: '⚔', principal: true, motivo: motivoSinRecuperar(p, x) || undefined, titulo: 'Lanza la lucha contra los rebeldes: 30 segundos de convocatoria para que se unan los héroes de tu Facción y sus aliadas.' }];
+  return [{ id: 'recuperar', etiqueta: 'Recuperar', icono: 'batalla', principal: true, motivo: motivoSinRecuperar(p, x) || undefined, titulo: 'Lanza la lucha contra los rebeldes: 30 segundos de convocatoria para que se unan los héroes de tu Facción y sus aliadas.' }];
 }
 
 function cablearAtaque(cont: HTMLElement, p: ProyeccionJugador, x: { id: string; batallaId?: string }, tipo: 'pueblo' | 'avanzada', c: ContextoFicha): void {
-  const r = cont.querySelector<HTMLButtonElement>('[data-puerta="recuperar"]');
-  r?.addEventListener('click', async () => {
-    r.disabled = true;
-    const mensaje = await c.ejecutar('recuperarEstructura', { heroeId: p.heroeId, ...(tipo === 'pueblo' ? { puebloId: x.id } : { avanzadaId: x.id }) });
-    r.disabled = false;
-    const err = cont.querySelector<HTMLElement>('[data-puerta-error]');
-    if (err) err.textContent = mensaje ?? '';
-    if (!mensaje) c.aviso('Lanzas la recuperación: 30 segundos para que se unan.');
-  });
-  const b = cont.querySelector<HTMLButtonElement>('[data-puerta="atacar"]');
-  b?.addEventListener('click', async () => {
-    b.disabled = true;
-    const mensaje = await c.ejecutar('atacar', { heroeId: p.heroeId, objetivo: { tipo, id: x.id } });
-    b.disabled = false;
-    const err = cont.querySelector<HTMLElement>('[data-puerta-error]');
-    if (err) err.textContent = mensaje ?? '';
-    if (!mensaje) c.aviso(tipo === 'pueblo' ? 'Atacas el pueblo.' : 'Atacas la avanzada.');
-  });
-  cont.querySelector<HTMLButtonElement>('[data-puerta="batalla"]')?.addEventListener('click', () => { if (x.batallaId) c.verBatalla(x.batallaId); });
+  cablearOrden(cont, '[data-puerta="recuperar"]', c, 'recuperarEstructura', { heroeId: p.heroeId, [`${tipo}Id`]: x.id }, () => c.aviso('Lanzas la recuperación: 30 segundos para que se unan.'));
+  cablearOrden(cont, '[data-puerta="atacar"]', c, 'atacar', { heroeId: p.heroeId, objetivo: { tipo, id: x.id } }, () => c.aviso(tipo === 'pueblo' ? 'Atacas el pueblo.' : 'Atacas la avanzada.'));
+  cont.querySelector('[data-puerta="batalla"]')?.addEventListener('click', () => { if (x.batallaId) c.verBatalla(x.batallaId); });
 }
 
-/** La ficha de una avanzada: qué es, de qué plaza y si está en ruinas o la atacan, y los botones de lo que se hace a su puerta. */
+/** La carta de una avanzada: qué es, de qué plaza, qué le pasa, su obra y lo que se hace a su puerta. */
 export const FICHA_AVANZADA: FichaMapaExtra = {
   tipo: 'avanzadaMapa',
   buscar: (p, id) => (p.avanzadas ?? []).find((x) => x.id === id),
   html: (p, x: AvanzadaDeMapa, c) => {
-    const e = c.escapar;
-    const puerta = puertaDeAvanzada(p, x, e, c.ejecutar);
-    const obra = puertaDeObra(p, obraSobre(p, x.id), c);
-    const acciones = [...puerta.acciones, ...(obra.accion ? [obra.accion] : []), ...accionRecuperar(p, x), ...puertaDeAtaque(p, x, x.propia, c)];
-    return `<span class="faction-kicker">${x.propia ? 'Avanzada de tu Facción' : 'Avanzada ajena'}</span>
-      <h3>${e(ETAPA_AVANZADA[x.etapa] ?? 'Avanzada')}</h3>
-      <p class="asent-lado-nota">De ${e(nombrePlaza(p, x.madreId))}.${x.enRuinas ? ' En ruinas.' : ''}${x.batallaId ? ' <strong>La están atacando.</strong>' : ''}${notaDeIncidente(x)}</p>
-      ${obra.nota}${htmlAccionesPuerta(acciones, e)}${puerta.nota}<p class="faction-error" data-puerta-error role="alert"></p>`;
+    const puerta = puertaDeAvanzada(p, x, c.escapar, c.ejecutar), madre = madreDe(p, x), obra = fichaDeObra(p, obraSobre(p, x.id));
+    return htmlFicha(p, {
+      titulo: nombreDeAvanzada(x.etapa), escena: dibujo(x.etapa >= 3 ? 'ciudadela' : 'o-avanzada'), faccionId: madre.faccionId, sello: selloDe(p, x.propia ? p.faccionId : madre.faccionId),
+      dice: [`De ${escapar(nombrePlaza(p, x.madreId))}.`, lejania(p, x.posicion)],
+      cuerpo: `${rasgosDe(x)}${obra.cuerpo}`,
+      acciones: [...puerta.acciones, ...obra.acciones, ...accionRecuperar(p, x), ...puertaDeAtaque(p, x, x.propia, c)], motivo: puerta.nota,
+    });
   },
-  cablear: (cont, p, x: AvanzadaDeMapa, c) => { cablearPuertaDeAvanzada(cont, p, x, c.ejecutar); cablearAtaque(cont, p, x, 'avanzada', c); },
-  ventanas: (p, x: AvanzadaDeMapa, c) => {
-    const obra = puertaDeObra(p, obraSobre(p, x.id), c);
-    const ventanas = { ...puertaDeAvanzada(p, x, c.escapar, c.ejecutar).ventanas };
-    if (obra.ventana) ventanas.obra = obra.ventana;
-    return ventanas;
+  cablear: (cont, p, x: AvanzadaDeMapa, c) => {
+    cablearOrden(cont, '[data-puerta="entrar"]', c, 'entrarEnAvanzada', { heroeId: p.heroeId, avanzadaId: x.id });
+    cablearOrden(cont, '[data-puerta="viveres"]', c, 'repostar', { heroeId: p.heroeId, lugarId: x.id });
+    cablearObra(cont, p, obraSobre(p, x.id), c);
+    cablearAtaque(cont, p, x, 'avanzada', c);
   },
+  ventanas: (p, x: AvanzadaDeMapa, c) => puertaDeAvanzada(p, x, c.escapar, c.ejecutar).ventanas,
 };
 
 export const FICHA_PUEBLO: FichaMapaExtra = {
   tipo: 'puebloMapa',
   buscar: (p, id) => (p.pueblos ?? []).find((x) => x.id === id),
   html: (p, x: PuebloDeMapa, c) => {
-    const e = c.escapar;
-    const entrar = puertaDePueblo(p, x);
-    const obra = puertaDeObra(p, obraSobre(p, x.id), c);
-    const guarnicion: AccionPuerta[] = x.propio && !ocupada(x) && columnaALaPuerta(p, x.posicion) ? [{ id: 'guarnicion', etiqueta: 'Guarnición', icono: '🛡', ventana: true, titulo: 'Deja o recoge tropa de tu columna sin entrar.' }] : [];
-    if (cargaALaPuerta(p, x)) guarnicion.push({ id: 'almacen', etiqueta: 'Almacén', icono: '📦', ventana: true, titulo: 'Pasa bienes entre el almacén del pueblo y el carro de tu columna sin entrar.' });
-    const acciones = [...entrar.acciones, ...(obra.accion ? [obra.accion] : []), ...guarnicion, ...accionRecuperar(p, x), ...puertaDeAtaque(p, x, x.propio, c)];
-    return `<span class="faction-kicker">${x.propio ? 'Pueblo de tu Facción' : 'Pueblo ajeno'}</span>
-      <h3>${e(nombreDePueblo(x))}</h3>
-      <p class="asent-lado-nota">De ${e(nombrePlaza(p, x.madreId))}.${x.batallaId ? ' <strong>Lo están atacando.</strong>' : ''}${notaDeIncidente(x)}</p>
-      ${x.propio ? `<p class="asent-lado-nota">${x.fertilidad !== undefined ? `Fertilidad ${x.fertilidad.toFixed(2).replace('.', ',')}. ` : ''}${x.carroId ? 'Su carro acarrea a la plaza.' : 'Sin carro de acarreo.'}</p>` : ''}
-      ${obra.nota}${htmlAccionesPuerta(acciones, e)}${entrar.nota ? `<p class="asent-lado-nota">${e(entrar.nota)}</p>` : ''}<p class="faction-error" data-puerta-error role="alert"></p>`;
+    const entrar = puertaDePueblo(p, x), obra = fichaDeObra(p, obraSobre(p, x.id)), madre = madreDe(p, x);
+    const ventanas: AccionPuerta[] = [];
+    if (x.propio && !ocupada(x) && columnaALaPuerta(p, x.posicion)) ventanas.push({ id: 'guarnicion', etiqueta: 'Guarnición', icono: 'defensa', ventana: true, titulo: 'Deja o recoge tropa de tu columna sin entrar.' });
+    if (cargaALaPuerta(p, x)) ventanas.push({ id: 'almacen', etiqueta: 'Almacén', icono: 'e-almacen', ventana: true, titulo: 'Pasa bienes entre el almacén del pueblo y el carro de tu columna sin entrar.' });
+    return htmlFicha(p, {
+      titulo: nombreDePueblo(x), escena: dibujo(!esAldea(x) ? 'o-pueblo' : x.cultivo === 'ganado' ? 'o-aldeaGanado' : 'o-aldea'), faccionId: madre.faccionId, sello: selloDe(p, x.propio ? p.faccionId : madre.faccionId, 'Tuyo'),
+      dice: [`De ${escapar(nombrePlaza(p, x.madreId))}.`, lejania(p, x.posicion), x.propio && x.fertilidad !== undefined && `Fertilidad ${x.fertilidad.toFixed(2).replace('.', ',')}.`],
+      cuerpo: `${x.propio ? rasgos(rasgo('caravana', x.carroId ? 'Su carro lleva a la plaza' : 'Sin carro de acarreo', [], Boolean(x.carroId))) : ''}${rasgosDe(x)}${obra.cuerpo}`,
+      acciones: [...entrar.acciones, ...obra.acciones, ...ventanas, ...accionRecuperar(p, x), ...puertaDeAtaque(p, x, x.propio, c)], motivo: entrar.nota,
+    });
   },
   cablear: (cont, p, x: PuebloDeMapa, c) => {
-    const b = cont.querySelector<HTMLButtonElement>('[data-puerta="entrar"]');
-    b?.addEventListener('click', async () => {
-      b.disabled = true;
-      const mensaje = await c.ejecutar('entrarEnPueblo', { heroeId: p.heroeId, puebloId: x.id });
-      b.disabled = false;
-      const err = cont.querySelector<HTMLElement>('[data-puerta-error]');
-      if (err) err.textContent = mensaje ?? '';
-    });
+    cablearOrden(cont, '[data-puerta="entrar"]', c, 'entrarEnPueblo', { heroeId: p.heroeId, puebloId: x.id });
+    cablearObra(cont, p, obraSobre(p, x.id), c);
     cablearAtaque(cont, p, x, 'pueblo', c);
   },
   ventanas: (p, x: PuebloDeMapa, c) => {
-    const obra = puertaDeObra(p, obraSobre(p, x.id), c);
     const ventanas: Record<string, () => VentanaPuerta> = {};
-    if (obra.ventana) ventanas.obra = obra.ventana;
     // la guarnición de un pueblo o una aldea de tu Facción, con la columna a su puerta (motor 906fb24: guarnecerPueblo / retirarDePueblo)
     if (x.propio && !ocupada(x) && columnaALaPuerta(p, x.posicion)) {
       ventanas.guarnicion = () => ({
-        titulo: 'Guarnición', icono: '🛡', ancho: 'normal',
+        titulo: 'Guarnición', icono: 'defensa', ancho: 'normal',
         html: `${htmlGuarnicion(p, x, true, c.escapar)}<p class="faction-error" data-pueblo-dentro-error role="alert"></p>`,
         cablear: (cuerpo) => cablearInteriorPueblo(cuerpo, p, x, c.ejecutar, c.repintar),
       });
@@ -1171,7 +1140,7 @@ export const FICHA_PUEBLO: FichaMapaExtra = {
     if (cargaALaPuerta(p, x)) {
       const sitio = sitioDelPueblo(x);
       ventanas.almacen = () => ({
-        titulo: 'Almacén', icono: '📦', ancho: 'centrada',
+        titulo: 'Almacén', icono: 'e-almacen', ancho: 'centrada',
         html: htmlAlmacenPuerta(p, sitio, c.escapar),
         cablear: (cuerpo) => cablearAlmacenPuerta(cuerpo, sitio, c.ejecutar),
       });
@@ -1201,40 +1170,10 @@ const escaparTexto = (t: string): string => t.replace(/[&<>"']/g, (c) => `&#${c.
 function puertaDePueblo(p: ProyeccionJugador, x: PuebloDeMapa): { acciones: AccionPuerta[]; nota: string } {
   const mi = miColumna(p);
   if (!mi || ocupada(x) || !(x.propio || faccionAmiga(p, madreDe(p, x).faccionId))) return { acciones: [], nota: '' };
-  const d = distanciaAlBorde(p, mi.posicionActual, x.posicion);
-  const puerta = radioDePuerta();
   const solo = mi.participantes.length === 1;
-  if (d > puerta) return { acciones: [], nota: `Acerca tu columna: está a ${n0(Math.ceil(d))} del borde y se entra a ${puerta} o menos.` };
+  if (!columnaALaPuerta(p, x.posicion)) return { acciones: [], nota: 'Para entrar, acércate a su puerta.' };
   if (!solo && mi.liderId !== p.heroeId) return { acciones: [], nota: 'Solo el Líder hace entrar al ejército.' };
-  return { acciones: [{ id: 'entrar', etiqueta: solo ? 'Entrar' : 'Entrar con el ejército', icono: '🚪', principal: true }], nota: '' };
-}
-
-/** Lo que pide la obra, recurso a recurso (0.138.0, Víctor 2026-11-04): icono, barra de lo entregado, «faltan» y lo que lleva tu columna de ese
- * material (en verde si alcanza), con la barra del total arriba. */
-function htmlMaterialesDeObra(o: ObraDeMapa, lleva: Record<string, number> | undefined, e: Escapar): string {
-  const filas = Object.entries(o.requerido);
-  const pedido = filas.reduce((t, [, n]) => t + n, 0);
-  const hecho = filas.reduce((t, [r, n]) => t + Math.min(n, o.entregado[r] ?? 0), 0);
-  const total = pedido > 0 ? hecho / pedido : 1;
-  const lineas = filas.map(([r, n]) => {
-    const hay = Math.min(n, o.entregado[r] ?? 0);
-    const queda = Math.max(0, n - hay);
-    const tuyo = Math.floor(lleva?.[r] ?? 0);
-    const listo = queda === 0;
-    const columna = listo || lleva === undefined ? '' : `<small class="obra-entrega-lleva${tuyo >= queda ? ' alcanza' : tuyo > 0 ? ' parte' : ''}" title="Lo que lleva tu columna de ${e(RECURSO_NOMBRE[r] ?? r)}">🛒 ${n0(tuyo)}</small>`;
-    return `<div class="obra-entrega-fila${listo ? ' lista' : ''}">
-        <span class="obra-entrega-icono">${RECURSO_ICONO[r] ?? '📦'}</span>
-        <span class="obra-entrega-nombre">${e(RECURSO_NOMBRE[r] ?? r)}</span>
-        <span class="obra-entrega-barra">${barraAvance(n ? hay / n : 1)}</span>
-        <span class="obra-entrega-cifra"><b>${n0(hay)}</b><small>/${n0(n)}</small></span>
-        <span class="obra-entrega-falta">${listo ? '✓' : `faltan ${n0(queda)}`}${columna}</span>
-      </div>`;
-  }).join('');
-  return `<div class="obra-entrega">
-      <div class="obra-entrega-total"><span>${total >= 1 ? '✓ Todo entregado: se levanta' : '📦 Materiales entregados'}</span><b>${Math.floor(total * 100)} %</b></div>
-      ${barraAvance(total)}
-      <div class="obra-entrega-filas">${lineas}</div>
-    </div>`;
+  return { acciones: [{ id: 'entrar', etiqueta: solo ? 'Entrar' : 'Entrar con el ejército', icono: 'puerta', principal: true }], nota: '' };
 }
 
 /** ¿Cancela esta obra a su puerta? La de un pueblo o una aldea (levantarlo o su subida de nivel, motor 2026-11-19, Víctor: «estando parado en la
@@ -1244,52 +1183,43 @@ function cancelaObraALaPuerta(p: ProyeccionJugador, o: ObraDeMapa): boolean {
   return o.propia && (o.tipo === 'pueblo' || o.tipo === 'aldea' || o.tipo === 'mejoraAldea') && gestionaLaMadre(p, o.madreId) && columnaALaPuerta(p, o.posicion);
 }
 
-function htmlEntrega(p: ProyeccionJugador, o: ObraDeMapa, c: { escapar: Escapar }): string {
-  const e = c.escapar;
-  const mi = miColumna(p);
-  const d = mi ? distanciaAlBorde(p, mi.posicionActual, o.posicion) : null;
-  const puerta = radioDePuerta();
-  const motivo = o.terminaEn !== undefined ? '' : !o.propia ? '' : !mi ? 'Hace falta una columna tuya con los materiales en su carro o en sus caravanas.'
-    : d! > puerta ? `Acerca tu columna a la obra: está a ${n0(Math.ceil(d!))} del borde y se entrega a ${puerta} o menos (un clic en la obra la lleva).` : '';
-  // Levantándose, lo que se entregó (motor 57940ef1: hasta entonces la obra arrancada llegaba sin materiales).
-  return `${o.terminaEn !== undefined ? `<div class="obra-entrega levantando"><div class="obra-entrega-total"><span>🔨 Levantándose</span><b>⏳ ${e(textoEnTiempoReal(o.terminaEn - p.instante))}</b></div>${barraAvance(null)}</div>${Object.keys(o.requerido).length ? htmlMaterialesDeObra(o, undefined, e) : ''}`
-      : htmlMaterialesDeObra(o, mi?.suministro, e)}
-    ${o.propia && o.terminaEn === undefined ? `<div class="mapa-seleccion-acciones"><button class="btn-primary" type="button" data-obra-entregar="${e(o.id)}"${motivo ? ` disabled title="${e(motivo)}"` : ''}>Entregar materiales</button></div>
-      ${motivo ? `<p class="asent-lado-nota">${e(motivo)}</p>` : '<p class="asent-lado-nota">Se entrega lo que falta de lo que lleve tu columna: primero el carro, luego las caravanas enganchadas.</p>'}
-      <p class="faction-error" data-obra-error role="alert"></p>` : ''}
-    ${cancelaObraALaPuerta(p, o) ? `<div class="mapa-seleccion-acciones"><button class="anillo-abandonar" type="button" data-obra-cancelar="${e(o.id)}" title="${o.tipo === 'mejoraAldea' ? 'El pueblo sigue en su nivel; lo entregado no se devuelve.' : 'Quita la obra; lo entregado no se devuelve.'}">✕ ${o.tipo === 'mejoraAldea' ? 'Cancelar la mejora' : 'Cancelar la obra'}</button></div>
-      ${o.terminaEn !== undefined ? '<p class="faction-error" data-obra-error role="alert"></p>' : ''}` : ''}`;
+/** Lo de una obra en su carta y en la del pueblo o la avanzada que mejora: lo entregado de cada material, lo que llevas tú y, a su puerta, entregarlo o cancelarla. */
+export function fichaDeObra(p: ProyeccionJugador, o: ObraDeMapa | undefined, conNombre = true): { cuerpo: string; acciones: AccionPuerta[] } {
+  if (!o?.propia) return { cuerpo: '', acciones: [] };
+  const mi = miColumna(p), filas = Object.entries(o.requerido), hay = ([r, n]: [string, number]): number => Math.min(n, o.entregado[r] ?? 0), levantando = o.terminaEn !== undefined;
+  const pedido = filas.reduce((t, [, n]) => t + n, 0), hecho = pedido ? filas.reduce((t, f) => t + hay(f), 0) / pedido : 1;
+  const material = ([r, n]: [string, number]): string => {
+    const dado = hay([r, n]), llevas = Math.floor(mi?.suministro?.[r] ?? 0);
+    return `<div class="mu-material">${dibujo(`r-${r}`)}<span><b>${escapar(RECURSO_NOMBRE[r] ?? r)}</b>${dado < n && mi ? `<small${llevas >= n - dado ? ' class="si"' : ''}>Llevas ${miles(llevas)}</small>` : ''}</span><b>${miles(dado)} de ${miles(n)}</b></div>`;
+  };
+  const mejora = o.tipo === 'mejoraAldea', acciones: AccionPuerta[] = [];
+  if (!levantando) acciones.push({ id: 'entregar', etiqueta: 'Entregar', icono: 'alijo', principal: true, titulo: 'Entrega lo que falta de lo que llevas: primero el carro, luego las caravanas enganchadas.',
+    motivo: !mi ? 'Hace falta tu columna con los materiales.' : columnaALaPuerta(p, o.posicion) ? undefined : 'Acércate a la obra.' });
+  if (cancelaObraALaPuerta(p, o)) acciones.push({ id: 'cancelar', etiqueta: mejora ? 'Cancelar la mejora' : 'Cancelar la obra', icono: 'ruinas', titulo: `${mejora ? 'El pueblo sigue en su nivel. ' : ''}Lo entregado no se devuelve.` });
+  return { acciones, cuerpo: `<div class="mu-obra">${conNombre ? `<b>${escapar(nombreDeObra(o, p))}</b>` : ''}<span>${levantando ? `Lista en ${textoEnTiempoReal(o.terminaEn! - p.instante)}` : `Materiales entregados: ${Math.floor(hecho * 100)} %`}</span>${levantando ? '' : adobes(hecho)}${filas.map(material).join('')}</div>` };
 }
 
-function cablearEntrega(cont: HTMLElement, p: ProyeccionJugador, o: ObraDeMapa, c: { ejecutar: (tipo: string, params: object) => Promise<string | null> }): void {
-  const b = cont.querySelector<HTMLButtonElement>(`[data-obra-entregar="${o.id}"]`);
-  b?.addEventListener('click', async () => {
-    b.disabled = true;
-    const mensaje = await c.ejecutar('entregarEnObra', { heroeId: p.heroeId, obraId: o.id, materiales: {} });
-    b.disabled = false;
-    const err = cont.querySelector<HTMLElement>('[data-obra-error]');
-    if (err) err.textContent = mensaje ?? '';
-  });
-  const x = cont.querySelector<HTMLButtonElement>(`[data-obra-cancelar="${o.id}"]`);
-  x?.addEventListener('click', async () => {
+function cablearObra(cont: HTMLElement, p: ProyeccionJugador, o: ObraDeMapa | undefined, c: ContextoFicha): void {
+  if (!o) return;
+  cablearOrden(cont, '[data-puerta="entregar"]', c, 'entregarEnObra', { heroeId: p.heroeId, obraId: o.id, materiales: {} });
+  cont.querySelector('[data-puerta="cancelar"]')?.addEventListener('click', async () => {
     const mejora = o.tipo === 'mejoraAldea';
     if (!await confirmar(mejora ? 'El pueblo sigue en su nivel y produciendo. Lo entregado no se devuelve.' : 'Lo entregado no se devuelve.', { titulo: mejora ? '¿Cancelar la mejora?' : '¿Cancelar la obra?', aceptar: mejora ? 'Cancelar la mejora' : 'Cancelar la obra', cancelar: 'Volver', peligro: true })) return;
-    x.disabled = true;
-    const mensaje = await c.ejecutar('cancelarObra', { heroeId: p.heroeId, obraId: o.id });
-    x.disabled = false;
-    const err = cont.querySelector<HTMLElement>('[data-obra-error]');
-    if (err) err.textContent = mensaje ?? '';
+    c.fallo(await c.ejecutar('cancelarObra', { heroeId: p.heroeId, obraId: o.id }));
   });
 }
 
 export const FICHA_OBRA: FichaMapaExtra = {
   tipo: 'obraMapa',
   buscar: (p, id) => (p.obrasDeMapa ?? []).find((o) => o.id === id),
-  html: (p, o: ObraDeMapa, c) => `<span class="faction-kicker">${o.propia ? 'Obra de tu Facción' : 'Obra ajena'}</span>
-    <h3>${c.escapar(nombreDeObra(o, p))}</h3>
-    <p class="asent-lado-nota">De ${c.escapar(nombrePlaza(p, o.madreId))}.${o.propia ? '' : ' Pendiente, se ve pero no se puede atacar.'}</p>
-    ${o.propia ? htmlEntrega(p, o, c) : ''}`,
-  cablear: (cont, p, o: ObraDeMapa, c) => cablearEntrega(cont, p, o, c),
+  html: (p, o: ObraDeMapa) => {
+    const madre = madreDe(p, o);
+    return htmlFicha(p, {
+      titulo: nombreDeObra(o, p), escena: dibujo('o-obra'), faccionId: madre.faccionId, sello: selloDe(p, o.propia ? p.faccionId : madre.faccionId),
+      dice: [`De ${escapar(nombrePlaza(p, o.madreId))}.`, lejania(p, o.posicion), !o.propia && 'Aún no se puede atacar.'], ...fichaDeObra(p, o, false),
+    });
+  },
+  cablear: (cont, p, o: ObraDeMapa, c) => cablearObra(cont, p, o, c),
 };
 
 // ---------------------------------------------------------------- dentro del pueblo

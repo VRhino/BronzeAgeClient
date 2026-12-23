@@ -7,7 +7,7 @@ export interface VistaMapa {
   escala: number;
   cx: number;
   cy: number;
-  panel: 'columna' | 'ejercito' | 'cosas' | null;
+  panel: 'columna' | 'ejercito' | 'vista' | null;
   seleccion: { tipo: string; id: string } | null;
 }
 
@@ -27,7 +27,7 @@ export function leerVistaMapa(gameId: string): VistaMapa | null {
     const s = v.seleccion;
     return {
       escala: v.escala, cx: v.cx, cy: v.cy,
-      panel: v.panel === 'columna' || v.panel === 'ejercito' || v.panel === 'cosas' ? v.panel : null,
+      panel: v.panel === 'columna' || v.panel === 'ejercito' || v.panel === 'vista' ? v.panel : null,
       seleccion: s && typeof s.tipo === 'string' && typeof s.id === 'string' ? { tipo: s.tipo, id: s.id } : null,
     };
   } catch { return null; }

@@ -7,6 +7,7 @@ import type { Asentamiento, AvanzadaDeMapa, BatallaVisible, PuebloDeMapa } from 
 import { columnaALaPuerta, miColumna } from './ejercitos';
 import { ritmoDelMundo, textoEnTiempoReal } from './estadoCliente';
 import { colorDe, reglas, svgSol, textoDeOrden, tramoDe } from './ordenPublico';
+import { rasgo } from './fichaMundo';
 import { cuentaAtras } from './juegoVisual';
 import { reloj, segundosParaEntrar } from './saqueo';
 
@@ -87,11 +88,12 @@ export function motivoSinRetomar(p: ProyeccionJugador, a: { id: string; faccionI
   return columna?.tipo === 'personal' || columna?.escuadronIds.length === 0 ? 'Retomarla es cosa de un ejército con soldados: tu columna sola no basta.' : '';
 }
 
-/** Las filas de la ficha de una plaza en el mapa: tomada por los rebeldes o con un levantamiento convocado (con su hora, si la ves); vacío si no hay ninguna. */
-export function htmlFilaDeRebeldes(a: { tomada?: unknown; levantamiento?: { batallaEn?: number } }): string {
-  if (a.tomada) return '<div><span>Estado</span><strong>⛓ Tomada por los rebeldes</strong></div>';
+/** Lo de los rebeldes en la carta de una plaza: tomada, o con un levantamiento convocado (con su hora, si la ves); vacío si no hay nada. */
+export function rasgoDeRebeldes(a: { tomada?: unknown; levantamiento?: { batallaEn?: number } }): string {
+  if (a.tomada) return rasgo('levanta', 'Tomada por los rebeldes');
   if (!a.levantamiento) return '';
-  return `<div><span>Estado</span><strong>🔥 Levantamiento convocado${a.levantamiento.batallaEn !== undefined ? ` · ${cuentaAtras(a.levantamiento.batallaEn)}` : ''}</strong></div>`;
+  const en = cuentaAtras(a.levantamiento.batallaEn);
+  return rasgo('levanta', `Levantamiento ${en ? `en ${en}` : 'convocado'}`);
 }
 
 /** La recuperación que lanzaste y sigue en convocatoria sobre esta estructura (la lucha contra los rebeldes con `recuperacion`), con sus segundos reales. */

@@ -5,8 +5,7 @@
 //              llega (un motor de antes), el día de la fundación: `fundado_en_ms` + `proteccionMinutos`.
 import { bloqueDeDatos } from '../apiCliente';
 import { textoEnTiempoReal } from './estadoCliente';
-
-type Escapar = (valor: string) => string;
+import { rasgo } from './fichaMundo';
 
 /** Lo que se sabe de la protección de una plaza: su fin, si llega, o su fundación. */
 export interface ConProteccion { protegidaHasta?: number; fundadoEn?: number }
@@ -28,9 +27,8 @@ export function proteccionRestante(a: ConProteccion, ahora: number, alCargar?: (
   return hasta !== undefined && hasta > ahora ? hasta - ahora : undefined;
 }
 
-/** La fila «Protegida · 18 h» de la ficha de la plaza, o nada si no lo está. */
-export function htmlFilaProteccion(a: ConProteccion, ahora: number, e: Escapar, alCargar?: () => void): string {
+/** «Protegida 18 h», o nada si no lo está. */
+export function rasgoDeProteccion(a: ConProteccion, ahora: number, alCargar?: () => void): string {
   const queda = proteccionRestante(a, ahora, alCargar);
-  if (queda === undefined) return '';
-  return `<div class="ficha-proteccion" title="Nadie puede atacarla mientras dure: toda plaza nace protegida y lo vuelve a estar tras una conquista."><span>🛡 Protegida</span><strong>${e(`le queda ${textoEnTiempoReal(queda)}`)}</strong></div>`;
+  return queda === undefined ? '' : rasgo('defensa', `Protegida ${textoEnTiempoReal(queda)}`, ['Nadie puede atacarla mientras dure: toda plaza nace protegida y lo vuelve a estar tras una conquista.']);
 }

@@ -58,7 +58,7 @@ export class MarcasEnSuelo {
       ...formaciones.map((c) => `F${c.id}:${f(c.posicion.x)},${f(c.posicion.y)}:${c.color}`),
       ...m.miradas.map((x) => `M${x.id}:${x.abierta}:${x.radio}`),
       `S${this.suelo.version}`,
-      fun ? `U${f(fun.centro.x)},${f(fun.centro.y)}:${fun.radio}:${fun.sitios?.validos.length ?? 0}:${fun.sitios?.cerca.length ?? 0}:${fun.parcelas.map((q) => q.estado).join('')}:${fun.valido ?? ''}:${(fun.prohibidos ?? []).map((x) => `${f(x.centro.x)},${f(x.centro.y)},${x.radio}`).join(';')}` : '',
+      fun ? `U${f(fun.centro.x)},${f(fun.centro.y)}:${fun.radio}:${fun.sitios?.validos.length ?? 0}:${fun.sitios?.cerca.length ?? 0}:${fun.parcelas.map((q) => q.estado).join('')}:${fun.valido}:${fun.posibles.length},${fun.posibles[0]?.x},${fun.posibles[0]?.y}:${fun.prohibidos.map((x) => `${f(x.centro.x)},${f(x.centro.y)},${x.radio}`).join(';')}` : '',
     ].join('|');
     if (clave !== this.clave) {
       this.clave = clave;
@@ -81,24 +81,28 @@ export class MarcasEnSuelo {
   }
 
   private fundar(fun: FundacionEnVista): void {
-    // el aro de la zona: verde si aquí se puede fundar, rojo si no (sin el dato, dorado); los círculos prohibidos cercanos, en rojo discontinuo
-    const color = fun.valido === undefined ? COLOR.fundacion : fun.valido ? COLOR.valido : COLOR.mal;
-    for (const x of fun.prohibidos ?? []) this.aro(this.grupo, x.centro, x.radio, 0.22, this.material(COLOR.prohibido, 0.85), true);
+    // el aro de la zona: verde si aquí se puede fundar, rojo si no; en dorado, dónde se puede; los círculos prohibidos cercanos, en rojo discontinuo
+    const color = fun.valido ? COLOR.valido : COLOR.mal;
+    this.cuadros(fun.posibles, 1, this.material(COLOR.fundacion, 0.3), 0.04);
+    for (const x of fun.prohibidos) this.aro(this.grupo, x.centro, x.radio, 0.22, this.material(COLOR.prohibido, 0.85), true);
     this.aro(this.grupo, fun.centro, fun.radio, 0.16, this.material(color, 1), true);
     this.aro(this.grupo, fun.centro, 0.25, 0.08, this.material(color, 1));
     // los sitios de aldea: cuadros planos del paso de la rejilla con que se buscaron
     const s = fun.sitios;
-    if (s && s.validos.length + s.cerca.length) {
-      const lado = s.paso * 0.85, caja = new THREE.BoxGeometry(lado, 0.02, lado), m = new THREE.Matrix4();
-      for (const [lista, color] of [[s.validos, COLOR.valido], [s.cerca, COLOR.cerca]] as const) {
-        if (!lista.length) continue;
-        const im = new THREE.InstancedMesh(caja, this.material(color, 0.6), lista.length);
-        lista.forEach((q, k) => im.setMatrixAt(k, m.makeTranslation(q.x, this.alturaU(q.x, q.y) + 0.06, q.y)));
-        im.computeBoundingSphere();
-        this.grupo.add(im);
-      }
+    if (s) {
+      this.cuadros(s.validos, s.paso * 0.85, this.material(COLOR.valido, 0.6), 0.06);
+      this.cuadros(s.cerca, s.paso * 0.85, this.material(COLOR.cerca, 0.6), 0.06);
     }
     for (const q of fun.parcelas) this.aro(this.grupo, q.centro, 2, 0.12, this.material(q.estado === 'libre' ? COLOR.libre : COLOR.ocupada, 0.85));
+  }
+
+  /** Cuadros planos de `lado` u posados en el suelo. */
+  private cuadros(puntos: readonly { x: number; y: number }[], lado: number, material: THREE.Material, sube: number): void {
+    if (!puntos.length) return;
+    const im = new THREE.InstancedMesh(new THREE.BoxGeometry(lado, 0.02, lado), material, puntos.length), m = new THREE.Matrix4();
+    puntos.forEach((q, k) => im.setMatrixAt(k, m.makeTranslation(q.x, this.alturaU(q.x, q.y) + sube, q.y)));
+    im.computeBoundingSphere();
+    this.grupo.add(im);
   }
 
   private vaciar(g: THREE.Group, salvo: THREE.Object3D[] = []): void {

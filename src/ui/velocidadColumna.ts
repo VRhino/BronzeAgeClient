@@ -73,7 +73,7 @@ export function velocidadDePiezas(piezas: PiezaDeColumna[], forzada = false): Ve
 const TEXTO_RITMO: Record<Ritmo, string> = { lenta: 'más lenta que la infantería ligera', ligera: 'al paso de la infantería ligera', rapida: 'más rápida que la infantería ligera' };
 
 /** Cuántas de las 4 flechas se encienden: por debajo de la ligera 1 (lo más lento) o 2 (la tropa media), la ligera 3 y por encima 4. */
-function flechasEncendidas(v: VelocidadEstimada): number {
+export function flechasEncendidas(v: VelocidadEstimada): number {
   if (v.ritmo === null || v.ligera === null) return 0;
   if (v.ritmo === 'ligera') return 3;
   if (v.ritmo === 'rapida') return 4;

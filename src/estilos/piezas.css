@@ -14,3 +14,81 @@
 .tip-ficha:has(> .letrero) { max-width: 270px; padding: 10px 13px; background: var(--barro-claro); color: var(--tinta-barro); border: 0; border-radius: 0; box-shadow: 0 0 0 2px var(--barniz), 0 0 0 4px #d8b878, 0 6px 16px #000a; font-size: 13px; line-height: 1.4; }
 .letrero b { display: block; font: 700 15px var(--fuente-titulo); color: #4a1c0e; }
 .letrero p { margin: 3px 0 0; }
+
+.hud-barro { font-size: 14px; line-height: 1.4; }
+.figura { display: block; flex: none; overflow: visible; }
+
+/* ---- la losa: una ventana o una carta de barro ---- */
+.losa { display: flex; flex-direction: column; background: var(--barro); color: var(--tinta-barro); box-shadow: var(--marco); border-radius: 3px; font-size: 14px; line-height: 1.4; }
+.losa[hidden] { display: none; }
+.losa button { border: 0; font: inherit; color: inherit; cursor: pointer; }
+.losa :focus-visible { outline: 3px solid #ffe08a; outline-offset: 2px; }
+.losa :is(h2, h3, p) { margin: 0; }
+.losa > header { flex: none; display: flex; align-items: center; gap: 9px; min-height: 46px; padding: 4px 6px 4px 14px; color: var(--oro-claro); background: linear-gradient(var(--barniz), #43190b); }
+.losa > header .dibujo { width: 36px; height: 32px; }
+.losa > header h2 { flex: 1; min-width: 0; font: 700 19px/1.15 var(--fuente-titulo); letter-spacing: 0; overflow-wrap: break-word; }
+.losa .losa-x { flex: none; width: 38px; height: 38px; padding: 0; background: none; font-size: 18px; color: var(--oro-claro); }
+.losa .losa-x:hover { color: #fff3d4; }
+.banda { flex: none; height: 26px; box-sizing: border-box; background: var(--espirales) 0 0 / 20px 20px; border: solid var(--barniz); border-width: 3px 0; }
+.losa-lengua { flex: none; display: flex; gap: 4px; padding: 9px 12px 0; background: var(--barniz); }
+.losa .losa-lengua button { flex: 1; min-width: 0; padding: 7px 4px 6px; text-align: center; color: #e9cfa0; background: #7a3a22; border-radius: 7px 7px 0 0; font: 700 14px var(--fuente-titulo); }
+.losa .losa-lengua button:hover { background: #94492c; }
+.losa .losa-lengua button[aria-pressed="true"] { background: #efdcb1; color: #4a1c0e; }
+.losa-cuerpo { flex: 1; min-height: 0; overflow: auto; scrollbar-width: thin; scrollbar-color: #8a5a34 transparent; background: radial-gradient(circle at 20% 10%, #f0dcb0, transparent 60%), radial-gradient(circle at 90% 80%, #d9b985, transparent 60%); }
+.losa-cuerpo :is(b, h3) { color: #4a1c0e; }
+.losa-pie { flex: none; display: flex; flex-wrap: wrap; gap: 8px; padding: 9px 10px; background: linear-gradient(var(--barniz), #43190b); }
+.losa-motivo { flex: none; padding: 0 14px 9px; text-align: center; background: #43190b; color: #ffd9c8; }
+.losa-motivo:empty { display: none; }
+.losa-fallo { padding: 6px 14px; font-weight: 600; color: #a3281a; }
+.losa-fallo:empty { display: none; }
+
+.acto { flex: 1; display: flex; align-items: center; justify-content: center; gap: 7px; min-height: 48px; padding: 5px 10px; border: 0; border-radius: 4px; color: #fff0cc; font: 600 14px/1.25 Inter, sans-serif; cursor: pointer; background: linear-gradient(#7a5227, #4c3014); box-shadow: inset 0 0 0 1px #d8b87888, 0 2px 5px #0007; }
+.losa .acto { color: #fff0cc; }
+.acto.fuerte, .losa .acto.fuerte { background: linear-gradient(#e0b565, #a06f30); color: #2a1206; }
+.acto.peligroso { background: linear-gradient(#c8432b, #7f1f10); color: #fff3dc; }
+.acto:hover { filter: brightness(1.13); }
+.acto:active { transform: translateY(1px); }
+.acto:disabled, .losa .acto:disabled { background: #8d7a5c; color: #3d2a16; filter: none; transform: none; cursor: default; box-shadow: inset 0 0 0 1px #6b553a; }
+.acto .dibujo { width: 32px; height: 28px; }
+
+.lacrado { flex: none; display: grid; place-items: center; width: 58px; height: 58px; text-align: center; transform: rotate(-7deg); border-radius: 49% 51% 47% 53% / 52% 48% 54% 46%; background: radial-gradient(circle at 35% 30%, #8f7450, #5d4527); box-shadow: inset 0 0 0 5px #0002, inset 0 0 0 6px #fff2, 0 2px 5px #0006; }
+.lacrado b, .losa-cuerpo .lacrado b { max-width: 48px; font: 700 12px/1.1 Inter, sans-serif; color: #fff3dc; }
+.lacrado.r { background: radial-gradient(circle at 35% 30%, #d2482f, #8f2413); }
+.lacrado.a { background: radial-gradient(circle at 35% 30%, #b9761a, #84500c); }
+.lacrado.v { background: radial-gradient(circle at 35% 30%, #5f8a35, #3d6120); }
+
+.losa .cinta { margin: 16px 14px 8px; padding: 5px 12px; font: 700 14px/1.15 var(--fuente-titulo); text-align: center; color: var(--oro-claro); background: var(--barniz); clip-path: polygon(0 0, 100% 0, calc(100% - 8px) 50%, 100% 100%, 0 100%, 8px 50%); }
+.losa .nota { display: flex; align-items: center; gap: 12px; width: 100%; box-sizing: border-box; padding: 11px 14px; text-align: left; border-bottom: 2px solid #5a241233; }
+.nota-dib { flex: none; width: 60px; display: grid; place-items: center; }
+.nota-dib .dibujo { width: 52px; height: 46px; }
+.nota-tx { flex: 1; min-width: 0; }
+.nota-tx > b { display: block; font: 700 16px/1.2 var(--fuente-titulo); overflow-wrap: break-word; }
+.nota-tx > span { display: block; }
+.losa .nota.grave { background: #b8352a22; }
+.losa .nota.grave b { color: #8f2413; }
+.losa .datos { display: flex; gap: 8px; }
+.losa .dato { flex: 1; min-width: 0; padding: 8px 5px; text-align: center; background: var(--barro-claro); border: solid var(--barniz); border-width: 3px 0; border-style: double; }
+.losa .dato b { display: block; font: 700 17px/1.2 var(--fuente-titulo); }
+.losa .dato span { font-size: 13px; }
+.losa .escena { flex: none; display: flex; align-items: flex-end; justify-content: center; flex-wrap: wrap; gap: 0 4px; min-height: 126px; box-sizing: border-box; padding: 14px 14px 8px; background: linear-gradient(#cfe0dd, #eadfb8 70%, #c9a466 70.5%, #b98f50); border-bottom: 4px double var(--barniz); }
+
+.recursos { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 3px 12px; }
+.recursos > span { display: inline-flex; align-items: center; gap: 4px; font-weight: 600; }
+.recursos .dibujo { width: 24px; height: 23px; }
+.adobes { display: flex; gap: 2px; margin-top: 6px; }
+.adobes i { flex: 1; height: 9px; border-radius: 1px; background: #120a05; box-shadow: inset 0 0 0 1px #0006; }
+.adobes i.ll { background: linear-gradient(#f3d9a6, #c08a4c); box-shadow: 0 0 0 1px #3d1a0c; }
+.pz-hueco { position: relative; display: grid; place-items: center; width: 100%; height: 42px; border-radius: 4px; overflow: hidden; background: #0d070499; box-shadow: inset 0 3px 7px #000a; }
+.pz-hueco::before { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: var(--l); background: linear-gradient(#d8a24caa, #7d5326aa); border-top: 2px solid #ffd76a; }
+.pz-hueco .dibujo { position: relative; width: 36px; height: 34px; }
+
+/* las tropas: un muñeco cada una, con el color de su tier */
+:is(.tier, .tropita).r-comun { --ti: #8f897b; }
+:is(.tier, .tropita).r-pocoComun { --ti: #4f9a48; }
+:is(.tier, .tropita).r-rara { --ti: #3f7fd0; }
+:is(.tier, .tropita).r-epica { --ti: #8d55c9; }
+:is(.tier, .tropita).r-legendaria { --ti: #d9851d; }
+.tier { display: block; width: max-content; margin-top: 3px; padding: 1px 8px 2px; border-radius: 9px; background: var(--ti, #8f897b); color: #fff; font: 600 12px/16px Inter, sans-serif; text-shadow: 0 1px 1px #000a; }
+.tropitas { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 2px; }
+.tropita { display: grid; place-items: end center; padding: 3px 1px 1px; border-radius: 5px; }
+.tropita:hover, .losa .tropita:focus-visible { background: #fff3d0; box-shadow: 0 0 0 2px var(--ti, #8a5a34); outline: 0; }

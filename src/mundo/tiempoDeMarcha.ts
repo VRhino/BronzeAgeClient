@@ -140,10 +140,10 @@ export function minutosHasta(p: ProyeccionJugador, c: Ejercito, destino: Punto):
   return coste === null ? null : coste / velocidadDeColumna(p, c);
 }
 
-/** «~12 min» (en tiempo de jugador) hasta `destino` con tu columna en el mapa, «sin camino por tierra», o `null` si no estás en el mapa. */
+/** «A 12 min de marcha» (en tiempo de jugador) hasta `destino` con tu columna en el mapa, «Sin camino por tierra», o `null` si no estás en el mapa. */
 export function textoTiempoHasta(p: ProyeccionJugador, destino: Punto): string | null {
   const c = p.ejercitos.find((e) => !e.dentroDe && e.participantes.some((x) => x.heroeId === p.heroeId));
   if (!c) return null;
   const min = minutosHasta(p, c, destino);
-  return min === null ? 'sin camino por tierra' : `~${textoEnTiempoReal(min * 60_000)}`;
+  return min === null ? 'Sin camino por tierra' : `A ${textoEnTiempoReal(min * 60_000)} de marcha`;
 }

@@ -1,26 +1,23 @@
-// LAS ACCIONES A LA PUERTA en la ficha del mundo (Víctor, 2026-11-10: «mover ese panel abajo a la derecha con las acciones que puedes hacer sobre
-// él, con un botón para cada una, reutilizando los paneles internos para lo que lo amerite»). Sin cambios en el motor: si algo no se puede hacer
-// desde fuera, no sale. La ficha (`.mapa-seleccion`, abajo a la derecha) lleva sus datos y debajo una fila de botones de dos clases:
-//   · los que actúan al pulsarlos (Entrar, Llenar víveres, Atacar, Inspeccionar, Unirte a la batalla…): cada ficha los
-//     cablea con su `data-puerta`;
-//   · los que abren una ventana (Carga, Caravanas, Mercado, Taberna, Guarnición, Obra): `data-puerta-ventana`, que este módulo abre y cierra.
-// La ventana usa el marco de las ventanas del riel de la plaza (`.asent-ventana`), a la izquierda de la ficha, con el panel de siempre dentro.
+// Las acciones de la carta del mundo (`fichaMundo.ts`), de dos clases: las que actúan al pulsarlas (Entrar, Atacar, Inspeccionar…), que cada ficha cablea con su `data-puerta`; y las
+// que abren una ventana (Almacén, Mercado, Taberna, Guarnición…), `data-puerta-ventana`, que este módulo abre y cierra con el panel de siempre dentro.
+import { dibujo } from '../dibujos/dibujos';
+import { acto, escapar, letrero } from './piezas';
 import { pintar, vaciar } from './repintado';
 
-type Escapar = (valor: string) => string;
-
-/** Un botón de la fila. `ventana`: abre la ventana con ese id; si no, es una acción directa (`data-puerta="id"`). `motivo`: apagado, y por qué. */
+/** Un botón de la carta. `icono`: su dibujo (`dibujos.ts`). `ventana`: abre la ventana con ese id; si no, es una acción directa (`atributos`, y sin ellos `data-puerta="id"`). `motivo`:
+ * apagado, y por qué. `titulo`: lo que cuenta su letrero. */
 export interface AccionPuerta {
   id: string;
   etiqueta: string;
-  icono?: string;
+  icono: string;
   principal?: boolean;
   ventana?: boolean;
   motivo?: string;
   titulo?: string;
+  atributos?: string;
 }
 
-/** Lo que pinta una ventana de la puerta: título, icono, ancho y el panel de dentro con su cableado. */
+/** Lo que pinta una ventana de la puerta: título, icono (un dibujo), ancho y el panel de dentro con su cableado. */
 export interface VentanaPuerta {
   titulo: string;
   icono: string;
@@ -29,23 +26,13 @@ export interface VentanaPuerta {
   cablear: (cuerpo: HTMLElement) => void;
 }
 
-/** La fila de botones de la ficha; vacía si no hay ninguno. */
-export function htmlAccionesPuerta(acciones: AccionPuerta[], e: Escapar): string {
-  if (!acciones.length) return '';
-  const boton = (a: AccionPuerta): string => {
-    const clase = a.ventana ? 'puerta-boton puerta-boton-ventana' : `puerta-boton ${a.principal ? 'btn-primary' : 'btn-secondary'}`;
-    const dato = a.ventana ? `data-puerta-ventana="${e(a.id)}"` : `data-puerta="${e(a.id)}"`;
-    const activa = a.ventana === true && ventanaPuertaAbierta() === a.id;
-    const abierta = a.ventana ? ` aria-pressed="${activa}"` : '';
-    const titulo = a.motivo ?? a.titulo;
-    return `<button class="${clase}${activa ? ' activo' : ''}" type="button" ${dato}${abierta}${a.motivo ? ' disabled' : ''}${titulo ? ` title="${e(titulo)}"` : ''}>${a.icono ? `<span class="puerta-boton-icono" aria-hidden="true">${a.icono}</span>` : ''}<span>${e(a.etiqueta)}</span></button>`;
-  };
-  const directas = acciones.filter((a) => !a.ventana);
-  const ventanas = acciones.filter((a) => a.ventana);
-  return `<div class="puerta-acciones">
-    ${directas.length ? `<div class="puerta-fila">${directas.map(boton).join('')}</div>` : ''}
-    ${ventanas.length ? `<div class="puerta-fila puerta-fila-ventanas">${ventanas.map(boton).join('')}</div>` : ''}
-  </div>`;
+/** El pie de la carta: lo que se hace al pulsarlo y, debajo, lo que abre una ventana. Destaca la acción principal; si no la hay o no se puede, la primera. */
+export function htmlAccionesPuerta(acciones: AccionPuerta[]): string {
+  const directas = acciones.filter((a) => !a.ventana), ventanas = acciones.filter((a) => a.ventana);
+  const destaca = directas.find((a) => a.principal && !a.motivo) ?? directas.find((a) => !a.motivo);
+  const detalle = (a: AccionPuerta): string => (a.titulo ? letrero(a.etiqueta, [a.titulo]) : '');
+  return `${directas.length ? `<div class="losa-pie">${directas.map((a) => acto(a.etiqueta, `${a.atributos ?? `data-puerta="${escapar(a.id)}"`}${detalle(a)}`, { id: a.icono, clase: a === destaca ? 'fuerte' : '', apagado: Boolean(a.motivo) })).join('')}</div>` : ''}
+    ${ventanas.length ? `<div class="losa-pie mu-puertas">${ventanas.map((a) => `<button type="button" data-puerta-ventana="${escapar(a.id)}" aria-pressed="${ventanaPuertaAbierta() === a.id}"${detalle(a)}>${dibujo(a.icono)}<span>${escapar(a.etiqueta)}</span></button>`).join('')}</div>` : ''}`;
 }
 
 // ---------------------------------------------------------------- la ventana abierta
@@ -100,7 +87,7 @@ export function pintarVentanaPuerta(ventana: HTMLElement | null, alCerrar: () =>
   ventana.hidden = false;
   ventana.dataset.ancho = x.ancho ?? 'normal';
   ventana.setAttribute('aria-label', x.titulo);
-  pintar(titulo, `<span class="asent-ventana-icono" aria-hidden="true">${x.icono}</span><h2>${x.titulo}</h2>`, undefined, 'titulo');
+  pintar(titulo, `<span class="asent-ventana-icono" aria-hidden="true">${dibujo(x.icono)}</span><h2>${x.titulo}</h2>`, undefined, 'titulo');
   pintar(cuerpo, `<div class="asent-lado-cuerpo">${x.html}</div>`, () => x.cablear(cuerpo), `${claveOfrecida}:${id}`);
   const cerrar = ventana.querySelector<HTMLButtonElement>('[data-ventana-cerrar]');
   if (cerrar && !cerrar.dataset.cableado) {
