@@ -384,6 +384,7 @@ export function torrear(batalla: Batalla, dt: number): void {
     const b = t.estado === 'empujada' && t.lleva ? bloque(batalla, t.lleva) : undefined;
     if (t.estado === 'empujada' && (!b || !activo(b))) Object.assign(t, { estado: 'parada', lleva: undefined, sitio: undefined, carril: false });
     else if (b) {
+      // shortcut: la torre no es un sólido y va donde va su escuadra (no choca ni la paran casas o muros); hacerla sólido si se ve atravesar
       [t.x, t.y, t.rumbo] = [b.x + Math.cos(b.rumbo) * delante(b), b.y + Math.sin(b.rumbo) * delante(b), b.rumbo];
       const s = t.sitio === undefined ? undefined : batalla.pisos!.obra.asedio[t.sitio];
       // al pie del carril, recta por él hasta que la torre toque el muro
