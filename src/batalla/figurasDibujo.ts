@@ -98,7 +98,7 @@ const lanza = (m: V, dir: V, arriba: number, abajo: number, punta: number, mohar
   tubo(mas(m, dir, -abajo), mas(m, dir, arriba), 1.25, 1.25, MA, 4), hoja(mas(m, dir, arriba - 1), dir, moharra, 3.9, punta), tubo(mas(m, dir, -abajo - 3), mas(m, dir, -abajo), 0.4, 1.5, BRO, 4),
 ];
 const ESCUDO: V = [12, 31, 10];
-const aspis = (fondo: number, n: number) => [disco(ESCUDO, 17, 2.4, BR, Math.round(1.5 * n)), disco(ESCUDO, 15, 2.7, fondo, Math.round(1.5 * n))];
+const aspis = (fondo: number, n: number, borde = BR) => [disco(ESCUDO, 17, 2.4, borde, Math.round(1.5 * n)), disco(ESCUDO, 15, 2.7, fondo, Math.round(1.5 * n))];
 
 const capa = (y0: number, y1: number, r0: number, r1: number, color: number, n: number, arco = 2.3) => pintar(new THREE.CylinderGeometry(r1, r0, y1 - y0, n, 1, true, Math.PI - arco / 2, arco).translate(0, (y0 + y1) / 2, 0).scale(1, 1, 0.85), color);
 const TORO = new THREE.Shape().moveTo(-9, 6).bezierCurveTo(-8, 1, -5, 0, -3.5, 0).bezierCurveTo(-4, -5, -2, -9, 0, -9).bezierCurveTo(2, -9, 4, -5, 3.5, 0).bezierCurveTo(5, 0, 8, 1, 9, 6).bezierCurveTo(6, 3, 4, 4, 2, 4).lineTo(-2, 4).bezierCurveTo(-4, 4, -6, 3, -9, 6);
@@ -147,7 +147,7 @@ function aPie(id: string, t: number, n: number): Pieza[] {
     sin: yelmo.sin,
   };
   const lambda = [-1, 1].map((s) => caja(2.4, 18, 1.4, [12 + s * 3, 31, 11.6], RO, 0, s * 0.33));
-  return [cuerpo, ...lanzas(t, HI, 13), brazoI(t, aspis(LI, n), lambda), ...piernas(BR)];
+  return [cuerpo, ...lanzas(t, HI, 13), brazoI(t, aspis(LI, n, t), lambda), ...piernas(BR)];
 }
 
 let hombro: THREE.Vector3 | null = null;
@@ -176,7 +176,7 @@ function companeros(t: number, n: number): Pieza[] {
   const piernaJinete = (s: number) => [tubo([s * 5, 26, 1], [s * 12, 22, 11], 3.3, 3, t, n), bola([s * 12, 22, 11], 3, t, n), tubo([s * 12, 22, 11], [s * 12, 7, 7], 2.9, 2.4, CU, n), caja(4.4, 3, 8, [s * 12, 6, 9], CUO)];
   const hombre = [
     tronco([[9.5, 20, t], [7.6, 26.5, t], [7.7, 29.5, LI], [9, 38, LI], [10.2, 42.5, LI], [7.5, 46.5, PI], [3.8, 48, PI]], n), ...cara(n), ...tracio,
-    ...piernaJinete(-1), ...piernaJinete(1), ...brazo(HOMBRO_I, [13, 36, 4], [8, 34, 12], t, PI, n), ...[capa(32, 46, 10.5, 9, CAPA, n, 1.6), capa(20, 32, 12, 10.5, t, n, 1.6)].map((g) => g.translate(0, -46, 0).rotateX(1.05).translate(0, 46, -1)),
+    ...piernaJinete(-1), ...piernaJinete(1), ...[-1, 1].map((s) => caja(7, 2.2, 12, [s * 6.5, 46, 0], t, 0, -s * 0.35)), ...brazo(HOMBRO_I, [13, 36, 4], [8, 34, 12], t, PI, n), ...[capa(32, 46, 10.5, 9, CAPA, n, 1.6), capa(20, 32, 12, 10.5, t, n, 1.6)].map((g) => g.translate(0, -46, 0).rotateX(1.05).translate(0, 46, -1)),
   ].map(jinete);
   const dir: V = [0, Math.cos(REPOSO_ARMA), Math.sin(REPOSO_ARMA)];
   const arma = [...brazo(HOMBRO_D, [-14, 37, -2], [-14, 36, 7], t, PI, n), ...lanza([-14, 36, 7], dir, 62, 36, HI)].map(jinete);
