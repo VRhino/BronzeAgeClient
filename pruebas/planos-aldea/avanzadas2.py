@@ -402,7 +402,7 @@ def poblar(M, semilla):
     subs = M.mascara(lambda d: [d.polygon([M.g(q) for q in pa], fill=1) for t, rs, _ in M.ed if t == 'subida' for pa in rects_de([(r[0], r[1], r[2], r[3] + 4, r[4] + 4) for r in rs])])
     m = S.dentro & ~calle & ~circ & ~bocas & ~subs & ~ndimage.binary_dilation(S.muro, iterations=1)
     m = ndimage.binary_opening(m, iterations=2)
-    S.manzana = ndimage.gaussian_filter(m.astype(float), 1.2) > .5
+    S.manzana_g = ndimage.gaussian_filter(m.astype(float), 1.2); S.manzana = S.manzana_g > .5
     return S, fijos, frente
 
 # ── altura y paso
@@ -615,7 +615,7 @@ def campamento(L, M):
     pts = [p(-14, -14), p(14, -14), p(14, 14), p(-14, 14), p(-14, -14)]
     for q0, q1 in zip(pts, pts[1:]):
         if abs(q0[0] - p(14, 0)[0]) < .1 and False: continue
-    for (u0, v0), (u1, v1) in (((14, -14), (14, -5)), ((14, 5), (14, 14)), ((14, 14), (-14, 14)), ((-14, 14), (-14, -14)), ((-14, -14), (14, -14))):
+    for (u0, v0), (u1, v1) in (((14, -14), (14, -7)), ((14, 7), (14, 14)), ((14, 14), (-14, 14)), ((-14, 14), (-14, -14)), ((-14, -14), (14, -14))):
         L.line([p(u0, v0), p(u1, v1)], C['empal'], .8)
     for u, v in ((-6, -6), (-6, 6), (2, 0)): L.circ(*p(u, v), 3, (220, 210, 186), C['borde'], 1)
 def calles_dib(L, M):
@@ -864,58 +864,175 @@ resumen['fuerte'] = dict(avisos=av, subidas=len(M.pies), edificios=len([e for e 
                          puertas=[(n, round(math.dist(p, q), 2)) for p, q, n, _ in M.puertas], dist_x_base=math.dist(X_FUERTE, BASE), dist_x_puerta=math.dist(X_FUERTE, G))
 print(json.dumps(resumen['fuerte'], ensure_ascii=False, default=str))
 
-ALTO_MURO = 6.0  # el paso de arriba, sobre el suelo más alto bajo el muro (m)
+ALTO_MURO, RAMPA, PRETIL = 6.0, 30.0, 0.8  # el paso de arriba sobre el suelo más alto de su zona; lo que baja la rampa de la alta a la baja (m)
+def marching(G, nivel=.5):
+    """Los segmentos de la curva de nivel `nivel` de G (rejilla de 1 m), en índices (j, i) + .5."""
+    segs = []; ny, nx = G.shape; B = G > nivel
+    k = B[:-1, :-1].astype(int) * 1 | B[:-1, 1:].astype(int) * 2 | B[1:, 1:].astype(int) * 4 | B[1:, :-1].astype(int) * 8
+    def borde(i, j, e):
+        if e == 0: a, b, t = G[i, j], G[i, j + 1], None; return (j + (nivel - a) / (b - a), i)
+        if e == 1: a, b = G[i, j + 1], G[i + 1, j + 1]; return (j + 1, i + (nivel - a) / (b - a))
+        if e == 2: a, b = G[i + 1, j], G[i + 1, j + 1]; return (j + (nivel - a) / (b - a), i + 1)
+        a, b = G[i, j], G[i + 1, j]; return (j, i + (nivel - a) / (b - a))
+    TABLA = {1: [(3, 0)], 2: [(0, 1)], 3: [(3, 1)], 4: [(1, 2)], 5: [(3, 0), (1, 2)], 6: [(0, 2)], 7: [(3, 2)], 8: [(2, 3)], 9: [(2, 0)], 10: [(0, 1), (2, 3)],
+             11: [(2, 1)], 12: [(1, 3)], 13: [(1, 0)], 14: [(0, 3)]}
+    for i, j in np.argwhere((k > 0) & (k < 15)):
+        for e0, e1 in TABLA[int(k[i, j])]: segs.append((borde(i, j, e0), borde(i, j, e1)))
+    return segs
 def exportar_fuerte(M, S, H, ruta):
-    """Lo que lee la escena (`src/batalla/campo/fuerte.ts`), en metros del plano: el suelo cada 2 m (altura en pasos de 0,2 m, una letra desde
-    el '0'; y su clase: 0 fuera, 1 dentro, 2 calle o camino, 3 roca), las piezas del muro con el suelo de debajo y su altura de arriba, los
-    edificios, lo de fuera, las bocas, las banderas, los suministros y las placas de cada bando."""
+    """Lo que lee la escena (`src/batalla/campo/fuerte.ts`), en metros del plano."""
     def h(x, y): return float(H[min(M.ny - 1, max(0, int(y - M.y0))), min(M.nx - 1, max(0, int(x - M.x0)))])
     def suelo(x, y, a, l, f):
         p = rot(x, y, a); hs = [h(*p(u, v)) for u in (-l / 2, 0, l / 2) for v in (-f / 2, 0, f / 2)]; return round(min(hs), 2), round(max(hs), 2)
     r2 = lambda v: round(v, 2)
-    piezas = []
-    def pieza(tipo, x, y, l, f, a, arriba=None):
-        lo, hi = suelo(x, y, a, l, f); piezas.append([tipo, r2(x), r2(y), r2(l), r2(f), round(a, 4), lo, r2(arriba if arriba is not None else hi + ALTO_MURO)])
-    # el muro, en trozos de 12 m como mucho, con +v hacia fuera; en cada quiebro, un machón
+    piezas, pretiles = [], []
+    def pieza(tipo, x, y, l, f, a, arriba):
+        lo, _ = suelo(x, y, a, l, f); piezas.append([tipo, r2(x), r2(y), r2(l), r2(f), round(a, 4), lo, r2(arriba)])
+    # el paso de arriba: una altura por zona (la alta, la del muro de en medio) y, en la baja, una rampa que sube a la alta junto a donde se juntan
+    cad = []
     for c, w, pol in M.cadenas:
+        ms, s0 = [], 0.0
+        for a, b in zip(c, c[1:]):
+            L = math.dist(a, b); nf = normal_fuera(pol, a, b); n = max(1, int(L))
+            for i in range(n):
+                x, y = lerp(a, b, (i + .5) / n); alta = punto_en(ALTA, (x - nf[0] * 3, y - nf[1] * 3))
+                ms.append([x, y, s0 + L * (i + .5) / n, alta, suelo(x, y, math.atan2(b[1] - a[1], b[0] - a[0]), 1, w)[1]])
+            s0 += L
+        cad.append((c, w, pol, ms))
+    for *_, ms in cad:
+        sa = [m[2] for m in ms if m[3]]
+        for m in ms: m.append(min((abs(m[2] - s) for s in sa), default=math.inf))
+    Z = {True: max(m[4] for *_, ms in cad for m in ms if m[3]) + ALTO_MURO, False: max(m[4] for *_, ms in cad for m in ms if m[5] > 9 + RAMPA) + ALTO_MURO}
+    for *_, ms in cad:
+        for m in ms: m[5] = Z[True] if m[5] <= 9 else max(Z[False], Z[True] - (Z[True] - Z[False]) * (m[5] - 9) / RAMPA, m[4] + 2)
+    def alto(x, y):  # el paso de arriba del muro más cercano
+        return min(((math.dist((x, y), m[:2]), m[5]) for *_, ms in cad for m in ms))[1]
+    # el muro: en trozos de 12 m como mucho (en la rampa, de 1,5), con +v hacia fuera; en cada quiebro, un machón a la altura del paso
+    for c, w, pol, ms in cad:
+        s0 = 0.0
         for k, (a, b) in enumerate(zip(c, c[1:])):
-            L = math.dist(a, b); n = max(1, math.ceil(L / 12)); nf = normal_fuera(pol, a, b); g = math.atan2(-nf[0], nf[1])
-            for i in range(n): x, y = lerp(a, b, (i + .5) / n); pieza('muro', x, y, L / n + .3, w, g)
-            if k: pieza('machon', *a, w, w, g)
-    paso = lambda x, y: max((q for q in piezas if q[0] == 'muro'), key=lambda q: -math.dist((x, y), q[1:3]))[7]
-    for x, y, l, a in M.torres + flancos(M): pieza('torre', x, y, l, l, a, paso(x, y) + 3)
-    for (_, _, nf, _), (p, q, *_) in zip(M.torreones, M.puertas):  # la boca, la del plano (sin la holgura de su rejilla): los pilares, a su lado
+            L = math.dist(a, b); nf = normal_fuera(pol, a, b); g = math.atan2(-nf[0], nf[1]); hs = [m[5] for m in ms if s0 <= m[2] < s0 + L]
+            n = max(1, math.ceil(L / (1.5 if max(hs) - min(hs) > .01 else 12)))
+            for i in range(n): x, y = lerp(a, b, (i + .5) / n); pieza('muro', x, y, L / n + .3, w, g, alto(x, y))
+            if k: pieza('machon', *a, w, w, g, alto(*a))
+            s0 += L
+    # los pretiles, por los bordes de lo de arriba: a cada lado del muro (con inglete en los quiebros) y en sus extremos; nada de lo que cae
+    # dentro de otro muro o de un torreón. Almenas en el de fuera (en el muro de en medio, hacia la baja)
+    torreones = []
+    for (_, _, nf, _), (p, q, *_) in zip(M.torreones, M.puertas):
         w = math.dist(p, q); m = lerp(p, q, .5); u = ((q[0] - p[0]) / w, (q[1] - p[1]) / w); g = math.atan2(u[1], u[0])
-        if -u[1] * nf[0] + u[0] * nf[1] < 0: g += math.pi  # +v hacia fuera
-        pieza('torreon', *m, w + 6, UNIDAD + 3, g, paso(*m) + 3)
-        # las dos hojas, abiertas hacia dentro, contra los lados del paso
-        largo = min(w / 2, UNIDAD - 2)
-        for c, s in ((p, 1), (q, -1)):
-            x, y = c[0] + nf[0] * (UNIDAD / 2 - 1 - largo / 2) + u[0] * s * .3, c[1] + nf[1] * (UNIDAD / 2 - 1 - largo / 2) + u[1] * s * .3
-            pieza('hoja', x, y, largo, .3, math.atan2(nf[1], nf[0]), h(*m))
+        if -u[1] * nf[0] + u[0] * nf[1] < 0: g += math.pi
+        torreones.append((m, w + 6, UNIDAD + 3, g, alto(*m), p, q, u, nf))
+    def en_muro(x, y, sin):
+        for k_, (c, w, *_) in enumerate(cad):
+            if k_ == sin: continue
+            for a, b in zip(c, c[1:]):
+                L = math.dist(a, b); t = ((x - a[0]) * (b[0] - a[0]) + (y - a[1]) * (b[1] - a[1])) / L
+                if -.05 < t < L + .05 and abs((x - a[0]) * (b[1] - a[1]) - (y - a[1]) * (b[0] - a[0])) / L < w / 2 - .05: return True
+        return False
+    def en_torreon(x, y, sin=None):
+        for k_, (m, l, f, g, *_) in enumerate(torreones):
+            if k_ == sin: continue
+            u = (x - m[0]) * math.cos(g) + (y - m[1]) * math.sin(g); v = -(x - m[0]) * math.sin(g) + (y - m[1]) * math.cos(g)
+            if abs(u) < l / 2 - .05 and abs(v) < f / 2 - .05: return True
+        return False
+    def pretil(pts, almena, y=None, sin_muro=None, sin_torreon=None):
+        rs = remuestra(pts, 1.6)
+        for (x0, y0, _), (x1, y1, _) in zip(rs, rs[1:]):
+            mx, my = (x0 + x1) / 2, (y0 + y1) / 2
+            if math.dist((x0, y0), (x1, y1)) < .2 or en_muro(mx, my, sin_muro) or en_torreon(mx, my, sin_torreon): continue
+            pretiles.append([r2(x0), r2(y0), r2(x1), r2(y1), r2(y if y is not None else alto(mx, my)), almena])
+    for k_, (c, w, pol, _) in enumerate(cad):
+        d = w / 2 - PRETIL / 2
+        for lado in (1, -1):
+            linea = []
+            for i, v in enumerate(c):
+                ns = [normal_fuera(pol, a, b) for a, b in zip(c[max(0, i - 1):i + 1], c[i:i + 2]) if a != b]
+                if i == 0: ns = [normal_fuera(pol, c[0], c[1])]
+                elif i == len(c) - 1: ns = [normal_fuera(pol, c[-2], c[-1])]
+                mx, my = sum(n[0] for n in ns), sum(n[1] for n in ns); L = math.hypot(mx, my); mx, my = mx / L, my / L; e = d / max(.3, mx * ns[0][0] + my * ns[0][1])
+                linea.append((v[0] + lado * mx * e, v[1] + lado * my * e))
+            pretil(linea, int(lado == 1), sin_muro=k_)
+        for a, b in ((c[0], c[1]), (c[-1], c[-2])):
+            nf = normal_fuera(pol, a, b); pretil([(a[0] - nf[0] * d, a[1] - nf[1] * d), (a[0] + nf[0] * d, a[1] + nf[1] * d)], 0, sin_muro=k_)
+    paso = alto
+    for x, y, l, a in M.torres + flancos(M): pieza('torre', x, y, l, l, a, paso(x, y) + 3)
+    # el torreón de cada boca, a la altura del paso, con su pretil; los pilares, a los lados de la boca del plano. En la boca de un entrante, una
+    # torre en la punta de cada muro de al lado
+    for k_, (m, l, f, g, y, p, q, u, nf) in enumerate(torreones):
+        pieza('torreon', *m, l, f, g, y)
+        p_ = rot(m[0], m[1], g); pretil([p_(-l / 2, -f / 2 + PRETIL / 2), p_(l / 2, -f / 2 + PRETIL / 2)], 0, y, sin_torreon=k_)
+        pretil([p_(-l / 2, f / 2 - PRETIL / 2), p_(l / 2, f / 2 - PRETIL / 2)], 1, y, sin_torreon=k_)
+        for s_ in (-1, 1): pretil([p_(s_ * (l / 2 - PRETIL / 2), -f / 2), p_(s_ * (l / 2 - PRETIL / 2), f / 2)], 0, y, sin_torreon=k_)
+        # las dos hojas, abiertas hacia dentro a 75°, con el gozne en la cara de fuera del muro: se ven desde fuera
+        largo = math.dist(p, q) / 2 - .3
+        for c, s_ in ((p, 1), (q, -1)):
+            gz = (c[0] + nf[0] * (UNIDAD / 2) + u[0] * s_ * .3, c[1] + nf[1] * (UNIDAD / 2) + u[1] * s_ * .3)
+            dx, dy = u[0] * s_ * math.cos(math.radians(75)) - nf[0] * math.sin(math.radians(75)), u[1] * s_ * math.cos(math.radians(75)) - nf[1] * math.sin(math.radians(75))
+            pieza('hoja', gz[0] + dx * largo / 2, gz[1] + dy * largo / 2, largo, .3, math.atan2(dy, dx), h(*m))
+        if not M.torreones[k_][3]:
+            for pts, _, pol, _ in [c for c in cad if len(c[0]) > 2]:
+                for fin, tip, sig in ((pts[0], pts[1], pts[2]), (pts[-1], pts[-2], pts[-3])):
+                    if math.dist(fin, m) > 30: continue
+                    n_ = normal_fuera(pol, tip, sig); pieza('torre', tip[0] + n_[0] * (UNIDAD / 2 + 4), tip[1] + n_[1] * (UNIDAD / 2 + 4), 10.0, 10.0, math.atan2(n_[1], n_[0]), paso(*tip) + 3)
     for t, rs, _ in M.ed:
         if t != 'subida': continue
         cx, cy, a, l, f = rs[0]; pie = next(p for p, r in M.pies if r is rs[0])
         if (pie[0] - cx) * math.cos(a) + (pie[1] - cy) * math.sin(a) > 0: a += math.pi  # +u, hacia arriba
         pieza('subida', cx, cy, l, f, a, paso(cx, cy))
     edificios = [[t, r2(x), r2(y), r2(l), r2(f), round(a, 4), r2(h(x, y))] for t, rs, _ in M.ed if t != 'subida' for x, y, a, l, f in rs]
+    # las cercas: el borde de cada manzana y el de las parcelas y los huertos
+    # (los segmentos de la curva, unidos en líneas y de 3 m)
+    sig, cercas = {}, []
+    clave = lambda q: (round(q[0], 3), round(q[1], 3))
+    for a, b in marching(S.manzana_g): sig.setdefault(clave(a), []).append(b); sig.setdefault(clave(b), []).append(a)
+    hecho = set()
+    for a0 in list(sig):
+        if a0 in hecho: continue
+        linea, q = [a0], a0; hecho.add(a0)
+        while True:
+            nx_ = [b for b in sig[q] if clave(b) not in hecho]
+            if not nx_: break
+            q = clave(nx_[0]); hecho.add(q); linea.append(q)
+        if len(linea) > 1 and math.dist(linea[0], linea[-1]) < 1.5 and len(linea) > 3: linea.append(linea[0])
+        rs, acum = [linea[0]], 0.0
+        for q0, q1 in zip(linea, linea[1:]):
+            acum += math.dist(q0, q1)
+            if acum >= 3.0: rs.append(q1); acum = 0.0
+        if rs[-1] != linea[-1]: rs.append(linea[-1])
+        rs = [(x + M.x0 + .5, y + M.y0 + .5) for x, y in rs]
+        cercas += [[*map(r2, q0), *map(r2, q1)] for q0, q1 in zip(rs, rs[1:]) if math.dist(q0, q1) > .3]
+    for cx, cy, a, l, f in M.parcelas + M.huertos:
+        p_ = rot(cx, cy, a); cs = [p_(-l / 2, -f / 2), p_(l / 2, -f / 2), p_(l / 2, f / 2), p_(-l / 2, f / 2)]
+        cercas += [[*map(r2, q0), *map(r2, q1)] for q0, q1 in zip(cs, cs[1:] + cs[:1])]
+    # el suelo cada 2 m: la altura (pasos de 0,2 m desde el '0'), lo de dentro (0/1) y, suaves (de '0' a 'X'), la calle, la manzana y la roca
     sub = (slice(0, None, 2), slice(0, None, 2))
     dentro = np.zeros((M.ny, M.nx), bool)
     for pol, _ in M.recintos: dentro |= M.poligono(pol)
     calle = M.mascara(lambda d: [S.trazo(d, pts, w) for pts, w, *_ in M.calles + M.callejones] + [d.ellipse([M.g((x - r, y - r)), M.g((x + r, y + r))], fill=1) for x, y, r in M.plazas]
                       + [S.trazo(d, pts, 9) for pts in M.caminos])
-    clase = np.where(S.roca, 3, np.where(calle, 2, np.where(dentro, 1, 0)))[sub]
-    alto = np.clip(np.round(H[sub] / .2), 0, 70).astype(int)
+    suave_ = lambda m: [''.join(chr(48 + v) for v in fila) for fila in np.clip(np.round(ndimage.gaussian_filter(m.astype(float), 1.0)[sub] * 40), 0, 40).astype(int)]
+    alto_s = np.clip(np.round(H[sub] / .2), 0, 70).astype(int)
+    # dónde nace cada escuadra: el defensor en la plaza de su base, luego por las calles de la alta y de la baja; el atacante delante de su
+    # campamento, en filas hacia fuera. [x, y, hacia x, hacia y]
+    hacia = lambda x, y, d: (lambda L: [r2(x), r2(y), round(d[0] / L, 3), round(d[1] / L, 3)])(math.hypot(*d) or 1)
+    sit_d = [hacia(BASE[0] + r * math.cos(t), BASE[1] + r * math.sin(t), (X_FUERTE[0] - BASE[0], X_FUERTE[1] - BASE[1])) for r in (0, 9, 18) for t in np.arange(0, 2 * math.pi, 8 / max(r, 8))]
+    calles_s = sorted(((punto_en(ALTA, (x, y)), x, y, t) for pts, w, _ in M.calles for x, y, t in remuestra(pts, 3.0)), key=lambda c: (not c[0], math.dist(c[1:3], BASE)))
+    sit_d += [hacia(x, y, (-t[1], t[0])) for _, x, y, t in calles_s]
     cx, cy, a = M.camp; d = (math.cos(a), math.sin(a)); p = rot(cx, cy, a)
+    sit_a = sorted((hacia(*p(u, v), d) for u in range(24, 150, 6) for v in range(-90, 91, 6)), key=lambda q: math.dist(q[:2], p(24, 0)))
+    fuera_ = lambda x, y: not (0 <= x - M.x0 < M.nx and 0 <= y - M.y0 < M.ny) or not (S.roca | dentro)[int(y - M.y0), int(x - M.x0)]
+    sit_a = [q for q in sit_a if fuera_(*q[:2])]
     datos = dict(
-        suelo=dict(x0=M.x0 + .5, y0=M.y0 + .5, paso=2, alturas=[''.join(chr(48 + v) for v in fila) for fila in alto], clases=[''.join(str(v) for v in fila) for fila in clase]),
-        piezas=piezas, edificios=edificios, cobertura=[[t, r2(x), r2(y), round(g, 4), r2(h(x, y))] for x, y, t, g in M.cobertura],
-        empalizada=[[*p(u0, v0), *p(u1, v1)] for (u0, v0), (u1, v1) in (((14, -14), (14, -5)), ((14, 5), (14, 14)), ((14, 14), (-14, 14)), ((-14, 14), (-14, -14)), ((-14, -14), (14, -14)))],
+        suelo=dict(x0=M.x0 + .5, y0=M.y0 + .5, paso=2, alturas=[''.join(chr(48 + v) for v in fila) for fila in alto_s], dentro=[''.join(str(int(v)) for v in fila) for fila in dentro[sub]],
+                   calle=suave_(calle), manzana=[''.join(chr(48 + v) for v in fila) for fila in np.clip(np.round(S.manzana_g[sub] * 40), 0, 40).astype(int)], roca=suave_(S.roca)),
+        piezas=piezas, pretiles=pretiles, cercas=cercas, edificios=edificios, cobertura=[[t, r2(x), r2(y), round(g, 4), r2(h(x, y))] for x, y, t, g in M.cobertura],
+        empalizada=[[*p(u0, v0), *p(u1, v1)] for (u0, v0), (u1, v1) in (((14, -14), (14, -7)), ((14, 7), (14, 14)), ((14, 14), (-14, 14)), ((-14, 14), (-14, -14)), ((-14, -14), (14, -14)))],
         puertas=[[n, *map(r2, p_), *map(r2, q_)] for p_, q_, n, _ in M.puertas],
         banderas=dict(x=list(X_FUERTE), base=list(BASE), atacante=[cx, cy]),
         suministros=dict(atacante=list(sum_atacante(M)), **{u[3]: [u[0], u[1]] for u in M.sums}),
-        # la placa del atacante, delante de la boca de su campamento: su línea sale fuera de la empalizada
-        placas=dict(atacante=[r2(cx + d[0] * 24), r2(cy + d[1] * 24)], defensor=list(BASE)))
+        placas=dict(atacante=[r2(cx + d[0] * 24), r2(cy + d[1] * 24)], defensor=list(BASE)), sitios=dict(defensor=sit_d, atacante=sit_a))
+    print('zonas', Z, 'piezas', len(piezas), 'pretiles', len(pretiles), 'cercas', len(cercas), 'sitios', len(sit_d), len(sit_a))
     with open(ruta, 'w', encoding='utf8') as f: json.dump(datos, f, ensure_ascii=False, separators=(',', ':'))
 if '--escena' in sys.argv: exportar_fuerte(M, S, H, sys.argv[sys.argv.index('--escena') + 1]); sys.exit(0)
 

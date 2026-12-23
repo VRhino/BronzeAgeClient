@@ -1,10 +1,7 @@
-// El fuerte de una avanzada (etapa 2) con su plano v2 (Víctor, 2026-12-23: «como estos son planos fijos me valen ambos»): dos zonas sobre un
-// cerro, la baja con la X y la alta con la base del defensor, un cortado de roca al este, el muro de piedra transitable con sus torres, un
-// torreón en cada boca y las subidas por dentro. Los datos salen de `pruebas/planos-aldea/avanzadas2.py --escena` (`fuerte-v2.json`, en metros
-// del plano) y los usan la batalla (lo que no se pisa, el relieve, las banderas y las placas) y la visita (`ciudad3d/avanzada.ts`). Por ahora
-// el muro es un sólido y las puertas están abiertas: ni se anda por el muro ni se cierran.
+// El fuerte v2 de una avanzada (etapa 2), de `pruebas/planos-aldea/avanzadas2.py --escena`: la batalla y la visita (docs/Mundo_3D.md).
 import type { BattleTicket } from '../../contrato/gen/bronzeage/v1/battle_pb';
-import { CIUDAD3D } from '../../ciudad3d/config';
+import { CIUDAD3D, COLOR } from '../../ciudad3d/config';
+import { mezclar } from '../../ciudad3d/piezas';
 import type { RelieveDeAldea } from '../../ciudad3d/estado';
 import { aplanarEn } from './aldea';
 import type { Campo, P, Spawns } from './generador';
@@ -12,13 +9,12 @@ import type { Caja, Trazado } from './pueblo';
 import datos from './fuerte-v2.json';
 
 type XY = number[];
-/** `fuerte-v2.json`: el suelo cada `paso` m desde (x0, y0) (la altura, en pasos de 0,2 m desde el '0'; la clase: 0 fuera, 1 dentro, 2 calle o
- * camino, 3 roca); las piezas [qué, x, y, largo, fondo, giro, suelo, arriba] (+v hacia fuera; en la subida, +u hacia arriba); los edificios
- * [qué, x, y, largo, fondo, giro, suelo]; lo de fuera [qué, x, y, giro, suelo]; la empalizada del campamento [x0, y0, x1, y1]; las bocas
- * [nombre, x0, y0, x1, y1]; las banderas, los suministros y la placa de cada bando. */
+/** `fuerte-v2.json`, en metros del plano (docs/Mundo_3D.md, «El fuerte v2»). */
 export interface DatosDeFuerte {
-  suelo: { x0: number; y0: number; paso: number; alturas: string[]; clases: string[] };
+  suelo: { x0: number; y0: number; paso: number; alturas: string[]; dentro: string[]; calle: string[]; manzana: string[]; roca: string[] };
   piezas: [string, number, number, number, number, number, number, number][];
+  pretiles: [number, number, number, number, number, number][];
+  cercas: [number, number, number, number][];
   edificios: [string, number, number, number, number, number, number][];
   cobertura: [string, number, number, number, number][];
   empalizada: [number, number, number, number][];
@@ -26,10 +22,11 @@ export interface DatosDeFuerte {
   banderas: { x: XY; base: XY; atacante: XY };
   suministros: { atacante: XY; alta: XY; oeste: XY; este: XY };
   placas: { atacante: XY; defensor: XY };
+  sitios: { atacante: XY[]; defensor: XY[] };
 }
 export const FUERTE = datos as unknown as DatosDeFuerte;
 
-const k = CIUDAD3D.metrosPorUl;
+const k = CIUDAD3D.metrosPorUl, DENTRO = mezclar(COLOR.roca, COLOR.tierra, 0.5);
 
 /** ¿Es la batalla del asalto a un fuerte? */
 export function esFuerte(t: BattleTicket): boolean {
@@ -40,21 +37,36 @@ export function esFuerte(t: BattleTicket): boolean {
 /** A qué distancia del centro del campo van las placas (m): la mitad de la que hay entre las del plano. */
 export const DISTANCIA_FUERTE = Math.hypot(FUERTE.placas.atacante[0]! - FUERTE.placas.defensor[0]!, FUERTE.placas.atacante[1]! - FUERTE.placas.defensor[1]!) / 2;
 
-/** El relieve del fuerte, en ul desde el origen del plano: el cerro, sus dos zonas y su clase (la de la roca, 3, no se pisa). */
-export const RELIEVE_FUERTE: RelieveDeAldea = (() => {
-  const { x0, y0, paso, alturas, clases } = FUERTE.suelo, nx = alturas[0]!.length, ny = alturas.length;
-  const h = (i: number, j: number) => (alturas[Math.min(ny - 1, Math.max(0, j))]!.charCodeAt(Math.min(nx - 1, Math.max(0, i))) - 48) * 0.2;
+const ROCA = 8, CORRAL = 0x8a7a4c;
+const suave = (x: number) => Math.min(1, Math.max(0, (x - 0.3) / 0.4));
+
+/** El relieve del fuerte, en ul desde el origen del plano. Clases: 0 fuera, 1 dentro, 2 calle o camino, 3 roca (no se pisa), 4 manzana. */
+export const RELIEVE_FUERTE: RelieveDeAldea & { dentro(u: number, v: number): number } = (() => {
+  const { x0, y0, paso, alturas, dentro, calle, manzana, roca } = FUERTE.suelo, nx = alturas[0]!.length, ny = alturas.length;
+  const muestra = (filas: string[], escala: number) => (i: number, j: number) => (filas[Math.min(ny - 1, Math.max(0, j))]!.charCodeAt(Math.min(nx - 1, Math.max(0, i))) - 48) * escala;
+  const [h, d, c, m, r] = [muestra(alturas, 0.2), muestra(dentro, 1), muestra(calle, 1 / 40), muestra(manzana, 1 / 40), muestra(roca, 1 / 40)];
+  const bilineal = (f: (i: number, j: number) => number, u: number, v: number) => {
+    const x = Math.min(nx - 1, Math.max(0, (u * k - x0) / paso)), y = Math.min(ny - 1, Math.max(0, (v * k - y0) / paso)), i = Math.floor(x), j = Math.floor(y), a = x - i, b = y - j;
+    return (f(i, j) * (1 - a) + f(i + 1, j) * a) * (1 - b) + (f(i, j + 1) * (1 - a) + f(i + 1, j + 1) * a) * b;
+  };
+  const fuera = (u: number, v: number) => { const x = (u * k - x0) / paso, y = (v * k - y0) / paso; return x < 0 || y < 0 || x > nx - 1 || y > ny - 1; };
   return {
     altura(u, v) {
-      const x = (u * k - x0) / paso, y = (v * k - y0) / paso;
-      if (x < 0 || y < 0 || x > nx - 1 || y > ny - 1) return 0;
-      const i = Math.floor(x), j = Math.floor(y), a = x - i, b = y - j;
-      return ((h(i, j) * (1 - a) + h(i + 1, j) * a) * (1 - b) + (h(i, j + 1) * (1 - a) + h(i + 1, j + 1) * a) * b) / k;
+      if (fuera(u, v)) return 0;
+      const rr = suave(bilineal(r, u, v));
+      return (bilineal(h, u, v) + rr * (ROCA + 0.6 * Math.sin(u * 0.9 + v * 0.7) + 1.5 * Math.max(0, Math.sin(u * 0.3 - v * 0.2)))) / k;
     },
     clase(u, v) {
-      const i = Math.round((u * k - x0) / paso), j = Math.round((v * k - y0) / paso);
-      return i < 0 || j < 0 || i >= nx || j >= ny ? 0 : Number(clases[j]![i]);
+      if (fuera(u, v)) return 0;
+      return bilineal(r, u, v) > 0.5 ? 3 : bilineal(c, u, v) > 0.5 ? 2 : bilineal(m, u, v) > 0.5 ? 4 : bilineal(d, u, v) > 0.5 ? 1 : 0;
     },
+    tinte(u, v) {
+      if (fuera(u, v)) return [COLOR.tierra, 0];
+      const de = bilineal(d, u, v), cc = suave(bilineal(c, u, v)), mm = suave(bilineal(m, u, v)), rr = suave(bilineal(r, u, v));
+      const color = mezclar(mezclar(mezclar(DENTRO, CORRAL, mm), COLOR.tierra, cc), COLOR.roca, rr);
+      return [color, Math.max(de, cc, rr)];
+    },
+    dentro: (u, v) => (fuera(u, v) ? 0 : bilineal(d, u, v)),
     caja: [x0 / k, y0 / k, (x0 + paso * (nx - 1)) / k, (y0 + paso * (ny - 1)) / k],
   };
 })();
@@ -81,9 +93,7 @@ export function alzarFuerte(c: Campo): void {
 /** El choque (m) de lo de fuera: piedras, restos, carros, máquinas y escalas tiradas. */
 const COBERTURA: Record<string, [number, number]> = { piedra: [4.4, 3.2], resto: [10, 2], carro: [6, 3], maquina: [10, 6], escalas: [10, 2.4] };
 
-/** El trazado de la batalla del fuerte: lo que no se pisa (el muro, sus machones, torres y subidas, los pilares de cada torreón, que deja la
- * boca libre, los edificios y lo de fuera; la roca, por su clase), las banderas (la X, la base del defensor y la del atacante, en su
- * campamento), los suministros (el de cada bando y dos de nadie) y los campamentos: el del atacante con su empalizada; el defensor sale de su base. */
+/** El trazado de la batalla del fuerte: lo que no se pisa, las banderas, los suministros y los campamentos (docs/Mundo_3D.md, «El fuerte v2»). */
 export function trazadoDeFuerte(spawns: Spawns): Trazado {
   const { centro, giro } = colocarFuerte(spawns), c = Math.cos(giro), s = Math.sin(giro);
   const en = (q: XY): P => ({ x: centro.x + q[0]! * c - q[1]! * s, y: centro.y + q[0]! * s + q[1]! * c });
@@ -98,7 +108,7 @@ export function trazadoDeFuerte(spawns: Spawns): Trazado {
   const [cx, cy] = FUERTE.banderas.atacante as [number, number], hacia = en([FUERTE.placas.atacante[0]! - cx, FUERTE.placas.atacante[1]! - cy]);
   const d = Math.hypot(hacia.x - centro.x, hacia.y - centro.y);
   return {
-    aldea: false, nivel: 2, recurso: '', cultivo: null, centro: en([0, 0]), casas, cerca: [], campos: [], extraccion: null,
+    aldea: false, nivel: 2, recurso: '', cultivo: null, centro: en([0, 0]), casas, cerca: FUERTE.cercas.map(([x0, y0, x1, y1]) => ({ a: en([x0, y0]), b: en([x1, y1]) })), campos: [], extraccion: null,
     campamentos: {
       atacante: { centro: en([cx, cy]), eje: { x: -(hacia.x - centro.x) / d, y: -(hacia.y - centro.y) / d }, lado: 28, tramos: FUERTE.empalizada.map(([x0, y0, x1, y1]) => ({ a: en([x0, y0]), b: en([x1, y1]) })) },
       defensor: { centro: en(FUERTE.banderas.base), eje: { x: 1, y: 0 }, lado: 0, tramos: [] },
@@ -109,3 +119,58 @@ export function trazadoDeFuerte(spawns: Spawns): Trazado {
     fuerte: { centro, giro, metrosPorUl: k, relieve: RELIEVE_FUERTE },
   };
 }
+
+/** Lo ocupado del plano para nacer, cada metro: lo construido, las cercas, la roca y las manzanas; para el defensor, también lo de fuera. */
+let ocupadoYa: ReturnType<typeof hacerOcupado> | undefined;
+function hacerOcupado() {
+  const x0 = FUERTE.suelo.x0 - 250, y0 = FUERTE.suelo.y0 - 250, n = 950, rejilla = { atacante: new Uint8Array(n * n), defensor: new Uint8Array(n * n) };
+  const marcar = (r: Uint8Array, x: number, y: number) => { const i = Math.floor(x - x0), j = Math.floor(y - y0); if (i >= 0 && j >= 0 && i < n && j < n) r[j * n + i] = 1; };
+  const cajas: [number, number, number, number, number][] = [
+    ...FUERTE.piezas.map(([, x, y, l, f, a]) => [x, y, l + 1, f + 1, a] as [number, number, number, number, number]),
+    ...FUERTE.edificios.map(([, x, y, l, f, a]) => [x, y, l + 1, f + 1, a] as [number, number, number, number, number]),
+    ...FUERTE.cobertura.map(([t, x, y, a]) => [x, y, COBERTURA[t]![0] + 1, COBERTURA[t]![1] + 1, a] as [number, number, number, number, number]),
+  ];
+  for (const [x, y, l, f, a] of cajas) {
+    const c = Math.cos(a), s = Math.sin(a), R = Math.hypot(l, f) / 2;
+    for (let yy = Math.floor(y - R); yy <= y + R; yy++) for (let xx = Math.floor(x - R); xx <= x + R; xx++) {
+      const dx = xx + 0.5 - x, dy = yy + 0.5 - y;
+      if (Math.abs(dx * c + dy * s) <= l / 2 && Math.abs(-dx * s + dy * c) <= f / 2) for (const r of Object.values(rejilla)) marcar(r, xx + 0.5, yy + 0.5);
+    }
+  }
+  for (const [ax, ay, bx, by] of [...FUERTE.cercas, ...FUERTE.empalizada]) {
+    const L = Math.ceil(Math.hypot(bx - ax, by - ay) * 2);
+    for (let i = 0; i <= L; i++) for (const r of Object.values(rejilla)) marcar(r, ax + ((bx - ax) * i) / L, ay + ((by - ay) * i) / L);
+  }
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+    const u = (x0 + i + 0.5) / k, v = (y0 + j + 0.5) / k, c = RELIEVE_FUERTE.clase(u, v);
+    if (c >= 3) for (const r of Object.values(rejilla)) r[j * n + i] = 1;
+    if (RELIEVE_FUERTE.dentro(u, v) < 0.99) rejilla.defensor[j * n + i] = 1;
+  }
+  return { x0, y0, n, rejilla };
+}
+
+/** Dónde nace cada escuadra de un bando en el fuerte, en el orden de `medidas` (frente y fondo, m): en el primer sitio del plano donde cabe
+ * entera (+1 m) sin pisar nada ni a otra, de cara a lo que diga el sitio. Null para la que no cabe en ninguno. */
+export function sitiosDeFuerte(spawns: Spawns, lado: 'atacante' | 'defensor', medidas: { frente: number; fondo: number }[]): ({ x: number; y: number; rumbo: number } | null)[] {
+  const { centro, giro } = colocarFuerte(spawns), c = Math.cos(giro), s = Math.sin(giro), ocupado = (ocupadoYa ??= hacerOcupado()), { x0, y0, n } = ocupado, r = ocupado.rejilla[lado].slice();
+  const dentroDe = (x: number, y: number) => { const i = Math.floor(x - x0), j = Math.floor(y - y0); return i >= 0 && j >= 0 && i < n && j < n ? j * n + i : -1; };
+  return medidas.map(({ frente, fondo }) => {
+    for (const [x, y, hx, hy] of FUERTE.sitios[lado]) {
+      // de frente (`frente` de través de su mirada) y, por si no, de lado
+      for (const [fx, fy] of [[hx!, hy!], [-hy!, hx!]]) {
+        const lx = -fy!, ly = fx!, celdas: number[] = [];
+        let cabe = true;
+        for (let a = -frente / 2 - 1; a <= frente / 2 + 1 && cabe; a += 0.5) for (let b = -fondo / 2 - 1; b <= fondo / 2 + 1; b += 0.5) {
+          const q = dentroDe(x! + lx * a + fx! * b, y! + ly * a + fy! * b);
+          if (q >= 0 && r[q]) { cabe = false; break; }
+          if (q >= 0) celdas.push(q);
+        }
+        if (!cabe) continue;
+        for (const q of celdas) r[q] = 1;
+        return { x: centro.x + x! * c - y! * s, y: centro.y + x! * s + y! * c, rumbo: Math.atan2(fx! * s + fy! * c, fx! * c - fy! * s) };
+      }
+    }
+    return null;
+  });
+}
+

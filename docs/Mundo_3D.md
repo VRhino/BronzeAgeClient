@@ -536,3 +536,36 @@ Parámetros:
 - `?carga=N` fija la distancia de carga en N u.
 
 En desarrollo, el juego deja la vista en `window.__vista3d` y `?sinNiebla` la quita.
+
+## El fuerte v2 (0.271.101)
+
+El fuerte de una avanzada en etapa 2 es un plano fijo: `pruebas/planos-aldea/avanzadas2.py <salida> --escena src/batalla/campo/fuerte-v2.json`
+lo exporta en metros del plano, y `src/batalla/campo/fuerte.ts` lo usa para la batalla (el trazado y el despliegue del servidor) y para la
+visita (`src/ciudad3d/avanzada.ts`, que lo pasa a ul con `CIUDAD3D.metrosPorUl`). El banco de la plaza lo abre con `?avanzada=2`, y la mesa de
+batallas con `?tipo=fuerte`.
+
+El JSON lleva:
+- `piezas`: muro, machones, torres, torreones, hojas, subidas, restos, carros, máquinas y escalas, cada una con su altura;
+- `pretiles`: segmentos `[x0, y0, x1, y1, alto, almena]` (almena 1, el de fuera, con merlones);
+- `cercas`: segmentos `[x0, y0, x1, y1]`, las de las manzanas (el contorno suavizado de la manzana) y las de parcelas y huertos;
+- `suelo`: rejilla de alturas, «dentro» y los campos suaves de calle, manzana y roca (un carácter por celda, de 0 a 40);
+- `sitios`: dónde puede nacer cada bando, en orden de preferencia.
+
+Las decisiones:
+- **El adarve**, a una sola altura por zona: la baja, a ~10,0 m; la alta, a ~15,7 m (lo más alto del suelo de la zona más 6 m de muro). Las
+  dos se juntan con una rampa de 30 m sobre el muro, en el lado de la baja.
+- **El pretil** va solo por los bordes del adarve, a 0,8 m de ancho: se corta donde caería dentro de otro tramo de muro o de un torreón, así
+  que no cruza el paso en los quiebros, junto a la puerta grande ni donde el muro de dentro se junta con el de fuera.
+- **Los torreones** tienen el piso arriba a la altura del adarve, con pretil en los cuatro lados (almenado el de fuera). La puerta grande, que
+  no es de flanco, lleva una torre de 10 m en la punta de cada entrante. Las hojas se abren hacia dentro, a 75°, desde la cara de fuera del
+  muro, y se ven las dos desde fuera.
+- **Las manzanas** van cercadas como en el plano, con sus callejones; las cercas son sólidas en la batalla, como en las aldeas. El suelo tiñe
+  calle, corral y roca con los campos suaves del JSON, sin escalones: en el campo (`pintarRelieve`) y en la visita (`mallaDeRelieve`), por
+  `RelieveDeAldea.tinte`.
+- **El cortado del este** es roca: su clase no se pisa, y el relieve le sube unos 8 m con algo de ruido para que no quede liso.
+- **Lo de fuera**: los restos de muro son sillares bajos sueltos con piedras alrededor; en ruinas, del muro queda uno de cada dos trozos y no quedan pretiles (no quedan colgando sobre los huecos).
+- **La boca del campamento del atacante** mide 14 m (pedía al menos 13,65 m, una UNIDAD), en el plano y en la batalla.
+- **El despliegue** (`sitiosDeFuerte`): en el fuerte, cada escuadra va al primer sitio del plano donde cabe entera (+1 m) sin pisar nada
+  construido, ni cerca, ni roca, ni a otra escuadra, de cara a lo que diga el sitio. El defensor solo nace dentro: primero en anillos
+  alrededor de su base y, si no cabe, por las calles de la zona alta y después la baja. El atacante nace delante de su campamento. La
+  escuadra que se une a media batalla (`incorporar`) aún no usa los sitios.

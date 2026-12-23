@@ -480,12 +480,13 @@ function pintarFuerte(c: Campo, f: NonNullable<Trazado['fuerte']>): THREE.Group 
 function pintarRelieve(c: Campo, a: Pick<NonNullable<Trazado['planta']>, 'relieve' | 'metrosPorUl' | 'giro' | 'centro' | 'mina'>, suelo: THREE.Mesh): void {
   const r = a.relieve!, k = a.metrosPorUl, cos = Math.cos(a.giro), sin = Math.sin(a.giro), n = c.nAlturas, p = c.pasoAlturas, H = c.alturas;
   const colores = coloresDeRelieve(COLOR.mina[a.mina ?? '']?.escombrera ?? COLOR.roca).map((h) => new THREE.Color().setHex(h, THREE.SRGBColorSpace));
-  const roca = colores[3]!, attr = suelo.geometry.getAttribute('color') as THREE.BufferAttribute, col = attr.array as Float32Array, [u0, v0, u1, v1] = r.caja;
+  const roca = colores[3]!, tinte = new THREE.Color(), otro = new THREE.Color(), attr = suelo.geometry.getAttribute('color') as THREE.BufferAttribute, col = attr.array as Float32Array, [u0, v0, u1, v1] = r.caja;
   for (let j = 1; j < n - 1; j++) for (let i = 1; i < n - 1; i++) {
     const dx = (-c.lado / 2 + i * p - a.centro.x) / k, dy = (-c.lado / 2 + j * p - a.centro.y) / k, u = dx * cos + dy * sin, v = -dx * sin + dy * cos;
     if (u < u0 - 3 || u > u1 + 3 || v < v0 - 3 || v > v1 + 3) continue;
     const q = j * n + i, pendiente = Math.max(Math.abs(H[q + 1]! - H[q - 1]!), Math.abs(H[q + n]! - H[q - n]!)) / (2 * p), clase = r.clase(u, v);
     if (pendiente > 0.45) roca.toArray(col, q * 3);
+    else if (r.tinte) { const [hex, peso] = r.tinte(u, v); if (peso > 0) tinte.fromArray(col, q * 3).lerp(otro.setHex(hex, THREE.SRGBColorSpace), peso).toArray(col, q * 3); }
     else if (clase > 0) colores[clase]!.toArray(col, q * 3);
   }
   attr.needsUpdate = true;

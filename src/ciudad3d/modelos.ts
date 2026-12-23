@@ -403,59 +403,71 @@ export function montarAdornos(p: Piezas, a: AdornosDeAldea, c: CiudadEnVista): v
   });
 }
 
-/** El fuerte de una avanzada (`CiudadEnVista.fuerte`): los edificios, cada uno sobre su relieve; el muro de piedra con su paso de arriba, un
- * pretil a cada lado y almenas en el de fuera; las torres, almenadas; en cada boca, el torreón (dos pilares y el paso encima) con sus dos
- * hojas abiertas hacia dentro; las subidas, en peldaños; lo de fuera, y con `empalizada`, la del campamento del atacante. */
+/** El fuerte de una avanzada (`CiudadEnVista.fuerte`, docs/Mundo_3D.md): sus edificios y cercas sobre el relieve, el muro con su paso de
+ * arriba, los pretiles, las torres, los torreones de las bocas con sus hojas abiertas, las subidas, lo de fuera y, con `empalizada`, la del
+ * campamento del atacante. */
 export function montarFuerte(p: Piezas, c: CiudadEnVista, empalizada = false): void {
-  const f = c.fuerte!, k = CIUDAD3D.metrosPorUl, pretil = 0.8 / k, almena = 1.2 / k, paso = 5 / k;
+  const f = c.fuerte!, k = CIUDAD3D.metrosPorUl, pretil = 0.8 / k, almena = 1.2 / k, paso = 5 / k, alzar = (n: number, dy: number) => { for (let i = n; i < p.lista.length; i++) p.lista[i]!.y += dy; };
   for (const e of c.edificios) {
     const n = p.lista.length;
     montarEdificio(p, e);
-    const dy = c.relieve?.altura(e.x + e.ancho / 2, e.y + e.alto / 2) ?? 0;
-    for (let i = n; i < p.lista.length; i++) p.lista[i]!.y += dy;
+    alzar(n, c.relieve?.altura(e.x + e.ancho / 2, e.y + e.alto / 2) ?? 0);
+  }
+  for (const [u0, v0, u1, v1] of f.cercas) {
+    const n = p.lista.length;
+    valla(p, u0, v0, u1, v1, 1.2 / k);
+    alzar(n, c.relieve?.altura((u0 + u1) / 2, (v0 + v1) / 2) ?? 0);
   }
   // de lo local de una pieza (a lo largo de su giro, de través) a la planta
   const caja = (color: number, u: number, v: number, g: number, a: number, b: number, l: number, s: number, h: number, y: number) =>
     p.forma('caja', color, u + a * Math.cos(g) - b * Math.sin(g), v + a * Math.sin(g) + b * Math.cos(g), l, s, h, g, y);
-  /** El remate de arriba de un cuerpo de `l` × `s` a la altura `y`: un pretil por lado (en el muro, solo a lo largo) y almenas en +v. */
-  const remate = (u: number, v: number, g: number, l: number, s: number, y: number, todo: boolean) => {
-    for (const b of [-1, 1]) caja(COLOR.piedraOscura, u, v, g, 0, b * (s / 2 - pretil / 2), l, pretil, almena / 2, y);
-    if (todo) for (const a of [-1, 1]) caja(COLOR.piedraOscura, u, v, g, a * (l / 2 - pretil / 2), 0, pretil, s, almena / 2, y);
-    const n = Math.max(1, Math.round(l / (1.6 / k)));
-    for (let i = 0; i < n; i += 2) caja(COLOR.piedraOscura, u, v, g, -l / 2 + (i + 0.5) * (l / n), s / 2 - pretil / 2, l / n, pretil, almena, y);
-  };
   f.piezas.forEach(([t, u, v, l, s, g, suelo, arriba]) => {
     if (t === 'muro') {
       caja(COLOR.piedra, u, v, g, 0, 0, l, s, arriba - suelo + 0.3, suelo - 0.3);
-      caja(COLOR.piedraClara, u, v, g, 0, 0, l, s - 2 * pretil, 0.02, arriba);
-      remate(u, v, g, l, s, arriba, false);
-    } else if (t === 'machon') p.forma('cilindro', COLOR.piedra, u, v, s, s, arriba - suelo + 0.3, 0, suelo - 0.3);
-    else if (t === 'torre') {
+      caja(COLOR.piedraClara, u, v, g, 0, 0, l, s, 0.02, arriba);
+    } else if (t === 'machon') {
+      p.forma('cilindro', COLOR.piedra, u, v, s, s, arriba - suelo + 0.3, 0, suelo - 0.3);
+      p.forma('cilindro', COLOR.piedraClara, u, v, s, s, 0.02, 0, arriba);
+    } else if (t === 'torre') {
       caja(COLOR.piedra, u, v, g, 0, 0, l, s, arriba - suelo + 0.3, suelo - 0.3);
-      remate(u, v, g, l, s, arriba, true);
+      for (const b of [-1, 1]) {
+        caja(COLOR.piedraOscura, u, v, g, 0, b * (s / 2 - pretil / 2), l, pretil, almena, arriba);
+        caja(COLOR.piedraOscura, u, v, g, b * (l / 2 - pretil / 2), 0, pretil, s, almena, arriba);
+      }
     } else if (t === 'torreon') {
-      // los pilares a los lados de la boca (3 m) y el cuerpo encima del paso, de `paso` de alto
+      // los pilares a los lados de la boca (3 m) y, encima del paso, la explanada a la altura del muro
       for (const a of [-1, 1]) caja(COLOR.piedra, u, v, g, a * (l / 2 - 1.5 / k), 0, 3 / k, s, arriba - suelo + 1, suelo - 1);
       caja(COLOR.piedra, u, v, g, 0, 0, l, s, arriba - suelo - paso, suelo + paso);
-      caja(COLOR.piedraClara, u, v, g, 0, 0, l - 2 * pretil, s - 2 * pretil, 0.02, arriba);
-      remate(u, v, g, l, s, arriba, true);
+      caja(COLOR.piedraClara, u, v, g, 0, 0, l, s, 0.02, arriba);
     } else if (t === 'hoja') {
-      // la hoja, abierta: de tablones, con dos barras de través; `arriba`, el suelo de la boca
-      caja(COLOR.madera, u, v, g, 0, 0, l, s, arriba + paso - 0.2 / k - suelo, suelo);
-      for (const y of [0.25, 0.7]) caja(COLOR.maderaOscura, u, v, g, 0, 0, l * 0.96, s * 1.4, 0.35 / k, suelo + (arriba + paso - suelo) * y);
+      // de tablones, con dos barras de través; `arriba`, el suelo de la boca
+      caja(COLOR.madera, u, v, g, 0, 0, l, s, paso - 0.2 / k, arriba);
+      for (const y of [0.25, 0.7]) caja(COLOR.maderaOscura, u, v, g, 0, 0, l * 0.96, s * 1.4, 0.35 / k, arriba + paso * y);
     } else if (t === 'subida') {
       // peldaños de 1,4 m, del suelo (en −u) al paso del muro (en +u)
       const n = Math.max(2, Math.round(l / (1.4 / k)));
       for (let i = 0; i < n; i++) caja(COLOR.piedra, u, v, g, -l / 2 + (i + 0.5) * (l / n), 0, l / n + 0.01, s, ((arriba - suelo) * (i + 1)) / n + 0.3, suelo - 0.3);
     }
   });
+  // los pretiles; los almenados, con una almena cada dos tramos
+  f.pretiles.forEach(([u0, v0, u1, v1, y, almenado], i) => {
+    const l = Math.hypot(u1 - u0, v1 - v0), g = Math.atan2(v1 - v0, u1 - u0);
+    caja(COLOR.piedraOscura, (u0 + u1) / 2, (v0 + v1) / 2, g, 0, 0, l + 0.02, pretil, almenado && i % 2 ? almena : almena / 2, y);
+  });
   f.cobertura.forEach(([t, u, v, g, suelo], i) => {
     const n = p.lista.length;
     if (t === 'piedra') p.forma('copa', COLOR.roca, u, v, 4.4 / k, 3.2 / k, 1.4 / k, g, suelo - 0.1);
-    else if (t === 'resto') { caja(COLOR.piedraOscura, u, v, g, 0, 0, 10 / k, 2 / k, 1 / k, suelo); caja(COLOR.piedraOscura, u, v, g, 5 / k, 1.5 / k, 2 / k, 5 / k, 0.8 / k, suelo); }
-    else if (t === 'carro' || t === 'maquina') {
+    else if (t === 'resto') {
+      // un muro caído: sillares bajos a trozos y piedras sueltas alrededor
+      for (let j = 0; j < 5; j++) {
+        const z = hash3(i, j, 31);
+        if (z < 0.2) continue;
+        caja(COLOR.piedra, u, v, g + (z - 0.5) * 0.2, (-4 + j * 2) / k, (z - 0.5) / k, 1.9 / k, (1.6 + z) / k, (0.3 + z * 0.7) / k, suelo - 0.1);
+      }
+      for (let j = 0; j < 6; j++) p.forma('copa', COLOR.piedraOscura, u + (hash3(i, j, 32) - 0.5) * 12 / k, v + (hash3(i, j, 33) - 0.5) * 6 / k, 0.9 / k, 0.7 / k, 0.4 / k, j, suelo - 0.05);
+    } else if (t === 'carro' || t === 'maquina') {
       atrezo(p, 'carro', u, v, g, i * 7919);
-      for (let q = n; q < p.lista.length; q++) p.lista[q]!.y += suelo;
+      alzar(n, suelo);
       if (t === 'maquina') { caja(COLOR.madera, u, v, g, 0, 0, 10 / k, 6 / k, 0.5 / k, suelo + 0.25); caja(COLOR.maderaOscura, u, v, g, 6.5 / k, 0, 3 / k, 0.5 / k, 0.4 / k, suelo + 0.4); }
     } else for (const b of [-1.2, 1.2]) caja(COLOR.madera, u, v, g, 0, b / k, 10 / k, 0.25 / k, 0.2 / k, suelo);
   });

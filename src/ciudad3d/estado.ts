@@ -112,11 +112,12 @@ export interface CiudadEnVista {
   fuerte?: FuerteEnVista;
 }
 
-/** Lo del fuerte, en ul: las piezas [qué (muro, machon, torre, torreon, hoja, subida), u, v, largo, fondo, giro, suelo, arriba] (+v, hacia
- * fuera; en la subida, +u hacia arriba; suelo, la altura más baja de debajo, y arriba, la de su paso), lo de fuera [qué (piedra, resto,
- * carro, maquina, escalas), u, v, giro, suelo] y la empalizada del campamento del atacante [u0, v0, u1, v1], solo en la batalla. */
+/** Lo del fuerte, en ul (`fuerte-v2.json`, docs/Mundo_3D.md): las piezas [qué, u, v, largo, fondo, giro, suelo, arriba], los pretiles
+ * [u0, v0, u1, v1, altura, almenado], las cercas [u0, v0, u1, v1], lo de fuera [qué, u, v, giro, suelo] y la empalizada del campamento. */
 export interface FuerteEnVista {
   piezas: [string, number, number, number, number, number, number, number][];
+  pretiles: [number, number, number, number, number, number][];
+  cercas: [number, number, number, number][];
   cobertura: [string, number, number, number, number][];
   empalizada: [number, number, number, number][];
 }
@@ -136,6 +137,8 @@ export interface AdornosDeAldea {
 export interface RelieveDeAldea {
   altura(u: number, v: number): number;
   clase(u: number, v: number): number;
+  /** El color del suelo y cuánto tapa el de debajo (0 a 1), si no basta el de la clase: bordes suaves. */
+  tinte?(u: number, v: number): [number, number];
   caja: [number, number, number, number];
 }
 

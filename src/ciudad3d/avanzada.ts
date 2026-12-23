@@ -62,7 +62,7 @@ const MAQUETA_FUERTE: Record<string, string> = {
 };
 
 /** El fuerte (etapa 2) en ul, con el origen del plano en (0, 0): en la visita y en su batalla (`batalla/vistaCampo.ts`), de los mismos datos
- * que la batalla. En ruinas, los edificios son escombro y del muro queda uno de cada dos trozos. */
+ * que la batalla. En ruinas, los edificios son escombro, del muro queda uno de cada dos trozos y no quedan pretiles. */
 export function ciudadDeFuerte(o: OpcionesCiudad, id = 'fuerte', enRuinas = false): CiudadEnVista {
   const k = CIUDAD3D.metrosPorUl, huellas: Record<string, RectanguloLocal> = {}, giros: Record<string, number> = {};
   const edificios: Edificio[] = FUERTE.edificios.map(([t, x, y, l, f, a], i) => {
@@ -75,6 +75,8 @@ export function ciudadDeFuerte(o: OpcionesCiudad, id = 'fuerte', enRuinas = fals
   for (const e of c.edificios) e.giro = giros[e.id];
   const fuerte: FuerteEnVista = {
     piezas: FUERTE.piezas.filter(([t], i) => !enRuinas || t !== 'muro' || i % 2).map(([t, ...q]) => [t, ...q.map((v, j) => (j === 4 ? v : v / k))] as FuerteEnVista['piezas'][number]),
+    pretiles: (enRuinas ? [] : FUERTE.pretiles).map(([x0, y0, x1, y1, h, a]) => [x0 / k, y0 / k, x1 / k, y1 / k, h / k, a]),
+    cercas: FUERTE.cercas.map((q) => q.map((v) => v / k) as FuerteEnVista['cercas'][number]),
     cobertura: FUERTE.cobertura.map(([t, x, y, g, h]) => [t, x / k, y / k, g, h / k]),
     empalizada: FUERTE.empalizada.map((q) => q.map((v) => v / k) as FuerteEnVista['empalizada'][number]),
   };

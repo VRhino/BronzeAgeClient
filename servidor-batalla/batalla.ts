@@ -9,6 +9,7 @@ import {
 import type { Spawns } from '../src/batalla/campo/generador';
 import { formacionesDe, formaDe } from '../src/batalla/formasDeTropa';
 import { combateDe } from '../src/batalla/tirosDeTropa';
+import { esFuerte, sitiosDeFuerte } from '../src/batalla/campo/fuerte';
 import { trazadoDelTicket } from '../src/batalla/campo/pueblo';
 import { BANDERAS_POR_TIPO, type Sitio } from './banderas';
 import type { Lado, Razon, Rect } from './protocolo';
@@ -268,6 +269,10 @@ export function crearBatalla(t: BattleTicket, datos: DatosDeBatalla, spawns: Spa
       antes = hondo;
     }
   }
+  // en el fuerte, cada escuadra donde cabe en su sitio del plano (el defensor, dentro)
+  if (esFuerte(t)) for (const lado of ['atacante', 'defensor'] as const) {
+    sitiosDeFuerte(spawns, lado, porLado[lado].map((b) => ({ frente: frente(b), fondo: fondo(b) }))).forEach((s, i) => s && Object.assign(porLado[lado][i]!, s));
+  }
   const norma = (q: { x: number; y: number }) => Math.hypot(q.x, q.y) || 1;
   const suministro = (id: string, de: Lado, p: { x: number; y: number }): Suministro => ({ id, x: p.x, y: p.y, de, dueno: de, progreso: 0, tomando: null, disputado: false });
   // un sitio de las tablas de banderas (`banderas.ts`) en el campo: desde la placa de su bando, hacia el enemigo y a su izquierda
@@ -363,6 +368,7 @@ export function alSeco(batalla: Batalla, spawns: Spawns): void {
  * círculo de llegada, §3.10.1), mirando al centro. Si aún no ha empezado (`placas`, Víctor 2026-12-15), entran junto a los de su bando:
  * en la misma línea delante de su placa, a la derecha del último, y se despliegan como los demás. En los
  * últimos 30 s no se despliega: sus escuadras salen enteras y sin desplegar. Devuelve los bloques nuevos. */
+// shortcut: en el fuerte, la que se incorpora entra en línea y no en los sitios del plano (`sitiosDeFuerte`); llevarla a ellos si llega dentro de un edificio o del muro
 export function incorporar(batalla: Batalla, t: BattleTicket, incorporaciones: IncorporacionBatalla[], datos: DatosDeBatalla, placas?: Spawns): Bloque[] {
   if (batalla.duracion - batalla.t < UNIRSE_HASTA_S) return [];
   const porLado = bloquesNuevos(t, incorporaciones, datos, azarDe(`${t.battleId}-${incorporaciones.length}`), batalla.bloques);

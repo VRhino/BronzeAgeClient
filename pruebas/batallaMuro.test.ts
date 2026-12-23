@@ -100,3 +100,11 @@ test('¡Empujad! no vale contra la caballería, ni fuera del muro, ni para las q
   const h = enContacto(HACHA, ESPADA);
   expect(empujar(h.bt, 'atacante', 'a')).toBe('formacion_no_permitida');
 });
+
+test('¡Empujad! con la pelea guardada de antes de unas bajas: no cuenta a los que ya no están (caía el servidor)', () => {
+  const { d, bt } = enContacto(ESPADA, HACHA);
+  bt.pelea!.fija = true;
+  d.hombres = d.hombres!.slice(0, 2);
+  d.soldados = 2;
+  expect(() => empujar(bt, 'atacante', 'a')).not.toThrow();
+});

@@ -1,14 +1,17 @@
 // El asalto al fuerte con su plano v2 (`src/batalla/campo/fuerte.ts`): cada boca deja pasar una unidad entera (13,65 m: un círculo de 6,3 m
 // libre en ella y a 12 m por cada lado, como mide el plano), el servidor llega a la X desde el campamento por la puerta y por la poterna y
-// desde la base por la puerta alta y por la rampa, y las banderas son las del plano: la base del defensor, bloqueada mientras tenga la X.
+// desde la base por la puerta alta y por la rampa, las banderas son las del plano (la base del defensor, bloqueada mientras tenga la X) y, con
+// 15 héroes por bando, ninguna escuadra nace sobre nada ni sobre otra, y la del defensor, dentro.
 import { describe, expect, test } from 'vitest';
 import { campoDelTicket } from '../src/batalla/campo/ticket';
 import { trazadoDelTicket } from '../src/batalla/campo/pueblo';
-import { colocarFuerte, FUERTE } from '../src/batalla/campo/fuerte';
+import { colocarFuerte, FUERTE, RELIEVE_FUERTE } from '../src/batalla/campo/fuerte';
+import { CIUDAD3D } from '../src/ciudad3d/config';
+import { fondo, frente } from '../servidor-batalla/reglas';
 import { buscarCamino } from '../servidor-batalla/camino';
 import { choca, sueloDe } from '../servidor-batalla/solidos';
 import { crearBatalla, datosDe } from '../servidor-batalla/batalla';
-import { ticketDe } from './batalla/tickets';
+import { heroe, ticketDe } from './batalla/tickets';
 import datosJson from './plaza/datos.json';
 const datos = datosDe(datosJson as unknown as Parameters<typeof datosDe>[0]);
 
@@ -72,3 +75,29 @@ describe('el fuerte v2 en batalla', () => {
     for (const q of b.bloques) expect(Math.hypot(q.x - (q.lado === 'defensor' ? BASE : CAMPAMENTO).x, q.y - (q.lado === 'defensor' ? BASE : CAMPAMENTO).y)).toBeLessThan(80);
   });
 });
+
+test('15 contra 15: cada escuadra nace donde cabe, sin pisar nada ni a otra; la del defensor, dentro', () => {
+  const t15 = ticketDe('fuerte'), tropas: [string, number][] = [['hoplitas_ciudadanos', 30], ['arqueros', 20], ['espadachines_bronce', 30]];
+  for (let i = 1; i < 15; i++) {
+    t15.atacante!.participantes.push(heroe(`a${i}`, 'A', 'lanza_escudo_redondo', tropas) as never);
+    t15.defensor!.participantes.push(heroe(`d${i}`, 'D', 'espada_escudo_mediano', tropas) as never);
+  }
+  const b = crearBatalla(t15, datos, c.spawns!, c.jugable), k = CIUDAD3D.metrosPorUl, cg = Math.cos(giro), sg = Math.sin(giro);
+  expect(b.bloques.length).toBeGreaterThanOrEqual(90);
+  const huellas = b.bloques.map((x) => {
+    const f = { x: Math.cos(x.rumbo), y: Math.sin(x.rumbo) }, l = { x: -f.y, y: f.x }, pts: P[] = [];
+    for (let a = -frente(x) / 2; a <= frente(x) / 2; a += 1) for (let d = -fondo(x) / 2; d <= fondo(x) / 2; d += 1) pts.push({ x: x.x + l.x * a + f.x * d, y: x.y + l.y * a + f.y * d });
+    return pts;
+  });
+  b.bloques.forEach((x, i) => {
+    for (const p of huellas[i]!) {
+      expect(choca(solidos, p, 0.3), `${x.id} pisa algo`).toBe(false);
+      const dx = p.x - centro.x, dy = p.y - centro.y, u = (dx * cg + dy * sg) / k, v = (-dx * sg + dy * cg) / k;
+      expect(RELIEVE_FUERTE.clase(u, v), `${x.id} pisa roca o una manzana`).toBeLessThan(3);
+      if (x.lado === 'defensor') expect(RELIEVE_FUERTE.dentro(u, v), `${x.id} nace fuera`).toBeGreaterThan(0.5);
+    }
+    // ni encima de otra: su centro, fuera de las huellas de las demás
+    for (let j = 0; j < i; j++) expect(huellas[j]!.some((p) => Math.hypot(p.x - x.x, p.y - x.y) < 1), `${x.id} sobre ${b.bloques[j]!.id}`).toBe(false);
+  });
+});
+

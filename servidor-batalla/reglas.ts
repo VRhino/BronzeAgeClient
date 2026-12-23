@@ -746,7 +746,11 @@ export const empujeDe = (t: Tropa) => (t.tier >= 4 ? REGLAS.empuje.alto : REGLAS
 export function empujables(batalla: Batalla, b: Bloque): { b: Bloque; i: number }[] {
   if (!MURO_DE_ESCUDOS.has(b.tropa.id) || b.formacion !== 'muro_escudos' || !activo(b) || b.sinFuerza || (b.cambiando ?? 0) > 0 || (b.empujeEspera ?? 0) > 0) return [];
   const pe = pelea(batalla), filas = susSitios(b).map((s) => s.fila);
-  return (pe.blancos.get(b) ?? []).flatMap((t, i) => (t && filas[i] === 0 && !deCaballeria(t.b.tropa) && ladoTocado(b, hombresDe(t.b)[t.i]!) === 'frente' ? [t] : []));
+  // (el blanco puede ser de antes de una baja de su escuadra: ese hombre ya no está)
+  return (pe.blancos.get(b) ?? []).flatMap((t, i) => {
+    const h = t && hombresDe(t.b)[t.i];
+    return t && h && filas[i] === 0 && !deCaballeria(t.b.tropa) && ladoTocado(b, h) === 'frente' ? [t] : [];
+  });
 }
 
 /** ¡Empujad! (Víctor, 2026-12-21): la 1.ª fila del muro echa atrás `metros` a los que tiene de frente y a sus vecinos (el trastabilleo de la
