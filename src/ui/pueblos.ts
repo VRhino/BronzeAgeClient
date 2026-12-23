@@ -42,7 +42,8 @@ import { cablearOrden, htmlFicha, lejania, rasgo, rasgos, selloDe } from './fich
 import { acto, adobes, cabecera, escapar, lacre } from './piezas';
 import { fila, precio, reloj } from './ventanaPlaza';
 import { dibujo, dibujoA } from '../dibujos/dibujos';
-import { cablearAlmacenes, cablearAlmacenPuerta, htmlAlmacenPuerta, htmlAlmacenes, sitioDePueblo } from './almacenPuerta';
+import { sitioDePueblo } from './almacenPuerta';
+import { cablearTrasvase, htmlTrasvase, ventanaDeTrasvase } from './panelAlmacen';
 import { tieneCargoEnPlaza } from './cargosPlaza';
 import { recursoDeExtractor } from '../motor/proyeccion';
 import { nombreDeTecnologia } from './aedas';
@@ -674,12 +675,7 @@ export const FICHA_PUEBLO: FichaMapaExtra = {
       });
     }
     if (cargaALaPuerta(p, x)) {
-      const sitio = sitioDelPueblo(x);
-      ventanas.almacen = () => ({
-        titulo: 'Almacén', icono: 'e-almacen', ancho: 'centrada',
-        html: htmlAlmacenPuerta(p, sitio, c.escapar),
-        cablear: (cuerpo) => cablearAlmacenPuerta(cuerpo, sitio, c.ejecutar),
-      });
+      ventanas.almacen = () => ventanaDeTrasvase(p, [sitioDelPueblo(x)], c.ejecutar, c.repintar);
     }
     return ventanas;
   },
@@ -698,8 +694,6 @@ function cargaALaPuerta(p: ProyeccionJugador, x: PuebloDeMapa): boolean {
 function sitioDelPueblo(x: PuebloDeMapa) {
   return sitioDePueblo(x, nombreDePueblo(x), produce(x));
 }
-
-const escaparTexto = (t: string): string => t.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
 /** «Entrar» en el pueblo: con tu columna a su puerta, en uno de tu Facción o de una aliada o vasalla (el acceso es el de la plaza madre). Entra
  * el que va solo; un ejército, por orden de su Líder. Si aún no se puede, no hay botón y la nota dice por qué. */
@@ -964,15 +958,14 @@ export function htmlCuerpoPueblo(p: ProyeccionJugador, x: PuebloDeMapa, pestana:
   const ciudadano = x.propio;
   const cuerpo = pestana === 'guarnicion' ? htmlGuarnicion(p, x, ciudadano, e)
     : pestana === 'acarreo' ? `<strong class="heroe-sub">Carro de acarreo</strong>${htmlCarroDeAcarreo(p, x, e)}${ciudadano ? htmlEscoltaDentro(p, x, e) : ''}`
-    // 0.223.0: la ventana «Almacén» de la puerta (Víctor 2026-11-19, opción 2)
-    : pestana === 'carga' ? `<div class="alm-dentro">${htmlAlmacenes(p, [sitioDelPueblo(x)], e)}</div>`
+    : pestana === 'carga' ? `<div class="losa vp"><div class="losa-cuerpo">${htmlTrasvase(p, [sitioDelPueblo(x)]).html}</div></div>`
     : htmlResumenPueblo(p, x, e);
   return `${cuerpo}<p class="faction-error" data-pueblo-dentro-error role="alert"></p>`;
 }
 
 export function cablearInteriorPueblo(raiz: HTMLElement, p: ProyeccionJugador, x: PuebloDeMapa, ejecutar: Ejecutar, alCargar: () => void): void {
   alCargarDatos = alCargar;
-  if (raiz.querySelector('.alm-varios')) cablearAlmacenes(raiz, p, [sitioDelPueblo(x)], ejecutar, escaparTexto);
+  if (raiz.querySelector('.vp-carro')) cablearTrasvase({ cuerpo: raiz, ejecutar }, p, [sitioDelPueblo(x)], alCargar);
   const error = raiz.querySelector<HTMLElement>('[data-pueblo-dentro-error]');
   const enviar = async (b: HTMLButtonElement, tipo: string, params: object): Promise<void> => {
     b.disabled = true;

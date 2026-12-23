@@ -23,7 +23,7 @@ export type VentanaPuerta = PanelPuerta | { losa: (cuerpo: HTMLElement) => void 
 interface PanelPuerta {
   titulo: string;
   icono: string;
-  ancho?: 'estrecha' | 'normal' | 'ancha' | 'centrada' | 'heroe';
+  ancho?: 'estrecha' | 'normal' | 'heroe';
   /** Va en una losa de barro, como las de la plaza (`estilos/ventanas.css`). */
   barro?: boolean;
   html: string;

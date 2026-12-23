@@ -829,7 +829,7 @@ export interface CatalogoTecnologia {
   TECNOLOGIAS: Record<string, { nombre: string; era: string; deArranque?: boolean; logro?: ParteLogro & { ademas?: ParteLogro }; hito: CondicionHito[]; bonusProduccion?: { recurso: string; factor: number } }>;
   ERAS: Record<string, { orden: number; nombre: string; plazoSemanas: number }>;
   TARIFA_ADOPCION: Record<string, Record<string, number>>;
-  AEDAS: { epica: { enfriamientoMinutos: number }; venta: { factorOro: number; ordenEraMaximo: number };
+  AEDAS: { epica: { enfriamientoMinutos: number; cargaMinimaCaravana?: number }; venta: { factorOro: number; ordenEraMaximo: number };
     /** Cuántos residentes caben por nivel de la plaza (con Palacio y nobleza), cada cuánto llega uno y lo que da cada uno (fracciones). */
     residentes?: { cupoPorNivel?: Record<string, number>; llegadaMinutos?: number; bonoFelicidad?: number; bonoNobleza?: number; umbralReputacionBaja?: number; factorLlegadaReputacionBaja?: number };
     itinerantes?: { estanciaMinutos?: number } };

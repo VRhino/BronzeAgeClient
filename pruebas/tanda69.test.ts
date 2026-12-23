@@ -255,7 +255,7 @@ describe('los sitios de la aldea, con la tierra de su cultivo', () => {
 
 describe('pagar contratos con monedas', async () => {
   const { fuentesDeContrato } = await import('../src/ui/columnaQuePaga');
-  const { htmlTablonMercenarios, textoDeHechoMercenario } = await import('../src/ui/mercenarios');
+  const { textoDeHechoMercenario } = await import('../src/ui/mercenarios');
   const columna = { id: 'ej-1', faccionId: 'f-1', tipo: 'ejercito', liderId: 'heroe-1', estado: 'estacionado', posicionActual: { x: 0, y: 0 }, participantes: [{ heroeId: 'heroe-1', unidoEn: 0 }], suministro: { oro: 30 } };
   const proy = (monedas: number, ubicacion: unknown = { tipo: 'columna', ejercitoId: 'ej-1' }, ejercitos: unknown[] = [columna]): ProyeccionJugador =>
     ({
@@ -277,28 +277,12 @@ describe('pagar contratos con monedas', async () => {
     expect(fuentesDeContrato(proy(500, { tipo: 'desconectado' }, []), camp)).toEqual([]);
   });
 
-  test('el vale de contrato se ofrece el primero, solo al firmar, y la firma de sus días sale gratis', () => {
+  test('el vale de contrato se ofrece el primero, solo al firmar', () => {
     const conVale = (p: ProyeccionJugador): ProyeccionJugador => ({ ...p, heroe: { ...p.heroe, inventario: [{ itemDefinitionId: 'vale_contrato_7d', tipo: 'vale', cantidad: 1, precio: 0, casillaInventario: 0 }] } }) as unknown as ProyeccionJugador;
     const p = conVale(proy(4800));
     expect(fuentesDeContrato(p, camp).map((f) => [f.pagarCon, f.vale])).toEqual([['vale', 7], ['carro', undefined], ['monedas', undefined]]);
     // sin oro a mano y fuera del campamento, ni vale ni nada
     expect(fuentesDeContrato(conVale(proy(500, { tipo: 'desconectado' }, [])), camp)).toEqual([]);
-    const tablon = [{ heroeId: 'heroe-30', tropa: [], tarifas: [{ plazoDias: 1, oro: 48, monedas: 4800 }, { plazoDias: 3, oro: 112, monedas: 11200 }, { plazoDias: 7, oro: 224, monedas: 22400 }, { oro: 1600, monedas: 160000 }] }];
-    const html = htmlTablonMercenarios(p, tablon as never, (t) => t, camp);
-    expect(html).toMatch(/data-merc-pagar-con="vale" data-merc-plazo-vale="7"[^>]*>Contratar · gratis con tu vale/);
-    expect(html).toContain('gratis');
-    expect(html).not.toContain('11.200');
-  });
-
-  test('con monedas, el tablón cobra la tarifa en monedas', () => {
-    const tablon = [{ heroeId: 'heroe-30', tropa: [], tarifas: [{ plazoDias: 1, oro: 48, monedas: 4800 }, { plazoDias: 3, oro: 112, monedas: 11200 }, { plazoDias: 7, oro: 224, monedas: 22400 }, { oro: 1600, monedas: 160000 }] }];
-    const html = htmlTablonMercenarios(proy(5000, { tipo: 'mercenarios', campamentoId: 'camp-2' }, []), tablon as never, (t) => t, camp);
-    expect(html).toContain('💰 5000 monedas');
-    expect(html).toContain('4800 💰');
-    expect(html).toContain('11.200 💰');
-    expect(html).not.toContain('48 🪙');
-    // lo elegido por defecto (3 días) y con qué se paga van en el botón
-    expect(html).toMatch(/data-merc-pagar-con="monedas"[^>]*>Contratar · 11\.200 💰/);
   });
 
   test('los hechos dicen con qué se pagó', () => {
@@ -312,7 +296,8 @@ describe('pagar contratos con monedas', async () => {
 describe('la taberna regional', async () => {
   const { traducirOrden } = await import('../src/motor/ordenes');
   const { regionEn } = await import('../src/mundo/region');
-  const { compraIntelEn, htmlServicioRegion, informesDeOrdenesVigentes, fuentesDeRegion } = await import('../src/ui/tabernaRegion');
+  const { compraIntelEn, informesDeOrdenesVigentes } = await import('../src/ui/tabernaLogica');
+  const { fuentesDeRegion } = await import('../src/ui/mercenariosHoguera');
   const { hayRegion, ordenesDeLaRegion } = await import('../src/ui/mercadoRegion');
   const { tarifasDeIntel } = await import('../src/apiCliente');
   const AHORA = 1_000_000_000;
@@ -345,19 +330,6 @@ describe('la taberna regional', async () => {
     expect(compraIntelEn(proy(), plaza('heroe-9'))).toBe(false);
     expect(compraIntelEn(proy({ rey: 'heroe-1' }), plaza('heroe-9'))).toBe(true);
     expect(compraIntelEn(proy({ dentro: false }), plaza())).toBe(false);
-    expect(htmlServicioRegion(proy(), plaza('heroe-9'), 200, (t) => t)).toBe('');
-    expect(htmlServicioRegion(proy(), plaza(), 200, (t) => t)).toContain('data-region-comprar="ordenes"');
-  });
-
-  test('un informe reciente no se vuelve a comprar hasta que pasa su enfriamiento', () => {
-    estadoCliente.mapaCache = { id: 'm', mapa };
-    const informes = [{ region: 3, tipo: 'ordenes', compradoEn: AHORA - 1, caducaEn: AHORA + 60_000, libreEn: AHORA + 120_000 }];
-    const html = htmlServicioRegion(proy({ informes }), plaza(), 200, (t) => t);
-    expect(html).toContain('Llanura de Argos');
-    expect(html).toContain('data-region-comprar="plazas"');
-    expect(html).not.toContain('data-region-comprar="ordenes"');
-    expect(html).toContain('Otra vez en');
-    estadoCliente.mapaCache = null;
   });
 
   test('las órdenes de la región: solo las ajenas y activas; la pestaña, solo con un informe de órdenes vigente', () => {

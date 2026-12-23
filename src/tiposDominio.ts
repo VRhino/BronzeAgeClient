@@ -1504,6 +1504,7 @@ export interface InformePlaza {
   nivel: number;
   conocidoEn: number;
   edificios: EdificioInforme[];
+  /** `avance`: cuántas celdas hay en pie. */
   recintos: { nivel: number; celdas: CeldaMuro[]; avance: number }[];
   guarnicion: { tropaId: string; cantidad: number; heroeId: string }[];
   heroesIds: string[];

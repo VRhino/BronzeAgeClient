@@ -220,7 +220,7 @@ completa de plazas con sus cargos (hoy no lo hace — `Features_Pendientes.md` �
 ## 12. Estructura propuesta del panel
 
 > **Desde 0.271.101** (2026-12-23) las ventanas de la plaza son las de `docs/Diseno_Interfaz.md` §5, «Vista de la plaza»: Construir, Gobierno, Defensa, Territorio, La ciudad, Almacén, La comida,
-> Mantenimiento, El Orden y, desde 0.271.106, el Mercado. Lo de abajo cuenta cómo se llegó hasta ellas.
+> Mantenimiento, El Orden, desde 0.271.106 el Mercado y desde 0.271.108 la Taberna, los Aedas y los Mercenarios. Lo de abajo cuenta cómo se llegó hasta ellas.
 
 La columna derecha (`.asent-lado`) es un **panel de gestión con pestañas**, estilo city-builder.
 
@@ -306,24 +306,15 @@ La columna derecha (`.asent-lado`) es un **panel de gestión con pestañas**, es
 > silla por cargo con su emblema (lápiz para cambiar, ＋ en una vacante) y los residentes en ranking (medallas, emblemas de sus cargos, barra de
 > puntos), en la ventana Gobierno.
 >
-> **Taberna** (0.87.0, 2026-11-02, `ui/panelIntel.ts`; Reclutar es desde 0.271.102 una ventana de barro, en `docs/Diseno_Interfaz.md`): cabecera con oro y Miradas en ojos, tarjetas de servicio (Mirada, Informe) con el precio en chip, Miradas con su barra de
-> tiempo e Informes con el nivel en escudo; el Informe abierto con edificios y guarnición en iconos y la muralla en barras.
+> **Taberna**, **Aedas** y **Mercenarios**: desde 0.271.108 son ventanas de barro, en `docs/Diseno_Interfaz.md` §5, como Reclutar desde 0.271.102.
 >
 > **Las cinco ideas del motor 906fb24** (0.200.0, 2026-11-10). **Reclutamiento**: el
 > ciudadano que no reside recluta escuadras nuevas a la columna con la que entró (si no está vetado y la plaza no lo cerró; tiene que caber en su
 > Liderazgo), con una línea encima que lo explica; el Gobernador y el General residentes tienen el interruptor que cierra el reclutamiento
-> a los de otras plazas (`ui/reclutar.ts`). **Taberna**: la tarjeta «Rumores» con las vetas de estaño de la región (`ui/rumores.ts`), sin botón si
-> la Facción ya las tiene exploradas. **Almacén** (desde 0.230.0, en la ventana del Estado): «Pausar consumo», un interruptor por bien de consumo para el Gobernador y el Tesorero
+> a los de otras plazas (`ui/reclutar.ts`).
+> **Almacén** (desde 0.230.0, en la ventana del Estado): «Pausar consumo», un interruptor por bien de consumo para el Gobernador y el Tesorero
 > (`ui/consumoPausado.ts`); lo pausado sale en la Nutrición, el tooltip del recurso y la ventana de Facción. **Ascenso**: la solvencia es un aviso
 > debajo de la tarjeta (`insolvenciaAscenso`), no un requisito.
->
-> **Lo que trae un informe de región** (0.198.0, 2026-11-10, `ui/tabernaRegion.ts`). En «Tus informes de
-> región», cada informe con algo que ver es un botón (el de órdenes, solo mientras se ven; caducado se queda como texto) que abre debajo, uno a la
-> vez, lo que trae: la lista de las plazas de su región (las que ves y las de tu memoria, sin las de tu Facción ni las de una Facción en guerra
-> con la tuya, como el motor), por nombre, con el nivel en escudo, su Facción, el sitio y de cuándo es la ficha, y un buscador arriba (nombre o
-> Facción, sin tildes; esconde lo que no casa sin repintar, y lo buscado sigue tras el sondeo). En el de órdenes, cada plaza con órdenes lleva
-> ▲ ventas y ▼ compras y un clic abre sus órdenes (cantidad, recurso, precio y caducidad; solo para verlas, se toman desde el Mercado › Región);
-> las que no tienen dicen «sin órdenes» y no se abren.
 >
 > **Mercado**: desde 0.271.106 es una ventana de barro, en `docs/Diseno_Interfaz.md` §5.
 >

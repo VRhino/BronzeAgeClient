@@ -1,4 +1,4 @@
-// El mapa que hay detrás de la ventana del Mercado mientras se miran o se trazan rutas: el suelo, los caminos, las ciudades y las caravanas en marcha. Se arrastra, se acerca y se tocan las ciudades. Su CSS (clases `ru-`), en `estilos/comercio.css`.
+// El mapa que hay detrás de una ventana: las rutas del Mercado, mientras se miran o se trazan, y lo que se encarga en una taberna. Enseña el suelo, los caminos, las ciudades y las caravanas en marcha. Se arrastra, se acerca y se tocan las ciudades. Su CSS (clases `ru-`), en `estilos/comercio.css`.
 import type { ProyeccionJugador } from '../apiCliente';
 import { dibujoA, medidaDe } from '../dibujos/dibujos';
 import { relacionCon } from '../mundo/relacion';
@@ -29,11 +29,19 @@ export interface Mapa {
   pista: string;
   velocidad: number;
   rutas: RutaEnMapa[];
-  /** Por qué no se puede ir a esa ciudad; vacío si se puede. */
+  /** Por qué no se puede elegir esa ciudad; vacío si se puede. */
   pega: (plaza: string) => string;
   tocar: (plaza: string) => void;
   mirar?: (caravanaId: string) => void;
+  /** Lo que hay además de ciudades y rutas. */
+  cosas?: CosaEnMapa[];
+  circulos?: { donde: Punto; radio: number; clase: string }[];
+  /** Lo que se encuadra al abrirlo; sin él, la ruta elegida o tus ciudades. */
+  foco?: Punto[];
+  /** Al tocar el suelo, fuera de toda ciudad. */
+  suelo?: (donde: Punto) => void;
 }
+export interface CosaEnMapa { id: string; donde: Punto; dibujo: string; color?: string; nombre?: string; clase?: string; encima?: boolean }
 
 const ESPADAS = '<svg viewBox="0 0 18 18" width="18" height="18" fill="none" stroke="#fff3dc" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 3L12.500 12.500M15 3L5.500 12.500M10 14.500L14.500 10M3.500 10L8 14.500M12.800 12.800L15 15M5.200 12.800L3 15"/></svg>';
 /** Hasta cuántas unidades de un camino sale un campamento de bandidos. */
@@ -180,11 +188,12 @@ function montar(ventana: HTMLElement): NonNullable<typeof mesa> {
       const dib = `bandidos${Math.max(1, Math.min(3, b.nivel))}`;
       pon({ id: b.id, donde: b.posicion, peso: 0 }, dib, 0.72, `<span class="ru-k ru-ban"${letrero('Bandidos', ['Mejor pasar con escolta.'])}>${dibujoA(dib, 40)}</span>`);
     }
+    for (const x of m.cosas ?? []) pon({ id: x.id, donde: x.donde, peso: x.encima ? 5 : 0 }, x.dibujo, 0.8, `<span class="ru-k ru-v ${x.clase ?? ''}">${dibujoA(x.dibujo, 40, x.color)}${x.nombre ? `<span class="ru-rot"><b>${escapar(x.nombre)}</b></span>` : ''}</span>`);
     for (const [id, donde] of ciudades) {
       const dib = `ciudad${Math.max(1, Math.min(5, datosCiudad(p, id).nivel ?? 1))}`, veces = actual?.plazas.flatMap((z, i) => (z === id ? [i + 1] : [])) ?? [], va = veces.length > 0, guerra = relacionCon(p, datosCiudad(p, id).faccionId) === 'guerra';
-      const sabido = cerca.has(id) ? camino(m.desde, id) : undefined, pega = m.trazando && !va ? m.pega(id) || (sabido === null ? 'No hay camino por tierra.' : '') : '', puede = m.trazando && !va && !pega, aqui = m.elegida === id;
+      const sabido = cerca.has(id) ? camino(m.desde, id) : undefined, pega = va ? '' : m.pega(id) || (m.trazando && sabido === null ? 'No hay camino por tierra.' : ''), puede = m.trazando && !va && !pega, aqui = m.elegida === id;
       const lleva = veces.flatMap((i) => actual?.lineas?.[i - 1] ?? []).slice(0, 5);
-      const dice = m.trazando ? (va ? 'Toca para elegir qué deja y qué recoge.' : pega || 'Toca para llevarla aquí.') : `${tratoCon(p, id)}. Toca para verla.`;
+      const dice = m.trazando ? (va ? 'Toca para elegir qué deja y qué recoge.' : pega || 'Toca para llevarla aquí.') : pega || `${tratoCon(p, id)}. Toca para verla.`;
       pon({ id, plaza: id, donde, peso: aqui ? 4 : va ? 3 : puede ? 2 : tratoCon(p, id) === 'De tu Facción' ? 1 : 0 }, dib, 1, `<button type="button" class="ru-k ru-c${va ? ' va' : ''}${pega ? ' no' : ''}${puede ? ' si' : ''}${aqui ? ' aqui' : ''}" data-plaza="${escapar(id)}" style="--fa:${colorDePlaza(p, id)}"${letrero(datosCiudad(p, id).nombre, [dice])}>${dibujoA(dib, 40, colorDePlaza(p, id))}<span class="ru-rot"><b>${nombreDePlaza(p, id)}</b>${puede && sabido ? tarda(sabido) : ''}</span>${
         va ? `<span class="ru-n">${veces.join('·')}</span>` : m.trazando ? `<span class="ru-mas">${pega ? (guerra ? ESPADAS : dibujoA('candado', 17)) : '+'}</span>` : guerra ? `<span class="ru-mas gue">${ESPADAS}</span>` : ''}${
         lleva.length ? `<span class="ru-cg">${lleva.map((l) => `<span class="ru-${l.lado}"><i class="ru-f"></i>${dibujoA(`r-${l.r}`, 17)}<u>${l.n === null ? '' : miles(l.n)}</u></span>`).join('')}</span>` : ''}<i class="ru-pun"></i></button>`);
@@ -254,7 +263,7 @@ function montar(ventana: HTMLElement): NonNullable<typeof mesa> {
     espera = window.setTimeout(pintarSuelo, 160);
 
     const enPantalla = tramos.map((t) => ({ t, l: t.posible ? t.linea.map(aPx) : correr(t.linea.map(aPx), 4.2 * an) }));
-    svg.innerHTML = enPantalla.map(({ t, l }) => {
+    svg.innerHTML = (m.circulos ?? []).map((c) => { const q = aPx(c.donde); return `<circle class="${c.clase}" cx="${q.x.toFixed(1)}" cy="${q.y.toFixed(1)}" r="${(c.radio * cam.k).toFixed(1)}"/>`; }).join('') + enPantalla.map(({ t, l }) => {
       if (t.posible) return trazo(l, '#fff3cc', 2.6 * an, ' stroke-dasharray="1 8" stroke-linecap="round" opacity=".75"');
       const ancho = (t.elegida ? 5 : 3.4) * an;
       let flechas = '', d = 0;
@@ -306,6 +315,7 @@ function montar(ventana: HTMLElement): NonNullable<typeof mesa> {
 
   /** Lo que hay que tener a la vista: la ruta elegida y, al trazarla, las ciudades a las que se puede ir. */
   function foco(): Punto[] {
+    if (m.foco) return m.foco;
     const r = laElegida(), ids = new Set<string>(r?.plazas ?? []), l: Punto[] = [];
     if (m.elegida) ids.add(m.elegida);
     if (m.trazando) posibles.slice(0, estrechoDePie() ? 6 : 10).forEach((z) => ids.add(z));
@@ -351,6 +361,11 @@ function montar(ventana: HTMLElement): NonNullable<typeof mesa> {
   capa.addEventListener('pointercancel', suelta);
   capa.addEventListener('wheel', (e) => { e.preventDefault(); const q = local(e); acercar(e.deltaY < 0 ? 1.14 : 0.877, q.x, q.y); }, { passive: false });
   capa.addEventListener('click', (e) => { if (movido) { e.stopPropagation(); movido = false; } }, true); // arrastrar no es tocar
+  capa.addEventListener('click', (e) => {
+    if ((e.target as Element).closest('button')) return;
+    const q = local(e), [x, y] = medio();
+    m.suelo?.({ x: (q.x - x) / cam.k + cam.x, y: (q.y - y) / cam.k + cam.y });
+  });
   zoom.querySelectorAll<HTMLElement>('[data-acerca]').forEach((b) => b.addEventListener('click', () => acercar(Number(b.dataset.acerca))));
   zoom.querySelector('[data-todo]')!.addEventListener('click', todo);
   new ResizeObserver(() => { if (vista && capa.isConnected) colocar(); }).observe(capa);

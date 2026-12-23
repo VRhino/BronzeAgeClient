@@ -19,9 +19,9 @@ export function contextoDe(a: Partial<Asentamiento>, p: Partial<ProyeccionJugado
 /** El cuerpo de una ventana con todos sus botones: `tocar('data-mirar', 'cobre')` hace el clic en el que lleva ese atributo y ese valor; `otros`, el resto de sus atributos. */
 export function botones(): { cuerpo: HTMLElement; tocar: (atributo: string, valor?: string, otros?: Record<string, string>) => unknown } {
   const clics = new Map<string, () => unknown>();
-  let tiene: (atributo: string) => string = () => '';
-  const cuerpo = { querySelector: () => null, querySelectorAll: (s: string) => [{ disabled: false, dataset: {}, querySelectorAll: () => [], toggleAttribute: () => {}, getAttribute: (t: string) => tiene(t), addEventListener: (_: string, f: () => unknown) => clics.set(s.slice(1, -1), f) }] };
-  return { cuerpo: cuerpo as unknown as HTMLElement, tocar: (atributo, valor = '', otros = {}) => { tiene = (t) => otros[t] ?? valor; return clics.get(atributo)!(); } };
+  let tiene: (atributo: string) => string = () => '', suyos: Record<string, string> = {};
+  const cuerpo = { querySelector: () => null, querySelectorAll: (s: string) => [{ disabled: false, dataset: {}, querySelectorAll: () => [], toggleAttribute: () => {}, getAttribute: (t: string) => tiene(t), hasAttribute: (t: string) => t in suyos, addEventListener: (_: string, f: () => unknown) => clics.set(s.slice(1, -1), f) }] };
+  return { cuerpo: cuerpo as unknown as HTMLElement, tocar: (atributo, valor = '', otros = {}) => { suyos = otros; tiene = (t) => otros[t] ?? valor; return clics.get(atributo)!(); } };
 }
 /** Una parte del Mercado como se usa: `ve`, su HTML entero; `toca`, un clic en un botón que esté a la vista. */
 export function enUso(html: (c: ContextoPlaza) => Pintado, cablear: (c: ContextoPlaza) => void, c: ContextoPlaza): { ve: () => string; toca: (atributo: string, valor?: string) => Promise<void> } {

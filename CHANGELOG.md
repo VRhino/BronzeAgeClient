@@ -3,6 +3,20 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.108] — 2026-12-23 · Taberna, Aedas, mercenarios y Salir al mundo
+
+Novedades:
+- La taberna es nueva: hablas con el halconero, el espía, el mercader o el minero en su mesa. Las Miradas y los informes se piden tocando el sitio en el mapa, y ves lo que cuesta antes de pagar.
+- Los informes de una ciudad enemiga ya se pueden leer: su plano, sus murallas, quién está dentro y su guarnición. Antes se pagaban y no llegaban.
+- Los mercenarios que se ofrecen están alrededor de su hoguera. Al tocar uno ves su equipo, su tropa y su fama, y eliges con qué pagas y por cuántos días. En A sueldo ves dónde está cada uno y qué le puedes mandar.
+- Salir al mundo enseña tu columna formada ante la puerta, y cambia según eliges tropa, carga, caravanas y mercenarios. Arriba ves tu Liderazgo, cuántos sois y a qué paso iréis.
+- Desde Salir al mundo decides quién se puede unir a ti, y te unes a un ejército que se prepara o que espera a la puerta.
+- El campamento de mercenarios tiene la misma pantalla que las ciudades. Si estás de paso, su mercado te vende de todo menos trigo; antes solo te enseñaba el trigo.
+- Los Aedas están de pie en la sala: toca a uno para oír lo que vende o encargarle una épica.
+- Todo esto vale también en el móvil de pie.
+
+Cliente: clases `st-…` en `estilos/sitios.css`. La taberna son `tabernaLocal`, `tabernaMapa` y `tabernaSabeis` (reglas en `tabernaLogica`; el plano de un informe, en `informePlaza`, también para Tu base › Hazañas); los mercenarios, `mercenariosHoguera` y `mercenariosSueldo`; el campamento, `campamento`, `campamentoMercado` y `campamentoFondo`; y la salida, `ventanaSalida` con `salida{Logica,Formacion,Tropa,Carga,Gente}`. `mapaDeRutas` sirve también a la taberna. `motor/proyeccion` ya pasa `informesPlaza`, que iba siempre vacío. Al partir en ejército desde una plaza, las caravanas y su carga van en `partirConvocatoria`. Salen `convocatoria`, `salidaComoEjercito`, `caravanasDeSalida`, `panelIntel`, `tabernaRegion` y `rumores`, con su CSS. El mismo motor, sin partida nueva.
+
 ## [0.271.107] — 2026-12-23 · La Facción, como un reino
 
 Novedades:

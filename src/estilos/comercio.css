@@ -361,6 +361,7 @@
 .ru-cosas { position: absolute; inset: 0; }
 .ru-k { position: absolute; display: block; padding: 0; cursor: pointer; }
 .ru-ban { pointer-events: none; opacity: 0.9; }
+span.ru-v { pointer-events: none; }
 .ru-k > .dibujo { position: absolute; inset: 0; width: 100% !important; height: 100% !important; }
 .ru-k > .dibujo { filter: drop-shadow(0 3px 3px #0007); }
 .ru-rot { position: absolute; left: 50%; top: calc(100% + 1px); transform: translateX(-50%); display: flex; align-items: center; gap: 5px; padding: 2px 9px; border-radius: 3px; white-space: nowrap; background: #1b1209ee; color: #fff0cc; box-shadow: 0 0 0 1.3px #c99a55, inset 4px 0 0 var(--fa), inset -4px 0 0 var(--fa); }

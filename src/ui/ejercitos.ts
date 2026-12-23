@@ -22,12 +22,6 @@ import { acto, banda, cabecera, cinta, cuantos, escapar, heroe, letrero, tropa }
 /** Héroes que hacen falta para que una formación sea un ejército (`FORMACION_EJERCITO.minimo` del backend). */
 export const MINIMO_FORMACION = 3;
 
-export const POLITICA: Record<'aceptar' | 'preguntar' | 'rechazar', string> = {
-  aceptar: 'abierto: se une quien llegue',
-  preguntar: 'decide el Líder (10 s)',
-  rechazar: 'cerrado',
-};
-
 const distancia = (a: { x: number; y: number }, b: { x: number; y: number }): number => Math.hypot(a.x - b.x, a.y - b.y);
 
 /** ¿Va el héroe a bordo de su columna a la puerta del lugar de `punto` (a `radioDePuerta` o menos de su borde), sin entrar? Lo que el motor 906fb24 acepta además de dentro. */

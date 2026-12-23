@@ -5,8 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 vi.stubGlobal('location', { protocol: 'http:', host: 'localhost' });
 vi.stubGlobal('fetch', vi.fn(async () => ({ ok: false, json: async () => ({}) })));
 const { estaContigo } = await import('../src/ui/sequitoReglas');
-const { mercenariosParaCaravana, mercenariosParaEjercito, mercenariosParaGuarnicion, htmlMercenariosPlaza, htmlMercenariosGuarnicion, esDisponible } = await import('../src/ui/mercenarios');
-const { htmlPreparacion } = await import('../src/ui/convocatoria');
+const { mercenariosParaCaravana, mercenariosParaEjercito, mercenariosParaGuarnicion, htmlMercenariosGuarnicion, contratosASueldo, esDisponible } = await import('../src/ui/mercenarios');
 const { htmlGuarnicion } = await import('../src/ui/panelGuarnicion');
 const { htmlCuerpoPueblo } = await import('../src/ui/pueblos');
 const { htmlParteAvanzada } = await import('../src/ui/avanzadas');
@@ -41,9 +40,7 @@ describe('mercenarios disponibles', () => {
     const a = plaza([contrato('heroe-6'), contrato('heroe-7', { orden: contigo })]);
     const pro = p(a, [contrato('heroe-8', { comandanteId: 'h', trabajo: 'servicio_personal', orden: contigo })]);
     expect(mercenariosParaCaravana(pro, a as never).map((c) => c.mercenarioId)).toEqual(['heroe-6']);
-    const html = htmlMercenariosPlaza(pro, a as never, (v) => v);
-    expect(html).toContain('Aquiles');
-    expect(html).not.toContain('Patroclo');
+    expect(contratosASueldo(a as never).map((c) => c.mercenarioId)).toEqual(['heroe-6']);
   });
   it('la guarnición separa los que ya guardan la plaza de los que se pueden mandar, sin los «Contigo»', () => {
     const a = plaza([contrato('heroe-6'), contrato('heroe-7', { orden: guarda }), contrato('heroe-8', { orden: contigo })]);
@@ -123,11 +120,8 @@ describe('Salir al mundo, Ejército: los mercenarios de la plaza', () => {
     expect(van.map((c) => c.mercenarioId)).toEqual(['heroe-7']);
     expect(libres.map((c) => c.mercenarioId)).toEqual(['heroe-6']);
   });
-  it('la preparación los enseña con «Añadir» y «Quitar»; sin ser el Líder, no', () => {
+  it('sin ser el Líder, ninguno', () => {
     const a = plaza([contrato('heroe-6'), contrato('heroe-7', { orden: unida })]);
-    const h = htmlPreparacion(pro(a), (v) => v)!.izquierda;
-    expect(h).toContain('data-conv-merc-anadir="heroe-6"');
-    expect(h).toContain('data-conv-merc-quitar="heroe-7"');
     expect(mercenariosParaEjercito(pro(a, { ...convocatoria, soyLider: false }), { ...convocatoria, soyLider: false } as never)).toEqual({ van: [], libres: [] });
   });
 });

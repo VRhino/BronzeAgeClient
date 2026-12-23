@@ -753,7 +753,7 @@
 .ciudad-screen:has(> .asent-cuerpo > .vp-carta:not([hidden])) .misiones-rastreador { visibility: hidden; }
 @media (min-width: 1341px) {
   .ciudad-screen:has(.pz-losa.vp:not([hidden])) .pz-medidores { display: flex; }
-  .ciudad-screen:has(.pz-losa.vp:not([hidden])) .pz-medidores > :not(.asent-pie-orden) { display: none; }
+  .ciudad-screen:has(.pz-losa.vp:not([hidden])) .pz-medidores > :not(.asent-pie-orden, .st-solo2) { display: none; }
 }
 @media (max-width: 1180px) and (min-width: 761px) {
   .vp.vp-carta { right: 98px; }

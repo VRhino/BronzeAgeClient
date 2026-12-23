@@ -1,9 +1,11 @@
 // La tanda del 19-11 (cliente 0.221.0, motor ca67e25): lo que come la plaza, la ventana «Almacén» a la puerta (0.222.0) y el Tesorero con el almacén cerrado.
 import { describe, expect, test, vi } from 'vitest';
 import { create } from '@bufbuild/protobuf';
+import { botones, texto } from './plaza/contexto';
 import datos from './plaza/datos.json';
 import type { ProyeccionJugador } from '../src/apiCliente';
 import type { Asentamiento } from '../src/tiposDominio';
+import type { SitioAlmacen } from '../src/ui/almacenPuerta';
 import { AsentamientoSchema } from '../src/contrato/gen/bronzeage/v1/entities_pb';
 import { CantidadesSchema } from '../src/contrato/gen/bronzeage/v1/common_pb';
 
@@ -12,9 +14,8 @@ vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => datos })
 
 const { plazaDeContrato } = await import('../src/motor/proyeccion');
 const { textoComida } = await import('../src/ui/consumoPausado');
-const { htmlAlmacenes, sitioPersonal, htmlAlmacenPuerta, sitioDePlaza, sitioDePueblo } = await import('../src/ui/almacenPuerta');
-
-const e = (t: string): string => t;
+const { sitioPersonal, sitioDePlaza, sitioDePueblo } = await import('../src/ui/almacenPuerta');
+const { cablearTrasvase, htmlTrasvase } = await import('../src/ui/panelAlmacen');
 
 const proy = (o: { lider?: boolean } = {}): ProyeccionJugador =>
   ({
@@ -43,43 +44,58 @@ describe('lo que come la plaza', () => {
   });
 });
 
+/** El almacén abierto con el carro: `ve`, su HTML; `toca`, un clic en lo que esté a la vista. Los toques mueven de 10 en 10 si no se dice otra cosa. */
+function abierto(p: ProyeccionJugador, sitios: SitioAlmacen[]) {
+  const ejecutar = vi.fn(async () => null), ve = (): string => htmlTrasvase(p, sitios).html;
+  const toca = (atributo: string, valor: string): void => { expect(ve()).toContain(`${atributo}="${valor}"`); const b = botones(); cablearTrasvase({ cuerpo: b.cuerpo, ejecutar }, p, sitios, () => {}); b.tocar(atributo, valor); };
+  toca('data-punado', '10');
+  return { ve, toca, ejecutar };
+}
+/** El botón de ese bien, con sus atributos. */
+const boton = (html: string, atributo: string): string => html.match(new RegExp(`<button[^>]*${atributo}[^>]*>`))?.[0] ?? '';
+
 describe('la ventana «Almacén» a la puerta', () => {
-  const plaza = (x: Partial<Asentamiento> = {}) => ({ id: 'as-1', nombre: 'Micenas', almacen: { trigo: { cantidad: 40 }, cobre: { cantidad: 0 } }, ...x }) as unknown as Asentamiento;
-  const flechas = (html: string, r: string): string => html.match(new RegExp(`data-carga-fila="${r}"[^>]*>`))?.[0] ?? '';
+  const plaza = (x: Partial<Asentamiento> = {}) => ({ id: 'as-1', nombre: 'Micenas', almacen: { trigo: { cantidad: 40 }, cobre: { cantidad: 0 }, madera: { cantidad: 95, capacidad: 100 } }, ...x }) as unknown as Asentamiento;
 
-  test('es la pieza de «Salir al mundo»: una fila por bien con algo (almacén | flechas | carro) y la tira de carga', () => {
-    const html = htmlAlmacenPuerta(proy(), sitioDePlaza(proy(), plaza()), e);
-    expect(html).toContain('data-carga-fila="trigo" data-hay="40" data-ya="0"');
-    expect(html).toContain('data-carga-fila="madera" data-hay="0" data-ya="10"');
-    expect(html).not.toContain('data-carga-fila="cobre"');
-    expect(html).toContain('data-carga-tira');
-    expect(html).toContain('data-carga-dejable="1"');
-    expect(html).not.toContain('Confirmar');
+  test('lo que hay en la plaza y lo que va en el carro; lo que no hay, no sale', () => {
+    const html = abierto(proy(), [sitioDePlaza(proy(), plaza())]).ve();
+    expect(html).toContain('data-subir="trigo"');
+    expect(html).toContain('data-bajar="madera"');
+    expect(html).not.toContain('cobre');
+    expect(html).not.toContain('data-sitio');
   });
 
-  test('cada flecha manda su orden al momento: sacar de la plaza y dejar en ella', () => {
-    const s = sitioDePlaza(proy(), plaza());
-    expect(s.sacar('trigo', 10)).toEqual(['cargarDePlaza', { asentamientoId: 'as-1', recurso: 'trigo', cantidad: 10 }]);
-    expect(s.dejar('madera', 5)).toEqual(['dejarEnPlaza', { asentamientoId: 'as-1', recurso: 'madera', cantidad: 5 }]);
+  test('cada toque manda su orden al momento: el puñado, lo que quede o lo que quepa', () => {
+    const f = abierto(proy(), [sitioDePlaza(proy(), plaza())]);
+    f.toca('data-subir', 'trigo');
+    expect(f.ejecutar).toHaveBeenLastCalledWith('cargarDePlaza', { asentamientoId: 'as-1', recurso: 'trigo', cantidad: 10 });
+    f.toca('data-punado', '50');
+    f.toca('data-subir', 'trigo');
+    expect(f.ejecutar).toHaveBeenLastCalledWith('cargarDePlaza', { asentamientoId: 'as-1', recurso: 'trigo', cantidad: 40 });
+    f.toca('data-bajar', 'madera'); // caben 5
+    expect(f.ejecutar).toHaveBeenLastCalledWith('dejarEnPlaza', { asentamientoId: 'as-1', recurso: 'madera', cantidad: 5 });
   });
 
-  test('cerrado a los ciudadanos: las flechas de sacar salen apagadas con su motivo (sí el Tesorero)', () => {
+  test('cerrado a los ciudadanos: no se saca y dice por qué, pero se deja; el Tesorero, sí saca', () => {
     const cerrada = { almacenCerradoACiudadanos: true };
-    const s = sitioDePlaza(proy(), plaza(cerrada));
-    expect(flechas(htmlAlmacenPuerta(proy(), s, e), 'trigo')).toContain('data-motivo-sube="El Gobernador ha cerrado');
-    expect(flechas(htmlAlmacenPuerta(proy(), s, e), 'madera')).not.toContain('data-motivo-baja');
-    const t = sitioDePlaza(proy(), plaza({ ...cerrada, cargos: { tesoreroId: 'heroe-1' } } as Partial<Asentamiento>));
-    expect(flechas(htmlAlmacenPuerta(proy(), t, e), 'trigo')).not.toContain('data-motivo-sube');
+    const html = abierto(proy(), [sitioDePlaza(proy(), plaza(cerrada))]).ve();
+    expect(texto(html)).toContain('No se puede sacar El Gobernador ha cerrado');
+    expect(html).not.toContain('data-subir');
+    expect(boton(html, 'data-bajar="madera"')).not.toContain('disabled');
+    expect(abierto(proy(), [sitioDePlaza(proy(), plaza({ ...cerrada, cargos: { tesoreroId: 'heroe-1' } } as Partial<Asentamiento>))]).ve()).toContain('data-subir="trigo"');
   });
 
   test('en un pueblo solo se deja lo que produce, hasta su capacidad', () => {
-    const s = sitioDePueblo({ id: 'pueblo-4', almacen: { cobre: 25 }, capacidad: 30 }, 'Cobre de Micenas', ['cobre']);
-    const html = htmlAlmacenPuerta(proy(), s, e);
-    expect(flechas(html, 'madera')).toContain('data-motivo-baja="El pueblo solo guarda lo que produce."');
-    expect(flechas(html, 'cobre')).toContain('data-hueco="5"');
-    expect(html).toContain('Al pueblo solo se le deja lo que produce');
-    expect(s.sacar('cobre', 10)).toEqual(['cargarDePueblo', { puebloId: 'pueblo-4', recurso: 'cobre', cantidad: 10 }]);
-    expect(s.dejar('cobre', 5)).toEqual(['dejarEnPueblo', { puebloId: 'pueblo-4', recurso: 'cobre', cantidad: 5 }]);
+    const p = proy();
+    p.ejercitos[0]!.suministro = { madera: 10, cobre: 8 };
+    const f = abierto(p, [sitioDePueblo({ id: 'pueblo-4', almacen: { cobre: 25 }, capacidad: 30 }, 'Cobre de Micenas', ['cobre'])]);
+    expect(boton(f.ve(), 'data-bajar="madera"')).toContain('disabled');
+    expect(boton(f.ve(), 'data-bajar="madera"')).toContain('El pueblo solo guarda lo que produce.');
+    expect(f.ve()).toContain('Al pueblo solo se le deja lo que produce');
+    f.toca('data-bajar', 'cobre');
+    expect(f.ejecutar).toHaveBeenLastCalledWith('dejarEnPueblo', { puebloId: 'pueblo-4', recurso: 'cobre', cantidad: 5 });
+    f.toca('data-subir', 'cobre');
+    expect(f.ejecutar).toHaveBeenLastCalledWith('cargarDePueblo', { puebloId: 'pueblo-4', recurso: 'cobre', cantidad: 10 });
   });
 });
 
@@ -90,31 +106,27 @@ describe('la ventana «Almacén» por dentro (0.223.0)', () => {
     p.heroe.capacidadAlmacenPersonal = 35;
     return p as unknown as ProyeccionJugador;
   };
+  const sitioPlaza = () => sitioDePlaza(proy(), { id: 'as-1', nombre: 'Micenas', almacen: { trigo: { cantidad: 40 } } } as unknown as Asentamiento);
 
-  test('el almacén personal: sacar y guardar con su orden por recurso, hasta su capacidad', () => {
-    const p = conPersonal();
-    const s = sitioPersonal(p);
-    expect(s.sacar('cobre', 10)).toEqual(['sacarDelAlmacenPersonal', { recurso: 'cobre', cantidad: 10 }]);
-    expect(s.dejar('madera', 10)).toEqual(['guardarEnAlmacenPersonal', { recurso: 'madera', cantidad: 10 }]);
-    expect(htmlAlmacenPuerta(p, s, e)).toContain('data-carga-fila="madera" data-hay="0" data-ya="10" data-hueco="5"');
+  test('el almacén personal: sacar y guardar con su orden, hasta su capacidad', () => {
+    const p = conPersonal(), f = abierto(p, [sitioPersonal(p)]);
+    f.toca('data-subir', 'cobre');
+    expect(f.ejecutar).toHaveBeenLastCalledWith('sacarDelAlmacenPersonal', { recurso: 'cobre', cantidad: 10 });
+    f.toca('data-bajar', 'madera'); // caben 5
+    expect(f.ejecutar).toHaveBeenLastCalledWith('guardarEnAlmacenPersonal', { recurso: 'madera', cantidad: 5 });
   });
 
   test('solo el Líder de la columna mueve el carro con el almacén personal', () => {
-    const p = conPersonal({ lider: false });
-    const html = htmlAlmacenPuerta(p, sitioPersonal(p), e);
-    expect(html).toMatch(/data-carga-fila="cobre"[^>]*data-motivo-sube="Solo el Líder/);
-    expect(html).toMatch(/data-carga-fila="madera"[^>]*data-motivo-baja="Solo el Líder/);
+    const p = conPersonal({ lider: false }), html = abierto(p, [sitioPersonal(p)]).ve();
+    expect(texto(html)).toContain('No se puede sacar Solo el Líder');
+    expect(boton(html, 'data-bajar="madera"')).toContain('disabled');
   });
 
-  test('con dos almacenes sale el selector; con uno, no', () => {
-    const p = conPersonal();
-    const plaza = sitioPlaza();
-    const dos = htmlAlmacenes(p, [plaza, sitioPersonal(p)], e);
-    expect(dos).toContain('data-alm-sitio="plaza:as-1"');
-    expect(dos).toContain('Personal ↔ carro');
-    expect(dos).toMatch(/data-alm-sitio="plaza:as-1" aria-pressed="true"/);
-    expect(htmlAlmacenes(p, [sitioPersonal(p)], e)).not.toContain('data-alm-sitio');
+  test('con dos almacenes se elige con cuál se mueve el carro', () => {
+    const p = conPersonal(), f = abierto(p, [sitioPlaza(), sitioPersonal(p)]);
+    expect(boton(f.ve(), 'data-sitio="plaza:as-1"')).toContain('aria-pressed="true"');
+    expect(f.ve()).toContain('data-subir="trigo"');
+    f.toca('data-sitio', 'personal');
+    expect(f.ve()).toContain('data-subir="cobre"');
   });
-
-  const sitioPlaza = () => sitioDePlaza(proy(), { id: 'as-1', nombre: 'Micenas', almacen: { trigo: { cantidad: 40 } } } as unknown as Asentamiento);
 });

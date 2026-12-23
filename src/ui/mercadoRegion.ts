@@ -16,7 +16,7 @@ import { minutosEntre } from './mercadoRutas';
 import { acto, escapar, letrero } from './piezas';
 import { cablearReglas, htmlRegla, vivo, type Regla } from './regla';
 import { motivoSinEncargo } from './rutasLogica';
-import { informesDeOrdenesVigentes } from './tabernaRegion';
+import { informesDeOrdenesVigentes } from './tabernaLogica';
 import { alTocar, cuantoHay, fila, FLECHA, mandar, nada, nombreDeRecurso, reloj, type Pintado } from './ventanaPlaza';
 
 let elegida: { id: string; cantidad: number } | null = null;

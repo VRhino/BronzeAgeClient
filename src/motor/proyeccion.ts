@@ -206,10 +206,11 @@ function edificio(e: pb.Edificio): d.Edificio {
   };
 }
 
+const celdasDeMuro = (l: pb.CeldaMuro[]): d.CeldaMuro[] => l.map((c) => ({ col: c.col, row: c.fila, clase: CLASE_CELDA[c.clase] ?? 'muro' }));
 function recinto(r: pb.Recinto): d.Recinto {
   return {
     id: r.id, nivel: r.nivel, avance: r.avance, mejorandoA: r.mejorandoA, mejoradas: r.mejoradas, siguienteCeldaEn: instante(r.siguienteCeldaEnMs),
-    celdas: r.celdas.map((c) => ({ col: c.col, row: c.fila, clase: CLASE_CELDA[c.clase] ?? 'muro' })),
+    celdas: celdasDeMuro(r.celdas),
   };
 }
 
@@ -1103,7 +1104,12 @@ export function proyectar(c: Contexto): ProyeccionJugador | PartidaSinHeroe {
       id: m.id, faccionId: m.faccionId, origenId: m.origenId, centro: punto(m.centro), radio: mil(m.radio),
       compradaEn: instante(m.compradaEnMs)!, expiraEn: instante(m.expiraEnMs)!, libreEn: instante(m.libreEnMs)!,
     })),
-    informesPlaza: [],
+    informesPlaza: deAmbito('VISTA:', 'informe').map((i) => ({
+      asentamientoId: i.asentamientoId, faccionId: i.faccionId, nombre: i.nombre || undefined, nivel: i.nivel, conocidoEn: instante(i.conocidoEnMs)!, heroesIds: i.heroesIds,
+      edificios: i.edificios.map((e) => ({ tipo: e.tipo, posicion: punto(e.posicion), estado: ESTADO_EDIFICIO[e.estado] ?? 'activo', nivelInterno: e.nivelInterno, ambito: e.ambito === pb.AmbitoEdificio.MAPA ? 'mapa' as const : 'asentamiento' as const })),
+      recintos: i.recintos.map((r) => ({ nivel: r.nivel, avance: r.avance, celdas: celdasDeMuro(r.celdas) })),
+      guarnicion: i.guarnicion.map((g) => ({ tropaId: g.tropaId, cantidad: g.cantidad, heroeId: g.heroeId })),
+    })),
     tarifasIntel: { mirada: { radio: 0, duracionMinutos: 0, oroBase: 0, oroPorUnidad: 0, cooldownMinutos: 0 }, informe: { oroPorNivel: 0, cooldownMinutos: 0 }, cupoMiradas: { porNivelDeTaberna: [], campamento: 0 }, region: { oro: 0, cooldownMinutos: 0, caducidadMinutos: 0 } },
     zonasFusionadas: deAmbito('VISTA:', 'zonaFaccion').map((z) => ({ faccionId: z.faccionId, contornos: contornos(z.contornos) })),
     relaciones: [...deAmbito('FACCION:', 'relacion'), ...deAmbito('VISTA:', 'relacion')].filter((r, i, l) => l.findIndex((x) => x.id === r.id) === i).map(relacion),
