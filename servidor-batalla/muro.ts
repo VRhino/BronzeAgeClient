@@ -1,12 +1,13 @@
 // El muro del fuerte (docs/Batallas_Por_Individuos.md, «El muro»): los dos pisos de la batalla, el suelo y lo de arriba del muro, que se
 // juntan en las subidas; y sus puertas, que empiezan cerradas, se abren y se cierran, se toman con su torreón y se rompen.
-import { obraDeFuerte } from '../src/batalla/campo/fuerte';
+import { obraDeFuerte, trazadoDeFuerte } from '../src/batalla/campo/fuerte';
 import type { Spawns } from '../src/batalla/campo/generador';
 import { estampar, SUELO, type Caja, type Rejilla, type Trazado } from '../src/batalla/campo/pueblo';
 import type { Lado } from './protocolo';
-import { activo, esDeTiro, VELOCIDAD_CABALLERIA, type Batalla, type RechazoDeOrden } from './reglas';
+import { activo, esDeTiro, ordenar, quitarHombres, VELOCIDAD_CABALLERIA, type Batalla, type Bloque, type RechazoDeOrden } from './reglas';
 import { aCaja, conCajas, solidosDe, type Solidos } from './solidos';
-import { prepararZonas } from './camino';
+import { prepararZonas, retocarZonas } from './camino';
+import { cabezaDe, ESCALA, pieDe, pisaEn, sitioDeEscala, subidoEn, type Escala, type ObraDeEscalas } from './escalas';
 
 interface P {
   x: number;
@@ -14,11 +15,12 @@ interface P {
 }
 
 /** Lo que hay en cada celda de la rejilla del suelo: nada que se pise, solo suelo, solo muro, una subida (los dos pisos, y se pasa de uno
- * a otro) o los dos sin subida (bajo un torreón, la boca de su puerta). */
-export const CLASE = { nada: 0, suelo: 1, muro: 2, subida: 3, bajoTorreon: 4 } as const;
+ * a otro), los dos sin subida (bajo un torreón, la boca de su puerta) o una escala apoyada (una subida por la que se trepa). */
+export const CLASE = { nada: 0, suelo: 1, muro: 2, subida: 3, bajoTorreon: 4, escala: 5 } as const;
 
 /** Los dos pisos: el del muro, con su rejilla y sus sólidos (lo que no es muro), la `clase` de cada celda, lo de arriba del muro (`muros`, con
- * `fuera` si da al campo) y el suelo sin puertas (las cerradas se le añaden, `rehacer`). */
+ * `fuera` si da al campo) y el suelo sin puertas (las cerradas se le añaden, `rehacer`); lo que mira una escala (`obra`) y la base del defensor
+ * (`dentro`). Las escalas apoyadas están en el muro, sus clases y sus enlaces (`apoyar`). */
 export interface Pisos {
   muro: Rejilla;
   solidosMuro: Solidos;
@@ -27,6 +29,8 @@ export interface Pisos {
   muros: (Caja & { fuera: boolean })[];
   subidas: Caja[];
   suelo: { noSePisa: Rejilla; solidos: Solidos };
+  obra: ObraDeEscalas;
+  dentro: P;
 }
 
 /** Una puerta: su hoja (cerrada, una caja en la cara de fuera del muro), su torreón, si da al campo (`fuera`), su `vida` (lo que le queda de
@@ -82,7 +86,14 @@ export function ponerMuro(batalla: Batalla, spawns: Spawns): void {
     clase[k] = g0 && g1 ? (subida[k] ? CLASE.subida : CLASE.bajoTorreon) : g0 ? CLASE.suelo : g1 ? CLASE.muro : CLASE.nada;
     enlace[k] = clase[k] === CLASE.subida ? 1 : 0;
   }
-  batalla.pisos = { muro, solidosMuro: solidosDe(null, muro), clase, enlace, muros: o.muros, subidas: o.subidas, suelo: { noSePisa: r, solidos: s } };
+  const t = trazadoDeFuerte(spawns), dentro = t.banderas.defensor, base = t.banderas.atacante;
+  batalla.pisos = { muro, solidosMuro: solidosDe(null, muro), clase, enlace, muros: o.muros, subidas: o.subidas, suelo: { noSePisa: r, solidos: s }, obra: o, dentro };
+  // los juegos de escalas, en fila delante de la bandera del atacante, de cara al fuerte
+  const d = Math.hypot(dentro.x - base.x, dentro.y - base.y), hx = (dentro.x - base.x) / d, hy = (dentro.y - base.y) / d;
+  batalla.escalas = Array.from({ length: ESCALA.juegos.fuerte }, (_, i) => {
+    const k = (i - (ESCALA.juegos.fuerte - 1) / 2) * 9;
+    return { id: `escala-${i}`, x: base.x + hx * 14 - hy * k, y: base.y + hy * 14 + hx * k, rumbo: Math.atan2(hy, hx), estado: 'suelo' as const, caidas: 0, t: 0 };
+  });
   batalla.puertas = o.puertas.map((p, i) => {
     const m = { x: (p.a.x + p.b.x) / 2, y: (p.a.y + p.b.y) / 2 }, w = Math.hypot(p.b.x - p.a.x, p.b.y - p.a.y);
     const t = o.torreones.reduce((a, b) => (Math.hypot(b.x - m.x, b.y - m.y) < Math.hypot(a.x - m.x, a.y - m.y) ? b : a));
@@ -94,11 +105,13 @@ export function ponerMuro(batalla: Batalla, spawns: Spawns): void {
   rehacer(batalla);
 }
 
-/** El suelo con las puertas cerradas: lo que no se pisa y los sólidos; los caminos de antes ya no valen (`Batalla.obras`). */
+/** El suelo con las puertas cerradas y las escalas apoyadas (en él, lo de la cara del muro se pisa): lo que no se pisa y los sólidos; los caminos
+ * de antes ya no valen (`Batalla.obras`). */
 function rehacer(batalla: Batalla): void {
   const p = batalla.pisos!, cerradas = batalla.puertas!.filter((x) => !x.abierta).map((x) => x.hoja);
   const r = { ...p.suelo.noSePisa, celdas: p.suelo.noSePisa.celdas.slice() };
   estampar({ casas: cerradas, extraccion: null, cerca: [], campamentos: { atacante: { tramos: [] }, defensor: { tramos: [] } } } as unknown as Trazado, r);
+  for (const e of batalla.escalas ?? []) if (e.estado === 'puesta') enCaja(r, e.sitio!, (k) => void (r.celdas[k] = SUELO.libre));
   batalla.noSePisa = r;
   batalla.solidos = conCajas(p.suelo.solidos, cerradas);
   batalla.obras = (batalla.obras ?? 0) + 1;
@@ -155,3 +168,121 @@ export function puertear(batalla: Batalla, dt: number): void {
   }
   if (cambio) rehacer(batalla);
 }
+
+// ─────────────────────────── las escalas ───────────────────────────
+
+/** El juego que lleva a cuestas (o está apoyando) la escuadra `id`. */
+export const escalaDe = (batalla: Batalla, id: string): Escala | undefined => batalla.escalas?.find((e) => e.lleva === id && (e.estado === 'llevada' || e.estado === 'apoyando'));
+const bloque = (batalla: Batalla, id: string) => batalla.bloques.find((b) => b.id === id);
+/** ¿Trepa `h` (está en una escala, aún sin pisar el muro)? */
+export const trepa = (batalla: Batalla, h: P & { piso?: number }): boolean => h.piso === 3 && !!batalla.escalas?.some((e) => e.estado === 'puesta' && aCaja(e.sitio!, h) === 0 && subidoEn(e.sitio!, h) < 1);
+
+/** Ir a por el juego `escala` y cogerlo al llegar: solo el atacante, a pie, sin otro a cuestas. */
+export function cogerEscala(batalla: Batalla, heroe: string, id: string, escala: string): RechazoDeOrden | null {
+  const b = bloque(batalla, id), e = batalla.escalas?.find((x) => x.id === escala);
+  if (!b || !e) return 'no_existe';
+  if (b.lado !== 'atacante' || e.estado === 'rota') return 'sin_escala';
+  if (b.tropa.velocidad >= VELOCIDAD_CABALLERIA) return 'no_a_pie';
+  if (e.estado !== 'suelo' || escalaDe(batalla, id)) return 'escala_ocupada';
+  const r = ordenar(batalla, heroe, id, { mover: { x: e.x, y: e.y } });
+  if (!r) e.cogiendo = id;
+  return r;
+}
+
+/** Llevar el juego que tiene a cuestas al muro, donde se pincha `p` (`sitioDeEscala`), y apoyarlo al llegar a su pie. */
+export function escalarMuro(batalla: Batalla, heroe: string, id: string, p: P): RechazoDeOrden | null {
+  const e = escalaDe(batalla, id), q = batalla.pisos;
+  if (!bloque(batalla, id)) return 'no_existe';
+  if (!e || !q) return 'sin_escala';
+  const sitio = sitioDeEscala(q.obra, q.dentro, pisaEn(q.suelo.noSePisa), p, batalla.escalas!.flatMap((x) => (x !== e && x.sitio ? [x.sitio] : [])));
+  if (!sitio?.vale) return 'no_se_escala';
+  const c = sitio.c;
+  const r = ordenar(batalla, heroe, id, { mover: pieDe(c), rumbo: c.giro });
+  if (!r) [e.sitio, e.estado, e.t] = [c, 'llevada', 0];
+  return r;
+}
+
+/** La escuadra `id` recibe otra orden: deja de ir a por su juego y de apoyar el suyo (lo sigue llevando). */
+export function olvidarEscalas(batalla: Batalla, id: string): void {
+  for (const e of batalla.escalas ?? []) {
+    if (e.cogiendo === id) e.cogiendo = undefined;
+    if (e.lleva === id) [e.estado, e.sitio, e.t] = ['llevada', undefined, 0];
+  }
+}
+
+/** Lo que había en el muro, sus clases y sus enlaces bajo cada escala apoyada, para dejarlo como estaba al caer. */
+const bajoLaEscala = new WeakMap<Escala, [number, number, number, number][]>();
+/** Apoya (o quita, `quitar`) la escala `e` en el muro, sus clases y sus enlaces: en su sitio, una subida (se pisa en los dos pisos y se pasa de
+ * uno a otro). Se cambian en su sitio, y las zonas del muro solo en sus celdas (`retocarZonas`): copiar y recalcular el muro entero daba un
+ * tirón mayor que el de abrir una puerta. */
+function apoyar(batalla: Batalla, e: Escala, quitar = false): void {
+  const p = batalla.pisos!, m = p.muro.celdas;
+  if (quitar) for (const [k, a, b, c] of bajoLaEscala.get(e) ?? []) [m[k], p.clase[k], p.enlace[k]] = [a, b, c];
+  else {
+    const antes: [number, number, number, number][] = [];
+    enCaja(p.muro, e.sitio!, (k) => void (antes.push([k, m[k]!, p.clase[k]!, p.enlace[k]!]), (m[k] = SUELO.libre), (p.clase[k] = CLASE.escala), (p.enlace[k] = 1)));
+    bajoLaEscala.set(e, antes);
+  }
+  retocarZonas(p.muro, (bajoLaEscala.get(e) ?? []).map(([k]) => k));
+}
+
+/** Un paso de las escalas: se coge la de quien llega a ella; la llevada va con su escuadra (y se queda en el suelo si huye o cae) y, a su
+ * pie, se apoya en `ESCALA.apoyar` s; la apoyada la tira el defensor con hombres en su cabeza `ESCALA.tirar` s mientras ningún atacante
+ * esté arriba junto a ella. */
+export function escalear(batalla: Batalla, dt: number): void {
+  let cambio = false;
+  for (const e of batalla.escalas ?? []) {
+    const c = e.cogiendo && bloque(batalla, e.cogiendo);
+    if (e.cogiendo && (!c || !activo(c) || e.estado !== 'suelo')) e.cogiendo = undefined;
+    else if (c && Math.hypot(c.x - e.x, c.y - e.y) <= 4) [e.estado, e.lleva, e.cogiendo] = ['llevada', c.id, undefined];
+    const b = e.lleva ? bloque(batalla, e.lleva) : undefined;
+    if (e.estado === 'llevada' || e.estado === 'apoyando') {
+      if (!b || !activo(b)) {
+        [e.estado, e.lleva, e.sitio, e.t] = ['suelo', undefined, undefined, 0];
+        continue;
+      }
+      if (e.estado === 'llevada') {
+        [e.x, e.y, e.rumbo] = [b.x, b.y, b.rumbo];
+        if (e.sitio && Math.hypot(b.x - pieDe(e.sitio).x, b.y - pieDe(e.sitio).y) <= 3) [e.estado, e.t, e.x, e.y, e.rumbo] = ['apoyando', 0, pieDe(e.sitio).x, pieDe(e.sitio).y, e.sitio.giro];
+      } else if ((e.t += dt) >= ESCALA.apoyar) {
+        [e.estado, e.lleva, e.lado, e.t] = ['puesta', undefined, b.lado, 0];
+        apoyar(batalla, e);
+        cambio = true;
+      }
+    } else if (e.estado === 'puesta') {
+      const zona = { ...cabezaDe(e.sitio!), ancho: 4, fondo: ESCALA.ancho + 2, giro: e.sitio!.giro }, hay = { suyo: false, otro: false };
+      for (const o of batalla.bloques) if (activo(o)) for (const h of o.hombres ?? []) if (h.piso === 2 && aCaja(zona, h) === 0) hay[o.lado === e.lado ? 'suyo' : 'otro'] = true;
+      e.t = hay.otro && !hay.suyo ? e.t + dt : 0;
+      if (e.t >= ESCALA.tirar) cambio = !!caer(batalla, e);
+    }
+  }
+  if (cambio) rehacer(batalla);
+}
+
+/** Cae la escala `e`: quien va por encima de la mitad muere, los de debajo caen a su pie y quien ya pisa el muro se queda arriba. La escuadra
+ * sigue donde quedan más de sus hombres. A la segunda caída, se rompe; si no, queda en el suelo, a su pie, para volver a cogerla. */
+// shortcut: los de la escuadra que quedan del otro lado (arriba o al pie) se quedan allí sin poder seguirla; que busquen su camino si se ve en partida
+function caer(batalla: Batalla, e: Escala): true {
+  const c = e.sitio!, pie = pieDe(c), cabeza = cabezaDe(c), suelo = pisaEn(batalla.pisos!.suelo.noSePisa), ux = -Math.sin(c.giro), uy = Math.cos(c.giro);
+  apoyar(batalla, e, true);
+  for (const b of batalla.bloques) {
+    if (!b.hombres) continue;
+    const muertos: number[] = [];
+    b.hombres.forEach((h, i) => {
+      if (h.piso !== 3 || aCaja(c, h) > 0) return;
+      const s = subidoEn(c, h);
+      if (s >= 1) h.piso = 2;
+      else if (s > 0.5) muertos.push(i);
+      else Object.assign(h, suelo(h) ? {} : { x: pie.x + ux * ((i % 6) - 2.5), y: pie.y + uy * ((i % 6) - 2.5) }, { piso: 1, aturdido: batalla.t + 2 });
+    });
+    if (muertos.length) {
+      quitarHombres(b, muertos);
+      b.soldados -= muertos.length;
+    }
+    if (b.piso === 3 && aCaja(c, b) === 0) mudar(b, b.hombres.filter((h) => h.piso === 2).length * 2 > b.hombres.length ? { ...cabeza, piso: 2 } : { ...pie, piso: 1 });
+  }
+  e.caidas++;
+  Object.assign(e, { estado: e.caidas >= ESCALA.caidas ? 'rota' : 'suelo', x: pie.x, y: pie.y, sitio: undefined, lado: undefined, t: 0 });
+  return true;
+}
+const mudar = (b: Bloque, a: P & { piso: number }) => void ([b.x, b.y, b.piso, b.ruta] = [a.x, a.y, a.piso, undefined]);

@@ -3,6 +3,18 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.108] — 2026-12-23 · Las escalas de asalto
+
+Novedades:
+- En el asalto a un fuerte hay tres juegos de escalas delante de tu campamento: clic derecho en uno y una escuadra de a pie se lo carga.
+- Con la escala a cuestas no se corre, no se dispara ni se forma muro de escudos; si la escuadra huye, la deja en el suelo para otra.
+- Clic derecho en la muralla con ella y va a apoyarla, en 5 segundos. Al pasar el ratón ves dónde quedaría: verde si cabe, roja si no (junto a una torre o una puerta, o con agua o roca delante).
+- Por la escala se sube despacio, sin pelear y recibiendo más golpes; una escuadra sin nadie enfrente está arriba en unos 25 segundos, y otras pueden subir detrás.
+- Si los defensores llegan arriba antes que tú, la empujan: los de arriba de la escala mueren y los de abajo caen. Se puede volver a levantar una vez; a la segunda se rompe.
+- La defensa manda gente a cada escala que se apoya, y quien huye desde lo alto del muro baja por la suya si le queda cerca.
+
+Servidor y cliente: los juegos (`servidor-batalla/escalas.ts`, `ESCALA`) y su sitio, el mismo en los dos (`sitioDeEscala`); apoyada, la escala es una subida más del mapa de pisos (`CLASE.escala`), puesta y quitada en su sitio con sus zonas retocadas (`retocarZonas`), sin más tirón que abrir una puerta; las órdenes `coger` y `escalar`, `Paso.escalas` y cinco rechazos nuevos; quien trepa va a su paso, sin pegar y con un 50 % más de daño; la caída (`muro.ts`, `escalear`); y la IA del defensor a su cabeza. El cliente pinta los juegos, la escala a cuestas, la que se alza, la apoyada y la rota, y a los que trepan a su altura, con la escala fantasma verde o roja. Reglas en `docs/Batallas_Por_Individuos.md` §9; pruebas en `pruebas/batallaEscalas.test.ts`; la mesa, `?tipo=fuerte`.
+
 ## [0.271.107] — 2026-12-23 · Se pelea en lo alto del muro
 
 Novedades:

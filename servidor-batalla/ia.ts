@@ -4,6 +4,7 @@
 import { activo, ALTURA, pisoDe, VELOCIDAD_CABALLERIA, blancoDeJabalinas, empujarSiPuede, bloqueada, distancia, esDeTiro, fondo, ponerFormacion, REGLAS, trabados, type Batalla, type Bloque, type OrdenDeBloque } from './reglas';
 import type { Lado } from './protocolo';
 import { mandarPuerta, type Puerta } from './muro';
+import { cabezaDe } from './escalas';
 
 interface P {
   x: number;
@@ -39,6 +40,8 @@ interface Tarea {
   meta?: P;
   radio: number;
   pegada?: boolean;
+  /** El piso de la meta: 2, en lo alto del muro (la cabeza de una escala). */
+  piso?: 2;
 }
 const LIBRE: Tarea = { radio: Infinity };
 
@@ -133,6 +136,14 @@ function repartir(batalla: Batalla, lado: Lado, cuerpos: Bloque[]): Map<Bloque, 
   // la más cercana de ellas, y con las de fuera abiertas y todas las de dentro cerradas, la más cercana de dentro
   const fuera = batalla.puertas?.filter((p) => p.fuera) ?? [], dentro = batalla.puertas?.filter((p) => !p.fuera) ?? [];
   const romper = [fuera, dentro].find((ps) => ps.length && ps.every((p) => !p.abierta));
+  // la cabeza de cada escala que el atacante apoya o tiene apoyada, antes que las puertas: una escuadra, a tirarla
+  if (lado === 'defensor') for (const e of batalla.escalas ?? []) {
+    if (e.estado !== 'apoyando' && e.estado !== 'puesta') continue;
+    const b = mejorPor(libres.filter((x) => x.tropa.velocidad < VELOCIDAD_CABALLERIA), (x) => mide(x, e.sitio!));
+    if (!b) break;
+    libres.splice(libres.indexOf(b), 1);
+    tareas.set(b, { meta: cabezaDe(e.sitio!), radio: IA.carga, piso: 2 });
+  }
   if (fuera.length && lado === 'defensor') for (const p of fuera) {
     const b = mejorPor(libres, (x) => mide(x, p.hoja));
     if (!b) break;
@@ -189,7 +200,7 @@ function cuerpoACuerpo(b: Bloque, t: Tarea, enemigos: Bloque[], amenazas: Bloque
   const socorro = t.puesto ? undefined : mejorPor(amenazas.filter((e) => distancia(b, e) <= IA.socorro), (e) => distancia(b, e));
   const e = socorro ?? mejorPor(enemigos.filter(alcanza), (x) => distancia(b, x));
   if (e) poner(b, { atacar: e.id, correr: distancia(b, e) <= IA.carga });
-  else poner(b, sitio && mide(b, sitio) > (t.pegada ? 0.5 : IA.tolerancia) ? { mover: sitio } : { quieto: true });
+  else poner(b, sitio && mide(b, sitio) > (t.pegada ? 0.5 : IA.tolerancia) ? { mover: sitio, ...(t.piso && { piso: t.piso }) } : { quieto: true });
 }
 
 /** El punto a `d` m de la hoja de `p`, hacia fuera del fuerte (hacia dentro, si `d` < 0). */

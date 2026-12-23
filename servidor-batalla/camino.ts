@@ -115,6 +115,20 @@ function zonasDe(r: Rejilla, medio: number): Int32Array {
   return z;
 }
 
+/** Las celdas `ks` de `r` cambiaron (se pisan o dejan de pisarse) sin partir ni juntar zonas (una escala que se apoya o se quita: un fondo de saco
+ * en la de su muro): las que se pisan, a la zona de una vecina; las que no, fuera. Sin recalcular las de toda la rejilla. */
+export function retocarZonas(r: Rejilla, ks: number[]): void {
+  const z = zonas.get(r.celdas);
+  if (!z) return;
+  for (const k of ks) z[k] = 0;
+  let pendientes = ks.filter((k) => r.celdas[k] !== SUELO.noSePisa);
+  // de la que linda con una ya con zona hacia fuera, hasta que no quede ninguna (o ninguna linde)
+  for (let antes = -1; pendientes.length && pendientes.length !== antes; ) {
+    antes = pendientes.length;
+    pendientes = pendientes.filter((k) => !(z[k] = z[k - 1] || z[k + 1] || z[k - r.n] || z[k + r.n] || 0));
+  }
+}
+
 /** Las zonas de los dos pisos juntas por sus enlaces: la raíz de cada zona (las del suelo, `1..`; las del muro, desde `base`). Se calcula una vez por
  * enlace y suelo (cambia al abrirse o cerrarse una puerta). */
 const uniones = new WeakMap<Uint8Array, { de: Uint8Array[]; raiz: Int32Array; base: number }>();

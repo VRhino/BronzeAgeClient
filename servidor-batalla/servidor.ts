@@ -16,7 +16,8 @@ import {
 } from '../src/contrato/gen/bronzeage/v1/battle_pb';
 import { hiloDeCampos } from './campoAparte';
 import { esFuerte } from '../src/batalla/campo/fuerte';
-import { mandarPuerta, ponerMuro, PUERTA } from './muro';
+import { cogerEscala, escalarMuro, mandarPuerta, ponerMuro, PUERTA } from './muro';
+import { ESCALA } from './escalas';
 import { alSeco, bajasPorEscuadra, crearBatalla, escuadrasDeLaSalida, incorporar, participantesDe, type DatosDeBatalla, PREPARACION_S, resultadoDe, VERSION_SERVIDOR } from './batalla';
 import { EXPULSADO, PERDIDA, VERSION, type BloqueVisto, type CampoDeBatalla, type DelCliente, type DelServidor, type Fase, type Fin, type HeroeVisto, type Lado, type Paso, type Razon } from './protocolo';
 import { empacarDesvios } from '../src/batalla/soldados';
@@ -139,6 +140,8 @@ export async function arrancarServidor(puerto: number, secreto: string, registro
     banderas: (s.batalla.banderas ?? []).map((x) => ({ ...x, progreso: Math.round(x.progreso), radio: REGLAS.bandera.radio })),
     carros: (s.batalla.carros ?? []).filter((c) => s.fase === 'en_curso' || s.fase === 'acabada' || c.de === lado).map((c) => ({ id: c.id, x: c.x, y: c.y, de: c.de, dueno: c.dueno, progreso: Math.round(c.progreso), tomando: c.tomando, disputado: c.disputado, asegurando: Math.floor(c.asegurando), asegurado: c.asegurado, ...(c.tiene && { tiene: c.tiene }) })),
     rendicion: s.batalla.llegadas && !s.batalla.saqueo ? { atacante: rendicion(s, 'atacante'), defensor: rendicion(s, 'defensor') } : null,
+    ...(s.batalla.escalas && { escalas: s.batalla.escalas.map((e) => ({ id: e.id, x: e.x, y: e.y, rumbo: e.rumbo, estado: e.estado, caidas: e.caidas, ...(e.lleva && { lleva: e.lleva }), ...(e.sitio && { sitio: e.sitio }),
+      ...(e.estado === 'apoyando' && { apoyo: Math.round((e.t / ESCALA.apoyar) * 100) / 100 }), ...(e.estado === 'puesta' && e.t > 0 && { empuje: Math.round((e.t / ESCALA.tirar) * 100) / 100 }) })) }),
     ...(s.batalla.puertas && { puertas: s.batalla.puertas.map((p) => ({ id: p.id, nombre: p.nombre, x: p.hoja.x, y: p.hoja.y, abierta: p.abierta, rota: p.rota, dueno: p.dueno, ...(p.toma && { toma: { lado: p.toma.lado, progreso: Math.round((p.toma.t / PUERTA.toma) * 100) / 100 } }) })) }),
   });
 
@@ -304,6 +307,11 @@ export async function arrancarServidor(puerto: number, secreto: string, registro
     if ('recargar' in a) return aTodos((b) => recargar(sala.batalla, quien.heroe!, b));
     if ('empujar' in a) return aTodos((b) => empujar(sala.batalla, quien.heroe!, b));
     if ('modo' in a) return aTodos((b) => ponerModo(sala.batalla, quien.heroe!, b, a.modo?.cual, a.modo?.activo));
+    if ('coger' in a) return aTodos((b) => (sala.fase === 'en_curso' ? cogerEscala(sala.batalla, quien.heroe!, b, String(a.coger?.escala)) : 'orden_invalida'));
+    if ('escalar' in a) {
+      const p = { x: Number(a.escalar?.x), y: Number(a.escalar?.y) };
+      return aTodos((b) => (sala.fase === 'en_curso' && Number.isFinite(p.x) && Number.isFinite(p.y) ? escalarMuro(sala.batalla, quien.heroe!, b, p) : 'orden_invalida'));
+    }
     const correr = 'alto' in a || 'retirada' in a ? false : a.correr === true, encadenar = ('mover' in a || 'atacar' in a) && a.encadenar === true;
     // el trazo (rumbo y frente) se valida entero antes de repartir nada: con un NaN las cuentas salen mal
     if ('mover' in a && !trazoValido(a)) return enviar(ws, { v: VERSION, respuesta: { id: o.id, rechazo: 'orden_invalida' } });

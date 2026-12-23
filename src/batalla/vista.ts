@@ -14,12 +14,15 @@
 import * as THREE from 'three';
 import type { BattleTicket } from '../contrato/gen/bronzeage/v1/battle_pb';
 import { medir } from '../rendimiento';
-import { EXPULSADO, MODOS, VERSION, type BanderaVisto, type BloqueVisto, type CampoDeBatalla, type CarroVisto, type DelServidor, type HeroeVisto, type Lado, type Modo, type Rect, type Fin, type Paso, type PuertaVisto, type SuministroVisto } from '../../servidor-batalla/protocolo';
+import { EXPULSADO, MODOS, VERSION, type BanderaVisto, type BloqueVisto, type CampoDeBatalla, type CarroVisto, type DelServidor, type EscalaVisto, type HeroeVisto, type Lado, type Modo, type Rect, type Fin, type Paso, type PuertaVisto, type SuministroVisto } from '../../servidor-batalla/protocolo';
 import { campoDelTicket } from './campo/ticket';
 import { alturaDelCampo, type Campo } from './campo/generador';
 import { trazadoDelTicket } from './campo/pueblo';
 import { arribaDelFuerte, obraDeFuerte } from './campo/fuerte';
 import { COLOR } from '../ciudad3d/config';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { ESCALA, pisaEn, sitioDeEscala } from '../../servidor-batalla/escalas';
+import { sueloDe } from '../../servidor-batalla/solidos';
 import { esBandidos1 } from './campo/bandidos';
 import { claveDeConsejos, consejoDe, CONSEJOS, type Consejos } from './consejos';
 import { CALIDADES, type Calidad, Vista3D } from './vistaCampo';
@@ -200,7 +203,7 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
   const campo: Campo = campoDelTicket(op.ticket), trazado = campo.spawns ? trazadoDelTicket(op.ticket, campo.spawns) : null;
   vista.pintar(campo, trazado);
   // el fuerte (docs/Batallas_Por_Individuos.md, «El muro»): la altura de lo alto de su muro en (x, y), o null; sus puertas, cerradas, abiertas o rotas
-  const fuerte = trazado?.fuerte, bocas = fuerte && campo.spawns ? obraDeFuerte(campo.spawns).puertas : [];
+  const fuerte = trazado?.fuerte, obra = fuerte && campo.spawns ? obraDeFuerte(campo.spawns) : null, bocas = obra?.puertas ?? [];
   const baseFuerte = fuerte ? alturaDelCampo(campo, fuerte.centro.x, fuerte.centro.y) - fuerte.relieve.altura(0, 0) * fuerte.metrosPorUl : 0;
   const alturaArriba = (x: number, y: number) => { const a = fuerte ? arribaDelFuerte(fuerte, x, y) : null; return a === null ? null : baseFuerte + a; };
   vista.activa(true);
@@ -373,6 +376,7 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
       paso = m.paso;
       lanzarDisparos(m.paso.bloques);
       if (m.paso.puertas) pintarPuertas(m.paso.puertas);
+      if (m.paso.escalas) pintarEscalas(m.paso.escalas);
       if (gizmos?.grupo.visible) gizmos.pintarEscuadras(m.paso.bloques);
     }
     else if ('fin' in m) acabar(m.fin);
@@ -727,6 +731,84 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
       (h.userData.tabla as THREE.MeshLambertMaterial).color.setHex(p.rota ? COLOR.maderaOscura : COLOR.madera);
     }
   }
+  /** Los juegos de escalas (docs/Batallas_Por_Individuos.md, «Las escalas»): cuatro escalas juntas, tiradas en el suelo, a cuestas sobre su escuadra
+   * (`llevadas`: las pinta `pintarBloques`, sobre sus hombres), alzándose, apoyadas en el muro o rotas; y la que se va a apoyar (`fantasma`), verde
+   * donde vale y roja donde no. */
+  const LARGO_ESCALA = 16, figuraEscala = mergeGeometries([-2.25, -0.75, 0.75, 2.25].flatMap((cx) => [
+    ...[-0.4, 0.4].map((l) => new THREE.BoxGeometry(0.12, 0.12, LARGO_ESCALA).translate(cx + l, 0, LARGO_ESCALA / 2)),
+    ...Array.from({ length: 34 }, (_, i) => new THREE.BoxGeometry(0.8, 0.07, 0.07).translate(cx, 0, 0.4 + i * 0.46)),
+  ]))!;
+  const figurasEscala = new Map<string, THREE.Mesh>(), llevadas = new Map<string, THREE.Mesh>();
+  const nuevaEscala = (m: THREE.Material) => { const g = new THREE.Mesh(figuraEscala, m); vista.escena.add(g); return g; };
+  /** Pone la escala `g` con su pie en `pie`, a `alto` m, hacia `rumbo` y alzada `alzada` rad, de `largo` m. */
+  const posar = (g: THREE.Object3D, pie: { x: number; y: number }, alto: number, rumbo: number, alzada: number, largo = LARGO_ESCALA) => {
+    g.position.set(pie.x, alto, pie.y);
+    g.rotation.set(-alzada, Math.PI / 2 - rumbo, 0, 'YXZ');
+    g.scale.set(1, 1, largo / LARGO_ESCALA);
+  };
+  /** La escala apoyada en el sitio `c`: su pie (en el suelo, `ESCALA.fuera` m fuera de la cara del muro), su alto, lo que sube y su largo. */
+  const apoyo = (c: NonNullable<EscalaVisto['sitio']>) => {
+    const ux = Math.cos(c.giro), uy = Math.sin(c.giro), pie = { x: c.x - (ux * c.ancho) / 2, y: c.y - (uy * c.ancho) / 2 }, alto = alturaDelCampo(campo, pie.x, pie.y);
+    const arriba = alturaArriba(c.x + ux * (c.ancho / 2 - ESCALA.dentro / 2), c.y + uy * (c.ancho / 2 - ESCALA.dentro / 2)) ?? alto + 14, sube = arriba + 0.8 - alto;
+    return { pie, alto, sube, alzada: Math.atan2(sube, ESCALA.fuera), largo: Math.hypot(sube, ESCALA.fuera) + 0.6 };
+  };
+  /** La altura de quien trepa por una escala apoyada en (x, y): de su pie a lo alto del muro; null si no está en ninguna (o ya pisa el muro). */
+  const alturaEnEscala = (x: number, y: number): number | null => {
+    for (const e of paso?.escalas ?? []) {
+      const c = e.estado === 'puesta' ? e.sitio : undefined;
+      if (!c) continue;
+      const u = (x - c.x) * Math.cos(c.giro) + (y - c.y) * Math.sin(c.giro), v = -(x - c.x) * Math.sin(c.giro) + (y - c.y) * Math.cos(c.giro);
+      if (Math.abs(v) > c.fondo / 2 || u < -c.ancho / 2 || u > c.ancho / 2 - ESCALA.dentro) continue;
+      const a = apoyo(c);
+      return a.alto + (a.sube * (u + c.ancho / 2)) / ESCALA.fuera;
+    }
+    return null;
+  };
+  function pintarEscalas(es: EscalaVisto[]): void {
+    llevadas.clear();
+    for (const e of es) {
+      let g = figurasEscala.get(e.id);
+      if (!g) figurasEscala.set(e.id, (g = nuevaEscala(new THREE.MeshLambertMaterial({ color: COLOR.madera }))));
+      (g.material as THREE.MeshLambertMaterial).color.setHex(e.estado === 'rota' ? COLOR.maderaOscura : COLOR.madera);
+      if ((e.estado === 'apoyando' || e.estado === 'puesta') && e.sitio) {
+        const a = apoyo(e.sitio);
+        posar(g, a.pie, a.alto, e.sitio.giro, e.estado === 'puesta' ? a.alzada : a.alzada * (e.apoyo ?? 0), a.largo);
+      } else if (e.estado === 'llevada' && e.lleva) llevadas.set(e.lleva, g);
+      else {
+        // tirada: la rota, partida (algo ladeada)
+        posar(g, { x: e.x - (Math.cos(e.rumbo) * LARGO_ESCALA) / 2, y: e.y - (Math.sin(e.rumbo) * LARGO_ESCALA) / 2 }, alturaDelCampo(campo, e.x, e.y) + 0.1, e.rumbo, 0);
+        g.rotation.z = e.estado === 'rota' ? 0.25 : 0;
+      }
+    }
+  }
+  /** Las escuadras tuyas elegidas que llevan escala. */
+  const conEscala = () => (paso?.escalas ?? []).flatMap((e) => (e.lleva && elegidos.has(e.lleva) && e.estado !== 'puesta' ? [e.lleva] : []));
+  /** El juego de escalas tirado bajo (x, y) de la pantalla, o null. */
+  const juegoEn = (x: number, y: number) => {
+    const q = paso?.escalas?.length ? sueloXY(x, y) : null;
+    return (q && paso!.escalas!.find((e) => {
+      const u = (q.x - e.x) * Math.cos(e.rumbo) + (q.y - e.y) * Math.sin(e.rumbo), v = -(q.x - e.x) * Math.sin(e.rumbo) + (q.y - e.y) * Math.cos(e.rumbo);
+      return e.estado === 'suelo' && Math.abs(u) <= LARGO_ESCALA / 2 && Math.abs(v) <= 4;
+    })) || null;
+  };
+  /** Dónde iría la escala si se pincha `p` en el muro, como lo mira el servidor (con su mismo suelo, que se calcula la primera vez). */
+  let pisaFuera: ((p: { x: number; y: number }) => boolean) | null = null;
+  const sitioEn = (p: { x: number; y: number }) => {
+    if (!obra || !trazado) return null;
+    pisaFuera ??= pisaEn(sueloDe(op.ticket, campo).noSePisa);
+    return sitioDeEscala(obra, trazado.banderas.defensor, pisaFuera, p, (paso?.escalas ?? []).flatMap((e) => (e.sitio && !(e.lleva && elegidos.has(e.lleva)) ? [e.sitio] : [])));
+  };
+  const fantasma = nuevaEscala(new THREE.MeshBasicMaterial({ color: 0x40c040, transparent: true, opacity: 0.45, depthWrite: false }));
+  fantasma.visible = false;
+  /** La escala que se va a apoyar donde está el ratón (x, y), con escuadras con escala elegidas: verde si vale, roja si no. */
+  function enseñarFantasma(x: number, y: number): void {
+    const m = conEscala().length ? muroXY(x, y) : null, s = m && sitioEn(m);
+    fantasma.visible = !!s;
+    if (!s) return;
+    const a = apoyo(s.c);
+    posar(fantasma, a.pie, a.alto, s.c.giro, a.alzada, a.largo);
+    (fantasma.material as THREE.MeshBasicMaterial).color.setHex(s.vale ? 0x40c040 : 0xd03030);
+  }
   /** La puerta tuya del fuerte (no rota) junto a cuya hoja cae el clic en (x, y) de la pantalla, o null. */
   const puertaEn = (x: number, y: number) => {
     const q = paso?.puertas?.length && info ? sueloXY(x, y) : null;
@@ -1012,8 +1094,13 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
       // con Alt, las de tiro van al cuerpo a cuerpo en vez de tirar
       if (bloque && bloque.lado !== info.lado) ordenarAndando({ atacar: { bloque: bloque.id }, ...(e.altKey && { cuerpo: true }) }, correr, e.shiftKey);
       else {
-        const m = muroXY(e.clientX, e.clientY), q = vista.sueloEn(e.clientX, e.clientY);
-        if (m) ordenarAndando({ mover: m, piso: 2 }, correr, e.shiftKey);
+        const m = muroXY(e.clientX, e.clientY), q = vista.sueloEn(e.clientX, e.clientY), juego = juegoEn(e.clientX, e.clientY), cargadas = conEscala();
+        // las escalas: clic derecho en un juego tirado, a cogerlo; en el muro, las que llevan una, a apoyarla (si ahí no vale, ni se manda)
+        if (juego && !m) ordenar({ coger: { escala: juego.id } });
+        else if (m && cargadas.length) {
+          if (sitioEn(m)?.vale) mandar({ orden: { id: ++ordenes, bloques: cargadas, accion: { escalar: m } } });
+          else aviso(RECHAZO.no_se_escala);
+        } else if (m) ordenarAndando({ mover: m, piso: 2 }, correr, e.shiftKey);
         else if (q) {
           ordenarAndando({ mover: { x: q.x, y: q.z } }, correr, e.shiftKey);
           for (const id of carrosElegidos) mandar({ orden: { id: ++ordenes, bloques: [], accion: { carro: { id, mover: { x: q.x, y: q.z } } } } });
@@ -1025,6 +1112,7 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
   // al pasar el ratón por un enemigo con bloques de tiro elegidos: si está a tiro del más cercano de ellos, y a cuántos metros
   const aTiro = $('.bt-atiro');
   lienzo.addEventListener('pointermove', (e) => {
+    if (fuerte) enseñarFantasma(e.clientX, e.clientY);
     if (llevar && !(e.buttons & 1)) (llevar = null), pintarHuellas(null); // soltado fuera del campo
     else if (llevar) {
       const sitios = sitiosLlevados(e.clientX, e.clientY);
@@ -1108,6 +1196,13 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
       let tropa = tropas.get(b.id);
       if (!tropa) tropas.set(b.id, (tropa = new Tropa()));
       tropa.actualizar(b, dt);
+      // su escala a cuestas, sobre sus cabezas, a lo largo
+      const llevada = llevadas.get(b.id), n = tropa.soldados.length;
+      if (llevada && n) {
+        const cx = tropa.soldados.reduce((t, s) => t + s.x, 0) / n, cy = tropa.soldados.reduce((t, s) => t + s.y, 0) / n;
+        posar(llevada, { x: cx - (Math.cos(b.rumbo) * LARGO_ESCALA) / 2, y: cy - (Math.sin(b.rumbo) * LARGO_ESCALA) / 2 }, alturaDelCampo(campo, cx, cy) + 2.1, b.rumbo, 0);
+        llevada.rotation.z = 0;
+      }
       const libres = soldados.get(b.id)!, forma = formaDe(b.tropaId, b.formacion, b.tier), t = performance.now() / 1000;
       // el tiro: a quién dispara (lo dice el servidor)
       const tiro = deTiro(b.tropaId), blanco = tiro && b.blanco ? (bloques.find((e) => e.id === b.blanco) ?? null) : null;
@@ -1118,7 +1213,7 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
       tropa.soldados.forEach((s, i) => {
         let g = figuraDe.get(s);
         if (!g) figuraDe.set(s, (g = libres[i]!));
-        const suelo = (arriba?.has(s.sitio) ? alturaArriba(s.x, s.y) : null) ?? alturaDelCampo(campo, s.x, s.y);
+        const suelo = (arriba?.has(s.sitio) ? (alturaEnEscala(s.x, s.y) ?? alturaArriba(s.x, s.y)) : null) ?? alturaDelCampo(campo, s.x, s.y);
         if (elegidos.has(b.id) && nCirculos < MAX_CIRCULOS) circulos.setMatrixAt(nCirculos++, matriz.makeTranslation(s.x, suelo + 0.05, s.y));
         if (dibujo && nSombras < MAX_SOMBRAS) sombras.setMatrixAt(nSombras++, matrizSombra.compose(enSombra.set(s.x, suelo + 0.04, s.y), giroSombra.setFromAxisAngle(ARRIBA, Math.PI / 2 - s.rumbo), dibujo === 'montada' ? escalaSombra.set(0.7, 1, 1.2) : dibujo === 'carro' ? escalaSombra.set(0.85, 1, 1.6) : escalaSombra.set(0.65, 1, 0.65)));
         // la fila de delante de la línea de la milicia, de rodillas si no anda; luchando, el golpe del arma (cada uno a su ritmo)
@@ -1509,4 +1604,9 @@ const RECHAZO = {
   en_espera: 'Aún no pueden volver a empujar: están recobrando el aliento.',
   en_reposo: 'En reposo no hay habilidades: forma primero.',
   puerta_rota: 'Esa puerta está rota: ya no se cierra.',
+  no_a_pie: 'Las escalas solo las llevan los de a pie.',
+  sin_escala: 'Esa escuadra no lleva escala.',
+  escala_ocupada: 'Esa escala ya la lleva otra escuadra, o esta ya lleva una.',
+  no_se_escala: 'Ahí no se apoya una escala: busca un trozo de muro sin torre ni puerta, con suelo firme delante.',
+  con_escala: 'Con la escala a cuestas no se corre ni se forma muro de escudos.',
 } as const;

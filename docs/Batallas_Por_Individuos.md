@@ -187,7 +187,7 @@ probabilidad) no entra ahora.
 ## 8. El muro (fase 1, 0.271.107)
 
 Las batallas en lo alto del muro de piedra del fuerte (y de la ciudadela, cuando se le pase): reglas aprobadas por Víctor el 2026-12-23. La
-plaza y su empalizada no lo tienen. Las escalas, las torres de asedio, el ariete y la empalizada que se rompe van en la fase 2.
+plaza y su empalizada no lo tienen. Las escalas van en la fase 2 (§9); las torres de asedio, el ariete y la empalizada que se rompe, después.
 
 ### 8.1 Qué cambia
 
@@ -223,3 +223,44 @@ tampoco bajo el torreón; el +20 % y la mitad del pretil, y el de la subida sin 
 aguantado 20 s; la puerta que espera a su boca libre; de un sitio del muro a otro sin bajar; la huida por la subida y la que se queda; en una
 subida pelean el de arriba y el de abajo; en una batalla de la IA en el fuerte nadie se queda en otro piso que su escuadra; y la IA
 atacante va a romper una de dentro cuando las de fuera están abiertas. En la mesa, `?tipo=fuerte&lado=defensor` juega la defensa.
+
+## 9. Las escalas (fase 2, 0.271.108)
+
+Las reglas de Víctor del 2026-12-23 (la página «Las escalas»). La IA atacante con escalas es la fase 4; las torres de asedio, el ariete y la
+empalizada que se rompe, después.
+
+### 9.1 Qué cambia
+
+- **Los juegos.** Un juego son 4 escalas juntas, 6 m de ancho. Hay 3 en el fuerte y habrá 4 en la ciudadela cuando tenga muro (`ESCALA.juegos`,
+  en `servidor-batalla/escalas.ts`, el único sitio donde se cambia la cantidad; la mesa la coge al abrir la batalla siguiente). Empiezan tirados
+  en fila delante de la bandera del atacante.
+- **Cogerlas.** Clic derecho en un juego tirado: la escuadra va a él y se lo carga. Solo el atacante y solo los de a pie (`no_a_pie`). Con él a
+  cuestas no corre (se le quita la carrera), no tira y no forma muro de escudos (`con_escala`). Si la escuadra huye o cae, el juego queda en el
+  suelo, donde lo dejó, y otra lo puede coger.
+- **Apoyarlas.** Con el juego a cuestas, clic derecho en el muro: va a su pie y lo apoya en 5 s. Vale en un trozo de muro sin torreón (ni puerta)
+  ni torre al lado, por el lado de fuera; en un muro de dentro, por el lado que no da a la base del defensor. Delante, 1,5 a 6 m de suelo que
+  se pise (ni agua, ni roca, ni cobertura), y ninguna otra escala a menos de 7 m (`sitioDeEscala`, el mismo en el cliente y en el servidor). Al
+  pasar el ratón por el muro con una escuadra con escala elegida se ve la escala, verde donde vale y roja donde no; donde no vale, la orden ni
+  se manda. En el fuerte, el muro de dentro tiene el cortado de roca delante por el lado del atacante: solo vale el de fuera.
+- **Apoyada es una subida más** del mapa de pisos: su caja (6 m de ancho, del pie, 4 m fuera de la cara del muro, a 2 m sobre el paso) se
+  pisa en los dos pisos y es `CLASE.escala`, con enlace. Los caminos, las zonas, la huida y el cambio de piso la usan sin más. Se pone y se
+  quita en su sitio (el muro, sus clases y sus enlaces, y solo sus celdas en las zonas del muro: `retocarZonas`): apoyar o tirar una escala
+  cuesta lo que abrir una puerta (36 ms frente a 37).
+- **Trepar.** Por ella se va a 0,6 m/s: una milicia de 25 está arriba en unos 25 s sin nadie enfrente. Detrás suben otras por la misma, y por
+  ella también se baja. Quien trepa (en la escala, sin pisar aún el paso: `trepa`) no pega ni para golpes: recibe un 50 % más, y el pretil no
+  le protege. Por la escala, sobre la cara del muro, cada uno va con los sólidos del muro; fuera de ella, con los del suelo.
+- **Tirarlas.** Con defensores en la cabeza de la escala (el paso junto a ella) y ningún atacante arriba junto a ella, en 5 s la tiran: quien
+  va por encima de la mitad muere, los de debajo caen a su pie (2 s derribados), y quien ya pisa el muro se queda arriba. La escuadra sigue donde
+  quedan más de sus hombres. La caída se puede levantar una vez; a la segunda, se rompe.
+- **La IA del defensor** manda una escuadra de a pie a la cabeza de cada escala que se apoya o está apoyada, antes que guardar las puertas.
+- **La huida:** quien huye de arriba baja por su escala si es su bajada más cercana (solo por las de su bando).
+- **En pantalla:** los juegos tirados, el de cada escuadra sobre sus cabezas, la que se alza mientras se apoya, la apoyada y la rota; y los que
+  trepan, a su altura a lo largo de la escala.
+
+### 9.2 Cómo se sabe que está hecho
+
+`pruebas/batallaEscalas.test.ts`: una milicia apoya en 5 s y sube sus 25 hombres en 15–35 s a un tramo vacío; en uno defendido la rechazan, se
+la tiran, y ninguno de los que trepan pega; quien trepa recibe un 50 % más; con la escala a cuestas no se corre, no se tira ni se forma muro de
+escudos, y la caballería no la coge; la segunda caída la rompe, y la que huye la suelta y otra la coge; la IA del defensor acude a la cabeza;
+quien huye de arriba baja por ella; y si se la tiran con la escuadra arriba, nadie cambia de piso. El 15 contra 15 del fuerte cuesta lo mismo
+que en la fase 1 (5,8 ms de media por paso). En la mesa, `?tipo=fuerte` juega el asalto con escalas.
