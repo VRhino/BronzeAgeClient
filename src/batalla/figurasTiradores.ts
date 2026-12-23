@@ -1,11 +1,11 @@
 // Las levas y los tiradores de dibujo: cada tropa, con las piezas comunes.
 import * as THREE from 'three';
 import {
-  bola, BR, BRD, BRO, capucha, tono, brazo, brazoI, caja, capa, conico, CU, CUO, lejos, disco, HI, hoja, hombreras, HOMBRO_D, HOMBRO_I, K, lanza, LI, MA, mas, mez, MI, mimbre, ojos, perfil, PI, piernas, pintar, resta, RO, tronco, tubo,
+  bola, BR, BRD, BRO, capucha, tono, brazo, brazoI, caja, capa, conico, CU, CUO, lejos, disco, HI, hoja, hombreras, HOMBRO_D, HOMBRO_I, K, lanza, LI, MA, mas, mez, MI, mimbre, ojos, perfil, PI, piernas, pintar, resta, tronco, tubo,
   type G, type Pieza, type Postura, type Tropa, type V,
 } from './figurasComun';
 
-const PA = 0xecc860, HU = 0xf4ead0, PIEDRA = 0x9da6ae;
+const PA = 0xecc860, HU = 0xf4ead0, PIEDRA = 0x9da6ae, TEJA = 0x9a5236;
 
 // ---- piezas ----
 
@@ -22,9 +22,8 @@ const domo = (y: number, r: number, color: number, n: number) => pintar(new THRE
 /** La cinta con sus dos puntas colgando a la nuca. */
 const cinta = (color: number, n: number): G[] => [tubo([0, 56.5, -1.4], [0, 60.5, -1.4], 9.3, 8.7, color, n - 1), ...[-1, 1].map((s) => hoja([s * 1.5, 58, -9.6], [s * 0.45, -1, -0.2], 15, 7.5, color))];
 /** La piel (o el vellón) sobre los hombros, con las puntas colgando. */
-const pelliza = (color: number, n: number): G[] => [
-  capa(38, 48.5, 13.5, 6, color, n, Math.PI * 2),
-  ...(lejos(n) ? [] : [-9, -4.5, 0, 4.5, 9]).map((x, i) => hoja([x, 39.5, -Math.sqrt(Math.max(0, 130 - x * x)) * 0.82], [x * 0.03, -1, -0.12], i % 2 ? 7 : 10, 6.5, color)),
+const pelliza = (color: number, t: number, n: number): G[] => [
+  capa(42, 48.5, 10.9, 6, color, n, Math.PI * 2), capa(39.5, 42, 12, 10.9, t, n, Math.PI * 2),
 ];
 function carcaj(color: number, n: number): { con: G[]; sin: G[] } {
   const a: V = [3, 27, -10], b: V = [-10, 47, -12], sin: G[] = [tubo(mez(a, b, 0.86), b, 4.6, 4.8, BR, 6)];
@@ -38,8 +37,8 @@ function carcaj(color: number, n: number): { con: G[]; sin: G[] } {
 }
 /** El arco empuñado en `m`; `tira`, la mano que lo tensa (con su flecha). El compuesto, en M. */
 function arco(n: number, m: V, color: number, compuesto: boolean, tira: V | null = null): { con: G[]; sin: G[] } {
-  const toda = (compuesto ? [[0, 0], [5, -2.5], [12, 2], [19, -5], [24, 0.5]] : [[0, 0], [7, -0.5], [15, -2.5], [24, -8]]).map(([y, z]) => [y! * 1.08, z! * 1.08]);
-  const curva = lejos(n) ? [toda[0]!, toda[2]!, toda[toda.length - 1]!] : toda;
+  const toda = (compuesto ? [0, 4, 8, 12, 16, 20, 24].map((y) => [y, -7 * (y / 24) ** 2 + 8 * (y / 24) ** 5]) : [[0, 0], [7, -0.5], [15, -2.5], [24, -8]]).map(([y, z]) => [y! * 1.08, z! * 1.08]);
+  const curva = lejos(n) ? [toda[0]!, toda[Math.floor(toda.length / 2)]!, toda[toda.length - 1]!] : toda;
   const p = (i: number, s: number): V => [m[0], m[1] + s * curva[i]![0]!, m[2] + curva[i]![1]!];
   const gordo = compuesto ? 1.9 : 1.5, fin = curva.length - 1;
   const con = [-1, 1].flatMap((s) => curva.slice(1).map((_, i) => tubo(p(i, s), p(i + 1, s), gordo, gordo * 0.85, color, 3)));
@@ -57,6 +56,8 @@ const colgando = (h: V, manga: number, antebrazo: number, n: number): G[] => {
   const s = Math.sign(h[0]);
   return brazo(h, [s * 14, 36, -1], [s * 15, 28, 3], manga, antebrazo, n);
 };
+/** El brazo izquierdo libre, colgando: al tirar se tiende al frente. */
+const suelto = (manga: number, n: number): Pieza => ({ nombre: 'brazoI', pivote: HOMBRO_I, con: colgando(HOMBRO_I, manga, PI, n) });
 
 // ---- posturas ----
 
@@ -91,7 +92,7 @@ const deHonda = cada((o, p) => {
   else if (o.name === 'honda') {
     o.visible = tira;
     o.rotation.y = p.volteo ?? 0;
-  } else if (o.name === 'brazoI') o.rotation.x = tira ? -1.3 : 0;
+  } else if (o.name === 'brazoI') o.rotation.set(tira ? -1.3 : 0, 0, tira ? 0.15 : 0);
 });
 
 /** La mano de la jabalina: en guardia y, echada atrás, para lanzarla. */
@@ -111,7 +112,7 @@ const deJabalina = (g: THREE.Group, p: Postura) => {
         const mano = resta(GUARDIA, HOMBRO_D), giro = new THREE.Vector3(...mano).applyAxisAngle(new THREE.Vector3(1, 0, 0), 1.7 * p.golpe);
         mover(o, 0.2 + (Math.PI / 2 - 0.2) * p.golpe, giro.y - mano[1], giro.z - mano[2]);
       }
-    } else if (o.name === 'brazoI') o.rotation.x = tira ? -0.9 : 0;
+    } else if (o.name === 'brazoI') o.rotation.set(tira ? -1.2 : 0, 0, tira ? 0.15 : 0);
   })(g, p);
 };
 
@@ -127,13 +128,13 @@ const granjeros = (t: number, n: number): Pieza[] => {
   return [
     cuerpo(n, tunica(t, n, 0xb9925a), [
       ...cara(n, 0x8a7460), bola([0, 60.5, 0], 16.5, PA, n, [1, 0.11, 1]), bola([0, 62, 0], 9.2, PA, n - 1, [1, 0.85, 1]),
-    ], [tubo([0, 61, 0], [0, 64.5, 0], 9.7, 9, RO, n)]),
+    ], [tubo([0, 61, 0], [0, 64.5, 0], 9.7, 9, TEJA, n)]),
     { nombre: 'brazoD', pivote: HOMBRO_D, con: [...brazo(HOMBRO_D, [-17, 36, 0], m, PI, PI, n), ...horca(m, [0, 1, 0])] },
     { nombre: 'brazoDLucha', pivote: HOMBRO_D, con: [...brazo(HOMBRO_D, [-16, 50, -5], alto, PI, PI, n), ...horca(alto, [0, -0.1, 1])], lejos: false },
     // la gavilla de trigo, bajo el brazo y asomando por la espalda
     brazoI(PI, [
-      tubo([14, 34, -6], [18, 19, -9], 3.6, 7.5, PA, n), tubo([14, 34, -6], [10, 53, -10], 3.6, 8, PA, n), tubo([14.4, 32.5, -6], [13.6, 35.5, -6], 4.5, 4.5, RO, n),
-    ], n, fino(n, ...[-6, -2, 2, 6].map((d) => hoja([10 + d, 52, -10], [d * 0.05, 1, -0.1], 9, 4.5, MI)))),
+      tubo([16, 34, -5], [20, 19, -7], 3, 5.5, PA, n), tubo([16, 34, -5], [14, 53, -8], 3, 6, PA, n), tubo([16.4, 32.5, -5], [15.6, 35.5, -5], 3.8, 3.8, TEJA, n),
+    ], n, fino(n, ...[-4, 0, 4].map((d) => hoja([14 + d, 52, -8], [d * 0.05, 1, -0.1], 9, 4.5, MI)))),
     ...piernas(PI, n),
   ];
 };
@@ -141,7 +142,7 @@ const granjeros = (t: number, n: number): Pieza[] => {
 const lenadores = (t: number, n: number): Pieza[] => {
   const pelo = 0x7a3f1c, m: V = [-11, 49, 9], alto: V = [-19, 72, 6];
   return [
-    cuerpo(n, tunica(t, n), [...cara(n, pelo), ...pelliza(0x8c6b48, n)]),
+    cuerpo(n, tunica(t, n), [...cara(n, pelo), ...pelliza(0x8c6b48, t, n)]),
     {
       nombre: 'brazoD', pivote: [0, 45, 0], con: [
         ...brazo(HOMBRO_D, [-17, 41, 1], m, t, PI, n), ...brazo(HOMBRO_I, [14, 37, 6], [-1, 40, 11], t, PI, n), tubo(mas(m, resta(m, alto), 19), alto, 1.6, 1.6, MA, 4),
@@ -191,8 +192,8 @@ function honda(t: number, n: number, rodio: boolean): Pieza[] {
 }
 
 const honderos = (t: number, n: number): Pieza[] => [
-  cuerpo(n, tunica(t, n), [...cara(n, 0x3a2416, false), ...cinta(t === 0xc8402f ? HU : RO, n), bola([-8.5, 23, -8], 5.6, CU, n - 1, [1, 1.15, 0.8])], [bola([-8.5, 26.5, -8.4], 5.8, CUO, n - 2, [1, 0.45, 0.85]), ...correa(-1)]),
-  ...honda(t, n, false), brazoI(t, [], n), ...piernas(PI, n),
+  cuerpo(n, tunica(t, n), [...cara(n, 0x3a2416, false), ...cinta(TEJA, n), bola([-8.5, 23, -8], 5.6, CU, n - 1, [1, 1.15, 0.8])], [bola([-8.5, 26.5, -8.4], 5.8, CUO, n - 2, [1, 0.45, 0.85]), ...correa(-1)]),
+  ...honda(t, n, false), suelto(t, n), ...piernas(PI, n),
 ];
 
 const honderosRodios = (t: number, n: number): Pieza[] => [
@@ -218,7 +219,7 @@ function lanzador(manga: number, antebrazo: number, punta: number, n: number, es
     escudo,
     ...[0, 1, 2].map((i): Pieza => {
       const a: V = [-6 + i * 2.5, 22, -12.5], b: V = [7 + i * 6.5, 64 - (i === 1 ? 0 : 3), -13];
-      return { nombre: 'haz', pivote: [0, 30, -12], con: [tubo(a, b, 1.1, 1.1, MA, 3), hoja(mas(b, resta(b, a), -1), resta(b, a), 10, 5, punta)] };
+      return { nombre: 'haz', pivote: [0, 30, -12], con: [tubo(a, b, 1.1, 1.1, MA, 3), hoja(mas(b, resta(b, a), -1), resta(b, a), 10, 5, punta)], lejos: false };
     }),
   ];
 }
@@ -226,15 +227,16 @@ const aljaba = (n: number, t: number) => [tubo([-5, 22, -11.5], [0, 37, -11.5], 
 
 const escaramuzadores = (t: number, n: number): Pieza[] => [
   cuerpo(n, tunica(t, n), [...cara(n, 0x7a4a22, false), ...cinta(HU, n), ...aljaba(n, t)], [...correa(1)]),
-  ...lanzador(PI, PI, BR, n, brazoI(PI, [], n)), ...piernas(PI, n),
+  ...lanzador(PI, PI, BR, n, suelto(PI, n)), ...piernas(PI, n),
 ];
 
 /** La pelta tracia: la media luna de mimbre, escotada por arriba. */
 const pelta = (n: number): G[] => {
-  const s = new THREE.Shape().moveTo(-14, 9).bezierCurveTo(-12, 13, -8, 11, -6, 8).bezierCurveTo(-3, 4, 3, 4, 6, 8).bezierCurveTo(8, 11, 12, 13, 14, 9).bezierCurveTo(16, -6, 8, -14, 0, -14).bezierCurveTo(-8, -14, -16, -6, -14, 9);
-  const colocar = (g: G) => g.rotateY(0.6).translate(16, 31, 9);
-  const cuero = pintar(new THREE.ExtrudeGeometry(s, { depth: 2, bevelEnabled: false, curveSegments: lejos(n) ? 1 : 3 }), MI);
-  return [colocar(indexar(cuero)), ...fino(n, ...[-9, -3, 3].map((y) => colocar(caja(23, 1.6, 3.4, [0, y, 1], 0xa5762f))))];
+  const s = new THREE.Shape().moveTo(-14, 9).bezierCurveTo(-12, 13, -8, 11, -6, 7).bezierCurveTo(-3, -1, 3, -1, 6, 7).bezierCurveTo(8, 11, 12, 13, 14, 9).bezierCurveTo(16, -6, 8, -14, 0, -14).bezierCurveTo(-8, -14, -16, -6, -14, 9);
+  const colocar = (g: G) => g.rotateY(0.45).translate(16, 31, 9);
+  const cuero = pintar(new THREE.ExtrudeGeometry(s, { depth: 2, bevelEnabled: false, curveSegments: lejos(n) ? 1 : 4 }), MI);
+  const tira = tono(MI, 0.72), trenza = [caja(0.9, 12, 0.6, [0, -8.5, 2.3], tira), ...[-1, 1].map((x) => caja(0.9, 17, 0.6, [x * 7, -3, 2.3], tira)), caja(26, 0.9, 0.6, [0, -7, 2.3], tira), caja(22, 0.9, 0.6, [0, 1, 2.3], tira)];
+  return [colocar(indexar(cuero)), ...fino(n, ...trenza.map(colocar))];
 };
 /** La extrusión llega sin índice, y todo se une indexado. */
 const indexar = (g: G) => g.setIndex([...Array(g.getAttribute('position').count).keys()]);
@@ -243,7 +245,7 @@ const peltastas = (t: number, n: number): Pieza[] => {
   const zorro = 0x9a5a2c;
   return [
     cuerpo(n, tunica(t, n), [
-      ...cara(n, 0x6a3a1c), domo(56.5, 10.6, zorro, n), ...[-1, 1].map((s) => tubo([s * 5.5, 63, -1], [s * 8.5, 74, -1], 3.2, 0.3, zorro, 3)),
+      ...cara(n, 0x6a3a1c), domo(0, 10.6, zorro, n).scale(1, 1.4, 1).translate(0, 57.5, 0), ...[-1, 1].map((s) => tubo([s * 7.5, 64, -1.5], [s * 9.5, 68.5, -1.5], 3.4, 1, zorro, 3)),
       ...[-1, 1].map((s) => hoja([s * 8.5, 57, -1], [s * 0.25, -1, -0.1], 13, 7, zorro)),
       // la cola del zorro, por la espalda
       tubo([0, 60, -9], [1, 50, -14], 2.8, 3.8, zorro, n - 2), tubo([1, 50, -14], [3, 39, -15], 3.8, 2.8, zorro, n - 2), tubo([3, 39, -15], [4, 32, -15], 2.8, 0.4, HU, n - 2),
@@ -262,8 +264,8 @@ const peltastasIficrates = (t: number, n: number): Pieza[] => {
 };
 
 const agrianos = (t: number, n: number): Pieza[] => [
-  cuerpo(n, tunica(t, n), [...cara(n, 0x8a4a20), ...cinta(t === 0xc8402f ? HU : RO, n), ...pelliza(0x8a8078, n), ...aljaba(n, t)]),
-  ...lanzador(t, CU, HI, n, brazoI(t, [], n)), ...piernas(CUO, n),
+  cuerpo(n, tunica(t, n), [...cara(n, 0x8a4a20), ...cinta(TEJA, n), ...pelliza(0x8a8078, t, n), ...aljaba(n, t)]),
+  ...lanzador(t, CU, HI, n, suelto(t, n)), ...piernas(CUO, n),
 ];
 
 // ---- arcos ----
@@ -288,11 +290,11 @@ const arqueros = (t: number, n: number): Pieza[] => {
 const arquerosCompuesto = (t: number, n: number): Pieza[] => {
   const aljaba = carcaj(tono(t, 0.8), n);
   return [
-    cuerpo(n, talle(perfil(t, CUO, CU), n), [
-      ...cara(n, 0x4a2c18), domo(56.5, 10, BRD, n), bola([0, 69, -0.3], 3, BRD, n - 2),
+    cuerpo(n, talle(perfil(t, t, CU), n), [
+      ...cara(n, 0x4a2c18).filter((_, i) => i !== 1), domo(56.5, 10, BRD, n), bola([0, 69, -0.3], 3, BRD, n - 2),
       // las carrilleras y el cubrenuca
-      ...fino(n, ...[-1, 1].map((s) => bola([s * 8.6, 53, 1], 4, BRD, n - 2, [0.5, 1.3, 1]))), capa(51, 57, 11.4, 10, BRO, n, 2.6),
-      ...hombreras(CUO), ...aljaba.con,
+      ...fino(n, ...[-1, 1].map((s) => bola([s * 8.6, 53, 1], 4, BRD, n - 2, [0.5, 1.3, 1]))), capa(50, 57, 11.6, 10.4, BRO, n, 3.6),
+      ...hombreras(t), ...aljaba.con,
     ], [...aljaba.sin, ...fino(n, tubo([0, 65, -0.3], [0, 68, -0.3], 1.6, 1.6, BRO, 4))]),
     ...brazosArquero(t, BRD, 0x6a3014, true, n), ...piernas(CUO, n),
   ];
@@ -309,7 +311,7 @@ const calzas = (color: number, botas: number, n: number): Pieza[] => {
 };
 
 const arquerosEscitas = (t: number, n: number): Pieza[] => {
-  const gorro = 0x8a4a2c, funda = 0x7d2f22, a: V = [13, 13, -10], b: V = [8, 39, -10];
+  const gorro = 0x8a4a2c, funda = 0x7a4630, a: V = [13, 13, -10], b: V = [8, 39, -10];
   return [
     cuerpo(n, tunica(t, n), [
       ...cara(n, 0x7a3f1c),
@@ -322,7 +324,7 @@ const arquerosEscitas = (t: number, n: number): Pieza[] => {
       tubo([0, 60, -0.5], [0, 62.5, -0.5], 9.9, 9.2, BR, n), tubo(mez(a, b, 0.85), b, 5.2, 5.2, BR, 6), ...fino(n, tubo(mez(a, b, 0.3), mez(a, b, 0.4), 6.3, 6.1, BR, 6)),
       ...fino(n, ...[-2.5, 0, 2.5].flatMap((d) => [tubo([b[0] + d, b[1], -10], [b[0] + d - 3, 49, -11], 0.6, 0.6, MA, 3), hoja([b[0] + d - 2, 45, -10.8], [-0.25, 1, -0.05], 7, 4, HU)])),
     ]),
-    ...brazosArquero(t, t, 0x4a2412, true, n), ...calzas(0xa8442e, CUO, n),
+    ...brazosArquero(t, t, 0x4a2412, true, n), ...calzas(0x8e4a32, CUO, n),
   ];
 };
 
@@ -335,7 +337,7 @@ const inmortales = (t: number, n: number): Pieza[] => {
   for (const p of ps) (p.sin ??= []).push(caja(5.2, 3.8, 9.2, [p.pivote[0], 1.8, 2.3], 0xe6c04a));
   const aljaba = carcaj(tono(t, 0.8), n), delante = paves([13, 26, 12], n), plantado = paves([13, 18, 16], n), bajado = arco(n, [17, 32, 6], MA, false), tendido = arco(n, PUNO, MA, false, TENSA);
   return [
-    cuerpo(n, tunica(t, n, RO), [
+    cuerpo(n, tunica(t, n, TEJA), [
       ...cara(n - 1, 0x241812).filter((_, i) => i !== 1), // sin el pelo, que tapa la tiara
       tronco([[12, 9, t], [10.8, 16, t]], 6),
       ...capucha(LI, n - 3),
