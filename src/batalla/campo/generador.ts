@@ -181,13 +181,15 @@ export function muestra(r: Rejilla, x: number, y: number): number {
 }
 
 /** El valor en (x, y), interpolado en bicúbico (Catmull-Rom) entre las 16 muestras de alrededor: curvas suaves, sin facetas. */
+// sin funciones dentro de `cubica`: se llama por cada muestra del campo, y crear tres en cada llamada (con su nombre, en el servidor con tsx)
+// se comía 2,3 s de un campo de plaza de 1201² muestras
+const catmullRom = (p0: number, p1: number, p2: number, p3: number, t: number): number => p1 + 0.5 * t * (p2 - p0 + t * (2 * p0 - 5 * p1 + 4 * p2 - p3 + t * (3 * (p1 - p2) + p3 - p0)));
+const enRejilla = (r: Rejilla, ii: number, jj: number): number => r.datos[clamp(jj, 0, r.filas - 1) * r.columnas + clamp(ii, 0, r.columnas - 1)]!;
+const filaCubica = (r: Rejilla, i: number, jj: number, a: number): number => catmullRom(enRejilla(r, i - 1, jj), enRejilla(r, i, jj), enRejilla(r, i + 1, jj), enRejilla(r, i + 2, jj), a);
 function cubica(r: Rejilla, x: number, y: number): number {
   const fi = clamp((x - r.x0) / r.paso, 0, r.columnas - 1), fj = clamp((y - r.y0) / r.paso, 0, r.filas - 1);
   const i = Math.min(r.columnas - 2, Math.floor(fi)), j = Math.min(r.filas - 2, Math.floor(fj)), a = fi - i, b = fj - j;
-  const v = (ii: number, jj: number) => r.datos[clamp(jj, 0, r.filas - 1) * r.columnas + clamp(ii, 0, r.columnas - 1)]!;
-  const cr = (p0: number, p1: number, p2: number, p3: number, t: number) => p1 + 0.5 * t * (p2 - p0 + t * (2 * p0 - 5 * p1 + 4 * p2 - p3 + t * (3 * (p1 - p2) + p3 - p0)));
-  const fila = (jj: number) => cr(v(i - 1, jj), v(i, jj), v(i + 1, jj), v(i + 2, jj), a);
-  return cr(fila(j - 1), fila(j), fila(j + 1), fila(j + 2), b);
+  return catmullRom(filaCubica(r, i, j - 1, a), filaCubica(r, i, j, a), filaCubica(r, i, j + 1, a), filaCubica(r, i, j + 2, a), b);
 }
 
 /** La media de caja de radio `R` muestras, en x y en y, `vueltas` veces (con dos, casi una gaussiana). */
@@ -771,6 +773,8 @@ export function generarCampo(r: Recorte, procedencias: Procedencias, p: Parametr
   const octavas: { largo: number; peso: number }[] = [];
   for (let largo = p.detalle_longitud, peso = 1; largo >= LARGO_MINIMO_DETALLE; largo /= 2, peso *= p.detalle_persistencia) octavas.push({ largo, peso });
   const sumaPesos = octavas.reduce((s, o) => s + o.peso, 0);
+  // cada octava girada un ángulo distinto, para que no se vea la rejilla del ruido (su seno y su coseno, una vez y no por muestra)
+  const girosDeOctava = octavas.map((_, n) => ({ cos: Math.cos(n * 0.9 + 0.4), sin: Math.sin(n * 0.9 + 0.4) }));
   for (let j = 0, k = 0; j < nA; j++) {
     for (let i = 0; i < nA; i++, k++) {
       const { X, Y } = absoluto(i, j), w = aMundo(vx(i), vx(j));
@@ -779,14 +783,13 @@ export function generarCampo(r: Recorte, procedencias: Procedencias, p: Parametr
       // la pendiente del mundo cuenta hasta un tope: más arriba la montaña ya es empinada y el detalle la volvería pared
       const ladera = p.detalle_pendiente * Math.min(muestra(pendienteMundo, w.x, w.y), PENDIENTE_TOPE_DETALLE);
       let suma = 0;
-      octavas.forEach((o, n) => {
-        // cada octava girada un ángulo distinto, para que no se vea la rejilla del ruido
-        const a = n * 0.9 + 0.4, xr = X * Math.cos(a) - Y * Math.sin(a), yr = X * Math.sin(a) + Y * Math.cos(a);
+      for (let n = 0; n < octavas.length; n++) {
+        const o = octavas[n]!, { cos, sin } = girosDeOctava[n]!, xr = X * cos - Y * sin, yr = X * sin + Y * cos;
         const v = manchas(xr, yr, o.largo, 20 + n), ondulado = 2 * v - 1, arista = 1 - Math.abs(ondulado);
         // la arista, de media casi cero: alta y estrecha en la cresta, ancha y baja en la vaguada
         const forma = (1 - montana) * ondulado + montana * (arista * arista - 1 / 3) * 1.5;
         suma += Math.min(ladera * o.largo + (amplitud * o.peso) / sumaPesos, o.largo * ALTO_POR_LARGO) * forma;
-      });
+      }
       H[k] = H[k]! + suma;
     }
   }
