@@ -98,7 +98,7 @@ export function placasDe(p: ProyeccionJugador, ahora: number, social: Social | n
     const params = (mudarse: boolean): object => ({ heroeId: p.heroeId, mudarse });
     l.push({
       clave: `mudanza:${m.ejercitoId}:${m.venceEn}`, dibujo: 'ciudad1', titulo: '¿Te mudas a la plaza nueva?', reloj: reloj(m.venceEn),
-      texto: 'Si te mudas, dejas los cargos de donde vives y no puedes cambiar de casa en 3 días. Si no eliges, te quedas, y la fundas igual.',
+      texto: 'Si te mudas, dejas los cargos de donde vives y no puedes cambiar de casa en 2 horas. Si no eliges, te quedas, y la fundas igual.',
       si: { texto: 'Me mudo', orden: 'responderMudanzaAlFundar', params: params(true) }, no: { texto: 'Me quedo', orden: 'responderMudanzaAlFundar', params: params(false) },
     });
   }

@@ -10,6 +10,7 @@ Novedades:
 - Empieza por un camino de cinco pasos, de crear tu cuenta a fundar tu primera plaza.
 - Cuatro páginas que faltaban: Orden y comida, El cerco, Batallas, y Compañía y chat.
 - Se lee bien en el móvil.
+- Al preguntarte si te mudas a la plaza nueva, el aviso ya dice lo que de verdad esperas para volver a cambiar de casa: 2 horas, no 3 días.
 
 - `public/wiki/`: 27 páginas con el aspecto de la interfaz nueva; la lista de páginas está en `wiki.js`. Los dibujos salen de los del juego con `scripts/dibujos-wiki.mjs`. `pruebas/guia.test.ts` vigila enlaces, imágenes y la lista. Detalle en `docs/Diseno_Interfaz.md`.
 
