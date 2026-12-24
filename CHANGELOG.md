@@ -3,7 +3,7 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
-## [0.271.126] — 2026-12-24 · El tablón de encargos
+## [0.271.127] — 2026-12-24 · El tablón de encargos
 
 Novedades:
 - El tablón cambia por completo: en vez de misiones que salen solas, los que mandan cuelgan lo que hace falta de verdad y pagan a quien lo hace.
@@ -16,6 +16,13 @@ Novedades:
 - Tu Facción tiene su propio tablón, que llevan el Rey y el Embajador.
 
 - Contrato del motor 9e83024 (partida nueva): `TablonDeEncargos` en `Asentamiento` 113 y `Faccion` 40, y sus seis órdenes; fuera las misiones recurrentes (`aceptar_mision`, `elegir_tablon`). Nuevos `ui/tablonMapa.ts` y `estilos/tablon.css`; `ui/tablon.ts` y `ui/tablonLogica.ts`, rehechos. Guía: el tablón y cómo colgar un encargo.
+
+## [0.271.126] — 2026-12-24 · Las ciudades grandes ya no bloquean la tarjeta
+
+Novedades:
+- Las ciudades grandes cargan antes, en la visita y en la batalla, y ya no pueden dejar bloqueada la tarjeta gráfica.
+
+El suelo pintado (`borroso`, `ciudad3d/suelo.ts`, y la máscara de `difuminarSuelo`, `ciudad3d/vista.ts`): lo difuminado se pinta sin filtro en un lienzo aparte y pasa al suelo con un solo `drawImage` con `blur`. Con la tarjeta (Chrome con Skia Graphite), cada relleno con `blur` guardaba una capa hasta acabar el lienzo, y uno por calle pedía más de 11 GB al abrir la visita de una ciudad de nivel 5 (`pruebas/ciudad3d`, `ciudad.bin`); con el cambio, ~1 GB. Se ve igual (diferencia media por canal de 0,015 sobre 255 en el suelo de una plaza de nivel 5). Prueba: `pruebas/sueloBorroso.test.ts`.
 
 ## [0.271.125] — 2026-12-24 · Lo que te afecta, a la vista
 

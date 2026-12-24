@@ -17,7 +17,7 @@ import { idDeCeldaDeMuro, montarMurallas, type Blason } from './murallas';
 import { svgSigilo } from '../sigilo/sigilo';
 import type { Sigilo } from '../tiposDominio';
 import { MallasDePiezas, mezclar, Piezas, type Pieza } from './piezas';
-import { Suelo, tierraDe } from './suelo';
+import { borroso, Suelo, tierraDe } from './suelo';
 import { alturaDelCampo, PARAMETROS, type Campo, type Mundo, type P } from '../batalla/campo/generador';
 import type { FuenteDelMundo } from '../batalla/campo/mundo';
 import { colorEn, fundirSuelo, rehacerFilasDelSuelo, terrenoDelCampo } from '../batalla/vistaCampo';
@@ -400,13 +400,11 @@ export class VistaCiudad3D {
     if (!this.terreno || !c || !mat.map || mat.map === this.sueloDifuminado) return;
     const medio = this.suelo.medio, M = MARGEN * c.celda;
     fundirSuelo(mat, (g, L) => {
-      const s = L / (2 * medio), mascara = document.createElement('canvas');
-      mascara.width = mascara.height = L;
-      const gm = mascara.getContext('2d')!;
-      gm.filter = `blur(${(M * s) / 2}px)`;
-      gm.fillStyle = '#000';
-      for (const q of huellasDe(c)) gm.fillRect((q.x - M / 2 + medio) * s, (q.y - M / 2 + medio) * s, (q.ancho + M) * s, (q.alto + M) * s);
-      g.drawImage(mascara, 0, 0);
+      const s = L / (2 * medio);
+      borroso(g, (h) => {
+        h.fillStyle = '#000';
+        for (const q of huellasDe(c)) h.fillRect((q.x - M / 2 + medio) * s, (q.y - M / 2 + medio) * s, (q.ancho + M) * s, (q.alto + M) * s);
+      }, (M * s) / 2);
     });
     this.sueloDifuminado = mat.map;
   }
