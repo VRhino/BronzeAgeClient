@@ -22,7 +22,7 @@ const R = {
   almacenInicial: 1500, almacenAmpliaciones: [{ tope: 3000 }, { tope: 4500 }, { tope: 6000 }],
 } as unknown as import('../src/ui/cercoReglas').ReglasCerco;
 const cerco = (id: string, x: Partial<CercoDeMapa> = {}): CercoDeMapa => ({
-  id, asentamientoId: 'a-1', atacanteId: `f-${id}`, defensoraId: 'f-9', liderId: `h-${id}`, posicion: { x: 0, y: 0 }, plantadoEn: AHORA - DIA, hora: 21, primeraHora: AHORA + 33 * HORA, peso: 10, pesoDeTurno: 10, lazoRoto: false, reconquista: false, ...x,
+  id, asentamientoId: 'a-1', atacanteId: `f-${id}`, defensoraId: 'f-9', liderId: `h-${id}`, posicion: { x: 0, y: 0 }, plantadoEn: AHORA - DIA, hora: 21, primeraHora: AHORA + 33 * HORA, peso: 10, pesoDeTurno: 10, lazoRoto: false, reconquista: false, clasificacion: [], clasificacionDefensora: [], faltanEnElCampamento: {}, faltanEnLaCiudad: {}, ...x,
 });
 const proy = (x: object = {}): ProyeccionJugador => ({
   heroeId: 'h-1', faccionId: 'f-1', instante: AHORA, heroe: { ubicacion: { tipo: 'columna', ejercitoId: 'e-1' } }, facciones: [{ id: 'f-1', nombre: 'Ugarit', reyId: 'h-rey' }, { id: 'f-9', nombre: 'Hatti', reyId: 'h-9' }], relaciones: [],

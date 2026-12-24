@@ -8,6 +8,7 @@ import type { Ejecutar } from './cerco';
 import { MOTIVO } from './cercoAvisos';
 import { arrasadaAun, cercoActual, ciudadDe, cuando, diaDe, nivelTrasArrasar, reglasCerco, type Ciudad, type ReglasCerco } from './cercoReglas';
 import { confirmar } from './dialogo';
+import { losQueMasAyudaron } from './cercoTablon';
 import { ritmoDelMundo } from './estadoCliente';
 import { ROMANO } from './faccionComun';
 import { nombreDeFaccion } from './interaccionAjena';
@@ -124,7 +125,7 @@ function htmlAcabado(p: ProyeccionJugador, visto: Visto, motivo: number, en: num
     [MOTIVO.vasalla]: ['unidas', `Sois vasallos de ${rival}`, 'Ha acabado la guerra. La ciudad sigue siendo vuestra.', true, nota(dibujo('candado'), `No podéis rebelaros en ${dias(r.sinRebelionMinutos)}`, 'El tributo, si lo hay, lo veis en Facción.')],
   };
   const [d, titulo, texto, malo, notas] = FINES[motivo]!, perdida = !atacas && motivo === MOTIVO.quedarsela;
-  return `<section class="cerco-tablero" role="dialog" aria-label="${escapar(titulo)}">${cabeza(d, titulo, texto, malo, perdida ? lacre(dias(r.plazoReconquistaMinutos), 'a') : '', perdida ? 'var(--otra)' : '')}<div class="cerco-que">${notas}</div><div class="losa-pie">${acto('Entendido', 'data-final="cerrar"', { clase: 'fuerte' })}</div></section>`;
+  return `<section class="cerco-tablero" role="dialog" aria-label="${escapar(titulo)}">${cabeza(d, titulo, texto, malo, perdida ? lacre(dias(r.plazoReconquistaMinutos), 'a') : '', perdida ? 'var(--otra)' : '')}<div class="cerco-que">${notas}</div>${losQueMasAyudaron(p, atacas ? c.clasificacion : c.clasificacionDefensora)}<div class="losa-pie">${acto('Entendido', 'data-final="cerrar"', { clase: 'fuerte' })}</div></section>`;
 }
 
 function cablear(raiz: HTMLElement, p: ProyeccionJugador, c: CercoDeMapa, r: ReglasCerco, ejecutar: Ejecutar): void {

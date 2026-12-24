@@ -9,7 +9,7 @@ import type { ContextoPlaza } from './ganchos';
 import { puedeTenerCargo } from './faccionLogica';
 import { nombreDeHeroe } from './nombres';
 import { cinta, cuantos, escapar, letrero } from './piezas';
-import { alTocar, fila, mandar, nombre, persona } from './ventanaPlaza';
+import { alTocar, fila, mandar, nombre, persona, podio } from './ventanaPlaza';
 
 type Cargo = 'maestroObras' | 'tesorero' | 'gobernador' | 'maestroCaravanas' | 'general';
 
@@ -97,8 +97,7 @@ export function htmlVecinos(c: ContextoPlaza): { html: string } {
     const contrato = miembros.find((m) => m.heroeId === id)?.marca;
     return `<span class="vp-ma">${id === faccion?.reyId ? marca(dibujoA('corona', 20), 'Rey', 'Manda en la Facción.') : ''}${id === faccion?.embajadorId ? marca(dibujoA('relacion', 22), 'Embajador', 'Lleva los tratos de la Facción.') : ''}${cargosDe(a, id).map((x) => marca(emblema(x, 24), CARGOS[x].nombre, 'Su cargo en la plaza.')).join('')}${(a.heroesFundadoresIds ?? []).includes(id) ? marca(dibujoA('e-centroUrbano', 22), 'Fundador', 'Estaba el día en que se fundó la plaza.') : ''}${contrato ? marca(dibujoA('moneda', 18), 'Mercenario', `${MARCA[contrato] ?? ''} No puede tener cargo.`) : ''}</span>`;
   };
-  const podio = [1, 0, 2].flatMap((i) => (vecinos[i] ? [`<div class="vp-pel vp-p${i + 1}">${persona(p, vecinos[i], 88)}<span class="vp-blo"><i>${i + 1}</i><b>${nombre(p, vecinos[i])}</b><strong>${puntosDe(a, vecinos[i])}</strong>${marcas(vecinos[i])}</span></div>`] : []));
-  return { html: `${vecinos.length ? `<div class="vp-podio">${podio.join('')}</div>` : '<p class="vp-nadie">Nadie vive aquí.</p>'}
+  return { html: `${vecinos.length ? podio(p, vecinos.map((heroeId) => ({ heroeId, puntos: puntosDe(a, heroeId) })), nombre, marcas) : '<p class="vp-nadie">Nadie vive aquí.</p>'}
     ${vecinos.slice(3).map((id, i) => `<div class="vp-fila vp-vec"><i class="vp-pue">${i + 4}</i><span class="vp-cara">${persona(p, id, 48)}</span><span><b>${nombre(p, id)}${id === p.heroeId ? ', tú' : ''}</b></span>${marcas(id)}<strong>${puntosDe(a, id)}</strong></div>`).join('')}
     ${ayudan.length ? `${cinta('Ayudan sin vivir aquí')}<div class="vp-cola">${ayudan.map((id) => `<span class="vp-cand">${persona(p, id, 58)}<b>${nombre(p, id)}</b><small>${cuantos(puntosDe(a, id), 'punto')}</small></span>`).join('')}</div>` : ''}
     ${cinta(`Se ganan ${bloqueDeDatos<{ defensa: number }>('PARTICIPACION')?.defensa ?? 5} puntos`)}<div class="vp-gana">${[['defensa', 'Defender la plaza'], ['o-aldea', 'Defender un pueblo'], ['caravana', 'Defender una caravana'], ['batalla', 'Ganar una batalla']].map(([id, t]) => `<span>${dibujoA(id!, 42)}${t}</span>`).join('')}</div>` };

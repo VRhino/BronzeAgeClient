@@ -2386,7 +2386,7 @@ export const OrdenReclamarRecompensaSchema: GenMessage<OrdenReclamarRecompensa> 
   messageDesc(file_bronzeage_v1_orders, 87);
 
 /**
- * El tablón de encargos. El héroe es el de la cuenta. `dueno_id`: `as-N` la ciudad, `f-N` la Facción. `cantidad` por persona (milésimas en porte y material, minutos en guarnición, 1 en los demás).
+ * El tablón de encargos. El héroe es el de la cuenta. `dueno_id`: `as-N` la ciudad, `f-N` la Facción, `cerco-N` el campamento (su `material` nombra la ciudad cercada). `cantidad` por persona (milésimas en porte y material, minutos en guarnición, 1 en los demás).
  *
  * @generated from message bronzeage.v1.OrdenColgarEncargo
  */

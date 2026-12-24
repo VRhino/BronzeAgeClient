@@ -6,7 +6,7 @@ import type { TipoEncargo } from '../tiposDominio';
 import type { Ejecutar } from './panelCarro';
 import { cinta } from './piezas';
 import { cablearPapeles, papel } from './tablon';
-import { abiertos, blancosDe, encargosDelMapa, objetivoDe, pides, tablonDeFaccion, tablonDePlaza, type DuenoTablon } from './tablonLogica';
+import { abiertos, blancoDelEncargo, blancosDe, encargosDelMapa, objetivoDe, pides, tablonDeFaccion, tablonDePlaza, type DuenoTablon } from './tablonLogica';
 import { alTocar } from './ventanaPlaza';
 
 export interface Ayuda { d: DuenoTablon; tipo: TipoEncargo; id: string }
@@ -23,7 +23,7 @@ export function ayudaPara(p: ProyeccionJugador, sel: Seleccion): Ayuda | undefin
 }
 
 export function htmlDeEncargos(p: ProyeccionJugador, sel: Seleccion): string {
-  const id = objetivoDe(p, sel), l = encargosDelMapa(p).filter(({ e }) => e.objetivo.objetivoId === id);
+  const id = objetivoDe(p, sel), l = encargosDelMapa(p).filter(({ d, e }) => blancoDelEncargo(p, d, e.objetivo).id === id);
   return `${l.length ? `<section class="mg-papeles vp">${cinta(l.length > 1 ? `${l.length} encargos` : 'Un encargo')}<div class="en-suelta">${l.map(({ d, e }) => papel(p, d, e, true)).join('')}</div></section>` : ''}${
     ayudaPara(p, sel) ? `<section class="mg-ayuda vp"><button type="button" class="vp-liso" data-mg-ayuda>${dibujoEn('encargo', 26)}Pedir ayuda en el tablón</button></section>` : ''}`;
 }

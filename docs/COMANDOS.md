@@ -116,7 +116,7 @@ Los cinco siguientes no llevan `heroeId`: el actor es su propio héroe. Los mand
 
 ### Encargos (`ui/tablon.ts`)
 
-- [x] `colgarEncargo` — `duenoId` (ciudad o Facción), `objetivo` (`tipo`, `objetivoId`, `recurso?`), `cantidad`, `puestos`, `plazoMs`, `paga`, `texto` · Misiones › tu ciudad y Facción › Tablón, «Colgar un encargo»; mapa grande, «Pedir ayuda en el tablón» (cada cargo, lo de su oficio)
+- [x] `colgarEncargo` — `duenoId` (ciudad, Facción o cerco), `objetivo` (`tipo`, `objetivoId`, `recurso?`), `cantidad`, `puestos`, `plazoMs`, `paga`, `texto` · Misiones › tu ciudad y Facción › Tablón, «Colgar un encargo»; mapa grande, «Pedir ayuda en el tablón» (cada cargo, lo de su oficio); campamento del cerco › Tablón, «Pedir ayuda» (el Rey, un General o quien lo plantó)
 - [x] `aceptarEncargo` · `dejarEncargo` · `cobrarEncargo` — `encargoId` · en su papel y, los tuyos, en Misiones › Las tuyas
 - [x] `retirarEncargo` — `encargoId` · en su papel (quien lo colgó, el Gobernador o el Rey, si nadie lo ha aceptado)
 - [x] `premiarEncargo` — `encargoId`, `premio` · en el papel de otro cargo (el Gobernador, con medallas o planos)

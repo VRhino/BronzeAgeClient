@@ -3,10 +3,11 @@ import { bloqueDeDatos, type ProyeccionJugador } from '../apiCliente';
 import type { Seleccion } from '../mapa/cosas';
 import { bandidosEnElMapa } from '../mundo/bandidos';
 import { relacionCon } from '../mundo/relacion';
-import type { AceptacionEncargo, Asentamiento, EncargoDeTablon, ObjetivoEncargo, ObraDeMapa, PagaEncargo, Point, TablonDeEncargos, TipoEncargo } from '../tiposDominio';
+import type { AceptacionEncargo, Asentamiento, CercoDeMapa, EncargoDeTablon, ObjetivoEncargo, ObraDeMapa, PagaEncargo, Point, TablonDeEncargos, TareaDeCerco, TipoEncargo } from '../tiposDominio';
 import { madreDe, nombreConArticulo, operativa } from './avanzadas';
 import { resideEnPlaza } from './cargosPlaza';
-import { diaDe } from './cercoReglas';
+import { cuandoToca, diaDe, mandaEn, reglasCerco } from './cercoReglas';
+import { porEntrega, TIPO_DE_TAREA, tareaDe } from './cercoTareas';
 import { rotuloDe } from './eleccionClic';
 import { textoEnTiempoReal } from './estadoCliente';
 import { misCiudades } from './faccionCiudades';
@@ -17,8 +18,8 @@ import { lugarDe, nombreDeBien } from './mercadoComun';
 import { nombreDeHeroe } from './nombres';
 import { nombreDeObra, nombreSinNivel } from './pueblos';
 
-/** De quién es el tablón: una ciudad (`as-N`) o una Facción (`f-N`). */
-export interface DuenoTablon { tipo: 'plaza' | 'faccion'; id: string; tablon: TablonDeEncargos }
+/** De quién es el tablón: una ciudad (`as-N`), una Facción (`f-N`) o un cerco (`cerco-N`). */
+export interface DuenoTablon { tipo: 'plaza' | 'faccion' | 'cerco'; id: string; tablon: TablonDeEncargos }
 
 const HORA = 3_600_000, DIA = 24 * HORA;
 interface Reglas { plazoMaximoDias: number; medallasHeroePorDia: number; cupoPorNivel: [number, number, number, number][] }
@@ -38,12 +39,14 @@ export function tablonDeFaccion(p: ProyeccionJugador): DuenoTablon | undefined {
   const f = miFaccion(p);
   return f?.encargos && { tipo: 'faccion', id: f.id, tablon: f.encargos };
 }
-/** Todos los que ves: los de vuestras ciudades y el de tu Facción. */
-export const tablones = (p: ProyeccionJugador): DuenoTablon[] => [...new Map([...(p.plazasPropias ?? []), ...p.asentamientos].map((a) => [a.id, a])).values()].flatMap((a) => deCiudad(a) ?? []).concat(tablonDeFaccion(p) ?? []);
+export const tablonDeCerco = (c: CercoDeMapa): DuenoTablon | undefined => c.encargos && { tipo: 'cerco', id: c.id, tablon: c.encargos };
+const elCerco = (p: ProyeccionJugador, d: DuenoTablon): CercoDeMapa | undefined => (d.tipo === 'cerco' ? p.cercos?.find((c) => c.id === d.id) : undefined);
+/** Todos los que ves: los de vuestras ciudades, el de tu Facción y los de sus cercos. */
+export const tablones = (p: ProyeccionJugador): DuenoTablon[] => [...new Map([...(p.plazasPropias ?? []), ...p.asentamientos].map((a) => [a.id, a])).values()].flatMap((a) => deCiudad(a) ?? []).concat(tablonDeFaccion(p) ?? [], (p.cercos ?? []).flatMap((c) => tablonDeCerco(c) ?? []));
 
 const contratado = (p: ProyeccionJugador): boolean => Boolean(miFaccion(p)?.miembros?.find((m) => m.heroeId === p.heroeId)?.marca);
-/** ¿Es tu tablón? El de la ciudad donde vives y el de tu Facción. */
-export const esTuyo = (p: ProyeccionJugador, d: DuenoTablon): boolean => { const a = laCiudad(p, d.id); return !contratado(p) && (d.tipo === 'faccion' || Boolean(a && resideEnPlaza(p, a))); };
+/** ¿Es tu tablón? El de la ciudad donde vives, el de tu Facción y los de sus cercos. */
+export const esTuyo = (p: ProyeccionJugador, d: DuenoTablon): boolean => { const a = laCiudad(p, d.id); return !contratado(p) && (d.tipo === 'faccion' || (d.tipo === 'cerco' ? elCerco(p, d)?.atacanteId === p.faccionId : Boolean(a && resideEnPlaza(p, a)))); };
 
 /** Tus cargos en ese tablón. */
 function misCargos(p: ProyeccionJugador, d: DuenoTablon): Set<string> {
@@ -58,6 +61,8 @@ const OFICIO: Record<string, readonly TipoEncargo[]> = {
 };
 /** Lo que puedes pedir tú en ese tablón. */
 export function pides(p: ProyeccionJugador, d: DuenoTablon): TipoEncargo[] {
+  const c = elCerco(p, d);
+  if (c) return contratado(p) || !mandaEn(p, c) ? [] : [...new Set(Object.values(TIPO_DE_TAREA))];
   const mios = [...misCargos(p, d)].flatMap((c) => OFICIO[c] ?? []);
   return contratado(p) || laCiudad(p, d.id)?.tomada ? [] : TIPOS.filter((t) => mios.includes(t));
 }
@@ -71,7 +76,7 @@ export function cupoDe(p: ProyeccionJugador, d: DuenoTablon): Record<Premio, num
 }
 
 /** Por qué no cobras tú lo que es de todos los de una ciudad o una Facción; vacío, si lo cobras tú. Sin Gobernador, vale cualquier vecino. */
-export function quienCobra(p: ProyeccionJugador, tipo: DuenoTablon['tipo'], id: string | undefined): string {
+export function quienCobra(p: ProyeccionJugador, tipo: 'plaza' | 'faccion', id: string | undefined): string {
   if (tipo === 'faccion') return miFaccion(p)?.reyId === p.heroeId ? '' : 'La cobra el Rey';
   const a = id ? laCiudad(p, id) : undefined, g = a?.cargos?.gobernadorId;
   if (g) return g === p.heroeId ? '' : 'La cobra el Gobernador';
@@ -127,6 +132,12 @@ export function blancoDe(p: ProyeccionJugador, id: string): Blanco {
   }
 }
 
+/** A dónde apunta un encargo ya colgado. En un cerco, lo que se trae y lo que se guarda es su campamento. */
+export function blancoDelEncargo(p: ProyeccionJugador, d: DuenoTablon, o: ObjetivoEncargo): Blanco {
+  const c = o.tipo === 'escolta' || o.tipo === 'ataque' ? undefined : elCerco(p, d);
+  return c ? { id: c.id, sel: { tipo: 'cerco', id: c.id }, nombre: 'el campamento', dibujo: 'cerco', color: colorDeFaccion(p, c.atacanteId), detalle: `a las ${c.hora}:00`, donde: c.posicion, falta: c.faltanEnElCampamento } : blancoDe(p, o.objetivoId);
+}
+
 /** Lo que le falta de cada cosa: a una obra, sus materiales; a una ciudad, lo que ella misma pide. */
 function loQueFalta(p: ProyeccionJugador, id: string): Record<string, number> {
   const o = obraDe(p, id);
@@ -136,21 +147,21 @@ function loQueFalta(p: ProyeccionJugador, id: string): Record<string, number> {
 
 /** A dónde puede apuntar cada tipo en ese tablón: primero lo que algo necesita y, después, lo más cercano. */
 export function blancosDe(p: ProyeccionJugador, d: DuenoTablon, tipo: TipoEncargo): Blanco[] {
-  const ciudades = misCiudades(p), suyas = new Set(d.tipo === 'faccion' ? ciudades.map((a) => a.id) : [d.id]), casa = lugarDe(p, d.tipo === 'faccion' ? miFaccion(p)?.capitalId ?? '' : d.id);
+  const ciudades = misCiudades(p), suyas = new Set(d.tipo === 'faccion' ? ciudades.map((a) => a.id) : [d.id]), cerco = elCerco(p, d), casa = cerco?.posicion ?? lugarDe(p, d.tipo === 'faccion' ? miFaccion(p)?.capitalId ?? '' : d.id);
   const enGuerra = (f: string | undefined | null): boolean => relacionCon(p, f ?? undefined) === 'guerra', deEnemiga = (x: { madreId: string }): boolean => enGuerra(madreDe(p, x).faccionId);
   const sitios = (): string[] => [...suyas, ...(p.pueblos ?? []).filter((x) => suyas.has(x.madreId)).map((x) => x.id), ...(p.avanzadas ?? []).filter((x) => suyas.has(x.madreId) && operativa(x)).map((x) => x.id)];
-  const ids: Record<TipoEncargo, () => string[]> = {
-    material: () => [...(p.obrasDeMapa ?? []).filter((o) => o.propia && suyas.has(o.madreId) && o.terminaEn === undefined).map(sitioDeObra), ...sitios()],
+  const ids: Partial<Record<TipoEncargo, () => string[]>> = {
+    material: () => (cerco ? [] : [...(p.obrasDeMapa ?? []).filter((o) => o.propia && suyas.has(o.madreId) && o.terminaEn === undefined).map(sitioDeObra), ...sitios()]),
     porte: () => [d.id, ...ciudades.map((a) => a.id)].filter((id) => id.startsWith('as-')),
     escolta: () => p.caravanas.filter((c) => c.tipo !== 'acarreo' && (c.encargo || enCamino(c))).sort((a, b) => Number(suyas.has(b.origenAsentamientoId)) - Number(suyas.has(a.origenAsentamientoId))).map((c) => c.id),
     limpieza: () => bandidosEnElMapa(p).map((c) => c.id),
     guarnicion: sitios,
-    ataque: () => [
+    ataque: () => (cerco ? [...p.ejercitosAvistados, ...(p.caravanasAvistadas ?? [])].filter((x) => x.faccionId === cerco.defensoraId).map((x) => x.id) : [
       ...p.asentamientosAvistados.filter((a) => enGuerra(a.faccionId)).map((a) => a.id), ...p.asentamientosConocidos.filter((a) => enGuerra(a.faccionId)).map((a) => a.asentamientoId), ...(p.pueblos ?? []).filter(deEnemiga).map((x) => x.id),
       ...(p.avanzadas ?? []).filter(deEnemiga).map((x) => x.id), ...p.ejercitosAvistados.filter((e) => enGuerra(e.faccionId)).map((e) => e.id), ...(p.caravanasAvistadas ?? []).filter((c) => enGuerra(c.faccionId)).map((c) => c.id),
-    ],
+    ]),
   };
-  const a = (b: Blanco): number => (casa && b.donde ? lejos(casa, b.donde) : 0), l = [...new Set(ids[tipo]())].map((id) => blancoDe(p, id));
+  const a = (b: Blanco): number => (casa && b.donde ? lejos(casa, b.donde) : 0), l = [...new Set(ids[tipo]?.())].map((id) => blancoDe(p, id));
   return tipo === 'escolta' ? l : l.sort((x, y) => Number(Object.keys(y.falta).length > 0) - Number(Object.keys(x.falta).length > 0) || a(x) - a(y));
 }
 
@@ -159,7 +170,7 @@ export function blancosDe(p: ProyeccionJugador, d: DuenoTablon, tipo: TipoEncarg
 const deCarga = (t: TipoEncargo): boolean => t === 'porte' || t === 'material';
 export function titulo(o: ObjetivoEncargo, b: Blanco): string {
   const bien = nombreDeBien(o.recurso ?? '');
-  return { material: `${bien} para ${b.nombre}`, porte: `${bien} a ${b.nombre}`, escolta: `Escoltar a ${b.nombre}`, limpieza: `Bandidos ${b.nombre}`, guarnicion: `Guardar ${b.nombre}`, ataque: `Contra ${b.nombre}` }[o.tipo];
+  return { material: `${bien} para ${b.nombre}`, porte: `${bien} a ${b.nombre}`, escolta: `Escoltar a ${b.nombre}`, limpieza: `Bandidos ${b.nombre}`, guarnicion: `Guardar ${b.nombre}`, ataque: `Contra ${b.nombre}`, salida: `Guardar ${b.nombre}`, asalto: `Todos dentro ${b.detalle}` }[o.tipo];
 }
 /** Una cantidad en lo que se cuenta: horas de guardia o piezas. */
 export const enSuyo = (o: ObjetivoEncargo, n: number): string => (o.tipo === 'guarnicion' ? (n >= 1 ? textoEnTiempoReal(n * 60_000) : 'nada') : miles(Math.floor(n)));
@@ -168,7 +179,7 @@ export function cuanto(e: Pick<EncargoDeTablon, 'objetivo' | 'cantidad' | 'puest
   const o = e.objetivo, cada = e.puestos > 1 ? ', cada uno' : '';
   if (deCarga(o.tipo)) return [enSuyo(o, e.cantidad), `de ${nombreDeBien(o.recurso ?? '').toLowerCase()}${cada}`];
   if (o.tipo === 'guarnicion') return [enSuyo(o, e.cantidad), `con tropa tuya dentro${cada}`];
-  return ['', { escolta: 'Que llegue contigo', limpieza: 'Estar en la victoria', ataque: 'Ganar una batalla' }[o.tipo as 'escolta']];
+  return ['', { escolta: 'Que llegue contigo', limpieza: 'Estar en la victoria', ataque: 'Ganar una batalla', salida: 'Ganar si salen a por él', asalto: 'Estar allí a esa hora' }[o.tipo as 'escolta']];
 }
 /** «el viernes», o lo que queda si es menos de un día. */
 export const plazoDe = (p: ProyeccionJugador, hasta: number): { ya: boolean; texto: string } => (hasta - p.instante < DIA ? { ya: true, texto: textoEnTiempoReal(hasta - p.instante) } : { ya: false, texto: diaDe(hasta) });
@@ -196,7 +207,7 @@ export const encargosDelMapa = (p: ProyeccionJugador): { d: DuenoTablon; e: Enca
 export function avisoDeEncargo(p: ProyeccionJugador, codigo: string, q: { encargoId?: string; heroeId?: string }): { titulo: string; texto: string; urgente: boolean; punto?: Point } | null {
   const x = tablones(p).flatMap((d) => d.tablon.encargos.map((e) => ({ d, e }))).find(({ e }) => e.id === q.encargoId);
   if (!x) return null;
-  const { d, e } = x, b = blancoDe(p, e.objetivo.objetivoId), que = `«${titulo(e.objetivo, b)}»`, mia = laTuya(p, e), pedido = e.autorId === p.heroeId, yo = q.heroeId === p.heroeId, quien = nombreDeHeroe(p, q.heroeId ?? '');
+  const { d, e } = x, b = blancoDelEncargo(p, d, e.objetivo), que = `«${titulo(e.objetivo, b)}»`, mia = laTuya(p, e), pedido = e.autorId === p.heroeId, yo = q.heroeId === p.heroeId, quien = nombreDeHeroe(p, q.heroeId ?? '');
   const di = (cabeza: string, texto: string, urgente = false): ReturnType<typeof avisoDeEncargo> => ({ titulo: cabeza, texto, urgente, punto: b.donde });
   switch (codigo) {
     case 'encargo.colgado': return pedido || !esTuyo(p, d) ? null : di('Nuevo encargo', `Piden ${que}, hasta ${diaDe(e.hasta)}.`);
@@ -210,7 +221,7 @@ export function avisoDeEncargo(p: ProyeccionJugador, codigo: string, q: { encarg
 
 /** Por qué no puedes coger uno; vacío, si puedes. */
 export function porQueNo(p: ProyeccionJugador, d: DuenoTablon, e: EncargoDeTablon): string {
-  if (!esTuyo(p, d)) return contratado(p) ? 'Solo ciudadanos' : 'Solo vecinos';
+  if (!esTuyo(p, d)) return contratado(p) ? 'Solo ciudadanos' : d.tipo === 'cerco' ? 'Solo su Facción' : 'Solo vecinos';
   if (e.aceptaciones.length >= e.puestos) return 'Completo';
   return e.objetivo.origenId && soyRecluta(p) ? 'Solo Miembros' : '';
 }
@@ -218,7 +229,7 @@ export function porQueNo(p: ProyeccionJugador, d: DuenoTablon, e: EncargoDeTablo
 export const pasaDeMedallas = (p: ProyeccionJugador, e: EncargoDeTablon): boolean => e.paga.medallasHeroe > 0 && (p.heroe.medallasDeEncargosHoy ?? 0) + e.paga.medallasHeroe > reglasDeEncargos().medallasHeroePorDia;
 /** Lo retira quien lo colgó, el Gobernador o el Rey, mientras nadie lo haya cogido. */
 export const retirable = (p: ProyeccionJugador, d: DuenoTablon, e: EncargoDeTablon): boolean =>
-  !e.cerrado && !e.aceptaciones.length && (e.autorId === p.heroeId || premias(p, d) || (d.tipo === 'faccion' && miFaccion(p)?.reyId === p.heroeId));
+  !e.cerrado && !e.aceptaciones.length && (e.autorId === p.heroeId || premias(p, d) || (d.tipo !== 'plaza' && esTuyo(p, d) && miFaccion(p)?.reyId === p.heroeId));
 
 // ---------------------------------------------------------------- colgar uno
 
@@ -243,6 +254,17 @@ export function porColgar(p: ProyeccionJugador, d: DuenoTablon, tipo: TipoEncarg
 export const borradoresDe = (p: ProyeccionJugador, d: DuenoTablon): PorColgar[] =>
   d.tablon.borradores.filter((x) => pides(p, d).includes(x.objetivo.tipo)).map((x) => ({ ...porColgar(p, d, x.objetivo.tipo, blancoDe(p, x.objetivo.objetivoId)), ...x }));
 
+/** Lo que puede pedir ahora el mando de un cerco: solo lo que hace falta y lo que hay a la vista. */
+export const tareasQuePides = (p: ProyeccionJugador, d: DuenoTablon): TareaDeCerco[] => (Object.keys(TIPO_DE_TAREA) as TareaDeCerco[]).filter((t) =>
+  (t === 'materiales' ? Object.keys(elCerco(p, d)?.faltanEnElCampamento ?? {}).length : t === 'escolta' || t === 'convoy' ? blancosDe(p, d, TIPO_DE_TAREA[t]).length : diasDe(p, d, TIPO_DE_TAREA[t]).length));
+export function porColgarEnCerco(p: ProyeccionJugador, d: DuenoTablon, t: TareaDeCerco): PorColgar {
+  const c = elCerco(p, d)!, tipo = TIPO_DE_TAREA[t], recurso = t === 'abastecer' ? 'trigo' : t === 'materiales' ? Object.keys(c.faltanEnElCampamento)[0] : undefined;
+  return {
+    objetivo: { tipo, objetivoId: recurso ? c.asentamientoId : blancosDe(p, d, tipo)[0]?.id ?? '', ...(recurso ? { recurso } : {}) }, cantidad: porEntrega(t) || 1, puestos: 3, dias: diasDe(p, d, tipo)[0]!,
+    paga: { monedas: 0, medallasHeroe: 0, medallasUnidad: 0, planos2: 0, planos3: 0 }, texto: '',
+  };
+}
+
 export const abiertos = (d: DuenoTablon): number => d.tablon.encargos.filter((e) => !e.cerrado).length;
 /** Lo que se aparta para pagar a todos. */
 export const enTotal = (paga: Partial<PagaEncargo>, personas: number): PagaEncargo => ({ monedas: 0, medallasHeroe: 0, medallasUnidad: 0, planos2: 0, planos3: 0, ...Object.fromEntries(Object.entries(paga).map(([k, n]) => [k, n * personas])) });
@@ -258,10 +280,14 @@ export const cuandoVuelve = (k: Premio): string => NOMBRE_PREMIO[k][1];
 export const noSeCuelga = (d: DuenoTablon, x: PorColgar): string => (abiertos(d) >= d.tablon.abiertosMaximo ? 'No queda sitio en el tablón.' : noAlcanza(d, enTotal(x.paga, x.puestos)));
 
 /** Los días que se pueden elegir. */
-export const diasDe = (): number[] => Array.from({ length: reglasDeEncargos().plazoMaximoDias }, (_, i) => i + 1);
+export function diasDe(p: ProyeccionJugador, d: DuenoTablon, tipo: TipoEncargo): number[] {
+  const c = tipo === 'asalto' && elCerco(p, d), r = c && reglasCerco(), desde = c && r ? cuandoToca(p, c, r) : 0;
+  return Array.from({ length: reglasDeEncargos().plazoMaximoDias }, (_, i) => i + 1).filter((n) => p.instante + n * DIA > desde);
+}
 /** La orden de colgarlo. Las cantidades viajan en milésimas; los minutos de guardia y las veces, tal cual. */
 export const ordenDeColgar = (d: DuenoTablon, x: PorColgar): object => ({
   duenoId: d.id, objetivo: x.objetivo, cantidad: deCarga(x.objetivo.tipo) ? x.cantidad : x.cantidad / 1000, puestos: x.puestos, plazoMs: x.dias * DIA, paga: x.paga, texto: x.texto.trim(),
 });
 /** De cuánto en cuánto cambia la cantidad, y entre qué topes. */
-export const pasoDe = (x: PorColgar): { paso: number; tope: number } => (x.objetivo.tipo === 'guarnicion' ? { paso: 6 * 60, tope: x.dias * 24 * 60 } : { paso: 20, tope: 1000 });
+export const pasoDe = (d: DuenoTablon, x: PorColgar): { paso: number; tope: number } =>
+  (x.objetivo.tipo === 'guarnicion' ? { paso: 6 * 60, tope: x.dias * 24 * 60 } : { paso: (d.tipo === 'cerco' && porEntrega(tareaDe(x.objetivo))) || 20, tope: 1000 });

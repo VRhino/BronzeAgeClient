@@ -229,6 +229,12 @@ function heridasDelCerco(a: pb.Asentamiento): Pick<d.Asentamiento, 'brechas' | '
 const horaDeAsalto = (f: { horaDeAsalto: number; horaDeAsaltoNueva?: number; horaNuevaEnMs?: bigint }): d.HoraDeAsalto | undefined =>
   (f.horaDeAsalto ? { hora: f.horaDeAsalto, nueva: f.horaDeAsaltoNueva ? { hora: f.horaDeAsaltoNueva, en: instante(f.horaNuevaEnMs)! } : undefined } : undefined);
 
+const puestoDeCerco = (x: pb.PuestoDeCerco): d.PuestoDeCerco => ({
+  heroeId: x.heroeId, puntos: Number(x.puntos), escoltadoHoy: x.escoltadoHoy,
+  veces: { abastecer: x.abastecer, materiales: x.materiales, escolta: x.escoltas, convoy: x.convoyes, salida: x.salidas, asalto: x.asaltos },
+  resto: { abastecer: mil(x.restoTrigo), materiales: mil(x.restoMateriales) },
+});
+
 function cerco(c: pb.Cerco): d.CercoDeMapa {
   const o = c.opcionesDeFin;
   return {
@@ -237,6 +243,8 @@ function cerco(c: pb.Cerco): d.CercoDeMapa {
     cita: c.cita && { en: instante(c.cita.enMs)!, fase: c.cita.fase, fases: c.cita.fases },
     peso: mil(c.peso), pesoDeTurno: mil(c.pesoDeTurno), lazoRoto: c.lazoRoto, reconquista: c.reconquista,
     eleccionHasta: instante(c.eleccionHastaMs), sinSalidasHasta: instante(c.sinSalidasHastaMs), batallaId: opcional(c.batallaId),
+    clasificacion: c.clasificacion.map(puestoDeCerco), clasificacionDefensora: c.clasificacionDefensora.map(puestoDeCerco), encargos: c.encargos && tablonDeEncargos(c.encargos),
+    faltanEnElCampamento: cantidades(c.faltanEnElCampamento), faltanEnLaCiudad: cantidades(c.faltanEnLaCiudad),
     campamento: c.almacen && {
       almacen: cantidades(c.almacen), ampliaciones: c.ampliacionesDeAlmacen, trigoPorMinuto: mil(c.consumoPorMinuto), sinViveresDesde: instante(c.sinViveresDesdeMs), guarnicionIds: c.guarnicionIds,
       finales: o && { oro: mil(o.oro), sinVasallaje: opcional(o.sinVasallaje), tributoMaximo: cantidades(o.tributoMaximoPorMinuto) },

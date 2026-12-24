@@ -35,7 +35,7 @@ import { htmlCuenco } from './raciones';
 import { pintar } from './repintado';
 import { motivoSinEncargo } from './rutasLogica';
 import { textoEnTiempoReal } from './estadoCliente';
-import { blancoDe, encargosDelMapa, laTuya, plazoDe, tablones, titulo } from './tablonLogica';
+import { blancoDelEncargo, encargosDelMapa, laTuya, plazoDe, tablones, titulo } from './tablonLogica';
 import { alTocar } from './ventanaPlaza';
 
 export interface MandosDelMapa {
@@ -219,8 +219,8 @@ function listaDeEjercitos(p: ProyeccionJugador): string {
 
 function listaDeEncargos(p: ProyeccionJugador): string {
   return encargosDelMapa(p).flatMap(({ d, e }) => {
-    const b = blancoDe(p, e.objetivo.objetivoId), plazo = plazoDe(p, e.hasta);
-    return b.donde ? [fila(b.sel.tipo, b.sel.id, dibujoEn(b.dibujo, 52, b.color), titulo(e.objetivo, b), `${d.tipo === 'faccion' ? 'De la Facción' : `De ${nombreDePlaza(p, d.id)}`}, ${plazo.ya ? `quedan ${plazo.texto}` : `hasta ${plazo.texto}`}.`, laTuya(p, e) ? lacre('Tuyo', 'a') : '')] : [];
+    const b = blancoDelEncargo(p, d, e.objetivo), plazo = plazoDe(p, e.hasta);
+    return b.donde ? [fila(b.sel.tipo, b.sel.id, dibujoEn(b.dibujo, 52, b.color), titulo(e.objetivo, b), `${d.tipo === 'faccion' ? 'De la Facción' : d.tipo === 'cerco' ? 'De vuestro cerco' : `De ${nombreDePlaza(p, d.id)}`}, ${plazo.ya ? `quedan ${plazo.texto}` : `hasta ${plazo.texto}`}.`, laTuya(p, e) ? lacre('Tuyo', 'a') : '')] : [];
   }).join('') || nadie('Nadie pide nada ahora mismo.');
 }
 

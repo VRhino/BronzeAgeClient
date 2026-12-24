@@ -10,6 +10,7 @@ import {
 } from './cercoReglas';
 import { htmlGana, htmlVentaja, reabrirFinal } from './cercoFinal';
 import { htmlMuralla } from './cercoMuralla';
+import { tablonDelCampamento, tablonDeLaCiudad } from './cercoTablon';
 import { factorDeDecisiones } from './decisiones';
 import { confirmar } from './dialogo';
 import { filaHeroe, miColumna } from './ejercitos';
@@ -196,6 +197,12 @@ export function htmlGente(p: ProyeccionJugador, c: CercoDeMapa): string {
     ${llevas.length ? `${cinta('Dejar tropa tuya')}<div class="cerco-guarda">${llevas.map((s) => escuadra(s, 'guardar', 'Dejar aquí')).join('')}</div>` : ''}</div>${pie('error-cerco')}`;
 }
 
+/** Colgar uno ocupa la ventana entera, con sus botones al pie. */
+export function htmlTablonDeCerco(p: ProyeccionJugador, c: CercoDeMapa): string {
+  const x = tablonDelCampamento(p, c);
+  return `${cabecera('El tablón del cerco', 'data-panel-cerrar', 'tribuna')}${banda}<div class="losa-cuerpo"><div class="vp">${x.html}</div></div>${x.pie ?? ''}${banda}`;
+}
+
 // ---------------------------------------------------------------- el asalto
 
 /** El asalto a una ciudad: quiénes van, cuánto dura y unirse. Vale para los dos bandos. */
@@ -262,12 +269,12 @@ export function htmlHora(p: ProyeccionJugador, r: ReglasCerco): string {
     ${nueva ? nota(dibujo('misiones'), `Desde ${diaDe(nueva.en)}, a las ${nueva.hora}:00`, 'Los cercos ya puestos siguen con la hora de antes.') : nota(dibujo('misiones'), `El cambio tarda ${enDias(r.cambioDeHoraMinutos)}`, 'Y no mueve los cercos que ya están puestos.')}`;
 }
 
-/** Las tres partes de la ciudad cercada, como lengüetas de una ventana de la plaza. */
-export const PARTES_DE_CERCADA: [string, string][] = [['cerco', 'El cerco'], ['muralla', 'La muralla'], ['hora', 'La hora']];
+/** Las partes de la ciudad cercada, como lengüetas de una ventana de la plaza. */
+export const PARTES_DE_CERCADA: [string, string][] = [['cerco', 'El cerco'], ['muralla', 'La muralla'], ['hora', 'La hora'], ['tablon', 'Tablón']];
 export function htmlCercada(p: ProyeccionJugador, plazaId: string, parte: string): string {
   const r = reglasCerco(), cercos = cercosDe(p, plazaId);
   if (!r || !cercos.length) return '';
-  return `${parte === 'muralla' ? htmlSuMuralla(p, ciudadDe(p, plazaId), cercos, r) : parte === 'hora' ? htmlHora(p, r) : htmlQuienCerca(p, cercos, r)}<p class="losa-fallo" data-campo="error-cerco" role="alert"></p>`;
+  return `${parte === 'muralla' ? htmlSuMuralla(p, ciudadDe(p, plazaId), cercos, r) : parte === 'hora' ? htmlHora(p, r) : parte === 'tablon' ? `<div class="vp">${tablonDeLaCiudad(p, cercos, 'data-cercada="1"')}</div>` : htmlQuienCerca(p, cercos, r)}<p class="losa-fallo" data-campo="error-cerco" role="alert"></p>`;
 }
 
 // ---------------------------------------------------------------- las órdenes
@@ -316,5 +323,5 @@ export function cablearCerco(raiz: HTMLElement, p: ProyeccionJugador, ejecutar: 
 
 /** Las ventanas del campamento en el que estás: id, nombre y dibujo. */
 export const partesDelCampamento = (p: ProyeccionJugador, c: CercoDeMapa): [PanelDeCerco, string, string][] => [
-  ['cerco', 'El cerco', 'cerco'], ...(asaltoDe(p, c) ? [['asalto', 'El asalto', 'ariete'] as [PanelDeCerco, string, string]] : []), ['gente', 'Quién está', 'compania'], ...(c.campamento ? [['almacen', 'Almacén', 'alijo'] as [PanelDeCerco, string, string]] : []),
+  ['cerco', 'El cerco', 'cerco'], ...(asaltoDe(p, c) ? [['asalto', 'El asalto', 'ariete'] as [PanelDeCerco, string, string]] : []), ['gente', 'Quién está', 'compania'], ...(c.campamento ? [['almacen', 'Almacén', 'alijo'], ['tablon', 'Tablón', 'tribuna']] as [PanelDeCerco, string, string][] : []),
 ];

@@ -3,6 +3,17 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.127] — 2026-12-24 · El tablón del cerco
+
+Novedades:
+- El campamento de un cerco tiene su propio tablón: te dice qué ayuda, cuánto suma cada cosa y quién ayuda más.
+- Todo suma solo, sin aceptar nada: traer trigo, madera y piedra, escoltar, cortar convoyes, frenar una salida y estar en el asalto.
+- El Rey, un General o quien plantó el cerco pueden pedir ayuda y colgar hasta tres encargos.
+- La ciudad cercada tiene el suyo: traer trigo, cerrar brechas, ganar una salida y estar en la defensa.
+- Al acabar el cerco salen los tres que más ayudaron, y quedan en la Crónica.
+
+- Contrato del motor d401895 (partida nueva): `Cerco` 27 a 31 y `PuestoDeCerco`; encargos `salida` y `asalto` con `cerco-N` de dueño; hechos `cerco.ayuda` y `primeros` en `cerco.acabado`. Nuevos `ui/cercoTablon.ts` y `ui/cercoTareas.ts`. El filtro del tablón ya no se queda puesto cuando desaparecen sus botones. Guía: el tablón del cerco.
+
 ## [0.271.126] — 2026-12-24 · El tablón de encargos
 
 Novedades:

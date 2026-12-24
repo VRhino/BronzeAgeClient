@@ -17,7 +17,7 @@ import { cuentaAtras } from '../ui/juegoVisual';
 import { nombreDeBatalla } from '../ui/panelBatalla';
 import { colorDe, reglas, tramoDe } from '../ui/ordenPublico';
 import { dibujoDePueblo, palabraDeSaqueo, saqueadoAun } from '../ui/pueblos';
-import { blancoDe, encargosDelMapa, laTuya, type Blanco } from '../ui/tablonLogica';
+import { blancoDelEncargo, encargosDelMapa, laTuya, type Blanco } from '../ui/tablonLogica';
 
 type Punto = { x: number; y: number };
 export interface Seleccion { tipo: string; id: string }
@@ -137,8 +137,8 @@ export function cosasDelMapa(p: ProyeccionJugador, capas: ReadonlySet<string>): 
   }
   if (capas.has('encargos')) {
     const papeles = new Map<string, { b: Blanco; n: number; mio: boolean }>();
-    for (const { e } of encargosDelMapa(p)) {
-      const b = blancoDe(p, e.objetivo.objetivoId), ya = papeles.get(b.id);
+    for (const { d, e } of encargosDelMapa(p)) {
+      const b = blancoDelEncargo(p, d, e.objetivo), ya = papeles.get(b.id);
       if (b.donde) papeles.set(b.id, { b, n: (ya?.n ?? 0) + 1, mio: Boolean(ya?.mio || laTuya(p, e)) });
     }
     for (const { b, n, mio } of papeles.values()) out.push({ sel: b.sel, donde: b.donde!, dibujo: mio ? 'encargoMio' : 'encargo', color: SIN_FACCION, parte: 0.8, prendido: true, ...(n > 1 ? { texto: String(n), deLejos: String(n) } : {}) });

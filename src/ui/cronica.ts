@@ -11,6 +11,7 @@ import { MOTIVO } from './cercoAvisos';
 import { diaDe, fechaReal } from './estadoCliente';
 import { escudo } from './faccionComun';
 import { colorDeFaccion, TITULO } from './faccionLogica';
+import { nombreDeHeroe } from './nombres';
 import { escapar } from './piezas';
 import { alTocar } from './ventanaPlaza';
 
@@ -103,7 +104,7 @@ export function fraseDeCronica(x: EntradaCronica, p: ProyeccionJugador, marca = 
   return { ...f, texto: f.texto.replace(/^(una|otra|tu|sus|dos) /, (m) => m[0]!.toUpperCase() + m.slice(1)) };
 }
 function frase(x: EntradaCronica, p: ProyeccionJugador, marca: (s: string) => string): { dibujo: string; texto: string; era?: string } {
-  const n = nombres(p, marca), d = x.datos as { faccionIds?: string[]; asentamientoId?: string; nivel?: number; titulo?: string; contador?: string; umbral?: number; era?: string; orden?: number; porPlazo?: number; tecnologia?: string; motivo?: number | string };
+  const n = nombres(p, marca), d = x.datos as { faccionIds?: string[]; asentamientoId?: string; nivel?: number; titulo?: string; contador?: string; umbral?: number; era?: string; orden?: number; porPlazo?: number; tecnologia?: string; motivo?: number | string; primeros?: string[] };
   const [a, b, c] = (d.faccionIds ?? []).map((f) => n.faccion(f));
   const plaza = n.plaza(d.asentamientoId);
   const una = (...opciones: string[]): string => opciones[hash(claveDe(x)) % opciones.length]!;
@@ -119,7 +120,10 @@ function frase(x: EntradaCronica, p: ProyeccionJugador, marca: (s: string) => st
     case 'cerco.asalto_aplazado': return { dibujo: 'cerco', texto: `El asalto de ${quien} a ${plaza} pasa a otro día.` };
     case 'cerco.brecha_abierta': return { dibujo: 'brecha', texto: `Se abre una brecha en la muralla de ${plaza}.` };
     case 'cerco.eleccion': return { dibujo: 'tomada', texto: `${plaza} cae ante ${quien}, que decide su suerte.` };
-    case 'cerco.acabado': return { dibujo: 'cerco', texto: FIN_DE_CERCO[Number(d.motivo ?? 0)]?.(quien, suya, plaza) ?? `${quien} levanta el cerco de ${plaza}.` };
+    case 'cerco.acabado': {
+      const primeros = (d.primeros ?? []).map((id) => marca(nombreDeHeroe(p, id)));
+      return { dibujo: 'cerco', texto: `${FIN_DE_CERCO[Number(d.motivo ?? 0)]?.(quien, suya, plaza) ?? `${quien} levanta el cerco de ${plaza}.`}${primeros.length ? ` ${primeros.length > 1 ? 'Quienes más ayudaron' : 'Quien más ayudó'}: ${new Intl.ListFormat('es').format(primeros)}.` : ''}` };
+    }
     case 'asentamiento.conquistada':
       return { dibujo: 'tomada', texto: una(`${a ?? 'Una Facción'} arranca ${plaza} de manos de ${b ?? 'sus dueños'}.`, `${plaza} cae: sus puertas se abren a ${a ?? 'los vencedores'} y ${b ?? 'sus dueños'} la pierde.`) };
     case 'asentamiento.ruinas':
