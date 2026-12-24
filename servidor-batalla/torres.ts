@@ -9,12 +9,13 @@ interface P {
 }
 
 /** Las cifras de las torres (Víctor, 2026-12-23), por ajustar jugando. `torres`: cuántas hay en cada batalla con muro. `lado` y `alto`, m de la
- * torre; `puente`, el ancho de su puente (5 hombres a la vez), y `entra`, lo que entra en el paso del muro; `carril`, lo largo del carril marcado; `velocidad`, m/s con todos empujando
+ * torre; `puente`, el ancho de su puente (5 hombres a la vez), y `entra`, lo que entra en el paso del muro; `carril`, lo largo del carril marcado; `salida`, a cuántos m de la cara del muro sale cada una, frente a su sitio (Víctor, el diseño: 150 m y
+ * unos 2,5 min), y nunca a menos de `fueraDeTiro` (lejos de los arqueros del muro); `velocidad`, m/s con todos empujando
  * (`REGLAS.carro.conTodos`, más despacio con menos, como la toma de un carro); `vida`, lo que aguanta de tiros (su daño) y de golpes (los
- * hombres pegados a ella, cada uno `golpe` por s): una escuadra de 20 arqueros le quita unos 450 por s y la tiene a tiro los últimos ~40 m, así
- * que con una llega con la mitad y con dos cae a unos 15 m del muro; 20 hombres pegados la rompen en unos 2 min. `muere`, la parte de los de dentro que
+ * hombres pegados a ella, cada uno `golpe` por s): una escuadra de 20 arqueros le quita unos 480 por s y la tiene a tiro los últimos ~28 m, así
+ * que con una llega con la mitad y con dos cae a unos 4 m del muro; 20 hombres pegados la rompen en unos 2 min. `muere`, la parte de los de dentro que
  * muere si cae. */
-export const TORRE = { torres: { fuerte: 1, ciudadela: 2 }, lado: 8, alto: 12, puente: 3.4, entra: 2.5, carril: 42, velocidad: 1, vida: 36000, golpe: 15, muere: 0.5 };
+export const TORRE = { torres: { fuerte: 1, ciudadela: 2 }, lado: 8, alto: 12, puente: 3.4, entra: 2.5, carril: 42, salida: 150, fueraDeTiro: 100, velocidad: 1, vida: 26000, golpe: 11, muere: 0.5 };
 
 /** Una torre: parada (sin nadie que la empuje), empujada por `lleva` (hacia el sitio `sitio`, si se le mandó), arrimada al muro en el suyo, o
  * rota. `vida`, lo que le queda. */

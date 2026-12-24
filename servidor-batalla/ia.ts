@@ -3,7 +3,7 @@
 // (`mover`, `atacar`, Guardia, Escaramuza, la formación): ninguna regla de combate propia. Las escuadras de un humano no las toca nunca.
 import { activo, ALTURA, pisoDe, VELOCIDAD_CABALLERIA, blancoDeJabalinas, empujarSiPuede, bloqueada, distancia, esDeTiro, fondo, ponerFormacion, REGLAS, trabados, type Batalla, type Bloque, type OrdenDeBloque } from './reglas';
 import type { Lado } from './protocolo';
-import { mandarPuerta, type Puerta } from './muro';
+import { mandarPuerta, PUERTA, type Puerta } from './muro';
 import { cabezaDe } from './escalas';
 
 interface P {
@@ -230,13 +230,31 @@ function mandarPuertas(batalla: Batalla, lado: Lado): void {
 
 /** Los tiradores del defensor del fuerte, tras el pretil: cada uno en su trozo de muro junto a las puertas de fuera, de cara al campo, y desde
  * allí tiran a quien alcancen (con lo que da la altura); devuelve si lo hace. Sin munición, como los demás (`reponer`). */
+/** Lo que el atacante amenaza del muro: el sitio adonde va o donde está arrimada cada torre, la cabeza de cada escala que apoya o tiene apoyada
+ * y la hoja de cada puerta de fuera que golpean. */
+function amenazas(batalla: Batalla): P[] {
+  const asedio = batalla.pisos?.obra.asedio ?? [];
+  return [
+    ...(batalla.torres ?? []).flatMap((t) => (t.sitio !== undefined && t.estado !== 'rota' && t.estado !== 'parada' ? [asedio[t.sitio]!] : [])),
+    ...(batalla.escalas ?? []).flatMap((e) => ((e.estado === 'apoyando' || e.estado === 'puesta') && e.lado !== 'defensor' && e.sitio ? [cabezaDe(e.sitio)] : [])),
+    ...(batalla.puertas ?? []).flatMap((p) => (p.fuera && !p.rota && p.vida < PUERTA.vida ? [p.hoja] : [])),
+  ];
+}
+
 function enElPretil(batalla: Batalla, b: Bloque, mios: Bloque[], enemigos: Bloque[]): boolean {
   const fuera = batalla.puertas!.filter((p) => p.fuera), muros = batalla.pisos?.muros.filter((m) => m.fuera);
   if (!fuera.length || !muros?.length || (b.tiros ?? b.tropa.combate.municion!) <= 0) return false;
-  // los trozos de muro de fuera más cerca de una puerta (sin pisar su torreón), repartidos por turno entre los tiradores
-  const tiradores = mios.filter((x) => esDeTiro(x.tropa)), i = tiradores.indexOf(b);
-  const p = fuera[i % fuera.length]!, cerca = muros.filter((m) => mide(m, p.torreon) > p.torreon.ancho / 2 + 4).sort((m, n) => mide(m, p.hoja) - mide(n, p.hoja));
-  const sitio = cerca[Math.floor(i / fuera.length) * 3 % Math.max(1, cerca.length)];
+  // los trozos de muro de fuera más cerca de lo amenazado (el sitio adonde va una torre, una escala que se apoya, una puerta que golpean) o, sin
+  // nada amenazado, de una puerta (sin pisar su torreón), repartidos por turno entre los tiradores
+  const tiradores = mios.filter((x) => esDeTiro(x.tropa)), i = tiradores.indexOf(b), amenazado = amenazas(batalla);
+  let sitio: P | undefined;
+  if (amenazado.length) {
+    const q = amenazado[i % amenazado.length]!, cerca = muros.slice().sort((m, n) => mide(m, q) - mide(n, q));
+    sitio = cerca[Math.floor(i / amenazado.length) % Math.min(3, cerca.length)];
+  } else {
+    const p = fuera[i % fuera.length]!, cerca = muros.filter((m) => mide(m, p.torreon) > p.torreon.ancho / 2 + 4).sort((m, n) => mide(m, p.hoja) - mide(n, p.hoja));
+    sitio = cerca[Math.floor(i / fuera.length) * 3 % Math.max(1, cerca.length)];
+  }
   if (!sitio) return false;
   b.guardia = false;
   b.escaramuza = false;

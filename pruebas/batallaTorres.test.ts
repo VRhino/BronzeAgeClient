@@ -13,7 +13,7 @@ import { alSeco, crearBatalla, datosDe } from '../servidor-batalla/batalla';
 import { arrimarTorre, danarTorre, empujarTorre, ponerMuro } from '../servidor-batalla/muro';
 import { arrimoDe, pieDeCarril, subidaDeTorre, TORRE } from '../servidor-batalla/torres';
 import { aCaja } from '../servidor-batalla/solidos';
-import { ordenar, paso, pisoDe, REGLAS, type Batalla, type Bloque } from '../servidor-batalla/reglas';
+import { ordenar, paso, pisable, pisoDe, REGLAS, type Batalla, type Bloque } from '../servidor-batalla/reglas';
 import type { Etapa } from '../src/batalla/campo/fuerte';
 import datosJson from './plaza/datos.json';
 
@@ -64,7 +64,7 @@ function aLoAlto(b: Batalla, s: { x: number; y: number; nx: number; ny: number }
 }
 
 describe('las torres de asedio', { timeout: 300_000 }, () => {
-  test('desde su base, con una escuadra de arqueros tirándole desde el muro llega y se arrima; a los que empujan no les da', () => {
+  test('desde donde sale, con una escuadra de arqueros tirándole desde el muro llega y se arrima; a los que empujan no les da', () => {
     const b = fuerte([['milicia_lanceros', 20]], [['arqueros', 20], ['arqueros', 20]]), a = de(b, 'atacante');
     aLoAlto(b, b.pisos!.obra.asedio[0]!, [0]);
     const { t } = empujar(b, a);
@@ -102,6 +102,13 @@ describe('las torres de asedio', { timeout: 300_000 }, () => {
     const c = fuerte([['milicia_lanceros', 20], ['milicia_lanceros', 20]], [['milicia_lanceros', 20]], false, 'ciudadela');
     expect(c.torres).toHaveLength(2);
     expect(c.pisos!.obra.asedio).toHaveLength(2);
+    // cada una frente a su sitio, a unos 150 m (no menos de 100, fuera de tiro) y en suelo que se pisa
+    for (const x of [c, fuerte([['milicia_lanceros', 20]], [['milicia_lanceros', 20]])]) x.torres!.forEach((t, i) => {
+      const d = lejos(t, x.pisos!.obra.asedio[i]!);
+      expect(d).toBeGreaterThan(100);
+      expect(d).toBeLessThan(165);
+      expect(pisable(x, t)).toBe(true);
+    });
     const b = fuerte([['milicia_lanceros', 20]], [['milicia_lanceros', 20]]), a = de(b, 'atacante'), t = b.torres![0]!;
     expect(b.torres).toHaveLength(1);
     expect(arrimarTorre(b, 'yo', a.id, 0)).toBe('sin_torre');
@@ -161,6 +168,15 @@ describe('las torres de asedio', { timeout: 300_000 }, () => {
     expect(t.estado).toBe('rota');
     expect(antes - a.soldados).toBe(Math.ceil(n / 2));
     expect(a.hombres!.some((h) => pisoDe(h) === 3)).toBe(false);
+  });
+
+  test('los arqueros del defensor de la IA suben al muro junto al sitio adonde va la torre, y le quitan vida', () => {
+    const b = fuerte([['milicia_lanceros', 20]], [['arqueros', 20]], true), a = de(b, 'atacante'), s = b.pisos!.obra.asedio[0]!, x = de(b, 'defensor');
+    const { t } = empujar(b, a);
+    correr(b, 400, () => t.estado === 'arrimada');
+    expect(x.piso).toBe(2);
+    expect(lejos(x, s)).toBeLessThan(35);
+    expect(t.vida).toBeLessThan(TORRE.vida * 0.9);
   });
 
   test('el defensor de la IA tira a los que la empujan y manda una escuadra a lo alto del muro de su sitio', () => {

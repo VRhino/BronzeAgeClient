@@ -6,12 +6,12 @@ commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend
 ## [0.271.110] — 2026-12-24 · Las torres de asedio
 
 Novedades:
-- El asaltante tiene una torre de asedio en el fuerte y dos en la ciudadela, junto a su campamento.
+- El asaltante tiene una torre de asedio en el fuerte y dos en la ciudadela, cada una a unos 150 m de la muralla, frente a su sitio.
 - Una escuadra de a pie la empuja con clic derecho: con 20 hombres va al paso, con menos más despacio, y los que empujan van tapados por delante.
 - Solo se arrima en los sitios marcados en el suelo, que ven los dos bandos; al tocar el muro baja el puente y se pasa de cinco en cinco, listo para pelear.
 - Las flechas y los golpes la rompen: con una escuadra de arqueros tirándole llega, con dos cae antes de llegar; si cae con gente dentro, muere la mitad.
 - Si la escuadra que la empuja huye, la torre se queda donde está y otra la puede coger.
-- La defensa tira a los que la empujan y manda gente a lo alto del muro donde se va a arrimar.
+- La defensa sube sus arqueros al muro por donde llega una torre, se apoya una escala o golpean una puerta, tira a los que empujan y manda gente a lo alto del muro donde se va a arrimar.
 
 Servidor y cliente: `servidor-batalla/torres.ts` (cifras y geometría), `muro.ts` (`empujarTorre`, `arrimarTorre`, `torrear`, `danarTorre`; arrimada, su subida es `CLASE.puente` con el mismo `apoyar` de las escalas), los sitios `asedio` de los planos del fuerte y la ciudadela, órdenes `coger.torre` y `arrimar`, `Paso.torres`. Docs en `docs/Batallas_Por_Individuos.md` §10; pruebas en `pruebas/batallaTorres.test.ts`.
 

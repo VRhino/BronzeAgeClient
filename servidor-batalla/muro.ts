@@ -5,11 +5,11 @@ import { obraDeFuerte, trazadoDeFuerte, type Etapa } from '../src/batalla/campo/
 import type { Spawns } from '../src/batalla/campo/generador';
 import { estampar, SUELO, type Caja, type Rejilla, type Trazado } from '../src/batalla/campo/pueblo';
 import type { Lado } from './protocolo';
-import { activo, alPisable, esDeTiro, fondo, ordenar, quitarHombres, REGLAS, VELOCIDAD_CABALLERIA, type Batalla, type Bloque, type RechazoDeOrden } from './reglas';
+import { activo, alPisable, esDeTiro, fondo, ordenar, pisable, quitarHombres, REGLAS, VELOCIDAD_CABALLERIA, type Batalla, type Bloque, type RechazoDeOrden } from './reglas';
 import { aCaja, conCajas, solidosDe, type Solidos } from './solidos';
 import { prepararZonas, retocarZonas } from './camino';
 import { cabezaDe, ESCALA, pieDe, pisaEn, sitioDeEscala, subidoEn, type Escala, type ObraDeEscalas } from './escalas';
-import { arrimoDe, pieDeCarril, subidaDeTorre, TORRE, type SitioDeTorre, type Torre } from './torres';
+import { arrimoDe, fueraDe, pieDeCarril, subidaDeTorre, TORRE, type SitioDeTorre, type Torre } from './torres';
 
 interface P {
   x: number;
@@ -98,14 +98,21 @@ export function ponerMuro(batalla: Batalla, spawns: Spawns, etapa: Etapa = 2): v
     const k = (i - (juegos - 1) / 2) * 9;
     return { id: `escala-${i}`, x: base.x + hx * 14 - hy * k, y: base.y + hy * 14 + hx * k, rumbo: Math.atan2(hy, hx), estado: 'suelo' as const, caidas: 0, t: 0 };
   });
-  // y las torres de asedio, más allá, si el plano tiene dónde arrimarlas
-  const torres = o.asedio.length ? TORRE.torres[etapa === 3 ? 'ciudadela' : 'fuerte'] : 0;
-  batalla.torres = Array.from({ length: torres }, (_, i) => {
-    const k = (i - (torres - 1) / 2) * 16;
-    return { id: `torre-${i}`, x: base.x + hx * 30 - hy * k, y: base.y + hy * 30 + hx * k, rumbo: Math.atan2(hy, hx), estado: 'parada' as const, vida: TORRE.vida };
-  });
   // en la ciudadela, delante de la bandera hay agua: los que caen donde no se pisa, hacia ella
-  for (const e of [...batalla.escalas, ...batalla.torres]) alPisable(batalla, e, base);
+  for (const e of batalla.escalas) alPisable(batalla, e, base);
+  // y las torres de asedio, si el plano tiene dónde arrimarlas: cada una frente a su sitio (repartidas), a `TORRE.salida` m de él por su carril
+  // o lo más lejos que quepa en el campo y se pise, sin bajar de `TORRE.fueraDeTiro`
+  const torres = o.asedio.length ? TORRE.torres[etapa === 3 ? 'ciudadela' : 'fuerte'] : 0, borde = batalla.jugable / 2 - 10;
+  batalla.torres = Array.from({ length: torres }, (_, i) => {
+    const s = o.asedio[i % o.asedio.length]!;
+    let p = fueraDe(s, s.cara + TORRE.fueraDeTiro);
+    for (let d = s.cara + TORRE.salida; d >= s.cara + TORRE.fueraDeTiro; d -= 5) {
+      const q = fueraDe(s, d);
+      if (Math.abs(q.x) < borde && Math.abs(q.y) < borde && pisable(batalla, q)) [p, d] = [q, -Infinity];
+    }
+    alPisable(batalla, p, base);
+    return { id: `torre-${i}`, ...p, rumbo: Math.atan2(-s.ny, -s.nx), estado: 'parada' as const, vida: TORRE.vida };
+  });
   batalla.puertas = o.puertas.map((p, i) => {
     const m = { x: (p.a.x + p.b.x) / 2, y: (p.a.y + p.b.y) / 2 }, w = Math.hypot(p.b.x - p.a.x, p.b.y - p.a.y);
     const t = o.torreones.reduce((a, b) => (Math.hypot(b.x - m.x, b.y - m.y) < Math.hypot(a.x - m.x, a.y - m.y) ? b : a));

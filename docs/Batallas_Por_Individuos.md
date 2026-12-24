@@ -280,8 +280,9 @@ nadie se queda en otro piso que su escuadra. En la mesa, `?tipo=ciudadela` (y `&
 
 Cifras en `servidor-batalla/torres.ts` (`TORRE`, por ajustar jugando); lo demás, en `muro.ts`.
 
-- **Dónde.** Una en el fuerte y dos en la ciudadela, en fila 30 m delante de la bandera del atacante (las que caen donde no se pisa, hacia
-  ella: `alPisable`); ninguna en la atalaya. Los sitios donde se arriman vienen del plano (`asedio` en `fuerte-v2.json` y `ciudadela-v2.json`,
+- **Dónde.** Una en el fuerte y dos en la ciudadela (una por sitio), cada una frente a su sitio, a `TORRE.salida` (150 m) de la cara del muro
+  por su carril o lo más lejos que quepa en el campo y se pise, nunca a menos de `TORRE.fueraDeTiro` (100 m): unos 2,5 min de empuje;
+  ninguna en la atalaya. Los sitios donde se arriman vienen del plano (`asedio` en `fuerte-v2.json` y `ciudadela-v2.json`,
   de `pruebas/planos-aldea/avanzadas2.py`): un punto del muro y su normal de fuera; `obraDeFuerte` los pasa al campo con `cara`, medio fondo
   del muro. Su carril, de `TORRE.carril` m hasta la cara del muro, se pinta en el suelo para los dos bandos.
 - **Empujarla.** Clic derecho en una torre parada con escuadras de a pie del atacante elegidas (`{coger:{torre}}`): van a ella y la empujan al
@@ -291,11 +292,13 @@ Cifras en `servidor-batalla/torres.ts` (`TORRE`, por ajustar jugando); lo demás
 - **Arrimada.** Su subida (`subidaDeTorre`: de su espalda a `TORRE.entra` m dentro del paso del muro, `TORRE.puente` m de ancho, 5 hombres)
   se estampa como la de una escala (`apoyar`, clase `CLASE.puente`, que como la escala pasa sobre la cara del muro); es una subida más del
   atacante (`subidaDe`). Ya no se mueve ni la tiran.
-- **Romperla.** `TORRE.vida` 36000: cada tiro le quita su daño y cada hombre de a pie del defensor pegado a ella `TORRE.golpe` por s. Una
-  escuadra de 20 arqueros le quita unos 450 por s y la tiene a tiro los últimos ~40 m: con una llega con la mitad; con dos cae a unos 15 m.
+- **Romperla.** `TORRE.vida` 26000: cada tiro le quita su daño y cada hombre de a pie del defensor pegado a ella `TORRE.golpe` por s. Una
+  escuadra de 20 arqueros le quita unos 480 por s y la tiene a tiro los últimos ~28 m: con una llega con la mitad; con dos cae a unos 4 m.
   Si cae arrimada, se quita su subida y muere uno de cada dos de los que hay en ella; los demás, al piso que pisan.
 - **Si la sueltan.** Si la escuadra que la empuja huye o cae, la torre se queda parada donde está y otra la puede coger.
-- **La IA del defensor.** Sus escuadras de tiro tiran a los que empujan una torre si los tienen a tiro, antes que a otro blanco; y manda una
+- **La IA del defensor.** Sus escuadras de tiro suben al muro junto a lo amenazado (el sitio adonde va una torre, la cabeza de una escala
+  que se apoya, una puerta que golpean: `amenazas` en `ia.ts`), repartidas, y tiran a los que empujan una torre si los tienen a tiro, antes
+  que a otro blanco; y manda una
   escuadra de a pie a lo alto del muro del sitio adonde va o donde está (en `repartir`, tras las de las escalas). El uso de las torres por la IA
   del atacante queda para la fase 4.
 
