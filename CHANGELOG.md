@@ -3,6 +3,13 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.126] — 2026-12-24 · Las ciudades grandes ya no bloquean la tarjeta
+
+Novedades:
+- Las ciudades grandes cargan antes, en la visita y en la batalla, y ya no pueden dejar bloqueada la tarjeta gráfica.
+
+El suelo pintado (`borroso`, `ciudad3d/suelo.ts`, y la máscara de `difuminarSuelo`, `ciudad3d/vista.ts`): lo difuminado se pinta sin filtro en un lienzo aparte y pasa al suelo con un solo `drawImage` con `blur`. Con la tarjeta (Chrome con Skia Graphite), cada relleno con `blur` guardaba una capa hasta acabar el lienzo, y uno por calle pedía más de 11 GB al abrir la visita de una ciudad de nivel 5 (`pruebas/ciudad3d`, `ciudad.bin`); con el cambio, ~1 GB. Se ve igual (diferencia media por canal de 0,015 sobre 255 en el suelo de una plaza de nivel 5). Prueba: `pruebas/sueloBorroso.test.ts`.
+
 ## [0.271.125] — 2026-12-24 · Lo que te afecta, a la vista
 
 Novedades:
