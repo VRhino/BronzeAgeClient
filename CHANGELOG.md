@@ -3,6 +3,33 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.126] — 2026-12-24 · Las ciudades grandes ya no cuelgan la página
+
+Novedades:
+- La batalla en una ciudad grande carga mucho antes y el navegador ya no da la página por colgada.
+
+Cliente: `hacerPlano` (`batalla/campo/plaza.ts`) miraba cada sitio posible de escalera contra todas las casas y todos los tramos del muro, y el plano se hace varias veces por carga: ahora, solo contra las cajas que pueden tocarlo (`junto`). El plano sale igual. Prueba en `pruebas/batallaPlazaSubida.test.ts`.
+
+## [0.271.125] — 2026-12-24 · El agua y las orillas de las batallas, segunda vuelta
+
+Novedades:
+- El agua de las batallas tiene olas que no se repiten y el sol la hace destellar a trozos, sin manchas blancas.
+- Los ríos son algo más verdosos y terrosos que el mar, y el agua se ve clara en el borde y más cerrada donde cubre.
+- La orilla ya no sale recta ni a dientes: el agua se retira a trozos, con vetas claras en los ríos y olas que rompen en la playa del mar.
+- Junto al agua, la arena o el barro mojado tiene el borde roto, guijarros y, en la playa, una línea de algas, y el agua sube y baja por ella; también dentro de las ciudades.
+- La tierra oscura junto a los ríos es una franja estrecha y no un manchón.
+- Los juncos crecen en matas tupidas en ríos y lagos, nunca en el mar ni en su playa ni en medio del río; las piedras de la orilla, de varios tamaños hasta un metro.
+
+Cliente: el agua de la batalla, aparte (`batalla/agua.ts`: `laminaDeLaVista`, `materialDelAgua`, `mallaDelAgua` y `franjaDeOrilla`, esta solo en `Vista3D.pintar`); `mundo3d/agua.ts` vuelve a como estaba. La lámina sigue dos vértices en seco, sin verse: la orilla es una distancia con signo al agua del campo, suavizada, y donde el suelo corta antes la lámina, por donde la corta (junto a los ríos el suelo sigue bajo el nivel del agua de 8 a 14 m más allá del agua del campo: por eso salían los dientes). En `pintarPlaza` el suelo de la ciudad solo se quita donde el agua cubre más de 0,3 m, y junto al agua se desvanece sobre el terreno. `orillas.ts`: `distanciasDe` (al agua, a tierra y al mar, con el mar sembrado por el recorte y seguido por la lámina), `sinJunco` y `enElAgua`; `juntoAlMar` desaparece. La visita sigue mojando el suelo por vértice. Solo se ve: ni las alturas ni las zonas cambian. Pruebas nuevas en `pruebas/batallaOrillas.test.ts`.
+
+## [0.271.124] — 2026-12-24 · El agua y las orillas de las batallas
+
+Novedades:
+- En las batallas el agua ya no es una lámina azul: tiene olas que se mueven, brilla al sol, refleja el cielo y, en los ríos, las olas bajan con la corriente; en los rápidos hace espuma.
+- Las orillas de ríos, lagos y costas están acabadas: arena o tierra mojada junto al agua, a trozos de distinto ancho y con grava, piedras que asoman del agua y juncos en los ríos y los lagos (en el mar, no).
+
+Cliente: `terrenoDelCampo` (`batalla/vistaCampo.ts`) pinta la lámina con el material de `Agua` (`mundo3d/agua.ts`, que ahora acepta escala, fuerza de las olas y sin niebla de guerra) con los atributos `profundidad`, `corriente` (por la caída de la lámina), `rapido` y `oscurece`. `batalla/orillas.ts`: `distanciaAlAgua`, `mojarOrilla` (en `pintarSuelo`) y `piedrasYJuncos` (en la decoración); los juncos del generador tampoco salen en la playa del mar. Solo se ve: ni las alturas ni por dónde se pisa cambian. Prueba en `pruebas/batallaOrillas.test.ts`.
+
 ## [0.271.123] — 2026-12-24 · La ciudad en su sitio, también junto al mar
 
 Novedades:
