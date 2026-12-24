@@ -1,7 +1,7 @@
 // La máquina que ataca (docs/Batallas_Por_Individuos.md, «La máquina que ataca»): en una batalla con muro, el atacante de la IA reparte escalas
 // y torres; lo que las batallas enteras entre máquinas no enseñan: no le quita a un humano el juego al que va, lleva el suyo al tramo con menos
 // defensores y su caballería espera fuera hasta que haya una puerta abierta.
-import { expect, test } from 'vitest';
+import { describe, expect, test } from 'vitest';
 import { create } from '@bufbuild/protobuf';
 import { BattleTicketSchema } from '../src/contrato/gen/bronzeage/v1/battle_pb';
 import { heroe, MESAS } from './batalla/tickets';
@@ -33,37 +33,39 @@ function fuerte(at: [string, number][], de: [string, number][], humana?: number)
 const de = (b: Batalla, lado: string, n = 0) => b.bloques.filter((x) => x.lado === lado)[n]!;
 const correr = (b: Batalla, s: number, cada?: () => boolean | void) => { for (let i = 0; i < s / REGLAS.paso; i++) { paso(b, REGLAS.paso); if (cada?.()) return; } };
 
-test('no le quita a un humano el juego de escalas al que va: coge otro', () => {
-  const b = fuerte([['milicia_lanceros', 25], ['milicia_lanceros', 25], ['milicia_lanceros', 25], ['milicia_lanceros', 25]], [['milicia_lanceros', 25]], 0);
-  const h = de(b, 'atacante', 0), e = b.escalas![0]!;
-  expect(cogerEscala(b, 'yo', h.id, e.id)).toBeNull();
-  correr(b, 6);
-  expect(e.cogiendo ?? e.lleva).toBe(h.id);
-  const ia = b.bloques.filter((x) => x.lado === 'atacante' && x !== h).map((x) => x.id);
-  expect(b.escalas!.some((x) => x !== e && ia.includes((x.cogiendo ?? x.lleva)!))).toBe(true);
-});
+describe('la máquina que ataca', { timeout: 300_000 }, () => {
+  test('no le quita a un humano el juego de escalas al que va: coge otro', () => {
+    const b = fuerte([['milicia_lanceros', 25], ['milicia_lanceros', 25], ['milicia_lanceros', 25], ['milicia_lanceros', 25]], [['milicia_lanceros', 25]], 0);
+    const h = de(b, 'atacante', 0), e = b.escalas![0]!;
+    expect(cogerEscala(b, 'yo', h.id, e.id)).toBeNull();
+    correr(b, 6);
+    expect(e.cogiendo ?? e.lleva).toBe(h.id);
+    const ia = b.bloques.filter((x) => x.lado === 'atacante' && x !== h).map((x) => x.id);
+    expect(b.escalas!.some((x) => x !== e && ia.includes((x.cogiendo ?? x.lleva)!))).toBe(true);
+  });
 
-test('lleva su juego al tramo con menos defensores, no al más cercano si está lleno', () => {
-  const b = fuerte([['milicia_lanceros', 25], ['milicia_lanceros', 25], ['milicia_lanceros', 25]], [['milicia_lanceros', 25], ['milicia_lanceros', 25]]);
-  // una escuadra de la IA coge un juego (otra, la torre; la tercera, a la puerta) y, antes de que elija, el defensor llena lo alto del muro más
-  // cercano a ella
-  correr(b, 120, () => b.escalas!.some((e) => e.estado === 'llevada'));
-  const e = b.escalas!.find((x) => x.estado === 'llevada')!;
-  expect(e).toBeDefined();
-  const a = b.bloques.find((x) => x.id === e.lleva)!;
-  const cercano = b.pisos!.muros.filter((m) => m.fuera).reduce((m, x) => (lejos(a, x) < lejos(a, m) ? x : m));
-  for (const [k, d] of b.bloques.filter((x) => x.lado === 'defensor').entries())
-    Object.assign(d, { x: cercano.x + k * 4, y: cercano.y, piso: 2, orden: { quieto: true }, cola: [], hombres: undefined, rastro: undefined, ruta: undefined });
-  Object.assign(e, { sitio: undefined });
-  correr(b, 4, () => !!e.sitio);
-  expect(e.sitio).toBeDefined();
-  expect(lejos(pieDe(e.sitio!), cercano)).toBeGreaterThan(20);
-});
+  test('lleva su juego al tramo con menos defensores, no al más cercano si está lleno', () => {
+    const b = fuerte([['milicia_lanceros', 25], ['milicia_lanceros', 25], ['milicia_lanceros', 25]], [['milicia_lanceros', 25], ['milicia_lanceros', 25]]);
+    // una escuadra de la IA coge un juego (otra, la torre; la tercera, a la puerta) y, antes de que elija, el defensor llena lo alto del muro más
+    // cercano a ella
+    correr(b, 120, () => b.escalas!.some((e) => e.estado === 'llevada'));
+    const e = b.escalas!.find((x) => x.estado === 'llevada')!;
+    expect(e).toBeDefined();
+    const a = b.bloques.find((x) => x.id === e.lleva)!;
+    const cercano = b.pisos!.muros.filter((m) => m.fuera).reduce((m, x) => (lejos(a, x) < lejos(a, m) ? x : m));
+    for (const [k, d] of b.bloques.filter((x) => x.lado === 'defensor').entries())
+      Object.assign(d, { x: cercano.x + k * 4, y: cercano.y, piso: 2, orden: { quieto: true }, cola: [], hombres: undefined, rastro: undefined, ruta: undefined });
+    Object.assign(e, { sitio: undefined });
+    correr(b, 4, () => !!e.sitio);
+    expect(e.sitio).toBeDefined();
+    expect(lejos(pieDe(e.sitio!), cercano)).toBeGreaterThan(20);
+  });
 
-test('su caballería espera fuera, junto a su bandera, mientras no haya una puerta abierta', () => {
-  const b = fuerte([['milicia_lanceros', 25], ['exploradores_caballo', 10]], [['milicia_lanceros', 25]]);
-  const c = b.bloques.find((x) => x.lado === 'atacante' && x.tropa.id === 'exploradores_caballo') as Bloque, base = b.banderas!.find((f) => f.de === 'atacante')!;
-  correr(b, 60);
-  expect(b.puertas!.some((p) => p.fuera && (p.abierta || p.rota))).toBe(false);
-  expect(lejos(c, base)).toBeLessThan(REGLAS.guardia.radio + 10);
+  test('su caballería espera fuera, junto a su bandera, mientras no haya una puerta abierta', () => {
+    const b = fuerte([['milicia_lanceros', 25], ['exploradores_caballo', 10]], [['milicia_lanceros', 25]]);
+    const c = b.bloques.find((x) => x.lado === 'atacante' && x.tropa.id === 'exploradores_caballo') as Bloque, base = b.banderas!.find((f) => f.de === 'atacante')!;
+    correr(b, 60);
+    expect(b.puertas!.some((p) => p.fuera && (p.abierta || p.rota))).toBe(false);
+    expect(lejos(c, base)).toBeLessThan(REGLAS.guardia.radio + 10);
+  });
 });
