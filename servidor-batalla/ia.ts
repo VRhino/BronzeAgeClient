@@ -214,7 +214,8 @@ function cuerpoACuerpo(b: Bloque, t: Tarea, enemigos: Bloque[], amenazas: Bloque
   const socorro = t.puesto ? undefined : mejorPor(amenazas.filter((e) => distancia(b, e) <= IA.socorro), (e) => distancia(b, e));
   const e = socorro ?? mejorPor(enemigos.filter(alcanza), (x) => distancia(b, x));
   if (e) poner(b, { atacar: e.id, correr: distancia(b, e) <= IA.carga });
-  else poner(b, sitio && mide(b, sitio) > (t.pegada ? 0.5 : IA.tolerancia) ? { mover: sitio, ...(t.piso && { piso: t.piso }) } : { quieto: true });
+  // a una meta de lo alto del muro no se ha llegado mientras no se esté arriba: la tolerancia cabe en media escala
+  else poner(b, sitio && (mide(b, sitio) > (t.pegada ? 0.5 : IA.tolerancia) || (t.piso && pisoDe(b) !== t.piso)) ? { mover: sitio, ...(t.piso && { piso: t.piso }) } : { quieto: true });
 }
 
 /** El punto a `d` m de la hoja de `p`, hacia fuera del fuerte (hacia dentro, si `d` < 0). */

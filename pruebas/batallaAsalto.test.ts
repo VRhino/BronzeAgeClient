@@ -61,6 +61,23 @@ describe('la máquina que ataca', { timeout: 300_000 }, () => {
     expect(lejos(pieDe(e.sitio!), cercano)).toBeGreaterThan(20);
   });
 
+  test('la escuadra que apoya su escala sube por ella: no se queda a medias a 6 m de la cabeza', () => {
+    // la máquina solo coge un juego si le queda otra escuadra: la segunda va a la puerta
+    const b = fuerte([['milicia_lanceros', 25], ['milicia_lanceros', 25]], [['milicia_lanceros', 25]]);
+    // un solo juego y sin torre
+    b.torres = [];
+    b.escalas!.length = 1;
+    let lleva: string | undefined;
+    correr(b, 900, () => {
+      lleva = b.escalas![0]!.lleva ?? lleva;
+      return b.escalas![0]!.estado === 'puesta';
+    });
+    expect(b.escalas![0]!.estado).toBe('puesta');
+    const a = b.bloques.find((x) => x.id === lleva)!;
+    correr(b, 40, () => a.piso === 2);
+    expect(a.piso).toBe(2);
+  });
+
   test('su caballería espera fuera, junto a su bandera, mientras no haya una puerta abierta', () => {
     const b = fuerte([['milicia_lanceros', 25], ['exploradores_caballo', 10]], [['milicia_lanceros', 25]]);
     const c = b.bloques.find((x) => x.lado === 'atacante' && x.tropa.id === 'exploradores_caballo') as Bloque, base = b.banderas!.find((f) => f.de === 'atacante')!;
