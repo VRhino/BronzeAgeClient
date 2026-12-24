@@ -100,17 +100,17 @@ describe('las torres de asedio', { timeout: 300_000 }, () => {
   test('una en el fuerte y dos en la ciudadela, ninguna en la atalaya; solo se arrima en un sitio marcado y libre', () => {
     expect(fuerte([['milicia_lanceros', 20]], [['milicia_lanceros', 20]], false, 'atalaya').torres ?? []).toEqual([]);
     const c = fuerte([['milicia_lanceros', 20], ['milicia_lanceros', 20]], [['milicia_lanceros', 20]], false, 'ciudadela');
-    expect(c.torres).toHaveLength(2);
+    expect(c.torres!.filter((t) => !t.ariete)).toHaveLength(2);
     expect(c.pisos!.obra.asedio).toHaveLength(2);
     // cada una frente a su sitio, a unos 150 m (no menos de 100, fuera de tiro) y en suelo que se pisa
-    for (const x of [c, fuerte([['milicia_lanceros', 20]], [['milicia_lanceros', 20]])]) x.torres!.forEach((t, i) => {
+    for (const x of [c, fuerte([['milicia_lanceros', 20]], [['milicia_lanceros', 20]])]) x.torres!.filter((t) => !t.ariete).forEach((t, i) => {
       const d = lejos(t, x.pisos!.obra.asedio[i]!);
       expect(d).toBeGreaterThan(100);
       expect(d).toBeLessThan(165);
       expect(pisable(x, t)).toBe(true);
     });
     const b = fuerte([['milicia_lanceros', 20]], [['milicia_lanceros', 20]]), a = de(b, 'atacante'), t = b.torres![0]!;
-    expect(b.torres).toHaveLength(1);
+    expect(b.torres!.filter((t) => !t.ariete)).toHaveLength(1);
     expect(arrimarTorre(b, 'yo', a.id, 0)).toBe('sin_torre');
     poner(a, { x: t.x - Math.cos(t.rumbo) * 8, y: t.y - Math.sin(t.rumbo) * 8 }, 1, t.rumbo);
     expect(empujarTorre(b, 'yo', a.id, t.id)).toBeNull();

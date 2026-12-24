@@ -16,10 +16,10 @@ import {
 } from '../src/contrato/gen/bronzeage/v1/battle_pb';
 import { hiloDeCampos } from './campoAparte';
 import { etapaDePlano } from '../src/batalla/campo/fuerte';
-import { arrimarTorre, cogerEscala, empujarTorre, escalarMuro, mandarPuerta, ponerMuro, ponerMuroDePlaza, PUERTA } from './muro';
+import { arrimarTorre, cogerEscala, embestir, empujarTorre, escalarMuro, mandarPuerta, ponerMuro, ponerMuroDePlaza, PUERTA } from './muro';
 import { plazaEnCampo, plazaSobreRelieve } from '../src/batalla/campo/plaza';
 import { alturaDelCampo, type Campo } from '../src/batalla/campo/generador';
-import { TORRE } from './torres';
+import { ARIETE, TORRE } from './torres';
 import { ESCALA } from './escalas';
 import { alSeco, bajasPorEscuadra, crearBatalla, objetivosDe, escuadrasDeLaSalida, incorporar, participantesDe, type DatosDeBatalla, PREPARACION_S, resultadoDe, VERSION_SERVIDOR } from './batalla';
 import { EXPULSADO, PERDIDA, VERSION, type BloqueVisto, type CampoDeBatalla, type DelCliente, type DelServidor, type Fase, type Fin, type HeroeVisto, type Lado, type Paso, type Razon } from './protocolo';
@@ -145,7 +145,7 @@ export async function arrancarServidor(puerto: number, secreto: string, registro
     rendicion: s.batalla.llegadas && !s.batalla.saqueo ? { atacante: rendicion(s, 'atacante'), defensor: rendicion(s, 'defensor') } : null,
     ...(s.batalla.escalas && { escalas: s.batalla.escalas.map((e) => ({ id: e.id, x: e.x, y: e.y, rumbo: e.rumbo, estado: e.estado, caidas: e.caidas, ...(e.lleva && { lleva: e.lleva }), ...(e.sitio && { sitio: e.sitio }),
       ...(e.estado === 'apoyando' && { apoyo: Math.round((e.t / ESCALA.apoyar) * 100) / 100 }), ...(e.estado === 'puesta' && e.t > 0 && { empuje: Math.round((e.t / ESCALA.tirar) * 100) / 100 }) })) }),
-    ...(s.batalla.torres?.length && { torres: s.batalla.torres.map((t) => ({ id: t.id, x: t.x, y: t.y, rumbo: t.rumbo, estado: t.estado, vida: Math.round((t.vida / TORRE.vida) * 100) / 100, ...(t.lleva && { lleva: t.lleva }), ...(t.sitio !== undefined && { sitio: t.sitio }) })) }),
+    ...(s.batalla.torres?.length && { torres: s.batalla.torres.map((t) => ({ id: t.id, x: t.x, y: t.y, rumbo: t.rumbo, estado: t.estado, vida: Math.round((t.vida / (t.ariete ? ARIETE.vida : TORRE.vida)) * 100) / 100, ...(t.lleva && { lleva: t.lleva }), ...(t.sitio !== undefined && { sitio: t.sitio }), ...(t.ariete && { ariete: true as const }), ...(t.golpea && { golpea: true as const }) })) }),
     ...(s.batalla.estacas?.length && { estacas: s.batalla.estacas.filter((e) => e.vida <= 0).map((e) => e.celda) }),
     ...(s.batalla.puertas && { puertas: s.batalla.puertas.map((p) => ({ id: p.id, nombre: p.nombre, x: p.hoja.x, y: p.hoja.y, abierta: p.abierta, rota: p.rota, dueno: p.dueno, ...(p.toma && { toma: { lado: p.toma.lado, progreso: Math.round((p.toma.t / PUERTA.toma) * 100) / 100 } }) })) }),
   });
@@ -318,7 +318,7 @@ export async function arrancarServidor(puerto: number, secreto: string, registro
     if ('empujar' in a) return aTodos((b) => empujar(sala.batalla, quien.heroe!, b));
     if ('modo' in a) return aTodos((b) => ponerModo(sala.batalla, quien.heroe!, b, a.modo?.cual, a.modo?.activo));
     if ('coger' in a) return aTodos((b) => (sala.fase !== 'en_curso' ? 'orden_invalida' : a.coger?.torre !== undefined ? empujarTorre(sala.batalla, quien.heroe!, b, String(a.coger.torre), a.correr === true) : cogerEscala(sala.batalla, quien.heroe!, b, String(a.coger?.escala), a.correr === true)));
-    if ('arrimar' in a) return aTodos((b) => (sala.fase === 'en_curso' && Number.isInteger(a.arrimar?.sitio) ? arrimarTorre(sala.batalla, quien.heroe!, b, a.arrimar.sitio) : 'orden_invalida'));
+    if ('arrimar' in a) return aTodos((b) => (sala.fase !== 'en_curso' ? 'orden_invalida' : typeof a.arrimar?.puerta === 'string' ? embestir(sala.batalla, quien.heroe!, b, a.arrimar.puerta) : Number.isInteger(a.arrimar?.sitio) ? arrimarTorre(sala.batalla, quien.heroe!, b, a.arrimar.sitio!) : 'orden_invalida'));
     if ('escalar' in a) {
       const p = { x: Number(a.escalar?.x), y: Number(a.escalar?.y) };
       return aTodos((b) => (sala.fase === 'en_curso' && Number.isFinite(p.x) && Number.isFinite(p.y) ? escalarMuro(sala.batalla, quien.heroe!, b, p) : 'orden_invalida'));

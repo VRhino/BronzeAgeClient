@@ -25,6 +25,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { ESCALA, pisaEn, sitioDeEscala } from '../../servidor-batalla/escalas';
 import { enCarril, subidaDeTorre, TORRE, type SitioDeTorre } from '../../servidor-batalla/torres';
 import { montarTorre, type TorreMontada } from './torreDeAsedio';
+import { montarAriete, type ArieteMontado } from './ariete';
 import { sueloDe } from '../../servidor-batalla/solidos';
 import { esBandidos1 } from './campo/bandidos';
 import { claveDeConsejos, consejoDe, CONSEJOS, type Consejos } from './consejos';
@@ -812,8 +813,23 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     const c = { x: s.x + s.nx * (s.cara + TORRE.lado / 2), y: s.y + s.ny * (s.cara + TORRE.lado / 2) }, pie = alturaDelCampo(campo, c.x, c.y);
     return (alturaArriba(s.x - s.nx * (s.cara - 1), s.y - s.ny * (s.cara - 1)) ?? pie + 10) - pie + 1.1;
   };
+  /** El ariete (docs/Batallas_Por_Individuos.md, «El ariete»): su tronco se balancea mientras golpea una puerta; roto, un montón de maderos. */
+  const figurasAriete = new Map<string, ArieteMontado>();
+  function pintarAriete(t: TorreVisto): void {
+    let f = figurasAriete.get(t.id);
+    if (!f) {
+      figurasAriete.set(t.id, (f = montarAriete()));
+      vista.escena.add(f.grupo);
+    }
+    f.grupo.position.set(t.x, alturaDelCampo(campo, t.x, t.y), t.y);
+    f.grupo.rotation.y = -t.rumbo;
+    [f.entera.visible, f.rota.visible] = [t.estado !== 'rota', t.estado === 'rota'];
+    // shortcut: se balancea al ritmo de los pasos que llegan (unos 10 por s); moverlo en cada cuadro si se ve a saltos
+    f.tronco.rotation.z = t.golpea ? Math.sin((performance.now() / 1000) * Math.PI * 2 * 0.7) * 0.35 : 0;
+  }
   function pintarTorres(ts: TorreVisto[]): void {
     ts.forEach((t) => {
+      if (t.ariete) return pintarAriete(t);
       let f = figurasTorre.get(t.id);
       if (!f) {
         // su alto, el del paso del muro (y su pretil) sobre el suelo donde se arrima, en el más alto de sus sitios (en cuesta, `plazaSobreRelieve`)
@@ -839,8 +855,13 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     const q = obra?.asedio.length ? sueloXY(x, y) : null;
     return q ? obra!.asedio.findIndex((s) => enCarril(s, q)) : -1;
   };
-  /** Las escuadras tuyas elegidas que empujan una torre. */
-  const conTorre = () => (paso?.torres ?? []).flatMap((t) => (t.lleva && t.estado === 'empujada' && elegidos.has(t.lleva) ? [t.lleva] : []));
+  /** Las escuadras tuyas elegidas que empujan una torre (o, con `ariete`, el ariete). */
+  const conTorre = (ariete = false) => (paso?.torres ?? []).flatMap((t) => (t.lleva && t.estado === 'empujada' && !!t.ariete === ariete && elegidos.has(t.lleva) ? [t.lleva] : []));
+  /** La puerta cerrada del otro bando junto a cuya hoja cae el clic en (x, y) de la pantalla, o null. */
+  const puertaAjenaEn = (x: number, y: number) => {
+    const q = paso?.puertas?.length && info ? sueloXY(x, y) : null;
+    return (q && paso!.puertas!.find((p) => p.dueno !== info!.lado && !p.abierta && Math.hypot(p.x - q.x, p.y - q.y) < 6)) || null;
+  };
   /** Las escuadras tuyas elegidas que llevan escala. */
   const conEscala = () => (paso?.escalas ?? []).flatMap((e) => (e.lleva && elegidos.has(e.lleva) && e.estado !== 'puesta' ? [e.lleva] : []));
   /** El juego de escalas tirado bajo (x, y) de la pantalla, o null. */
@@ -1158,11 +1179,13 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
         const torre = torreEn(e.clientX, e.clientY), empujan = conTorre(), carril = empujan.length ? carrilEn(e.clientX, e.clientY) : -1;
         // las escalas: clic derecho en un juego tirado, a cogerlo; en el muro, las que llevan una, a apoyarla (si ahí no vale, ni se manda);
         // las torres: en una parada, a empujarla; en el carril de un sitio marcado, las que empujan una, a arrimarla
-        // (con el doble clic, a la carrera hasta ella; en la torre que ya empujan las elegidas, nada)
+        // (con el doble clic, a la carrera hasta ella; en la torre que ya empujan las elegidas, nada); y el ariete, en la puerta, a golpearla
+        const conAriete = conTorre(true), embiste = conAriete.length ? puertaAjenaEn(e.clientX, e.clientY) : null;
         if (juego && !m) ordenar({ coger: { escala: juego.id }, correr });
         else if (torre && !m) {
           if (!(torre.lleva && elegidos.has(torre.lleva))) ordenar({ coger: { torre: torre.id }, correr });
         }
+        else if (embiste) mandar({ orden: { id: ++ordenes, bloques: conAriete, accion: { arrimar: { puerta: embiste.id } } } });
         else if (carril >= 0) mandar({ orden: { id: ++ordenes, bloques: empujan, accion: { arrimar: { sitio: carril } } } });
         else if (m && cargadas.length) {
           if (sitioEn(m)?.vale) mandar({ orden: { id: ++ordenes, bloques: cargadas, accion: { escalar: m } } });

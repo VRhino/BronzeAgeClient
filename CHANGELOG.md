@@ -3,12 +3,21 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.123] — 2026-12-24 · El ariete
+
+Novedades:
+- Nuevo: el ariete. En cada asedio con puertas, el atacante tiene uno delante de la puerta principal: una escuadra lo empuja hasta ella y la rompe en un minuto.
+- Su tejado de pieles protege a los que lo empujan de las flechas de la muralla y de las de frente; pero aguanta la mitad que una torre, y roto se queda en el campo hecho un montón de maderos.
+- El defensor le tira desde la muralla y, si tiene otra puerta, sale por ella a por los que lo empujan.
+
+Servidor: el ariete es una torre más (`Torre.ariete`, cifras en `ARIETE`, `torres.ts`); sale en `alzarMuro` frente a la puerta principal; `embestir` (`muro.ts`, orden `{arrimar:{puerta}}`) lo lleva a una puerta y `torrear` la golpea con él; los tiros de arriba y de frente se los come él (`disparar`, `reglas.ts`); y la IA lo lleva a la puerta (`embestidas`) y sale a por él por otra puerta (`salirAlAriete`, `ia.ts`). Cliente: su figura (`src/batalla/ariete.ts`), su tronco que se balancea al golpear, y el clic derecho en la puerta. Docs §13. Pruebas en `pruebas/batallaAriete.test.ts`.
+
 ## [0.271.122] — 2026-12-24 · Torres en cuesta y batallas que abren antes
 
 Novedades:
 - La torre de asedio también sirve en cuesta: se hace tan alta como pida el más alto de sus sitios y baja el puente justo al borde de la muralla donde se arrima.
 - Si en una plaza no queda ningún sitio para la torre, el asaltante recibe a cambio un juego de escalas más por cada torre que no puede llevar.
-- La batalla de una plaza con muralla abre bastante antes: el terreno se prepara en la mitad de tiempo, y queda exactamente igual.
+- La batalla de una plaza con muralla abre bastante antes: el terreno se prepara en un tercio del tiempo, y queda exactamente igual.
 
 Servidor: `plazaSobreRelieve` (`campo/plaza.ts`) acepta los sitios de torre cuyo pie queda a un escalón o menos del pie del muro; la vista hace la torre con el alto del más alto de sus sitios (`altoDeTorre`) y pone el puente a la altura del de su sitio (`TorreMontada.alto`, `torreDeAsedio.ts`); sin sitios, `ponerMuroDePlaza` (`muro.ts`) da un juego de escalas más por torre. La carga: `cubica` (`campo/generador.ts`) sin funciones creadas en cada llamada (con tsx, el servidor les ponía nombre a cada una), el seno y el coseno de cada octava una vez, y `aplanarHuellas` (`campo/aldea.ts`) solo en el recuadro de cada grupo (sus huellas, su margen y el talud más largo que puede salir); el mismo campo, muestra a muestra. Pruebas en `pruebas/batallaPlazaMuroEnCuesta.test.ts` y `pruebas/batallaPlaza.test.ts`. Mesa: en el asedio, la retoma y el levantamiento, `&plaza=1`, `3` y `5` son las plazas de verdad del banco de la plaza 3D (`aldea`, `pueblo` y `ciudad`) en su sitio del mundo del motor, sobre su terreno (`&mundo=x,y`; por omisión, el de Lámpsaco); la 2 y la 4, o con `&muestra=1`, las de muestra en el llano.
 

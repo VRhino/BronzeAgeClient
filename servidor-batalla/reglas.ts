@@ -765,8 +765,8 @@ function disparar(batalla: Batalla, a: Bloque, b: Bloque, k: number): void {
     // shortcut: el bosque no para nada; que pare por probabilidad cuando haya bosque en los campos de batalla. Del muro o al muro, nada lo para
     const paro = !alto && batalla.solidos && pisoDe(desde) === 1 && pisoDe(h) === 1 ? tope(batalla.solidos, desde, hasta) : null;
     if (paro) [hasta, hombre] = [paro, null];
-    // a los que empujan una torre, de frente, se lo come ella
-    const t = batalla.torres && torreDe(batalla, b.id), torre = t && (desde.x - t.x) * Math.cos(t.rumbo) + (desde.y - t.y) * Math.sin(t.rumbo) > TORRE_FRENTE ? t : undefined;
+    // a los que empujan una torre, de frente, se lo come ella; a los del ariete, también lo de arriba (del muro o en arco), que para su tejado
+    const t = batalla.torres && torreDe(batalla, b.id), torre = t && ((desde.x - t.x) * Math.cos(t.rumbo) + (desde.y - t.y) * Math.sin(t.rumbo) > TORRE_FRENTE || (t.ariete && (alto || pisoDe(desde) === 2))) ? t : undefined;
     if (torre) [hasta, hombre] = [{ x: torre.x, y: torre.y }, null];
     const vuela = (Math.hypot(hasta.x - desde.x, hasta.y - desde.y) / tiro.velocidad) * (alto ? ARCO_ALTO : 1);
     (batalla.vuelos ??= []).push({ de: a, a: b, hombre, j, dano, llega: batalla.t + vuela, desde: { ...desde }, hasta: { x: hasta.x, y: hasta.y }, alto, ...(jabalina && { jabalina: batalla.t }), ...(torre && { torre }) });

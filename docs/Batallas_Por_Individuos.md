@@ -396,3 +396,25 @@ fuerte) y lo usan igual el servidor y el cliente. Las medidas, en `PLAZA`, por a
 
 La mesa: `?tipo=asedio&plaza=1..5&brechas=0..3`, y `&fase=murallas|interior`, `&abierta=1` y `&lado=defensor`. Con `&heroes=N` (hasta 15), cada
 bando con N héroes, los que faltan de la máquina, y mandas solo lo tuyo; con `&mirar=1`, solo miras (vale también en el fuerte y la ciudadela).
+
+## 13. El ariete (0.271.123)
+
+Cifras en `servidor-batalla/torres.ts` (`ARIETE`, por ajustar jugando); lo demás, en `muro.ts` (`alzarMuro`, `embestir`, `torrear`) y en
+`ia.ts` (`embestidas`, `salirAlAriete`). Es una torre más de `Batalla.torres`, con `ariete`: se coge y se empuja igual (`{coger:{torre}}`,
+`TORRE.velocidad`, 1 m/s con 20 hombres), y los que lo empujan no tiran.
+
+- **Dónde.** Uno en cada batalla con puertas de fuera: el fuerte, la ciudadela y la plaza con recinto (empalizada o muro). Ninguno en la
+  atalaya, en la plaza sin muro ni en el interior de una de nivel 5. Sale de cara a la puerta principal (la de fuera más cercana a la base del
+  atacante), a `ARIETE.salida` (100 m) de ella o lo más cerca que quepa en el campo y se pise.
+- **Golpear.** Con él, clic derecho en la hoja de una puerta cerrada del otro bando (`{arrimar:{puerta}}`): la escuadra lo lleva hasta tocarla. Con
+  la punta contra la hoja la golpea (`golpea`, el tronco se balancea): `ARIETE.hombres` (20) empujando la rompen en `ARIETE.rompe` (60 s), con
+  menos, más despacio (10, en 2 min). Rota, se abre, y el ariete deja de golpear.
+- **Su tejado.** De los tiros a los que lo empujan, se come los de frente (como la torre) y los de arriba: los de lo alto del muro y los que caen
+  en arco. Los hombres de a pie del otro bando pegados a él le pegan `TORRE.golpe` por s, como a la torre.
+- **Romperlo.** `ARIETE.vida`, la mitad de la de una torre (13000): una escuadra de 20 arqueros tirándole lo rompe en unos 30 s, antes de que
+  rompa una puerta. Roto, se queda donde cayó, un montón de maderos, ruedas y pieles.
+- **La IA del atacante.** Contra la empalizada, una escuadra de a pie va a por él antes que a la empalizada (si le queda otra para ella); con muro
+  de piedra, la que queda después del reparto del asalto (§11). Lo lleva a la puerta de fuera cerrada más cercana a él; con una de fuera ya
+  rota o suya, lo suelta.
+- **La IA del defensor.** Sus tiradores tiran primero a los que empujan una torre o el ariete (`blancoDeTiro`); y, mientras golpea una puerta,
+  si tiene otra de fuera, la abre y sale por ella su escuadra de a pie más cercana, a por los que lo empujan.

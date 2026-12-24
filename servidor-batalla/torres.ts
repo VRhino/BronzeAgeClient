@@ -17,6 +17,12 @@ interface P {
  * muere si cae. */
 export const TORRE = { torres: { fuerte: 1, ciudadela: 2, piedra: 1, adarve: 2 }, lado: 8, alto: 12, puente: 3.4, entra: 2.5, carril: 42, salida: 150, fueraDeTiro: 100, velocidad: 1, vida: 26000, golpe: 11, muere: 0.5 };
 
+/** Las cifras del ariete (Víctor, 2026-12-24), por ajustar jugando: uno en cada batalla con puertas de fuera (no en la atalaya ni en el
+ * interior de una plaza), que sale a `salida` m de la principal (la de fuera más cercana a la base del atacante); se empuja como una torre
+ * (`TORRE.velocidad`); con `hombres` hombres empujando rompe una puerta en `rompe` s (con menos, más despacio); `largo` y `ancho`, m; su
+ * `vida`, la mitad de la de una torre; y su tejado de pieles se come los tiros de arriba (los del muro y los que caen en arco) y los de frente. */
+export const ARIETE = { largo: 7, ancho: 3.4, salida: 100, hombres: 20, rompe: 60, vida: TORRE.vida / 2 };
+
 /** Una torre: parada (sin nadie que la empuje), empujada por `lleva` (hacia el sitio `sitio`, si se le mandó), arrimada al muro en el suyo, o
  * rota. `vida`, lo que le queda. */
 export interface Torre {
@@ -32,7 +38,13 @@ export interface Torre {
   sitio?: number;
   carril?: boolean;
   vida: number;
+  /** El ariete (`ARIETE`): no se arrima a un sitio sino a una puerta, la `golpea`, mientras la tiene delante cerrada. */
+  ariete?: true;
+  golpea?: string;
 }
+
+/** Lo largo (de atrás adelante) y lo ancho de la torre o el ariete `t`. */
+export const medidasDe = (t: Torre): { largo: number; ancho: number } => (t.ariete ? ARIETE : { largo: TORRE.lado, ancho: TORRE.lado });
 
 /** Un sitio marcado: su punto en el muro, la normal hacia fuera y a cuántos m de él está la cara de fuera (`cara`). */
 export interface SitioDeTorre {
