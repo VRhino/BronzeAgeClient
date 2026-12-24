@@ -250,11 +250,19 @@ function subidasAlcanzables(campo: Campo, t: BattleTicket): void {
   if (elegidas.join() !== siempre.join()) campo.spawns!.frente = { ...(campo.spawns!.frente ?? { puerta: 0 }), subidas: elegidas };
 }
 
+/** Lo que tarda la orilla en pasar del aplanado de la plaza a la de antes (m). */
+const ORILLA = 24;
+
 /** Bajo la plaza del ticket `t`, en su sitio, el terreno como en la visita (`ciudad3d/vista.ts`, `ponerTerreno`): un rellano por grupo de lo
  * construido y el núcleo sobre el relieve suavizado (`aplanarGrupos`). */
 function asentarPlaza(campo: Campo, t: BattleTicket): void {
   const f = plazaEnCampo(t, campo.spawns!)!, ciudad = ciudadDePlaza(f), k = CIUDAD3D.metrosPorUl, antes = Float32Array.from(campo.alturas);
   aplanarGrupos({ ...campo, sitio: f.centro, grupos: enMetros(gruposDeCiudad(ciudad, true), k), margen: MARGEN * ciudad.celda * k, talud: TALUD * ciudad.celda * k, relieve: true, muro: muroParaAplanar(ciudad, k) });
+  // junto al agua, de vuelta a la orilla de antes en `ORILLA` m: sin un escalón de rellano sobre el río o el mar
+  for (let j = 0, q = 0; j < campo.nAlturas; j++) for (let i = 0; i < campo.nAlturas; i++, q++) {
+    const zi = Math.min(campo.nZonas - 1, Math.floor((i * campo.pasoAlturas) / campo.celdaZonas)), zj = Math.min(campo.nZonas - 1, Math.floor((j * campo.pasoAlturas) / campo.celdaZonas)), d = campo.aAgua[zj * campo.nZonas + zi]!;
+    if (d < ORILLA && Number.isNaN(campo.lamina[q]!)) { const t = d / ORILLA; campo.alturas[q] = antes[q]! + (campo.alturas[q]! - antes[q]!) * t * t * (3 - 2 * t); }
+  }
   // lo aplanado ya no es acantilado (ni lo es lo que no pasa de la pendiente que se anda), y un talud que pase de ella, sí: lo que pisa el servidor
   const n = campo.nAlturas, pa = campo.pasoAlturas, nz = campo.nZonas, cz = campo.celdaZonas, L = campo.lado, e = cz / 2;
   const tope = Math.tan((PARAMETROS_BATALLA.pendiente_max_transitable * Math.PI) / 180);
