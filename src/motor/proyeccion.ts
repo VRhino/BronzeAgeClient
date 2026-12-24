@@ -496,14 +496,14 @@ function mision(m: pb.Mision): d.Mision {
   };
 }
 
-const TIPOS_RECOMPENSA = new Set(['recurso', 'oro', 'xp', 'tropa', 'objeto']);
-/** La lista libre de una recompensa de misión: recurso, oro y xp vienen en milésimas; una tropa, en soldados; un objeto, en piezas. Un tipo que este cliente no
+const TIPOS_RECOMPENSA = new Set(['recurso', 'oro', 'xp', 'tropa', 'objeto', 'monedas']);
+/** La lista libre de una recompensa de misión: recurso, oro y xp vienen en milésimas; una tropa, en soldados; un objeto, en piezas; las monedas, enteras. Un tipo que este cliente no
  * conoce no se enseña. */
 export function recompensasMision(rs: pb.RecompensaMision[]): d.RecompensaMision[] {
   return rs.filter((r) => TIPOS_RECOMPENSA.has(r.tipo)).map((r) => ({
     tipo: r.tipo as d.RecompensaMision['tipo'],
     ...(r.clave ? { clave: r.clave } : {}),
-    cantidad: r.tipo === 'tropa' || r.tipo === 'objeto' ? Number(r.cantidad) : mil(r.cantidad),
+    cantidad: r.tipo === 'tropa' || r.tipo === 'objeto' || r.tipo === 'monedas' ? Number(r.cantidad) : mil(r.cantidad),
   }));
 }
 
@@ -626,6 +626,7 @@ function heroe(h: pb.Heroe, escuadrones: pb.Escuadron[], ahora: number): d.Heroe
     bandidosDestruidos: h.bandidosDestruidosEnMs.map((t) => instante(t)!),
     alijosAbiertos: h.alijosAbiertos,
     volverABaseDesde: instante(h.volverABaseDesdeMs),
+    capitulo: h.capitulo, rama: h.rama as d.RamaDeLaGuia | undefined, ramaFija: h.ramaFija, capitulosSaltados: h.capitulosSaltados, faccionLibreEn: instante(h.faccionLibreEnMs),
     llamadasCaravana: h.llamadasCaravana.length ? h.llamadasCaravana.map((x) => ({ caravanaId: x.caravanaId, llamadaPor: x.llamadaPorHeroeId, venceEn: instante(x.venceEnMs)! })) : undefined,
     mudanzaAlFundar: h.mudanzaAlFundar ? { ejercitoId: h.mudanzaAlFundar.ejercitoId, punto: punto(h.mudanzaAlFundar.punto), venceEn: instante(h.mudanzaAlFundar.venceEnMs)!, yaContestado: h.mudanzaAlFundar.yaContestado } : undefined,
     plazasRecordadas: Object.entries(h.plazasRecordadas).map(([asentamientoId, x]) => ({
@@ -719,11 +720,15 @@ function ofertaMercenario(o: pb.OfertaMercenario): d.OfertaMercenario {
   };
 }
 
+const deDirectorio = (f: pb.FaccionDelDirectorio): d.FaccionDelDirectorio => ({ id: f.id, nombre: f.nombre, sigilo: sigilo(f.sigilo), nivel: f.nivel, ciudadanos: f.ciudadanos, ciudadanosMaximo: f.ciudadanosMaximo || undefined, derrotada: f.derrotada, esBot: f.esBot, puerta: f.puerta as d.PuertaDeFaccion, busca: f.busca || undefined, horaDeAsalto: horaDeAsalto(f) });
+
 function campamentoMercenarios(c: pb.CampamentoMercenarios): d.CampamentoMercenarios {
   return {
     id: c.id, posicion: punto(c.posicion), origen: c.origen, edificios: c.edificios, residentesIds: c.residentesIds, eligieronComoInicial: c.eligieronComoInicial,
     mercado: cantidades(c.mercado), fondos: Object.fromEntries(Object.entries(c.fondos).map(([k, v]) => [k, cantidades(v)])),
     tablon: c.tablon.length ? c.tablon.map(ofertaMercenario) : undefined,
+    faccionesQueBuscan: c.faccionesQueBuscan.map((f) => ({ ...deDirectorio(f), conectadosHoy: f.conectadosHoy, ciudad: f.ciudad && punto(f.ciudad) })),
+    encargos: c.encargos.map(mision),
   };
 }
 
@@ -928,7 +933,7 @@ export function proyectar(c: Contexto): ProyeccionJugador | PartidaSinHeroe {
     faccionId,
     mapaId: c.mapaId,
     facciones: [...todasFacciones.values()].map((f) => faccion(f, ahora)),
-    directorioFacciones: directorio.length ? directorio.map((f) => ({ id: f.id, nombre: f.nombre, sigilo: sigilo(f.sigilo), nivel: f.nivel, ciudadanos: f.ciudadanos, ciudadanosMaximo: f.ciudadanosMaximo || undefined, derrotada: f.derrotada, esBot: f.esBot, puerta: f.puerta as d.PuertaDeFaccion, busca: f.busca || undefined, horaDeAsalto: horaDeAsalto(f) })) : undefined,
+    directorioFacciones: directorio.length ? directorio.map(deDirectorio) : undefined,
     // Lo de siempre: SOLO la plaza donde el jugador está (cero o un elemento), con todo su interior.
     asentamientos: interior ? [asentamiento(interior, ahora)] : [],
     // Las de tu Facción con su interior (motor 5776ab69): almacén, población, obras, ascenso y guarnición en FACCION, refrescados en cada paso de

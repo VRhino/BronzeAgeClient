@@ -42,3 +42,12 @@ test('quien te persigue, sin reloj, detrás de lo que lo tiene y con su ficha a 
   expect(x?.reloj).toBeUndefined();
   expect(antes?.reloj).toBeDefined();
 });
+test('sin Facción y a la puerta de una ciudad que busca gente, se ofrece entrar; no si está cerrada, llena o en la espera', () => {
+  const placa = (heroe: object = {}, f: object = {}, x = 1) => placasDe(proy({ ubicacion: { tipo: 'columna', ejercitoId: 'ej-1' }, ...heroe }, {
+    faccionId: undefined, asentamientos: [], ejercitos: [{ id: 'ej-1', posicionActual: { x, y: 0 }, participantes: [{ heroeId: 'h' }] }], asentamientosAvistados: [{ id: 'as-2', faccionId: 'f-2', posicion: { x: 0, y: 0 } }],
+    directorioFacciones: [{ id: 'f-2', nombre: 'Hatti', nivel: 1, ciudadanos: 3, ciudadanosMaximo: 20, puerta: 'abierta', busca: 'Gente con ganas', ...f }],
+  } as never), 1000);
+  expect(placa()).toMatchObject([{ clave: 'puerta:f-2', titulo: 'Hatti busca gente', texto: '«Gente con ganas»', verde: true, si: { texto: 'Entrar en Hatti' } }]);
+  expect(placa({}, { puerta: 'con_permiso' })[0]?.si?.texto).toBe('Pedir entrar');
+  expect([placa({}, {}, 50), placa({ faccionLibreEn: 9000 }), placa({ solicitudesFaccionIds: ['f-2'] }), placa({}, { puerta: 'cerrada' }), placa({}, { ciudadanos: 20 }), placa({}, { esBot: true })].flat()).toEqual([]);
+});

@@ -414,7 +414,7 @@ export function procesar(e: EventoDominio, heroeId: string, modo: Modo): void {
   if (e.codigo === 'mision.cumplida' || e.codigo === 'mision.reclamada') {
     // Misiones (motor, mecánica 49): `mision` y `dueno` (`heroe-N`, `as-N`, `f-N`). Al reclamar (recompensas flexibles, motor 168a3be), solo
     // lo que se dio: `participacion` (la de cada uno), `xp` y `oro` en milésimas, `recursos` ([recurso, milésimas]) y `escuadras` ([tropa, soldados, id]).
-    const p = e.payload as { mision?: string; dueno?: string; participacion?: number; oro?: number; xp?: number; recursos?: [string, number][]; escuadras?: [string, number, string][] } | undefined;
+    const p = e.payload as { mision?: string; dueno?: string; participacion?: number; oro?: number; monedas?: number; xp?: number; recursos?: [string, number][]; escuadras?: [string, number, string][] } | undefined;
     const { titulo } = textoDeMision(p?.mision ?? '');
     const deQuien = p?.dueno?.startsWith('as-') ? ' de la plaza' : p?.dueno?.startsWith('f-') ? ' de la Facción' : '';
     const cumplida = e.codigo === 'mision.cumplida';
@@ -422,6 +422,7 @@ export function procesar(e: EventoDominio, heroeId: string, modo: Modo): void {
       ...(p?.participacion ? [`+${p.participacion} de participación`] : []),
       ...(p?.xp ? [`+${Math.round(p.xp / 1000)} XP de Facción`] : []),
       ...(p?.oro ? [`+${Math.round(p.oro / 1000)} oro`] : []),
+      ...(p?.monedas ? [`+${p.monedas} monedas`] : []),
       ...(p?.recursos ?? []).map(([r, n]) => `+${Math.round(n / 1000)} ${(RECURSO_NOMBRE[r] ?? r).toLowerCase()}`),
       ...(p?.escuadras ?? []).map(([t, n]) => `+${n} ${tropasReclutables()?.find((x) => x.id === t)?.nombre ?? t} en tu campamento`),
     ];

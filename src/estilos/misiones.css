@@ -84,12 +84,10 @@
 .ms-rollo .ms-guia { display: none; box-shadow: 0 0 0 1.5px #1a1008, 0 0 11px 4px #ffd23f; }
 .ms-cam { padding: 1px 4px 7px; font-size: 12.5px; line-height: 1.35; }
 .ms-cam > span { display: flex; gap: 4px; margin: 6px 0; }
-.ms-cam i { flex: 1; display: grid; place-items: center; height: 29px; border-radius: 5px; background: #5a24121f; box-shadow: inset 0 0 0 1px #5a241244; }
-.ms-cam i:not(.si, .ya) .dibujo { opacity: 0.4; filter: grayscale(1); }
-.ms-cam i.si { background: #b9cf8a; box-shadow: inset 0 0 0 1.5px #477a2a; }
-.ms-cam i.ya { background: #ffe28a; box-shadow: inset 0 0 0 2px #c99a35; }
-.ms-cam p { margin: 0; }
-.ms-cam .vp-liso { width: 100%; min-height: 34px; margin-top: 7px; text-align: center; }
+.ms-cam > span > i { flex: 1; display: grid; place-items: center; height: 29px; border-radius: 5px; background: #5a24121f; box-shadow: inset 0 0 0 1px #5a241244; }
+.ms-cam > span > i:not(.si, .ya) .dibujo { opacity: 0.4; filter: grayscale(1); }
+.ms-cam > span > i.si { background: #b9cf8a; box-shadow: inset 0 0 0 1.5px #477a2a; }
+.ms-cam > span > i.ya { background: #ffe28a; box-shadow: inset 0 0 0 2px #c99a35; }
 .ms-cam + .ms-sig, .ms-aros + .ms-sig:not(:only-of-type) { border-top: 0; }
 :is(.ciudad-screen, .mundo-screen):has(.jugador-panel:not([hidden]) > .bp) .ms-rollo { display: none; }
 
@@ -98,10 +96,12 @@
 }
 @media (max-width: 1190px), (max-height: 520px) {
   .ms-rollo { position: static; width: auto; padding: 0 6px; background: none; box-shadow: none; }
-  .ms-rollo::before, .ms-rollo::after, .ms-rollo :is(.ms-pliega, .ms-sig), .ms-plegado .ms-cam { display: none; }
+  .ms-rollo::before, .ms-rollo::after, .ms-rollo .ms-sig, .ms-plegado :is(.ms-cam, .ms-pliega), .ms-rollo:not(:has(.ms-cam)) .ms-pliega { display: none; }
   .ms-aros { display: flex; justify-content: flex-start; }
   .ms-rollo .ms-guia { display: grid; }
   .ms-cam { position: fixed; z-index: 4; left: 14px; top: 14px; width: 290px; box-sizing: border-box; padding: 9px 11px; background: var(--barro-claro); box-shadow: 0 0 0 1.5px #1a1008, 0 5px 14px #0009; }
+  /* la guía abierta tapa su aro: se pliega con la lengüeta, en su esquina */
+  .ms-rollo .ms-pliega { position: fixed; z-index: 5; left: 260px; top: 14px; margin: 0; border-radius: 0 0 0 12px; }
 }
 @media (max-width: 760px) and (min-height: 521px) {
   /* en una plaza de pie no queda sitio bajo las obras: un solo aro, en la fila de «Salir al mundo» (la columna va con `zoom: 0.92`) */
@@ -112,6 +112,8 @@
 }
 @media (max-height: 520px) {
   .ms-rollo { zoom: 1.35; }
+  .ms-cam { width: 230px; }
+  .ms-rollo .ms-pliega { left: 200px; }
   .vp .ms-campo { height: 74px; }
   .vp .ms-due { top: 83px; }
 }

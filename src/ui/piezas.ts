@@ -58,7 +58,7 @@ export const tropitas = (ids: string[], alto: number): string => `<span class="t
 export const tier = (id: string): string => { const t = tierDeTropa(id); return t ? `<span class="tier ${rarezaDeTropa(id)}">${escapar(t)}</span>` : ''; };
 
 /** El muñeco de un héroe, con el arma de su clase; `papel`: `y` tú, `m` mercenario. */
-export const heroe = (clase: string, alto: number, papel: '' | 'y' | 'm' = ''): string => figura(`h${papel}-${clase}`, alto);
+export const heroe = (clase: string, alto: number, papel: '' | 'y' | 'm' = '', faccion = ''): string => figura(`h${papel}-${clase}`, alto, faccion);
 
 /** Los recursos con su cantidad, en línea; sin cantidad (`null`), solo cuáles. */
 export const recursos = (lista: [string, number | null][]): string =>

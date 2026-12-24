@@ -29,10 +29,10 @@ export function dibujoEn(id: string, lado: number, faccion = ''): string {
 }
 
 /** Una tropa (`t-<tropa>`) o un héroe (`h-<clase>`, `hy-` si eres tú, `hm-` si es mercenario), a la escala que pide `alto`: las lanzas sobresalen y los pies quedan a la misma altura. */
-export function figura(id: string, alto: number): string {
+export function figura(id: string, alto: number, faccion = ''): string {
   const [ancho, suAlto] = (medidas as unknown as Record<string, [number, number]>)[id] ?? [100, 100];
   const k = alto / (id.startsWith('t-') ? 104 : 124);
-  return `<svg class="figura" width="${Math.round(ancho * k)}" height="${Math.round(suAlto * k)}" aria-hidden="true"><use href="#d-${id in medidas ? id : 'ejercito'}"/></svg>`;
+  return `<svg class="figura" width="${Math.round(ancho * k)}" height="${Math.round(suAlto * k)}"${faccion && ` style="--faccion:${faccion}"`} aria-hidden="true"><use href="#d-${id in medidas ? id : 'ejercito'}"/></svg>`;
 }
 
 /** Dónde van los bultos en cada caja: cuántos, el paso entre ellos, el primero, a qué altura y su alto. */

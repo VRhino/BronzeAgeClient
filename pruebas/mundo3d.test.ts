@@ -510,7 +510,7 @@ describe('los carros de las caravanas', () => {
 });
 
 describe('las marcas de columnas, ejércitos y caravanas', () => {
-  const p = { faccionId: 'f-3', relaciones: [{ tipo: 'guerra', estado: 'activa', faccionAId: 'f-2', faccionBId: 'f-3' }], facciones: [{ id: 'f-1', nombre: 'Casa de Minos' }], directorioFacciones: [{ id: 'f-2', nombre: 'Hititas' }], asentamientosAvistados: [], asentamientosConocidos: [], campamentosMercenarios: [], campamentosBandidos: [] } as unknown as ProyeccionJugador;
+  const p = { heroe: {}, faccionId: 'f-3', relaciones: [{ tipo: 'guerra', estado: 'activa', faccionAId: 'f-2', faccionBId: 'f-3' }], facciones: [{ id: 'f-1', nombre: 'Casa de Minos' }], directorioFacciones: [{ id: 'f-2', nombre: 'Hititas' }], asentamientosAvistados: [], asentamientosConocidos: [], campamentosMercenarios: [], campamentosBandidos: [] } as unknown as ProyeccionJugador;
   const columna = (id: string, ejercito: boolean, extra: Record<string, unknown>) => ({ id, mia: false, propia: false, posicion: { x: 1, y: 2 }, ruta: [], jinetes: 1, tropa: { porHeroe: [1], ejercito }, color: '#fff', carros: { carga: 0, fundacion: false }, ...extra });
   const e = etiquetasDesdeProyeccion(p, [
     columna('c', false, { faccionId: 'f-1', heroe: 'Ariadna' }),

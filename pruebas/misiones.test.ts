@@ -48,7 +48,7 @@ test('la ventana recoge el premio de las tuyas; las hechas van en coronas, al fi
   expect(misionesPorReclamar(p)).toBe(1);
   expect(texto(h)).toMatch(/Misión A.*Recoger.*Hechas: 1/);
   const b = botones();
-  cablearVentanaMisiones({ proyeccion: p, cuerpo: b.cuerpo, ejecutar, repintar: () => {}, cerrar: () => {}, abrirTablonDeFaccion: () => {}, verCosa: () => {}, buscarEnMapa: () => {} });
+  cablearVentanaMisiones({ proyeccion: p, cuerpo: b.cuerpo, ejecutar, repintar: () => {}, cerrar: () => {}, abrirTablonDeFaccion: () => {}, verCosa: () => {}, buscarEnMapa: () => {}, hacer: () => {} });
   await b.tocar('data-mision-cobrar', 'heroe:A');
   expect(ejecutar).toHaveBeenCalledWith('reclamarRecompensa', { duenoId: 'h', misionId: 'A' });
   elegirMision(p, 'heroe:B');

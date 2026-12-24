@@ -26,7 +26,6 @@ import {
   fijarCanalesTiempoReal,
   loginConClave,
   capacidadDeViveres,
-  costoDeRefundacion,
   nivelesBandidos,
   registrarCuenta,
   radioDeVision,
@@ -58,7 +57,7 @@ import { minutosHerido } from './ui/panelHeroe';
 import type { ContextoBase } from './ui/baseComun';
 import { elegirEscuadra } from './ui/baseTropas';
 import { ambitoBase, cablearBasePersonal, elegirPestanaBase, htmlBasePersonal } from './ui/basePersonal';
-import { htmlBarraJugador, type PanelJugador } from './ui/barraJugador';
+import { estandarte, htmlBarraJugador, type PanelJugador } from './ui/barraJugador';
 import { cargarDibujos, ciudadDeNivel, dibujo, dibujoA } from './dibujos/dibujos';
 import { edificioBajoCursor, pintarAsentamiento } from './render';
 import { arribaDe, caminoDe, enElMundo, letrero as letreroEnElMapa, rayado, sueloDeFundar as pintarSueloDeFundar } from './mapa/sitio';
@@ -78,6 +77,7 @@ import type { MapaGenerado } from './terreno';
 import { estadoCliente, medirRitmoDeMundo, textoEnTiempoReal } from './ui/estadoCliente';
 import { parcelasAlFundar, sitiosDeAldeaAlFundar, tierraAlFundar } from './ui/pestanaAsentamientos';
 import { ambitoFaccion, cablearFaccion, elegirEnFaccion, htmlFaccion } from './ui/faccion';
+import { ponLado } from './ui/faccionNueva';
 import type { ContextoFaccion } from './ui/faccionComun';
 import { avisarDeTuBatalla, cablearPrisa, pintarPrisa } from './ui/prisa';
 import { formacionesVisibles } from './ui/panelBatalla';
@@ -157,7 +157,8 @@ import { ambitoMisiones, cablearVentanaMisiones, elegirMision, htmlMisiones, irA
 import { ambitoDeTablon, cablearPapeles, cablearTablon, pedirAyuda, type ContextoTablon } from './ui/tablon';
 import { tablonDeCerco } from './ui/tablonLogica';
 import { cablearEncargos, htmlDeEncargos, type Ayuda } from './ui/tablonMapa';
-import type { AccionCamino } from './ui/caminoPrimeraPlaza';
+import type { AccionDeGuia } from './ui/capitulos';
+import { abrirCartas } from './ui/eligeCasa';
 import { dondeSeFunda, sitioDeFundacion } from './ui/sitioDeFundacion';
 import { cablearFundar, capasDeFundar, htmlFundar, type SueloDeFundar } from './ui/ventanaFundar';
 import { PARTES_DE_CERCADA, cablearCerco, htmlAlmacenDeCerco, htmlAsalto, htmlCerco, htmlCercada, htmlGente, htmlPlantar, htmlTablonDeCerco, levantar, partesDelCampamento } from './ui/cerco';
@@ -305,7 +306,7 @@ function interiorDeCampamento(p: ProyeccionJugador, c: CampamentoMercenarios): I
 }
 /** Lo que recibe una ventana del campamento `c` para pintarse en `cuerpo`. */
 const contextoCampamento = (p: ProyeccionJugador, c: CampamentoMercenarios, cuerpo: HTMLElement): ContextoCampamento => ({
-  ...comunDeInterior(p, cuerpo), ejecutarConDatos: ejecutarConDatosYRefrescar, campamento: c, asentamiento: plazaDeCampamento(c), cargo: null, resideAqui: vivesEn(p, c),
+  ...comunDeInterior(p, cuerpo), ejecutarConDatos: ejecutarConDatosYRefrescar, campamento: c, asentamiento: plazaDeCampamento(c), cargo: null, resideAqui: vivesEn(p, c), hacer: hacerPasoDeGuia,
 });
 function interiorDeFuera(p: ProyeccionJugador, x: Estructura): Interior {
   const comun = { posicion: x.posicion, blason: htmlBlasonDeFuera(p, x), barra: htmlBarraDeFuera(p, x), ataque: htmlAtaque(x), ventanas: ventanasDeFuera(p, x), ventanaDePieza: (tipo: string) => ventanaDePieza(p, x, tipo), llenar: (): [string, object] => ['repostar', { heroeId: p.heroeId, lugarId: x.id }] };
@@ -1187,7 +1188,7 @@ function renderPanelJugador(forzar = false): void {
   if (panelJugador === 'misiones') {
     const contexto: ContextoMisiones = {
       proyeccion, cuerpo: panel, ejecutar: ejecutarYRefrescar, repintar: () => renderPanelJugador(), cerrar: () => { panelJugador = null; renderPanelJugador(true); },
-      abrirTablonDeFaccion: () => { elegirEnFaccion('tablon'); panelJugador = 'faccion'; renderPanelJugador(true); }, ...elTablonYElMapa('misiones'),
+      abrirTablonDeFaccion: () => { elegirEnFaccion('tablon'); panelJugador = 'faccion'; renderPanelJugador(true); }, hacer: hacerPasoDeGuia, ...elTablonYElMapa('misiones'),
     };
     panel.style.setProperty('--faccion', faccionColor(proyeccion.faccionId ?? '', proyeccion.facciones));
     pintar(panel, htmlMisiones(proyeccion), () => cablearVentanaMisiones(contexto), ambitoMisiones());
@@ -1217,6 +1218,12 @@ function pedirEnElTablon({ d, tipo, id }: Ayuda): void {
 /** Los indicadores de peligro de la barra: quién te persigue ahora (`teSigue` de los ejércitos avistados) y los avisos sin leer (rojo si alguno es un ataque). */
 function pintarAlertas(barra: HTMLElement, p: ProyeccionJugador): void {
   pintarEfectos();
+  // se entra en una Facción, o se sale, sin cambiar de pantalla: su escudo y su color
+  if (barra.dataset.casa !== (p.faccionId ?? '')) {
+    barra.dataset.casa = p.faccionId ?? '';
+    barra.querySelector('[data-panel-jugador="faccion"] > svg')!.outerHTML = estandarte('faccion', p);
+    barra.closest<HTMLElement>('.hud-barro')!.style.setProperty('--faccion', colorMio(p));
+  }
   const misiones = barra.querySelector<HTMLElement>('.misiones-badge');
   if (misiones) {
     const n = misionesPorReclamar(p);
@@ -2491,38 +2498,38 @@ function montar(pantalla: Pantalla): void {
   }
 }
 
-/** Rellena los trozos dinámicos de la pantalla ya montada (el DOM se monta una vez, guard de
- * `pantallaMontada`; aquí se le vuelca la proyección en cada refresco): Mapa vuelve a pintar el canvas,
- * legacy repinta panel + canvas + JSON como hacía antes. */
-/** Las misiones que sigues y, mientras tu Facción no tenga plaza, el camino a la primera (`ui/misionesEnPantalla.ts`). */
-function pintarMisionesEnPantalla(p: ProyeccionJugador): void {
-  const campamento = pantallaMontada === 'campamento' ? campamentoActual(p) : undefined;
-  const precio = costoDeRefundacion(() => { const q = estadoCliente.proyeccionUltima; if (q) pintarMisionesEnPantalla(q); });
-  pintarRollo(p, campamento ? { campamento } : {}, precio, { abrir: abrirMision, hacer: hacerPasoDelCamino });
-}
-
-/** Lo que hace el botón del camino, con lo de la pantalla montada. */
-function hacerPasoDelCamino(a: AccionCamino): void {
+/** Lo que hace el botón de un paso de la guía de quien llega (`ui/capitulos.ts`), con lo de la pantalla montada. */
+function hacerPasoDeGuia(a: AccionDeGuia): void {
   const p = estadoCliente.proyeccionUltima;
   if (!p) return;
+  const pon = (cual: PanelJugador | null): void => { panelJugador = cual; renderPanelJugador(true); };
+  if (a.tipo === 'cartas') { abrirCartas({ proyeccion: p, ejecutar: ejecutarYRefrescar, hacer: hacerPasoDeGuia }); return; }
+  if (a.tipo === 'faccion') { ponLado(a.lado); pon('faccion'); return; }
+  if (a.tipo === 'tablon') {
+    if (p.asentamientos[0]) { irAlTablon(); pon('misiones'); } else { elegirEnFaccion('tablon'); pon('faccion'); }
+    return;
+  }
+  pon(null);
   switch (a.tipo) {
-    case 'faccion': panelJugador = 'faccion'; renderPanelJugador(true); return;
-    case 'parte': abrirVentanaInterior(a.parte); return;
     case 'salir': abrirVentanaSalida(); return;
+    case 'fundar': if (panelMapaAbierto !== 'fundar') abrirPanelRiel('fundar'); return;
+    case 'ventana': irDesdeLaBase(a.ventana, a.parte)?.(); return;
+    case 'mapa': alternarVistaMapa(true, a.posicion); return;
+    case 'marchar': void marcharAObjetivo({ tipo: 'punto', punto: a.posicion }); return;
     case 'bandidos':
-      // se selecciona su ficha (con «Atacar») y la columna marcha hacia él
+      // su ficha, con «Atacar», y la columna marcha hacia ellos
       seleccionMapa = { tipo: 'campamento', id: a.id };
       renderSeleccionMapa();
       void marcharAObjetivo({ tipo: 'punto', punto: a.posicion });
       return;
-    case 'marchar': void marcharAObjetivo({ tipo: 'punto', punto: a.posicion }); return;
     case 'entrar':
-      void ejecutarYRefrescar('entrarEnCampamento', { campamentoId: a.campamentoId, heroeId: p.heroeId }).then((m) => { if (m) avisoMapa(m); });
-      return;
-    case 'fundar': if (panelMapaAbierto !== 'fundar') abrirPanelRiel('fundar'); return;
+      void ejecutarYRefrescar('campamentoId' in a.en ? 'entrarEnCampamento' : 'entrarEnAsentamiento', { ...a.en, heroeId: p.heroeId }).then((m) => { if (m) avisoMapa(m); });
   }
 }
 
+/** Rellena los trozos dinámicos de la pantalla ya montada (el DOM se monta una vez, guard de
+ * `pantallaMontada`; aquí se le vuelca la proyección en cada refresco): Mapa vuelve a pintar el canvas,
+ * legacy repinta panel + canvas + JSON como hacía antes. */
 function refrescarPantalla(pantalla: Pantalla): void {
   const proyeccion = estadoCliente.proyeccionUltima;
   if (!proyeccion) return;
@@ -2530,7 +2537,7 @@ function refrescarPantalla(pantalla: Pantalla): void {
   seguirLoQueSeMira();
   if (pantalla === 'mapa' || pantalla === 'campamento' || pantalla === 'asentamiento' || pantalla === 'pueblo' || pantalla === 'avanzada') {
     renderPanelJugador();
-    pintarMisionesEnPantalla(proyeccion);
+    pintarRollo({ ejecutar: ejecutarYRefrescar, hacer: hacerPasoDeGuia, abrir: abrirMision });
     if (vistaMapaAbierta) { void pintarVistaMapa(); if (pantalla !== 'mapa') renderSeleccionMapa(); }
   }
   if (pantalla === 'mapa') { renderSeleccionMapa(); renderPanelRiel(); return; }

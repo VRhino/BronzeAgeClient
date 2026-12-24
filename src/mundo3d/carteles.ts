@@ -8,6 +8,7 @@ import { relacionCon, type Relacion } from '../mundo/relacion';
 import { APAGADO, RECURSO_NOMBRE, faccionColor } from '../paletas';
 import { svgSigilo } from '../sigilo/sigilo';
 import { arrasadaAun, cuandoCorto, reconquistaHasta } from '../ui/cercoReglas';
+import { bandidosDeLaGuia } from '../ui/capitulos';
 import { tropaDe } from '../ui/ejercitos';
 import { palabraDeSaqueo, saqueadoAun } from '../ui/pueblos';
 import type { CaravanaEnVista, ColumnaEnVista, FundacionEnVista, MiradaEnVista } from './estado';
@@ -32,6 +33,8 @@ export interface EtiquetaEnVista {
   /** Lo que solo se recuerda, y los yacimientos que quedarían fuera de la plaza. */
   tenue?: boolean;
   elegida?: boolean;
+  /** A donde manda la guía de quien llega: con una flecha encima. */
+  guia?: boolean;
 }
 
 const ANCHO_ESCUDO = 22;
@@ -92,9 +95,10 @@ export function etiquetasDesdeProyeccion(p: ProyeccionJugador, columnas: readonl
   }
   // un campamento de bandidos asaltado se ve como su batalla (`bandidosEnElMapa`), y la marca lo cuenta
   const asaltados = new Map((p.batallas ?? []).filter((b) => b.bloqueoCampamentoId).map((b) => [b.bloqueoCampamentoId, b]));
+  const guiados = bandidosDeLaGuia(p);
   for (const c of p.campamentosBandidos ?? []) {
     const lucha = asaltados.get(c.id)?.bandos?.atacante;
-    out.push({ id: `bandidos:${c.id}`, posicion: c.posicion, tipo: 'campamento', dibujo: `bandidos${Math.max(1, Math.min(3, c.nivel))}`, trato: 'enemigo', texto: `Bandidos ${ROMANO[c.nivel] ?? c.nivel}`, ...(lucha ? { subtexto: `En combate, ${lucha.heroes} de ${lucha.capacidadMaxima}` } : {}) });
+    out.push({ id: `bandidos:${c.id}`, posicion: c.posicion, tipo: 'campamento', dibujo: `bandidos${Math.max(1, Math.min(3, c.nivel))}`, trato: 'enemigo', texto: `Bandidos ${ROMANO[c.nivel] ?? c.nivel}`, ...(c.id === guiados ? { guia: true } : {}), ...(lucha ? { subtexto: `En combate, ${lucha.heroes} de ${lucha.capacidadMaxima}` } : {}) });
   }
   const conMarca = new Set((p.campamentosBandidos ?? []).map((c) => c.id));
   for (const b of p.batallas ?? []) if (!conMarca.has(b.bloqueoCampamentoId ?? '')) out.push({ id: `batalla:${b.battleId}`, posicion: b.punto, tipo: 'batalla', dibujo: 'batalla', trato: b.ladoPropio ? 'tuyo' : 'neutral', texto: 'Batalla', subtexto: b.ladoPropio ? 'Combates en ella' : b.estado === 'convocando' ? 'Va a empezar' : 'En curso' });

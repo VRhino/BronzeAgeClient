@@ -63,6 +63,9 @@ export interface FaccionDelDirectorio {
   puerta?: PuertaDeFaccion;
   busca?: string;
   horaDeAsalto?: HoraDeAsalto;
+  /** Solo en las que buscan gente cerca de un campamento: sus conectados de hoy y dónde está su ciudad más cercana. */
+  conectadosHoy?: number;
+  ciudad?: Point;
 }
 /** Cómo entran los nuevos: al momento, si se lo conceden o de ninguna manera. */
 export type PuertaDeFaccion = 'abierta' | 'con_permiso' | 'cerrada';
@@ -616,8 +619,8 @@ export interface Mision {
 /** Un elemento de la lista libre de una recompensa de misión (Misiones §4): recurso, oro y xp en unidades; una tropa, en soldados. */
 export interface RecompensaMision {
   /** `objeto` (motor 457c278): piezas de `OBJETOS` a la mochila; solo en una misión personal y nunca un material. */
-  tipo: 'recurso' | 'oro' | 'xp' | 'tropa' | 'objeto';
-  /** El recurso, la tropa o el objeto; sin ella en oro y xp. */
+  tipo: 'recurso' | 'oro' | 'xp' | 'tropa' | 'objeto' | 'monedas';
+  /** El recurso, la tropa o el objeto; sin ella en oro, xp y monedas. */
   clave?: string;
   cantidad: number;
 }
@@ -964,6 +967,9 @@ export interface CampamentoMercenarios {
   fondos: Record<string, Record<string, number>>;
   /** Los mercenarios ofrecidos (solo desde dentro). */
   tablon?: OfertaMercenario[];
+  /** Las Facciones que buscan gente por aquí y los encargos fijos del campamento sin cobrar: solo para quien no tiene Facción o la tiene sin ciudad. */
+  faccionesQueBuscan: FaccionDelDirectorio[];
+  encargos: Mision[];
 }
 
 /** Resistencia u ocupación rebelde de un pueblo, una aldea o una atalaya (Orden_Publico §9 y §10, contrato de la fase 3): la ve todo el mundo. Sin incidente, ausente. */
@@ -1313,7 +1319,15 @@ export interface HeroeProyectado {
   mudanzaAlFundar?: { ejercitoId: string; punto: Point; venceEn: number; yaContestado?: boolean };
   /** La foto que se llevó de su plaza al salir al mundo (`plazas_recordadas`, Niebla_De_Guerra §4.5): el almacén, las obras y la guarnición. */
   plazasRecordadas?: PlazaRecordada[];
+  /** La guía de quien llega: el capítulo que le toca, el camino elegido en «Elige casa» (fijo al entrar en una Facción o fundarla) y los saltados. Solo en el héroe propio. */
+  capitulo?: number;
+  rama?: RamaDeLaGuia;
+  ramaFija?: boolean;
+  capitulosSaltados?: number[];
+  /** Ha salido de una Facción: hasta entonces no entra en otra. Solo en el héroe propio. */
+  faccionLibreEn?: number;
 }
+export type RamaDeLaGuia = 'unirse' | 'fundar';
 
 /** Lo que el héroe recuerda del interior de una plaza al salir de ella (`InteriorRecordado`). */
 interface PlazaRecordada {

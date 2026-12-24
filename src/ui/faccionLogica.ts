@@ -1,9 +1,10 @@
 // La lógica de la ventana de Facción (`faccion.ts`), sin pintar: con quién hay trato, qué propuestas hay en curso, qué se puede proponer y qué reinos se conocen. Quien decide es el motor.
 import { bloqueDeDatos, type ProyeccionJugador } from '../apiCliente';
-import type { Faccion, RelacionPolitica } from '../tiposDominio';
+import type { Faccion, Point, RelacionPolitica } from '../tiposDominio';
 import { faccionColor } from '../paletas';
 import { tieneAcuerdoComercial } from './comercioEntreFacciones';
 import { textoEnTiempoReal } from './estadoCliente';
+import { distancia } from './pueblos';
 
 export const miFaccion = (p: ProyeccionJugador): Faccion | undefined => p.facciones.find((f) => f.id === p.faccionId);
 export const soyRey = (p: ProyeccionJugador): boolean => miFaccion(p)?.reyId === p.heroeId;
@@ -38,6 +39,9 @@ export const reglasReputacion = (): ReglasReputacion | null => bloqueDeDatos<Reg
 /** Lo que le queda a una propuesta, en tiempo real. */
 export const plazo = (expiraEn: number, ahora: number): string => `caduca en ${textoEnTiempoReal(expiraEn - ahora)}`;
 
+/** Lo que le falta a quien salió de una Facción para poder entrar en otra; vacío, si ya puede. Fundar la suya puede siempre. */
+export const esperaParaEntrar = (p: ProyeccionJugador): string => { const falta = (p.heroe.faccionLibreEn ?? 0) - p.instante; return falta > 0 ? textoEnTiempoReal(falta) : ''; };
+
 interface PlazaConocida { id: string; faccionId: string; nombre: string; nivel: number; posicion: { x: number; y: number }; recordada: boolean }
 /** Las plazas que el cliente conoce: las que tiene dentro, las que ve y las que recuerda (lo visto ahora gana a lo recordado). El motor no dice cuántas tiene cada Facción. */
 export function plazasConocidas(p: ProyeccionJugador): PlazaConocida[] {
@@ -46,6 +50,9 @@ export function plazasConocidas(p: ProyeccionJugador): PlazaConocida[] {
   for (const a of [...(p.plazasPropias ?? []), ...p.asentamientos, ...p.asentamientosAvistados]) m.set(a.id, { id: a.id, faccionId: a.faccionId, nombre: a.nombre ?? '', nivel: a.nivel, posicion: a.posicion, recordada: false });
   return [...m.values()];
 }
+/** Las ciudades que tu Facción tiene ahora, de la más cercana a `desde` a la más lejana. */
+export const nuestrasCiudades = (p: ProyeccionJugador, desde?: Point): PlazaConocida[] =>
+  plazasConocidas(p).filter((x) => p.faccionId && x.faccionId === p.faccionId).sort((a, b) => (desde ? distancia(a.posicion, desde) - distancia(b.posicion, desde) : 0));
 
 // ---------------------------------------------------------------- los tratos
 

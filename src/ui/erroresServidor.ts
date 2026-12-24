@@ -45,6 +45,8 @@ const MENSAJES: Record<string, string> = {
   'heroe.nombre_invalido': 'El nombre del héroe debe tener de 1 a 24 caracteres, sin espacios al principio ni al final.',
   // Misiones
   'mision.desconocida': 'Esa misión no existe.',
+  'tutorial.rama_fijada': 'Ya no puedes cambiar de carta: entraste en una Facción o fundaste la tuya.',
+  'tutorial.capitulo': 'Ese capítulo ya no es el que te toca.',
   'mision.no_cumplida': 'Esa misión aún no está cumplida.',
   'mision.ya_reclamada': 'Esa recompensa ya se reclamó.',
   'almacen_personal.lleno': 'La recompensa no cabe entera en tu almacén personal: haz sitio y vuelve a reclamarla (no se da nada a medias).',

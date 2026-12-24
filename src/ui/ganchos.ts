@@ -3,6 +3,7 @@
 // Para añadir una pieza: crea su módulo en `src/ui/`, impórtalo aquí y añade UNA entrada en TU hueco.
 import type { ProyeccionJugador } from '../apiCliente';
 import type { Asentamiento, CampamentoMercenarios } from '../tiposDominio';
+import type { ContextoGuia } from './guia';
 import type { Estructura } from './incidentes';
 import type { Ejecutar } from './panelCarro';
 import { FICHA_AVANZADA, FICHA_OBRA, FICHA_PUEBLO, pueblosYObrasBajoElClic } from './pueblos';
@@ -19,7 +20,7 @@ type Escapar = (valor: string) => string;
 // ---------------------------------------------------------------- Plaza (columna derecha, por edificio)
 
 /** Las ventanas de la plaza, las del campamento de mercenarios (`fondo`, solo de él) y las de un pueblo o una avanzada (`carro`, solo de ellos); solo hay una abierta. */
-export type VentanaPlaza = 'fondo' | 'carro' | 'cerco' | 'construccion' | 'gobierno' | 'defensa' | 'territorio' | 'reclutamiento' | 'taberna' | 'mercado' | 'armeria' | 'ejercito' | 'aedas' | 'mercenarios' | 'base' | 'ciudad' | 'almacen' | 'comida' | 'mantenimiento' | 'orden';
+export type VentanaPlaza = 'fondo' | 'tablon' | 'carro' | 'cerco' | 'construccion' | 'gobierno' | 'defensa' | 'territorio' | 'reclutamiento' | 'taberna' | 'mercado' | 'armeria' | 'ejercito' | 'aedas' | 'mercenarios' | 'base' | 'ciudad' | 'almacen' | 'comida' | 'mantenimiento' | 'orden';
 
 /** Lo que recibe una ventana de la plaza al pintarse y cablearse. `cuerpo` es el contenedor donde se pinta; los listeners se cablean sobre él. */
 export interface ContextoPlaza {
@@ -51,6 +52,7 @@ export interface ContextoPlaza {
 export interface ContextoCampamento extends ContextoPlaza {
   campamento: CampamentoMercenarios;
   ejecutarConDatos: ContextoFicha['ejecutarConDatos'];
+  hacer: ContextoGuia['hacer'];
 }
 
 /** Lo que recibe una ventana de un pueblo o una avanzada; su `asentamiento` es la plaza de la que son (de mentira, si no se conoce). En un pueblo `cargo` y `resideAqui` van vacíos: lo que manda
