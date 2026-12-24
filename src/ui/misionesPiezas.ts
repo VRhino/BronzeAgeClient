@@ -15,9 +15,10 @@ type Condicion = MisionVista['condiciones'][number];
 const TROPA: Record<string, string> = { infanteria: 'lanceros_mimbre', tiro: 'arqueros', caballeria: 'exploradores_caballo' };
 const DIBUJO: Record<string, string> = {
   salidas: 'puerta', llegadas: 'objetivo', repostajes: 'r-trigo', ciudadania: 'territorio', escuadrones: 'columna', uniones: 'reunion', batallas: 'batalla', bandidos: 'bandidos2', alijos: 'alijo',
-  entregas: 'construir', atributos: 'fuerza', aportes: 'cofre', caravanas: 'caravana', fundaciones: 'ciudad2', contratos: 'contrato', aldeas: 'o-aldea', mercado: 'e-mercado', barracon: 'e-barracon',
+  entregas: 'construir', atributos: 'fuerza', fundaciones: 'ciudad2', aldeas: 'o-aldea', mercado: 'e-mercado', barracon: 'e-barracon',
   nivel: 'ciudad3', pueblos: 'o-pueblo', artesanos: 'martillo', nobles: 'corona', recintos: 'defensa', avanzadas: 'o-mejoraAvanzada', asedios: 'ariete', defensas: 'defensa', victorias: 'laurel',
-  capital: 'ciudad1', cargos: 'c-embajador', tecnologias: 'lira', decisiones: 'e-salaConsejo', tratos: 'contrato', conquistas: 'tomada', epicas: 'aedas',
+  bandidos_acompanado: 'carpa', en_ciudad_propia: 'hogar', caravana_de_fundacion: 'caravana', caravana_reunida: 'caravana', trigo_dejado: 'r-trigo', ciudad_fundada: 'ciudad1', encargos_cobrados: 'tribuna', encargo_propio_cumplido: 'tribuna',
+  ciudades_visitadas: 'ciudad3', gente: 'reunion', capital: 'ciudad1', cargos: 'c-embajador', tecnologias: 'lira', decisiones: 'e-salaConsejo', tratos: 'contrato', conquistas: 'tomada', epicas: 'aedas',
 };
 const dibujoDeCondicion = (p: ProyeccionJugador, contador: string, alto: number): string =>
   (TROPA[contador] ? figura(`t-${TROPA[contador]}`, alto) : contador === 'aliados' ? dibujoDeTrato(p, 'alianza', '', alto * 0.75) : dibujoEn(DIBUJO[contador] ?? 'misiones', alto));
@@ -63,12 +64,19 @@ export async function cobrarEncargo(c: { ejecutar: Ejecutar }, b: HTMLElement, e
   if (await mandar(c, b, 'cobrarEncargo', { encargoId })) mostrarAviso(`Premio recogido: ${textoDePremios(premios.filter((x) => x.tipo !== 'participacion'))}.`);
 }
 
+/** Cobra una misión y dice lo que trae. Devuelve si salió bien. */
+export async function cobrarMision(c: { ejecutar: Ejecutar }, b: HTMLElement, m: MisionVista): Promise<boolean> {
+  const cobrada = await mandar(c, b, 'reclamarRecompensa', { duenoId: m.duenoId, misionId: m.id });
+  if (cobrada) mostrarAviso(`Premio recogido: ${textoDePremios(m.premios)}.`);
+  return cobrada;
+}
+
 /** Cablea los banderines y los botones de cobrar una misión que hay en `raiz`. */
 export function cablearMisiones(raiz: HTMLElement, p: ProyeccionJugador, ejecutar: Ejecutar, repintar: () => void): void {
   alTocar(raiz, 'data-mision-seguir', (clave) => { alternarSeguida(p, clave); repintar(); });
   alTocar(raiz, 'data-mision-cobrar', async (clave, b) => {
     const m = laMision(p, clave);
     if (m?.dueno === 'tablon') await cobrarEncargo({ ejecutar }, b, m.id, m.premios);
-    else if (m && await mandar({ ejecutar }, b, 'reclamarRecompensa', { duenoId: m.duenoId, misionId: m.id })) mostrarAviso(`Premio recogido: ${textoDePremios(m.premios)}.`);
+    else if (m) await cobrarMision({ ejecutar }, b, m);
   });
 }

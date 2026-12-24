@@ -36,6 +36,11 @@
 .marca:is(.marca-nodo, .marca-mirada, .marca-alijo)::after { display: none; }
 .marca:is(.marca-nodo, .marca-mirada, .marca-alijo).a-la-izquierda .marca-placa { margin: 0 -11px 0 0; padding: 2px 15px 3px 9px; }
 
+/* adonde manda la guía de quien llega */
+.marca.es-guia .marca-med::after { content: ""; position: absolute; left: 50%; top: -30px; width: 24px; height: 22px; margin-left: -12px; background: #ffd23f; clip-path: polygon(30% 0, 70% 0, 70% 42%, 100% 42%, 50% 100%, 0 42%, 30% 42%); filter: drop-shadow(0 0 1px #1a1008) drop-shadow(0 0 1px #1a1008); animation: marca-baja 1.1s ease-in-out infinite alternate; }
+@keyframes marca-baja { to { transform: translateY(7px); } }
+@media (prefers-reduced-motion: reduce) { .marca.es-guia .marca-med::after { animation: none; } }
+
 /* fundar: si aquí se puede, las leñeras, la tierra de trigo y dónde no se funda */
 .marca-fundar { flex-direction: column; }
 .marca-fundar .marca-med { width: 74px; height: 66px; }

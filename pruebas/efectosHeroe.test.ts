@@ -54,6 +54,10 @@ describe('los efectos', () => {
     expect(l[2]).toMatchObject({ dibujo: 'ob-medalla_heroe_pequena', nombre: '+20 % de experiencia' });
   });
 
+  test('recién salido de una Facción, lo que falta para entrar en otra; vencida, nada', () => {
+    expect(efectosDelHeroe(proy({ faccionLibreEn: 72 * MIN })).map((x) => [x.id, x.malo, x.queda])).toEqual([['espera', true, '1 h 12']]);
+    expect(efectosDelHeroe(proy({ faccionLibreEn: 72 * MIN }, 73 * MIN))).toEqual([]);
+  });
   test('sin moral ya desertan: no hay cuenta', () => {
     expect(efectosDelHeroe(proy({ escuadrones: [tropa('ejercito', -5)] }))[0]).toMatchObject({ queda: 'Huyen', parte: 0, texto: 'Tu tropa deserta minuto a minuto.' });
   });

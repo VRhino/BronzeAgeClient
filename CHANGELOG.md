@@ -3,6 +3,19 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.130] — 2026-12-24 · Elige casa
+
+Novedades:
+- Si acabas de llegar, una guía de seis capítulos te lleva de tu primera batalla a tu primer encargo. Cada uno te dice qué toca, te lleva con un botón y paga medallas. Puedes saltarte los que quieras, sin su premio.
+- En el tercero eliges casa: unirte a una Facción o fundar la tuya. Dos cartas te enseñan lo que ganas con cada una.
+- El campamento de mercenarios tiene tablón: qué Facciones buscan gente, cuántos de los suyos han jugado hoy y a cuánto queda su ciudad.
+- En ese tablón hay tres encargos para quien empieza, a 100 monedas cada uno.
+- Si estás sin Facción y llegas a la puerta de una ciudad que busca gente, te ofrece entrar allí mismo.
+- Al dejar una Facción, un círculo junto a tu medallón cuenta lo que te falta para poder entrar en otra.
+- Si tu Facción se queda sin ciudad, el tablón del campamento te enseña las dos salidas que tienes.
+
+- Contrato del motor 5bdf98c (partida nueva): `Heroe` 68 a 71 y 73, `CampamentoMercenarios` 26 y 27, `FaccionDelDirectorio` 14 y 15, y las órdenes `elegirRama` y `saltarCapitulo`. Nuevos `ui/capitulos.ts`, `ui/guia.ts`, `ui/eligeCasa.ts` y `ui/tablonCampamento.ts`; se va `ui/caminoPrimeraPlaza.ts`. Guía: los seis capítulos, elegir casa y el tablón del campamento.
+
 ## [0.271.129] — 2026-12-24 · El regalo del día y tu semana
 
 Novedades:

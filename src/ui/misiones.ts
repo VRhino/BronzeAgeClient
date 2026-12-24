@@ -90,6 +90,10 @@ export interface MisionVista extends Pick<Mision, 'id' | 'estado' | 'condiciones
   dibujo?: { id: string; color: string };
 }
 
+/** Las de la guía de quien llega (`capitulos.ts`) y las del tablón del campamento (`tablonCampamento.ts`): van en su sitio, no con las demás. */
+export const esDeGuia = (id: string): boolean => /^C\d/.test(id);
+export const esDelCampamento = (id: string): boolean => /^T\d/.test(id);
+
 const COBRO: Record<DuenoCadena, CobroMision> = { heroe: 'personal', plaza: 'plaza', faccion: 'faccion' };
 
 /** Un encargo que has cogido, como una misión más. */
@@ -151,7 +155,7 @@ function guardarSeguimiento(): void {
  * nuevos) no avisa de nada.
  */
 export function actualizarSeguimiento(p: ProyeccionJugador, avisar: (texto: string) => void): void {
-  const previo = cargarSeguimiento(p), todas = DUENOS.flatMap((d) => misionesDe(p, d)), vivas = todas.filter((m) => m.estado !== 'reclamada');
+  const previo = cargarSeguimiento(p), todas = DUENOS.flatMap((d) => misionesDe(p, d)).filter((m) => m.dueno !== 'heroe' || !(esDeGuia(m.id) || esDelCampamento(m.id))), vivas = todas.filter((m) => m.estado !== 'reclamada');
   if (!previo) {
     seguimiento = { seguidas: vivas.filter((m) => m.dueno === 'heroe').slice(0, MAX_SEGUIDAS).map((m) => m.clave), conocidas: vivas.map((m) => m.clave), nuevas: [], plegado: false };
     guardarSeguimiento();

@@ -19,7 +19,7 @@ const BOTONES: [PanelJugador, string][] = [
 ];
 
 /** Los botones son estandartes: el dibujo de cada uno; el de la Facción, con vuestro escudo. */
-const estandarte = (id: PanelJugador | 'mapa', p: ProyeccionJugador): string =>
+export const estandarte = (id: PanelJugador | 'mapa', p: ProyeccionJugador): string =>
   id === 'faccion' ? svgSigilo(p.facciones.find((f) => f.id === p.faccionId)?.sigilo, 32) : dibujo(id === 'base' ? 'casco' : id);
 
 /**
@@ -27,7 +27,7 @@ const estandarte = (id: PanelJugador | 'mapa', p: ProyeccionJugador): string =>
  * menú de sesión los pone `main.ts` (`menuEsquinaHtml`) fuera de la barra, anclados a su esquina.
  */
 export function htmlBarraJugador(p: ProyeccionJugador): string {
-  return `<header class="jugador-barra">
+  return `<header class="jugador-barra" data-casa="${p.faccionId ?? ''}">
     <nav class="jugador-botones" aria-label="Menús del jugador">
       ${BOTONES.map(([id, nombre]) => `<button type="button" data-panel-jugador="${id}" title="${id === 'base' ? 'Base personal (B)' : nombre}" aria-label="${nombre}">${estandarte(id, p)}<span class="jugador-nombre">${nombre}</span>${id === 'avisos' ? '<b class="jugador-badge" hidden></b>' : id === 'compania' ? '<b class="jugador-badge compania-badge" hidden title="Invitaciones y peticiones pendientes"></b>' : id === 'misiones' ? '<b class="jugador-badge misiones-badge" hidden title="Misiones cumplidas por reclamar"></b>' : ''}</button>`).join('')}
       <button type="button" data-ver-mapa title="Mapa: la visión que tienes, con zoom libre (solo para mirar)" aria-label="Mapa">${estandarte('mapa', p)}<span class="jugador-nombre">Mapa</span></button>

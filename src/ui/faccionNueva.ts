@@ -1,12 +1,14 @@
 // La ventana de Facción de quien no tiene ninguna: pedir entrar en una o crear la suya, con su nombre y su escudo pieza a pieza. Con la puerta abierta entra al momento; en las demás pide permiso, en varias a la vez, y entra en la primera que se lo dé.
 import { horasDeEnfriamientoDeIngresoEnFaccion, type ProyeccionJugador } from '../apiCliente';
 import { dibujoA } from '../dibujos/dibujos';
+import { minutosEntre } from '../mundo/tiempoDeMarcha';
 import { CATALOGO_SIGILO, colorHex, nombreDeId, sigiloAleatorio, svgPiezaSigilo, svgSigilo } from '../sigilo/sigilo';
-import type { Faccion, Sigilo } from '../tiposDominio';
+import type { Faccion, FaccionDelDirectorio, Point, Sigilo } from '../tiposDominio';
 import { barra } from './casillaObjeto';
 import { confirmar } from './dialogo';
+import { textoEnTiempoReal } from './estadoCliente';
 import { escudo, type ContextoFaccion } from './faccionComun';
-import { ciudadanosDe, colorDeFaccion, esDeBots, lasDemas, llena, nombreDeFaccion, plazasConocidas } from './faccionLogica';
+import { ciudadanosDe, colorDeFaccion, esDeBots, esperaParaEntrar, laFaccion, lasDemas, llena, nombreDeFaccion, plazasConocidas } from './faccionLogica';
 import { dibujoDePuerta } from './faccionPuerta';
 import { acto, cuantos, escapar, letrero } from './piezas';
 import { motivosParaCrearFaccion } from './validarFaccion';
@@ -15,6 +17,8 @@ import { alTocar, mandar, palanca, type Pintado } from './ventanaPlaza';
 type Lado = 'entrar' | 'crear';
 let lado: Lado = 'entrar';
 export const ladoSinFaccion = (): Lado => lado;
+/** Abre la ventana por ese lado. */
+export const ponLado = (x: Lado): void => { lado = x; };
 
 // ---------------------------------------------------------------- pedir entrar
 
@@ -22,18 +26,34 @@ let busca = '', sinBots = true, soloAbiertas = false;
 /** Dónde se puede entrar, delante: abiertas, con permiso, cerradas, llenas y las de bots. */
 const orden = (p: ProyeccionJugador, f: Faccion): number => (esDeBots(p, f.id) ? 4 : llena(p, f.id) ? 3 : ['abierta', 'con_permiso', 'cerrada'].indexOf(f.puerta ?? 'con_permiso'));
 
+/** Una Facción a la que se puede pedir entrar. Desde un campamento (`desde`), con los que han jugado hoy y a cuánto queda su ciudad. */
+export function filaDeFaccion(p: ProyeccionJugador, f: Faccion | FaccionDelDirectorio, desde?: Point): string {
+  const n = ciudadanosDe(p, f.id), tope = p.directorioFacciones?.find((x) => x.id === f.id)?.ciudadanosMaximo, ciudades = plazasConocidas(p).filter((x) => x.faccionId === f.id).length, puerta = f.puerta ?? 'con_permiso', { conectadosHoy, ciudad = undefined } = 'conectadosHoy' in f ? f : {}, lejos = desde && ciudad && minutosEntre(p, desde, ciudad);
+  const pide = p.heroe.solicitudesFaccionIds?.includes(f.id) ? `<button type="button" class="vp-liso mal" data-fa-retira="${escapar(f.id)}">Retirar</button>` : llena(p, f.id) ? '<small class="fa-mot">Está llena</small>' : puerta === 'cerrada' ? '<small class="fa-mot">Cerrada</small>'
+    : `<button type="button" class="vp-liso fa-si" data-fa-pide="${escapar(f.id)}"${esperaParaEntrar(p) ? ' disabled' : ''}>${puerta === 'abierta' ? 'Entrar' : 'Pedir entrar'}</button>`;
+  return `<div>${escudo(p, f.id, 58)}<span><b>${escapar(f.nombre)}</b><small>Nivel ${f.nivel}${ciudades ? `, ${ciudades === 1 ? 'una ciudad' : `${ciudades} ciudades`}` : ''}</small><span class="fa-av">${tope ? barra(n / tope, 'o') : ''}<small>${tope ? `${n} de ${tope}` : cuantos(n, 'ciudadano')}</small></span>${
+    conectadosHoy === undefined ? '' : `<span class="ec-datos"><span${letrero('Hoy', [`${conectadosHoy === 1 ? 'Uno de los suyos ha' : `${conectadosHoy} de los suyos han`} jugado hoy.`])} tabindex="0">${dibujoA('casco', 19, '#8a7a5c')}${conectadosHoy} hoy</span>${
+      ciudad ? `<span>${dibujoA('ciudad2', 19, colorDeFaccion(p, f.id))}${lejos ? `A ${textoEnTiempoReal(lejos * 60_000)}` : 'Con ciudad'}</span>` : '<span>Sin ciudad aún</span>'}</span>`}</span>${
+    esDeBots(p, f.id) ? '<small class="fa-mot">Solo de bots</small>' : `<span class="fa-ent" style="--faccion:${colorDeFaccion(p, f.id)}">${dibujoDePuerta(puerta, 44)}${pide}</span>`}${f.busca ? `<q>${escapar(f.busca)}</q>` : ''}</div>`;
+}
+
 function pintarEntrar(p: ProyeccionJugador): string {
   const q = busca.trim().toLowerCase(), l = lasDemas(p).filter((f) => f.derrotadaPor === undefined && f.nombre.toLowerCase().includes(q) && (!sinBots || !esDeBots(p, f.id)) && (!soloAbiertas || orden(p, f) === 0)).sort((a, b) => orden(p, a) - orden(p, b));
-  const pedidas = p.heroe.solicitudesFaccionIds ?? [], suyas = new Map<string, number>();
-  for (const x of plazasConocidas(p)) suyas.set(x.faccionId, (suyas.get(x.faccionId) ?? 0) + 1);
-  return `<p class="fa-pie">Con la puerta abierta entras al momento. En las demás puedes pedirlo a la vez, y entras en la primera que te diga que sí.${pedidas.length ? ` Has pedido ${pedidas.length}.` : ''}</p>
+  const pedidas = p.heroe.solicitudesFaccionIds ?? [], espera = esperaParaEntrar(p);
+  return `${espera ? `<p class="vp-fila vp-aviso">${dibujoA('puerta', 38)}<span><b>Acabas de salir de una Facción</b>Podrás entrar en otra dentro de ${espera}. Crear la tuya, ya puedes.</span></p>` : ''}<p class="fa-pie">Con la puerta abierta entras al momento. En las demás puedes pedirlo a la vez, y entras en la primera que te diga que sí.${pedidas.length ? ` Has pedido ${pedidas.length}.` : ''}</p>
     <div class="fa-busca"><input id="fa-busca" value="${escapar(busca)}" placeholder="Buscar una Facción" aria-label="Buscar una Facción"><span class="fa-pal">Abiertas${palanca(soloAbiertas, 'Solo con la puerta abierta', 'data-fa-abiertas')}</span><span class="fa-pal">Sin bots${palanca(sinBots, 'Sin bots', 'data-fa-sinbots', ['Un jugador no entra en una Facción de bots.'])}</span></div>
-    <div class="fa-facs">${l.map((f) => {
-      const n = ciudadanosDe(p, f.id), tope = p.directorioFacciones?.find((x) => x.id === f.id)?.ciudadanosMaximo, ciudades = suyas.get(f.id) ?? 0, puerta = f.puerta ?? 'con_permiso', bots = esDeBots(p, f.id);
-      return `<div>${escudo(p, f.id, 58)}<span><b>${escapar(f.nombre)}</b><small>Nivel ${f.nivel}${ciudades ? `, ${ciudades === 1 ? 'una ciudad' : `${ciudades} ciudades`}` : ''}</small><span class="fa-av">${tope ? barra(n / tope, 'o') : ''}<small>${tope ? `${n} de ${tope}` : cuantos(n, 'ciudadano')}</small></span></span>${
-        bots ? '<small class="fa-mot">Solo de bots</small>' : `<span class="fa-ent" style="--faccion:${colorDeFaccion(p, f.id)}">${dibujoDePuerta(puerta, 44)}${
-          pedidas.includes(f.id) ? `<button type="button" class="vp-liso mal" data-fa-retira="${escapar(f.id)}">Retirar</button>` : llena(p, f.id) ? '<small class="fa-mot">Está llena</small>' : puerta === 'cerrada' ? '<small class="fa-mot">Cerrada</small>' : `<button type="button" class="vp-liso fa-si" data-fa-pide="${escapar(f.id)}">${puerta === 'abierta' ? 'Entrar' : 'Pedir entrar'}</button>`}</span>`}${f.busca ? `<q>${escapar(f.busca)}</q>` : ''}</div>`;
-    }).join('')}</div>${l.length ? '' : `<p class="fa-nadie">${q ? 'Ninguna se llama así.' : soloAbiertas ? 'Ninguna tiene la puerta abierta ahora.' : sinBots ? 'Todavía no hay ninguna de jugadores. Puedes crear la primera.' : 'Todavía no hay ninguna. Puedes crear la primera.'}</p>`}`;
+    <div class="fa-facs">${l.map((f) => filaDeFaccion(p, f)).join('')}</div>${l.length ? '' : `<p class="fa-nadie">${q ? 'Ninguna se llama así.' : soloAbiertas ? 'Ninguna tiene la puerta abierta ahora.' : sinBots ? 'Todavía no hay ninguna de jugadores. Puedes crear la primera.' : 'Todavía no hay ninguna. Puedes crear la primera.'}</p>`}`;
+}
+
+/** Entrar ya, si la puerta está abierta y lo confirmas, o pedirlo. */
+export async function pedirEntrar(c: Pick<ContextoFaccion, 'proyeccion' | 'ejecutar'>, faccionId: string, b: HTMLElement): Promise<void> {
+  const p = c.proyeccion;
+  if (laFaccion(p, faccionId)?.puerta === 'abierta' && !await confirmar(`Entras ya, de Recluta. Si luego te vas, en ${horasDeEnfriamientoDeIngresoEnFaccion()} h no podrás entrar en otra.`, { titulo: `¿Entrar en ${nombreDeFaccion(p, faccionId)}?`, aceptar: 'Entrar' })) return;
+  await mandar(c, b, 'solicitarIngreso', { faccionId });
+}
+export function cablearPedir(c: Pick<ContextoFaccion, 'cuerpo' | 'proyeccion' | 'ejecutar'>): void {
+  alTocar(c.cuerpo, 'data-fa-pide', (faccionId, b) => void pedirEntrar(c, faccionId, b));
+  alTocar(c.cuerpo, 'data-fa-retira', (faccionId, b) => void mandar(c, b, 'cancelarSolicitud', { faccionId }));
 }
 
 // ---------------------------------------------------------------- crear la tuya
@@ -70,12 +90,7 @@ export function cablearSinFaccion(c: ContextoFaccion): void {
   cuerpo.querySelector<HTMLInputElement>('#fa-nombre')?.addEventListener('input', (ev) => { nombreNuevo = (ev.target as HTMLInputElement).value; repintar(); });
   alTocar(cuerpo, 'data-fa-sinbots', () => { sinBots = !sinBots; repintar(); });
   alTocar(cuerpo, 'data-fa-abiertas', () => { soloAbiertas = !soloAbiertas; repintar(); });
-  alTocar(cuerpo, 'data-fa-pide', async (faccionId, b) => {
-    const p = c.proyeccion, abierta = lasDemas(p).find((f) => f.id === faccionId)?.puerta === 'abierta';
-    if (abierta && !await confirmar(`Entras ya, de Recluta. Si luego te vas, en ${horasDeEnfriamientoDeIngresoEnFaccion()} h no podrás entrar en otra.`, { titulo: `¿Entrar en ${nombreDeFaccion(p, faccionId)}?`, aceptar: 'Entrar' })) return;
-    void mandar(c, b, 'solicitarIngreso', { faccionId });
-  });
-  alTocar(cuerpo, 'data-fa-retira', (faccionId, b) => void mandar(c, b, 'cancelarSolicitud', { faccionId }));
+  cablearPedir(c);
   alTocar(cuerpo, 'data-fa-pieza', (x) => { pieza = x as Pieza; repintar(); });
   alTocar(cuerpo, 'data-fa-color', (x) => { color = x as Color; repintar(); });
   alTocar(cuerpo, 'data-fa-pinta', (x) => pon({ [color]: x }));

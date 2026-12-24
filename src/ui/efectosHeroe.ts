@@ -1,6 +1,6 @@
 // Lo que ayuda y lo que estorba a tu héroe: los círculos junto a tu medallón y lo mismo, con su texto, en Tu base › Héroe (`panelHeroe.ts`). Todo sale de la proyección.
 // Su CSS, en `estilos/plaza.css` y `estilos/base.css`.
-import { bloqueDeDatos, instanteDeMundo, type ProyeccionJugador } from '../apiCliente';
+import { bloqueDeDatos, horasDeEnfriamientoDeIngresoEnFaccion, instanteDeMundo, type ProyeccionJugador } from '../apiCliente';
 import { dibujoEn } from '../dibujos/dibujos';
 import { catalogoDeObjetos } from './clasesHeroe';
 import { estadoCliente } from './estadoCliente';
@@ -11,7 +11,7 @@ import { pintar } from './repintado';
 export const SOLO_JUGANDO = 'El tiempo solo corre mientras juegas.';
 
 export interface EfectoDelHeroe {
-  id: 'herido' | 'hambre' | 'medalla';
+  id: 'herido' | 'hambre' | 'espera' | 'medalla';
   malo: boolean;
   dibujo: string;
   nombre: string;
@@ -38,6 +38,8 @@ export function efectosDelHeroe(p: ProyeccionJugador): EfectoDelHeroe[] {
     const falta = Math.max(0, Math.min(...sinComer) - ahora), dura = 100 / (bloqueDeDatos<{ degradacionMoralSinRacion: number }>('MILITAR')?.degradacionMoralSinRacion ?? 20);
     l.push({ id: 'hambre', malo: true, dibujo: 'r-trigo', nombre: 'Sin víveres', texto: falta ? 'Tu tropa pierde el ánimo. Al acabar esa cuenta, empieza a desertar.' : 'Tu tropa deserta minuto a minuto.', queda: falta ? enSegundos(falta) : 'Huyen', parte: parte(falta, dura) });
   }
+  const espera = (h.faccionLibreEn ?? 0) - ahora;
+  if (espera > 0) l.push({ id: 'espera', malo: true, dibujo: 'arena', nombre: 'Recién salido de tu Facción', texto: 'Hasta entonces no entras en otra. Fundar la tuya sí puedes.', queda: enHoras(espera), parte: parte(espera, horasDeEnfriamientoDeIngresoEnFaccion() * 60) });
   if (h.medalla && medalla > 0) {
     const { pct } = h.medalla, id = catalogoDeObjetos()?.objetos.find((o) => o.efecto?.experienciaHeroePct === pct)?.id ?? 'medalla_heroe_pequena';
     l.push({ id: 'medalla', malo: false, dibujo: `ob-${id}`, nombre: `+${pct} % de experiencia`, texto: `En cada batalla. ${SOLO_JUGANDO}`, queda: enHoras(medalla), parte: parte(medalla, minutosDeMedalla()) });

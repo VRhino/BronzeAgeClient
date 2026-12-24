@@ -114,6 +114,11 @@ Los cinco siguientes no llevan `heroeId`: el actor es su propio héroe. Los mand
 - [x] `asignarCargoLocal` — `asentamientoId`, `cargo`, `heroeId` · Gobierno › Cargos (`ui/panelGobierno.ts`; el Rey nombra Gobernador; el Gobernador, el resto) y Facción › Ciudades, donde el Rey nombra Gobernador de cualquiera (`ui/faccionCiudades.ts`)
 - [x] `elegirDecision` — `asentamientoId`, `decisionId` · Gobierno › Decisiones (el Gobernador, desde dentro y con su base en la ciudad; una por nivel y para siempre)
 
+### La guía de quien llega (`ui/capitulos.ts`, `ui/guia.ts`)
+
+- [x] `elegirRama` — `rama` (`unirse` o `fundar`) · las cartas de «Elige casa» (`ui/eligeCasa.ts`), solas al acabar el segundo capítulo, desde el libro de Misiones y en el tablón del campamento
+- [x] `saltarCapitulo` — `capitulo` · Misiones › Las tuyas, en el libro, después de preguntarlo
+
 ### Encargos (`ui/tablon.ts`)
 
 - [x] `colgarEncargo` — `duenoId` (ciudad, Facción o cerco), `objetivo` (`tipo`, `objetivoId`, `recurso?`), `cantidad`, `puestos`, `plazoMs`, `paga`, `texto` · Misiones › tu ciudad y Facción › Tablón, «Colgar un encargo»; mapa grande, «Pedir ayuda en el tablón» (cada cargo, lo de su oficio); campamento del cerco › Tablón, «Pedir ayuda» (el Rey, un General o quien lo plantó)

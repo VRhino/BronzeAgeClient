@@ -97,6 +97,8 @@
 .av-placas:empty { display: none; }
 .av-pila button, .av-placa { pointer-events: auto; }
 .vp .av-placa { display: grid; grid-template-columns: 52px 1fr auto 46px; align-items: center; gap: 4px 12px; padding: 8px 12px 9px; font-size: 13px; line-height: 1.35; text-align: left; color: #3d1a0c; background: linear-gradient(100deg, #f0dcaa, #fbf1d2 30% 80%, #ecd6a0); border-left: 7px solid #c99a35; box-shadow: 0 0 0 1.5px #1a1008, 0 5px 14px #0008; }
+.vp .av-placa.v { border-color: #5c9a34; }
+.av-pila .av-placa.v > div { grid-column: 1 / -1; justify-content: flex-end; }
 .vp .av-placa.r { border-color: #b3361f; background: linear-gradient(100deg, #f0bfa0, #f8dcc0 40%, #eab795); }
 .vp .av-placa > .dibujo { justify-self: center; }
 .vp .av-placa > span b { display: block; font: 700 15.5px/1.2 var(--fuente-titulo); color: #4a1c0e; }

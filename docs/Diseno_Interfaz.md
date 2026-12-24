@@ -153,8 +153,12 @@ remata cabeceras y paneles con la moldura clásica. `opacity: .5` para que sea s
   - Un cargo lo cuelga desde **la mesa**: lo que os falta ahora, ya escrito, o una de las seis clases. El papel de muestra cambia con cada toque y lo que se puede prometer va arriba, en «Para pagar».
   - En el de tu ciudad, arriba, el regalo del primer encargo del día y las medallas que ya llevas; debajo, **la semana** (`ui/tablonSemana.ts`): los tres que más ayudaron la pasada y, en cuatro casillas, de dónde sale tu Participación de esta.
   - En el mapa grande (`ui/tablonMapa.ts`), el estandarte «Encargos» los señala con un papel sobre su sitio. Desde la carta de un sitio, «Pedir ayuda en el tablón»; desde la mesa, «Buscar en el mapa» (`ui/elegirSitio.ts`).
-- **El rollo de misiones** (`.ms-rollo`, `ui/misionesEnPantalla.ts`): a la derecha, junto a los estandartes, hasta tres misiones que eliges con el banderín, también las que coges del tablón, y el camino a tu primera
-  plaza (`caminoPrimeraPlaza.ts`). Se enrolla con su lengüeta; en el móvil son aros.
+- **El rollo de misiones** (`.ms-rollo`, `ui/misionesEnPantalla.ts`): a la derecha, junto a los estandartes, hasta tres misiones que eliges con el banderín, también las que coges del tablón, y arriba la guía de quien llega
+  (`guia.ts`; su lógica, en `capitulos.ts`): los seis capítulos en sellos, los pasos del que toca y su botón. Se enrolla con su lengüeta; en el móvil son aros.
+- **«Elige casa»** (`src/estilos/guia.css`, clases `ec-…`; maqueta aprobada por Víctor, 2026-12-24): la misma guía es un libro arriba de «Las tuyas» (`ui/guia.ts`), donde se pregunta antes de saltar un capítulo.
+  - Las dos cartas, unirse o fundar (`ui/eligeCasa.ts`), se abren solas al acabar el segundo capítulo y, desde el libro, hasta que la carta queda fijada.
+  - El tablón del campamento (`ui/tablonCampamento.ts`), para quien no tiene ciudad: quién busca gente, los tres encargos y, a la Facción que perdió la suya, sus dos salidas.
+  - A la puerta de una ciudad que busca gente sale una placa verde (`ui/prisa.ts`), y los bandidos a los que manda la guía llevan una flecha encima (`mundo3d/carteles.ts`).
 - **Avisos** (`.losa.vp.av`, `src/estilos/avisos.css`, clases `av-…` y `cr-…`; maqueta aprobada por Víctor, 2026-12-23): `ui/ventanaAvisos.ts`, con lo tuyo por clases (un sello por clase, con lo que no has leído) y **Crónica
   del mundo** (`cronica.ts`), por días.
 - **Informe de combate** (`ui/informeCombate.ts` saca los datos y `ui/parteCombate.ts` lo pinta, dentro de Avisos): cada bando en su campo, el tuyo siempre azul y a la izquierda, el enemigo rojo y a la derecha mirando hacia
@@ -229,7 +233,7 @@ remata cabeceras y paneles con la moldura clásica. `opacity: .5` para que sea s
   - de pie (hasta 760 px de ancho) la barra baja sobre la repisa, que pasa a dos filas, el minimapa no sale y las ventanas ocupan la pantalla; en el móvil apaisado la
     repisa y los estandartes se quedan en dibujos;
   - el campamento de mercenarios (`ui/campamento.ts`, 0.271.108) es la misma pantalla que la plaza: su blasón, su barra con lo que tienes allí, sus estandartes y su repisa. Sus ventanas son **Campamento** (qué es, qué hay en él, tu tropa y vivir allí),
-    **Mercado** (`campamentoMercado.ts`: el puesto en baldas; quien vive allí paga con su almacén o con su carro, y quien está de paso, con su carro), **Mercenarios**, **Taberna** (solo con Facción) y **Para fundar** (`campamentoFondo.ts`, si tu Facción no
+    **Tablón** (`tablonCampamento.ts`, si tu Facción no tiene ciudad), **Mercado** (`campamentoMercado.ts`: el puesto en baldas; quien vive allí paga con su almacén o con su carro, y quien está de paso, con su carro), **Mercenarios**, **Taberna** (solo con Facción) y **Para fundar** (`campamentoFondo.ts`, si tu Facción no
     tiene plaza); **Tropa** y **Armería** son las de la plaza. Un clic en una pieza (taberna, mercado, barracón…) abre su ventana;
   - un pueblo, una aldea o una avanzada por dentro (`ui/lugarDeFuera.ts`, 0.271.113) es también la misma pantalla: su blasón, con de quién es y su nivel; una barra con lo que guarda, su rebaño si es ganadera o tus víveres si es un
     fuerte o una ciudadela; y la repisa con hasta cuatro ventanas. La **del lugar** (Aldea, Pueblo, Atalaya, Fuerte, Ciudadela) lleva sus niveles, lo que rinde, lo que falta para subirlo o repararlo y quién está dentro contigo; **Guarnición**

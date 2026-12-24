@@ -159,6 +159,12 @@ function velocidadDeColumna(p: ProyeccionJugador, c: Ejercito): number {
   return velocidadEstimadaDeColumna(p, c).valor;
 }
 
+/** Minutos de mundo que tardarías en ir de un sitio a otro con la tropa que tienes; `null` si no hay camino por tierra. */
+export function minutosEntre(p: ProyeccionJugador, desde: Punto, hasta: Punto): number | null {
+  const c = caminoSabido(desde, hasta, p.caminos);
+  return c ? c.coste / velocidadDePiezas(p.heroe.escuadrones.filter((s) => s.cantidad > 0).map((s) => piezaDeTropa(s.tropaId))).valor : null;
+}
+
 /** Lo ya calculado: el A* es caro y la ficha se repinta en cada refresco. Se rehace si la columna se movió un poco o cambió el destino. */
 let ultimo: { desde: Punto; hasta: Punto; coste: number | null } | null = null;
 

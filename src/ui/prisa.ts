@@ -3,17 +3,20 @@
 import { datosSociales, instanteDeMundo, type ProyeccionJugador } from '../apiCliente';
 import type { Social } from '../contrato/social';
 import { dibujoEn } from '../dibujos/dibujos';
-import { peticionesVivas, tropaDe } from './ejercitos';
+import { miColumna, peticionesVivas, tropaDe } from './ejercitos';
 import { estadoCliente } from './estadoCliente';
 import { nombreDeCaravana } from './flotaLogica';
-import { colorDeFaccion, nombreDeFaccion } from './faccionLogica';
+import { escudo } from './faccionComun';
+import { colorDeFaccion, esDeBots, esperaParaEntrar, laFaccion, llena, nombreDeFaccion } from './faccionLogica';
+import { pedirEntrar } from './faccionNueva';
 import { nombreDeHeroe } from './nombres';
 import type { Ejecutar } from './panelCarro';
 import { cuantos, escapar } from './piezas';
+import { aLaPuerta } from './puerta';
 import { convocatoriaDelHecho, convocatoriaDeOrden, faseDelAviso, faseDelLanzador, segundosParaEntrar, textoDelAviso, textoDeOrden, veElAviso, veElAvisoDeOrden, type ConvocatoriaDeOrden, type ConvocatoriaDeSaqueo, type FaseDelAviso } from './saqueo';
 import { alTocar, persona } from './ventanaPlaza';
 
-type Boton = { texto: string } & ({ orden: string; params: object } | { hacer: () => void });
+type Boton = { texto: string } & ({ orden: string; params: object } | { hacer: (boton: HTMLElement) => void });
 export interface Placa {
   clave: string;
   dibujo: string;
@@ -27,6 +30,8 @@ export interface Placa {
   gente?: boolean;
   /** Es un ataque: en rojo. */
   roja?: boolean;
+  /** Una puerta que se te abre: en verde. */
+  verde?: boolean;
   /** Los segundos que quedan y qué parte del plazo es (0 a 1); sin él, no lleva reloj. */
   reloj?: { segundos: number; parte: number };
   si?: Boton;
@@ -110,6 +115,15 @@ export function placasDe(p: ProyeccionJugador, ahora: number, social: Social | n
       si: { texto: 'Que siga conmigo', orden: 'responderLlamadaDeCaravana', params: params(false) }, no: { texto: 'Que vuelva', orden: 'responderLlamadaDeCaravana', params: params(true) },
     });
   }
+  // sin Facción, la de la ciudad en la que estás o a cuya puerta has llegado
+  const yo = h.ubicacion.tipo === 'columna' ? miColumna(p)?.posicionActual : undefined, casa = p.asentamientos[0]?.faccionId ?? (yo && p.asentamientosAvistados.find((a) => aLaPuerta(p, yo, a.posicion))?.faccionId), suya = !p.faccionId && casa && !esperaParaEntrar(p) && !h.solicitudesFaccionIds?.includes(casa) && !llena(p, casa) && !esDeBots(p, casa) ? laFaccion(p, casa) : undefined;
+  if (suya && suya.puerta !== 'cerrada') {
+    const clave = `puerta:${suya.id}`, abierta = suya.puerta === 'abierta';
+    l.push({
+      clave, dibujo: 'puerta', figura: escudo(p, suya.id, 54), verde: true, titulo: `${suya.nombre} busca gente`, texto: suya.busca ? `«${suya.busca}»` : abierta ? 'Tiene la puerta abierta: entras ya.' : 'Pídelo y te contestan.',
+      si: { texto: abierta ? `Entrar en ${suya.nombre}` : 'Pedir entrar', hacer: (b) => { if (enlaces) void pedirEntrar({ proyeccion: p, ejecutar: enlaces.ejecutar }, suya.id, b); } }, no: { texto: 'Ahora no', hacer: () => { contestadas.add(clave); pintarPrisa(); enlaces?.alCambiar(); } },
+    });
+  }
   // lo que el motor ya ha retirado se olvida: si vuelve a preguntarlo, sale otra vez
   for (const c of contestadas) if (!l.some((x) => x.clave === c)) contestadas.delete(c);
   return l.filter((x) => !contestadas.has(x.clave)).sort((a, b) => (a.reloj?.segundos ?? SIN_RELOJ) - (b.reloj?.segundos ?? SIN_RELOJ));
@@ -118,7 +132,7 @@ export function placasDe(p: ProyeccionJugador, ahora: number, social: Social | n
 const htmlReloj = (x: Placa): string => (x.reloj ? `<span class="av-reloj" data-reloj="${escapar(x.clave)}" style="--v:${Math.round(x.reloj.parte * 100)}%"><b>${x.reloj.segundos}</b></span>` : '');
 /** Lo pintado, para saber qué manda cada botón. */
 const pintadas = new Map<string, Placa>();
-export const htmlPlaca = (p: ProyeccionJugador, x: Placa): string => (pintadas.set(x.clave, x), `<div class="av-placa${x.roja ? ' r' : ''}${x.gente ? ' av-gente' : ''}">${x.figura ?? dibujoEn(x.dibujo, 46, colorDeFaccion(p, x.faccionId ?? p.faccionId ?? ''))}<span><b>${escapar(x.titulo)}</b>${escapar(x.texto)}${fallos.has(x.clave) ? `<em role="alert">${escapar(fallos.get(x.clave)!)}</em>` : ''}</span>${htmlReloj(x)}<div>${
+export const htmlPlaca = (p: ProyeccionJugador, x: Placa): string => (pintadas.set(x.clave, x), `<div class="av-placa${x.roja ? ' r' : x.verde ? ' v' : ''}${x.gente ? ' av-gente' : ''}">${x.figura ?? dibujoEn(x.dibujo, 46, colorDeFaccion(p, x.faccionId ?? p.faccionId ?? ''))}<span><b>${escapar(x.titulo)}</b>${escapar(x.texto)}${fallos.has(x.clave) ? `<em role="alert">${escapar(fallos.get(x.clave)!)}</em>` : ''}</span>${htmlReloj(x)}<div>${
   x.no ? `<button type="button" class="vp-liso" data-prisa-no="${escapar(x.clave)}">${escapar(x.no.texto)}</button>` : ''}${x.si ? `<button type="button" class="vp-liso fa-si" data-prisa-si="${escapar(x.clave)}">${escapar(x.si.texto)}</button>` : ''}${x.ver ? `<button type="button" class="vp-liso" data-prisa-ver="${escapar(x.ver)}">Verlo</button>` : ''}</div></div>`);
 
 /** Lo que pone `main.ts`: mandar la orden (devuelve el rechazo o `null`), ver en el mapa a quien te persigue y abrir Avisos. */
@@ -132,7 +146,7 @@ export function cablearPlacas(raiz: HTMLElement): void {
   const contesta = async (clave: string, si: boolean, b: HTMLElement): Promise<void> => {
     const x = pintadas.get(clave), boton = si ? x?.si : x?.no;
     if (!boton || !enlaces) return;
-    if ('hacer' in boton) return boton.hacer();
+    if ('hacer' in boton) return boton.hacer(b);
     b.toggleAttribute('disabled', true);
     fallos.delete(clave);
     const fallo = await enlaces.ejecutar(boton.orden, boton.params);
@@ -173,7 +187,7 @@ export function pintarPrisa(): void {
     pintado = que;
     const el = pilaDeAvisos().querySelector<HTMLElement>('.av-placas')!, primera = l.find((x) => x.reloj);
     el.innerHTML = `${l.slice(0, EN_PANTALLA).map((x) => htmlPlaca(p!, x)).join('')}${l.length > 1 ? `<button type="button" class="av-otros" data-n="${l.length - 1}" data-m="${l.length - EN_PANTALLA}" data-prisa-todas></button>` : ''}${
-      l.length ? `<button type="button" class="av-solo" data-prisa-todas aria-label="Hay algo que corre prisa">${primera ? htmlReloj(primera) : dibujoEn('peligro', 34)}</button>` : ''}`;
+      l.length ? `<button type="button" class="av-solo" data-prisa-todas aria-label="Hay algo que corre prisa">${primera ? htmlReloj(primera) : dibujoEn(l[0]!.roja ? 'peligro' : l[0]!.dibujo, 34)}</button>` : ''}`;
     cablearPlacas(el);
     alTocar(el, 'data-prisa-todas', () => enlaces?.abrirAvisos());
     enlaces?.alCambiar();

@@ -37,12 +37,12 @@ const abre = <C extends ContextoCampamento>(html: (c: C) => { html: string }, ca
 describe('qué hay y para quién', () => {
   const ids = (x: Caso): string[] => { const c = dentro(x); return ventanasDeCampamento(c.proyeccion, c.campamento).map(([id]) => id); };
   test('reclutar, solo si vives allí; mercenarios, solo si se ofrece alguno', () => {
-    expect(ids({})).toEqual(['base', 'mercado', 'armeria', 'taberna', 'fondo']);
-    expect(ids({ vive: true, c: { tablon: [{ heroeId: 'heroe-30' }] as never } })).toEqual(['base', 'reclutamiento', 'mercado', 'armeria', 'mercenarios', 'taberna', 'fondo']);
+    expect(ids({})).toEqual(['base', 'tablon', 'mercado', 'armeria', 'taberna', 'fondo']);
+    expect(ids({ vive: true, c: { tablon: [{ heroeId: 'heroe-30' }] as never } })).toEqual(['base', 'tablon', 'reclutamiento', 'mercado', 'armeria', 'mercenarios', 'taberna', 'fondo']);
   });
-  test('sin Facción no hay taberna ni caravana; con una ciudad de tu Facción, tampoco caravana', () => {
-    expect(ids({ p: { faccionId: null } })).toEqual(['base', 'mercado', 'armeria']);
-    expect(ids({ p: { asentamientosConocidos: [{ asentamientoId: 'as-1', faccionId: 'f', posicion: { x: 0, y: 0 } }] } })).not.toContain('fondo');
+  test('sin Facción no hay taberna ni caravana; con una ciudad de tu Facción, ni caravana ni tablón', () => {
+    expect(ids({ p: { faccionId: null } })).toEqual(['base', 'tablon', 'mercado', 'armeria']);
+    expect(ids({ p: { asentamientosConocidos: [{ asentamientoId: 'as-1', faccionId: 'f', posicion: { x: 0, y: 0 } }] } })).toEqual(['base', 'mercado', 'armeria', 'taberna']);
   });
   test('arriba dice si vives allí, cuántos viven y, en la barra, con qué pagas, los víveres y los reclutas', () => {
     const paso = dentro(), casa = dentro({ vive: true });

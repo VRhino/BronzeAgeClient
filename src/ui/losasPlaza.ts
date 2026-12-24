@@ -42,6 +42,7 @@ import { cablearTabernaLocal, htmlTabernaLocal } from './tabernaLocal';
 import { informesDeRegion, tabernaActiva, tabernaDe } from './tabernaLogica';
 import { cablearTabernaMapa, htmlTabernaMapa } from './tabernaMapa';
 import { cablearTabernaSabeis, htmlTabernaSabeis } from './tabernaSabeis';
+import { cablearTablonDeCampamento, htmlTablonDeCampamento } from './tablonCampamento';
 import { cablearAedas, htmlAedas } from './ventanaAedas';
 import { alTocar, cuerpoConFicha, fila, type Pintado } from './ventanaPlaza';
 
@@ -114,6 +115,7 @@ const LOSAS_DE_CAMPAMENTO: Partial<Record<VentanaPlaza, Losa<ContextoCampamento>
   armeria: { titulo: 'Armería', dibujo: 'armeria', partes: [{ id: 'tienda', nombre: 'Tienda', pintar: htmlTienda, cablear: cablearTienda }] },
   taberna: { titulo: 'Taberna', dibujo: 'taberna', partes: PARTES_DE_TABERNA },
   mercenarios: { titulo: 'Mercenarios', dibujo: 'mercenarios', partes: [{ id: 'contratar', nombre: 'Contratar', pintar: htmlHoguera, cablear: cablearHoguera }] },
+  tablon: { titulo: 'Tablón', dibujo: 'tribuna', partes: [{ id: 'tablon', nombre: 'Tablón', pintar: htmlTablonDeCampamento, cablear: cablearTablonDeCampamento }] },
   fondo: { titulo: 'Para fundar', dibujo: 'caravana', partes: [{ id: 'fondo', nombre: 'Para fundar', pintar: htmlFondo, cablear: cablearFondo }] },
 };
 

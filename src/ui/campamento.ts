@@ -13,6 +13,7 @@ import { fuentesDePago } from './columnaQuePaga';
 import { confirmar } from './dialogo';
 import { miColumna, nombreDeTropa } from './ejercitos';
 import { estadoCliente } from './estadoCliente';
+import { nuestrasCiudades } from './faccionLogica';
 import type { ContextoCampamento, VentanaPlaza } from './ganchos';
 import { DONDE_SE_RECLUTA } from './grafoTropas';
 import { miles } from './juegoVisual';
@@ -28,15 +29,12 @@ export const vivesEn = (p: ProyeccionJugador, c: CampamentoMercenarios): boolean
 /** El campamento como plaza de mentira, para la Taberna y la Armería (que allí solo es tienda: no abre ningún metal). */
 export const plazaDeCampamento = (c: Pick<CampamentoMercenarios, 'id' | 'posicion'>): Asentamiento => ({ id: c.id, posicion: c.posicion, edificios: [], cargos: {}, metalesArmeria: [] } as unknown as Asentamiento);
 
-/** ¿Tiene tu Facción alguna plaza a la vista o en memoria? Sin ninguna, el campamento le vende la Caravana de Fundación. */
-const faccionConPlaza = (p: ProyeccionJugador): boolean =>
-  p.asentamientos.length > 0 || [...p.asentamientosAvistados, ...p.asentamientosConocidos].some((a) => a.faccionId === p.faccionId);
-
 /** Las ventanas que hay ahora, solo las que se pueden usar: su id, su nombre y su dibujo. */
 export function ventanasDeCampamento(p: ProyeccionJugador, c: CampamentoMercenarios): [VentanaPlaza, string, string][] {
+  const conCiudad = nuestrasCiudades(p).length > 0;
   const lista: [VentanaPlaza, string, string, boolean?][] = [
-    ['base', 'Campamento', 'mercenarios'], ['reclutamiento', 'Tropa', 'reclutar', vivesEn(p, c)], ['mercado', 'Mercado', 'mercado'], ['armeria', 'Armería', 'armeria'],
-    ['mercenarios', 'Mercenarios', 'carpa', (c.tablon?.length ?? 0) > 0], ['taberna', 'Taberna', 'taberna', Boolean(p.faccionId)], ['fondo', 'Para fundar', 'caravana', Boolean(p.faccionId) && !faccionConPlaza(p)],
+    ['base', 'Campamento', 'mercenarios'], ['tablon', 'Tablón', 'tribuna', !conCiudad], ['reclutamiento', 'Tropa', 'reclutar', vivesEn(p, c)], ['mercado', 'Mercado', 'mercado'], ['armeria', 'Armería', 'armeria'],
+    ['mercenarios', 'Mercenarios', 'carpa', (c.tablon?.length ?? 0) > 0], ['taberna', 'Taberna', 'taberna', Boolean(p.faccionId)], ['fondo', 'Para fundar', 'caravana', Boolean(p.faccionId) && !conCiudad],
   ];
   return lista.filter(([, , , hay]) => hay ?? true).map(([id, nombre, dib]) => [id, nombre, dib]);
 }
