@@ -18,12 +18,14 @@ const datos = datosDe(datosJson as unknown as Parameters<typeof datosDe>[0]);
 // el defensor abajo (y = 100), el atacante arriba (y = −100) y el eje del defensor al atacante, hacia y negativas
 const SPAWNS: Spawns = { atacante: { x: 0, y: -100 }, defensor: { x: 0, y: 100 }, puntos: [], eje: { x: 0, y: -1 }, giro: 0, distancia: 100, radio: 25 };
 const redondo = (p: { x: number; y: number }) => [Math.round(p.x), Math.round(p.y)];
+// el asedio de la mesa trae la plaza (batallaPlaza.test.ts); sin ella, el de un ticket con el mapa de referencia
+const sinPlaza = () => Object.assign(ticketDe('asedio'), { mapa: { case: undefined } });
 
 describe('las banderas por tipo de batalla', () => {
   // las de un pueblo, con las banderas de su trazado: en batallaPuebloBanderas.test.ts; las de las avanzadas, en batallaFuerte.test.ts y
   // batallaAvanzadas.test.ts; la de bandidos de nivel 1, en batallaBandidos.test.ts
   test.each(Object.entries(MESAS).filter(([tipo, m]) => !['atalaya', 'fuerte', 'ciudadela', 'bandidos-1'].includes(tipo) && !(m.contexto.value && 'pueblo' in m.contexto.value && m.contexto.value.pueblo)))('la mesa «%s»', (tipo, mesa) => {
-    const b = crearBatalla(ticketDe(tipo), datos, SPAWNS, 600), plan = BANDERAS_POR_TIPO[mesa.contexto.case!];
+    const t = ticketDe(tipo), b = crearBatalla(t, datos, SPAWNS, 600), plan = BANDERAS_POR_TIPO[mesa.contexto.case!];
     // el del centro ya no existe
     expect(b.suministros!.some((s) => s.id === 'centro')).toBe(false);
     if (!plan) {
@@ -37,22 +39,24 @@ describe('las banderas por tipo de batalla', () => {
     expect(b.suministros!.map((s) => s.id)).toEqual(b.banderas!.map((f) => f.id));
     for (const f of b.banderas!) {
       const s = b.suministros!.find((x) => x.id === f.id)!;
-      expect([s.de, Math.round(Math.hypot(s.x - f.x, s.y - f.y))]).toEqual([f.de, 25]);
+      // en una plaza (la mesa del asedio), en lo abierto más cercano, de 15 a 40 m
+      const d = Math.round(Math.hypot(s.x - f.x, s.y - f.y));
+      expect([s.de, t.mapa.case === 'mapaAsentamiento' ? d >= 15 && d <= 40 : d]).toEqual([f.de, t.mapa.case === 'mapaAsentamiento' ? true : 25]);
     }
   });
 
   test('el asedio: A y B delante de la placa del defensor, su base C en ella y la base del atacante en la suya', () => {
-    const b = crearBatalla(ticketDe('asedio'), datos, SPAWNS, 600);
+    const b = crearBatalla(sinPlaza(), datos, SPAWNS, 600);
     expect(b.banderas!.map((f) => [f.id, ...redondo(f)])).toEqual([['atacante-A', 0, -100], ['defensor-A', -45, 30], ['defensor-B', 45, 30], ['defensor-C', 0, 100]]);
   });
 
   test('la base del defensor sale bloqueada desde la preparación; la del atacante, no', () => {
-    const b = crearBatalla(ticketDe('asedio'), datos, SPAWNS, 600);
+    const b = crearBatalla(sinPlaza(), datos, SPAWNS, 600);
     expect(b.banderas!.map((f) => [f.id, f.bloqueada])).toEqual([['atacante-A', false], ['defensor-A', false], ['defensor-B', false], ['defensor-C', true]]);
   });
 
   test('las que caen en agua honda se acercan a su placa', () => {
-    const b = crearBatalla(ticketDe('asedio'), datos, SPAWNS, 600);
+    const b = crearBatalla(sinPlaza(), datos, SPAWNS, 600);
     // agua honda en la franja 0 ≤ y < 60 (celdas de 10 m desde −300): caen la A y la B del defensor (y = 30)
     const n = 60, celdas = new Uint8Array(n * n);
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) celdas[j * n + i] = -300 + j * 10 >= 0 && -300 + j * 10 < 60 ? 1 : 0;
@@ -63,7 +67,7 @@ describe('las banderas por tipo de batalla', () => {
   });
 
   test('tomar la base cierra el resultado con los objetivos capturados', () => {
-    const t = ticketDe('asedio'), a = create(BattleServerAssignmentSchema, { intentoAsignacionId: 'i' });
+    const t = sinPlaza(), a = create(BattleServerAssignmentSchema, { intentoAsignacionId: 'i' });
     expect(resultadoDe(t, a, [], 'atacante', 'bandera_base', [], 0, 1, 'v', []).razon).toBe(RazonVictoria.OBJETIVOS_CAPTURADOS);
   });
 });
