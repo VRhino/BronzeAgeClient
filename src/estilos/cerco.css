@@ -139,7 +139,7 @@ body:has(:is(.pz-losa, .puerta-losa):not([hidden])) .chat-raiz { display: none; 
   body:has(.mundo-screen > .pz-salir:not([hidden])) .chat-raiz.abierto { --chat-izq: 16px; --chat-abajo: 146px; }
   body:has(.mundo-screen > .pz-salir:not([hidden])):has(.chat-raiz.abierto) .mu-izq { max-height: calc(100% - 510px); }
   .ciudad-screen:has(.pz-losa:not([hidden])) .pz-barra { left: 596px; transform: none; max-width: none; }
-  .ciudad-screen:has(.pz-losa:not([hidden])) .pz-medidores { display: none; }
+  .ciudad-screen:has(.pz-losa:not([hidden])) .pz-medidores:not(:only-child) { display: none; }
 }
 @media (max-width: 1399px) {
   .mundo-screen.con-ventana:has(> .pz-salir:not([hidden])) .pz-barra { visibility: hidden; }

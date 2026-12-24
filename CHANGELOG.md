@@ -3,6 +3,18 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.113] — 2026-12-24 · Pueblos y avanzadas por dentro
+
+Novedades:
+- Los pueblos, las aldeas y las avanzadas por dentro tienen la misma cara que tu ciudad: su blasón, su barra con lo que guardan y su repisa con ventanas.
+- En la ventana del lugar ves sus niveles, lo que rinde, lo que falta para subirlo o repararlo y quién está dentro contigo.
+- La guarnición y el almacén son iguales por dentro que a la puerta: tocas una tropa para dejarla o recogerla, y tocas algo en tu carro para dejarlo.
+- Toca el almacén o el barracón de un pueblo para abrir su ventana.
+- En un fuerte o una ciudadela ves tus víveres arriba y los llenas con su trigo de un toque.
+- Al mirar de cerca a un héroe de otra Facción ves su tropa, con cuántos hombres le quedan a cada una, y lo que lleva puesto, pieza a pieza.
+
+Cliente: campamento, pueblo y avanzada comparten pantalla (`montarInterior` en `main.ts`, clases `.interior-…`); las ventanas de los dos últimos están en `ui/{lugarDeFuera,guarnicionDeFuera}`, con su lista en `losasPlaza.ts`, y reutilizan las fichas de Territorio, `panelGuarnicion` y `panelAlmacen`. `ventanaHeroeAjeno`, rehecha con las piezas comunes; con ella la ventana de la puerta tiene una sola forma. Sin uso, y fuera: `hudInterior`, `eleccion`, `iconosEdificio`, `liderazgo`, `menuJugadorMovil`, `hudBronce.css`, `ventanaNivel.css` y lo que quedaba del estilo anterior en `style.css`. Queda con el estilo anterior el mapa grande.
+
 ## [0.271.112] — 2026-12-24 · La entrada
 
 Novedades:

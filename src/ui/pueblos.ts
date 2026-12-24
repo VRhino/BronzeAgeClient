@@ -12,15 +12,12 @@
 //   mapa       los pueblos y las obras se pintan (`dibujarPueblosYObras`) y se seleccionan (`pueblosYObrasBajoElClic`, fichas `FICHA_PUEBLO`/`FICHA_OBRA`)
 //   ascenso    la subida de nivel de la plaza (el nivel 2 pide un pueblo activo, aldea o extractor) se pinta en `panelCentro.ts`
 //   dentro     se entra en un pueblo activo como de visita, con la columna entera (`entrarEnPueblo` / `salirDePueblo`); dentro se gestiona con esa
-//              columna (las partes de `pestanasDePueblo`): guarnición, carga, escolta del carro de acarreo y mejora del pueblo. La escolta también se cede desde la plaza.
-import { chipLiderazgo } from './liderazgo';
+//              columna (`lugarDeFuera.ts`): guarnición, carga, escolta del carro de acarreo y mejora del pueblo. La escolta también se cede desde la plaza.
 import { bloqueDeDatos, catalogoDeCaravanas, catalogoDeTecnologia, techosDeZona, type ProyeccionJugador } from '../apiCliente';
 import { estadoCliente, textoEnTiempoReal } from './estadoCliente';
 import { EDIFICIO_NOMBRE, RECURSO_NOMBRE, faccionColor } from '../paletas';
-import { iconoEdificio } from './iconosEdificio';
 import type { Asentamiento, AvanzadaDeMapa, Caravana, ObraDeMapa, Point, PuebloDeMapa } from '../tiposDominio';
 import { motivoSinRecuperar, ocupada } from './incidentes';
-import { ayuda } from './ayuda';
 import { agarre } from './agarre';
 import { columnaALaPuerta, miColumna } from './ejercitos';
 import { dibujarIconoMapa } from '../mundo/iconosMapa';
@@ -30,11 +27,7 @@ import { colorDeFertilidad } from '../mundo/capasDelMapa';
 import { radioDelMapa } from '../mundo/tamanos';
 import { NOMBRE_DE_CULTIVO } from './capasMapa';
 import type { ContextoFicha, ContextoPlaza, FichaMapaExtra, ObjetoBajoElClic } from './ganchos';
-import { puntosDeEscoltaDelCarro } from './flotaLogica';
-import type { Ejecutar } from './panelCarro';
-import { nombreDeHeroe } from './nombres';
 import { confirmar } from './dialogo';
-import { cartaDeEscuadra, candidataDeEscuadra } from './tropaConColor';
 import { duracion, miles } from './juegoVisual';
 import { dibujoDeAvanzada, faccionAmiga, madreDe, puertaDeAvanzada, reglasDeObra as reglasDeAvanzadas } from './avanzadas';
 import type { AccionPuerta, VentanaPuerta } from './accionesPuerta';
@@ -43,14 +36,11 @@ import { acto, adobes, cabecera, escapar, lacre } from './piezas';
 import { fila, precio, reloj } from './ventanaPlaza';
 import { dibujo, dibujoA } from '../dibujos/dibujos';
 import { sitioDePueblo } from './almacenPuerta';
-import { cablearTrasvase, htmlTrasvase, ventanaDeTrasvase } from './panelAlmacen';
+import { ventanaDeGuarnicion } from './guarnicionDeFuera';
+import { ventanaDeTrasvase } from './panelAlmacen';
 import { tieneCargoEnPlaza } from './cargosPlaza';
 import { recursoDeExtractor } from '../motor/proyeccion';
 import { nombreDeTecnologia } from './aedas';
-import { textoComida } from './consumoPausado';
-import { cablearMercenariosGuarnicion, htmlMercenariosGuarnicion } from './mercenarios';
-
-type Escapar = (valor: string) => string;
 
 interface ParamsPueblos {
   nivelMadreMinimo?: { extractor?: number; aldea?: number };
@@ -102,14 +92,11 @@ interface Especie { oroPorCabeza?: number; topePorCorral: number; pieDeCriaPorCo
 
 /** Los tipos de nodo que admiten un pueblo extractor (el ganado ya no: sale de las aldeas). */
 const NODOS_EXTRAIBLES = new Set(['piedra', 'cobre', 'estano', 'hierro', 'oro']);
-const ESPECIE_NOMBRE: Record<string, string> = { vacuno: 'vacuno' };
 
 export const distancia = (a: Point, b: Point): number => Math.hypot(a.x - b.x, a.y - b.y);
 const n0 = (v: number): string => String(Math.floor(v));
 /** «15» o «7,5»: la cifra de una distancia con su coma decimal si la tiene. */
 const cifra = (v: number): string => String(v).replace('.', ',');
-const listaRecursos = (r: Record<string, number>): string =>
-  Object.entries(r).filter(([, n]) => n > 0).map(([k, n]) => `${Math.ceil(n)} ${RECURSO_NOMBRE[k] ?? k}`).join(', ');
 /** El carro de acarreo con su buey (un carro básico de la flota), que toda obra de pueblo se lleva además de lo suyo. */
 export function costeCarro(): Record<string, number> | undefined {
   const c = catalogoDeCaravanas(alLlegarDatos);
@@ -184,12 +171,8 @@ export const textoMadreQueFalta = (f: { nivel: number; pide: number; rinde: numb
 const VECES: Record<number, string> = { 2: 'el doble', 3: 'el triple' };
 export const veces = (f: number): string => VECES[f] ?? `×${f}`;
 
-/** «Al nivel N: …» del botón de mejora de un extractor (sin cifras). */
-const textoMejoraExtractor = (n: { nivel: number; factor: number }): string =>
-  `Al nivel ${n.nivel}: saca ${veces(n.factor)} que en el nivel 1 y pide ${veces(n.factor)} de trabajadores a la plaza. Lo que pide se lleva al pueblo como una obra.`;
-
 /** ¿Puede el jugador subir de nivel los pueblos de esa madre? Su Gobernador o su Maestro de Obras (desde la plaza o desde dentro del pueblo). */
-function gestionaLaMadre(p: ProyeccionJugador, madreId: string): boolean {
+export function gestionaLaMadre(p: ProyeccionJugador, madreId: string): boolean {
   const a = madreDe(p, { madreId }).a ?? ({ id: madreId } as Asentamiento);
   return tieneCargoEnPlaza(p, a, 'gobernador') || tieneCargoEnPlaza(p, a, 'maestroObras');
 }
@@ -206,6 +189,8 @@ const NOMBRE_OBRA: Record<ObraDeMapa['tipo'], string> = {
 const alLlegarDatos = (): void => { if (estadoCliente.proyeccionUltima) alCargarDatos?.(); };
 export const reglasDePueblos = (): ParamsPueblos | null => bloqueDeDatos<ParamsPueblos>('PUEBLOS_EXTRACTORES', alLlegarDatos);
 let alCargarDatos: (() => void) | undefined;
+/** Pone lo que se repinta cuando llegan. */
+export const repintarConDatos = (f: () => void): void => { alCargarDatos = f; };
 
 function nombrePlaza(p: ProyeccionJugador, id: string): string {
   return p.asentamientos.find((a) => a.id === id)?.nombre ?? p.asentamientosAvistados?.find((a) => a.id === id)?.nombre ?? id;
@@ -318,12 +303,6 @@ export function fichaDelCarro(p: ProyeccionJugador, x: PuebloDeMapa): { carro: C
   return carro && tipo ? { carro, tipo, capacidad: catalogoDeCaravanas(alLlegarDatos)?.carros[tipo]?.capacidadBase } : undefined;
 }
 
-/** « · reforzado, 800 de capacidad» (o básico, 500): lo que dice la ficha del carro de un pueblo; vacío si no se sabe. */
-function textoDelCarro(p: ProyeccionJugador, x: PuebloDeMapa): string {
-  const f = fichaDelCarro(p, x);
-  return f ? ` · ${f.tipo === 'reforzado' ? 'reforzado' : 'básico'}${f.capacidad ? `, ${f.capacidad} de capacidad` : ''}` : '';
-}
-
 /** «Mejorar a reforzado» (Peticiones del playtest §1): con el carro básico parado en su pueblo y la fábrica del reforzado (Carpintería) activa en la madre. */
 export function ofertaMejoraDeCarro(p: ProyeccionJugador, a: Asentamiento, x: PuebloDeMapa): { costo: Record<string, number>; basica: number; reforzada: number } | undefined {
   const f = fichaDelCarro(p, x);
@@ -389,18 +368,6 @@ export function hayTerritorioQueVer(p: ProyeccionJugador, a: Asentamiento): bool
   if (esDeMiFaccion(p, a)) return true;
   const f = fueraDe(p, a);
   return f.pueblos.length > 0 || f.avanzadas.length > 0 || nodosDeLaZona(a).length > 0;
-}
-
-const ESTADO_CARRO: Record<string, string> = { disponible: 'parado en el pueblo', en_transito: 'camino de la plaza, cargado', retornando: 'volviendo vacío al pueblo', preparando: 'cargando', adjunta: 'enganchado a una columna', aparcada: 'aparcado' };
-
-/** El carro de acarreo del pueblo en su interior (pestaña «Acarreo»): dónde va y lo que lleva. */
-function htmlCarroDeAcarreo(p: ProyeccionJugador, x: PuebloDeMapa, e: Escapar): string {
-  const c = x.carroId ? p.caravanas.find((k) => k.id === x.carroId) : undefined;
-  if (!x.carroId) return '<p class="asent-lado-nota">Sin carro de acarreo: la plaza madre lo repone sola en cuanto puede pagarlo (o lo compra su Gobernador o su Maestro de Obras con «Reponer carro»). Mientras, el pueblo acumula hasta llenarse.</p>';
-  if (!c) return '<p class="asent-lado-nota">Tiene carro de acarreo.</p>';
-  const lleva = listaRecursos(c.contenido ?? {});
-  const cedidas = (c.escoltaIds ?? []).length;
-  return `<p class="asent-lado-nota">Carro de acarreo${e(textoDelCarro(p, x))} ${e(ESTADO_CARRO[c.estado ?? ''] ?? c.estado ?? '')}${lleva ? ` con ${e(lleva)}` : ''}${cedidas ? ` · ${cedidas} escuadra(s) de escolta` : ' · sin escolta'}.</p>`;
 }
 
 /** Quien abre el mapa para elegir un punto (lo pone `main.ts`): `alElegir` devuelve el error del motor, o `null` si salió bien (y el mapa se cierra).
@@ -627,7 +594,7 @@ export const FICHA_AVANZADA: FichaMapaExtra = {
   tipo: 'avanzadaMapa',
   buscar: (p, id) => (p.avanzadas ?? []).find((x) => x.id === id),
   html: (p, x: AvanzadaDeMapa, c) => {
-    const puerta = puertaDeAvanzada(p, x, c.escapar, c.ejecutar), madre = madreDe(p, x), obra = fichaDeObra(p, obraSobre(p, x.id));
+    const puerta = puertaDeAvanzada(p, x, c.ejecutar, c.repintar), madre = madreDe(p, x), obra = fichaDeObra(p, obraSobre(p, x.id));
     return htmlFicha(p, {
       titulo: nombreDeAvanzada(x.etapa), escena: dibujo(dibujoDeAvanzada(x.etapa)), faccionId: madre.faccionId, sello: selloDe(p, x.propia ? p.faccionId : madre.faccionId),
       dice: [`De ${escapar(nombrePlaza(p, x.madreId))}.`, lejania(p, x.posicion)],
@@ -641,7 +608,7 @@ export const FICHA_AVANZADA: FichaMapaExtra = {
     cablearObra(cont, p, obraSobre(p, x.id), c);
     cablearAtaque(cont, p, x, 'avanzada', c);
   },
-  ventanas: (p, x: AvanzadaDeMapa, c) => puertaDeAvanzada(p, x, c.escapar, c.ejecutar).ventanas,
+  ventanas: (p, x: AvanzadaDeMapa, c) => puertaDeAvanzada(p, x, c.ejecutar, c.repintar).ventanas,
 };
 
 export const FICHA_PUEBLO: FichaMapaExtra = {
@@ -668,11 +635,7 @@ export const FICHA_PUEBLO: FichaMapaExtra = {
     const ventanas: Record<string, () => VentanaPuerta> = {};
     // la guarnición de un pueblo o una aldea de tu Facción, con la columna a su puerta (motor 906fb24: guarnecerPueblo / retirarDePueblo)
     if (x.propio && !ocupada(x) && columnaALaPuerta(p, x.posicion)) {
-      ventanas.guarnicion = () => ({
-        titulo: 'Guarnición', icono: 'defensa', ancho: 'normal',
-        html: `${htmlGuarnicion(p, x, true, c.escapar)}<p class="faction-error" data-pueblo-dentro-error role="alert"></p>`,
-        cablear: (cuerpo) => cablearInteriorPueblo(cuerpo, p, x, c.ejecutar, c.repintar),
-      });
+      ventanas.guarnicion = () => ventanaDeGuarnicion(p, x, c.ejecutar);
     }
     if (cargaALaPuerta(p, x)) {
       ventanas.almacen = () => ventanaDeTrasvase(p, [sitioDelPueblo(x)], c.ejecutar, c.repintar);
@@ -690,9 +653,9 @@ function cargaALaPuerta(p: ProyeccionJugador, x: PuebloDeMapa): boolean {
   return Object.values(x.almacen).some((n) => n >= 1) || Object.entries(mi.suministro ?? {}).some(([r, n]) => n >= 1 && suyos.includes(r));
 }
 
-/** El almacén del pueblo para la ventana «Almacén» (a la puerta y dentro, en Carga). */
-function sitioDelPueblo(x: PuebloDeMapa) {
-  return sitioDePueblo(x, nombreDePueblo(x), produce(x));
+/** El almacén del pueblo para la ventana «Almacén» (a la puerta y dentro). */
+export function sitioDelPueblo(x: PuebloDeMapa) {
+  return sitioDePueblo(x, nombreSinNivel(x), produce(x));
 }
 
 /** «Entrar» en el pueblo: con tu columna a su puerta, en uno de tu Facción o de una aliada o vasalla (el acceso es el de la plaza madre). Entra
@@ -766,12 +729,6 @@ export function puebloActual(p: ProyeccionJugador): PuebloDeMapa | undefined {
   return u.tipo === 'pueblo' ? (p.pueblos ?? []).find((x) => x.id === u.puebloId) : undefined;
 }
 
-/** Barra de un almacén o del rebaño frente a su tope. */
-function barra(valor: number, tope: number): string {
-  const pct = tope > 0 ? Math.min(100, Math.round((valor / tope) * 100)) : 0;
-  return `<div class="carro-barra carro-barra-${pct >= 100 ? 'llena' : pct >= 80 ? 'casi' : 'ok'}"><span style="width:${pct}%"></span></div>`;
-}
-
 /** Lo que produce el pueblo (lo único que se le puede dejar, `Pueblo::recursos` del motor): la aldea, lo de sus granjas y, si lleva corrales (la
  * ganadera, desde el motor 3d05872), lo de su rebaño (piel, carne y leche); un extractor, lo que guarda su almacén. */
 export function produce(x: PuebloDeMapa): string[] {
@@ -779,106 +736,6 @@ export function produce(x: PuebloDeMapa): string[] {
   const c = cultivo(cultivoDe(x));
   const rebano = c.corrales ? ['piel', 'carne', 'leche'] : [];
   return [...new Set([...(c.granjas ? [c.produce] : []), ...rebano])];
-}
-
-/** La guarnición: los de serie, la tuya (con «Retirar») y lo que puedes dejar de tu columna (con «Dejar»), dentro de tu cupo de Liderazgo. */
-function htmlGuarnicion(p: ProyeccionJugador, x: PuebloDeMapa, ciudadano: boolean, e: Escapar): string {
-  const aldea = esAldea(x);
-  const mias = p.heroe.escuadrones.filter((s) => s.contenedor.tipo === 'pueblo' && s.contenedor.puebloId === x.id);
-  const columna = miColumna(p);
-  const libres = columna ? p.heroe.escuadrones.filter((s) => s.contenedor.tipo === 'ejercito' && s.contenedor.ejercitoId === columna.id && s.cantidad > 0) : [];
-  const usado = mias.reduce((t, s) => t + s.costeLiderazgo, 0);
-  const cupo = x.cupoGuarnicionPorHeroe;
-  const libre = cupo === undefined ? Infinity : cupo - usado;
-  const deOtros = Math.max(0, (x.guarnicionJugadoresIds ?? []).length - mias.length);
-  const serie = `${aldea ? 'Granjeros' : 'Mineros'} de serie${x.guarnicionReponeEn && x.guarnicionReponeEn > p.instante ? ` (mermada: el siguiente vuelve en ${e(textoEnTiempoReal(x.guarnicionReponeEn - p.instante))})` : ''}`;
-  const cabecera = `<div class="carro-ocupacion"><strong class="heroe-sub">Guarnición${ayuda('pueblo:guarnicion', 'Además de los de serie, cada ciudadano de la Facción de la plaza madre puede dejar aquí escuadras de su columna, hasta su cupo de Liderazgo. Defienden el pueblo aunque tú no estés y se quedan al salir; vuelven solas a tu campamento si el pueblo desaparece o dejas la Facción.')}</strong>${cupo !== undefined ? `<span>tu cupo ${usado} / ${cupo}</span>` : ''}</div>
-    ${cupo !== undefined ? barra(usado, cupo) : ''}
-    <p class="asent-lado-nota">${serie}${deOtros ? ` y ${deOtros} escuadra(s) de otros héroes` : ''}.</p>`;
-  // Los mercenarios del pool de la plaza madre (sin ella a la vista, ninguno).
-  const mercenarios = htmlMercenariosGuarnicion(p, p.asentamientos.find((a) => a.id === x.madreId), { campo: 'puebloId', id: x.id }, aldea ? 'la aldea' : 'el pueblo', e);
-  if (!ciudadano) return `${cabecera}${mercenarios}`;
-  const tuyas = mias.length ? `<div class="salida-huecos">${mias.map((s) => cartaDeEscuadra(s, `${s.cantidad} hombres ${chipLiderazgo(s)}`, `<button class="salida-hueco-quitar" type="button" data-pueblo-dentro="retirar" data-escuadra="${e(s.id)}" title="Recogerla a tu columna" aria-label="Retirar ${e(s.nombre)}">✕</button>`)).join('')}</div>` : '';
-  const dejar = libres.length ? `<div class="salida-elegir">${libres.map((s) => {
-    const cabe = s.costeLiderazgo <= libre;
-    return candidataDeEscuadra(s, `data-pueblo-dentro="guarnecer" data-escuadra="${e(s.id)}"${cabe ? '' : ` disabled title="No cabe: te quedan ${Math.max(0, libre)} de Liderazgo"`}`, `${s.cantidad} hombres ${chipLiderazgo(s)} · Dejar`);
-  }).join('')}</div>` : '<p class="asent-lado-nota">Tu columna no trae escuadras que dejar.</p>';
-  return `${cabecera}${tuyas}<strong class="heroe-sub">De tu columna</strong>${dejar}${mercenarios}`;
-}
-
-/** Escolta del carro de acarreo desde dentro: escuadras de tu columna, con el carro parado aquí. */
-function htmlEscoltaDentro(p: ProyeccionJugador, x: PuebloDeMapa, e: Escapar): string {
-  const c = x.carroId ? p.caravanas.find((k) => k.id === x.carroId) : undefined;
-  if (!c) return '';
-  const parada = c.estado === 'disponible';
-  const cedidas = p.heroe.escuadrones.filter((s) => s.contenedor.tipo === 'escolta' && s.contenedor.caravanaId === c.id);
-  const columna = miColumna(p);
-  const libres = columna ? p.heroe.escuadrones.filter((s) => s.contenedor.tipo === 'ejercito' && s.contenedor.ejercitoId === columna.id && s.cantidad > 0) : [];
-  // Dentro del pueblo no se está en la madre: su Mercado (que fija el cupo) se lee de la ficha que llega de ella.
-  const madre = p.asentamientos.find((a) => a.id === x.madreId) ?? (p.asentamientosAvistados.find((a) => a.id === x.madreId) as Asentamiento | undefined);
-  const cupo = c.escoltaLiderazgo?.cupo ?? (madre ? puntosDeEscoltaDelCarro(madre, alLlegarDatos) : undefined);
-  const usado = c.escoltaLiderazgo?.usado ?? cedidas.reduce((t, s) => t + s.costeLiderazgo, 0);
-  const libre = cupo === undefined ? Infinity : cupo - usado;
-  const otros = Math.max(0, (c.escoltaIds ?? []).length - cedidas.length);
-  return `<div class="carro-ocupacion"><strong class="heroe-sub">Escolta del carro${ayuda('pueblo:escolta', 'Cede escuadras de tu columna al carro de acarreo mientras está parado aquí: viajan con él a la plaza y vuelven. El cupo de escolta, en Liderazgo, es el del Mercado de la plaza madre o, si no tiene, el del primer nivel. «Retirar» las devuelve a tu columna.')}</strong><span>${cupo !== undefined ? `cupo ${usado} / ${cupo}` : madre ? 'la madre no tiene Mercado: sin cupo' : 'cupo desconocido'}</span></div>
-    ${cupo !== undefined ? barra(usado, cupo) : ''}
-    <p class="asent-lado-nota">${cedidas.length + otros ? `${cedidas.length + otros} escuadra(s) de escolta${otros ? `, ${otros} de otros héroes` : ''}` : 'Sin escolta'}.${parada ? '' : ' Solo se cambia con el carro parado aquí.'}</p>
-    ${cedidas.length ? `<div class="salida-huecos">${cedidas.map((s) => cartaDeEscuadra(s, `${s.cantidad} hombres ${chipLiderazgo(s)}`, parada ? `<button class="salida-hueco-quitar" type="button" data-pueblo-dentro="quitar-escolta" data-escuadra="${e(s.id)}" data-caravana="${e(c.id)}" title="Devolverla a tu columna" aria-label="Retirar ${e(s.nombre)}">✕</button>` : '')).join('')}</div>` : ''}
-    ${parada && libres.length ? `<div class="salida-elegir">${libres.map((s) => {
-      const cabe = s.costeLiderazgo <= libre;
-      return candidataDeEscuadra(s, `data-pueblo-dentro="escolta" data-escuadra="${e(s.id)}" data-caravana="${e(c.id)}"${cabe ? '' : ` disabled title="No cabe: quedan ${Math.max(0, libre)} de Liderazgo"`}`, `${s.cantidad} hombres ${chipLiderazgo(s)} · Escoltar`);
-    }).join('')}</div>` : ''}`;
-}
-
-// DENTRO DEL PUEBLO (decisión de Víctor, 2026-10-29): la misma forma que la pantalla de la plaza. Al centro su trazado (`htmlTrazadoPueblo`), con los
-// huecos de todos los niveles aunque aún no estén construidos; las partes (`pestanasDePueblo`) se abren en ventanas, como en la plaza.
-// Salir va por la ventana común «Salir al mundo» (ventanaSalida.ts).
-export type PestanaPueblo = 'resumen' | 'guarnicion' | 'acarreo' | 'carga';
-
-/** Un carro de acarreo, para el trazado (no es un edificio del catálogo). */
-const ICONO_CARRO = '<svg class="icono-edificio" width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><path fill="var(--relleno, rgba(205,160,90,0.25))" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" d="M5 11h17v9H5z"/><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="10" cy="23" r="3.5"/><circle cx="18" cy="23" r="3.5"/><path d="M22 15h7"/></g></svg>';
-
-/** El trazado del pueblo: el centro, el almacén, el carro de acarreo y, en una aldea, los huecos de todas sus granjas o, en la ganadera, de
- * todos sus corrales (motor 3d05872: la de trigo ya no tiene rebaño). */
-export function htmlTrazadoPueblo(p: ProyeccionJugador, x: PuebloDeMapa, e: Escapar): string {
-  const aldea = esAldea(x);
-  const cult = cultivo(cultivoDe(x));
-  const niveles = Object.entries(reglasDePueblos()?.aldea?.niveles ?? {}).sort(([a], [b]) => Number(a) - Number(b));
-  const actual = reglasDePueblos()?.aldea?.niveles?.[String(x.nivelAldea ?? 1)];
-  /** El nivel con el que llega el hueco `i` de un tipo. */
-  const llegaCon = (i: number, campo: 'granjas' | 'corrales'): string | undefined => niveles.find(([, n]) => n[campo] > i)?.[0];
-  const hueco = (tipo: string, lleno: boolean, titulo: string, estilo: string, icono?: string): string =>
-    `<div class="pueblo-hueco${lleno ? '' : ' vacio'}" style="${estilo}" title="${e(titulo)}">${icono ?? iconoEdificio(tipo, 30)}</div>`;
-  const anillo: string[] = [];
-  if (aldea) {
-    const maxGranjas = cult.granjas ? Math.max(actual?.granjas ?? 0, ...niveles.map(([, n]) => n.granjas)) : 0;
-    const maxCorrales = cult.corrales ? Math.max(actual?.corrales ?? 0, ...niveles.map(([, n]) => n.corrales)) : 0;
-    for (let i = 0; i < maxGranjas; i++) {
-      const lleno = i < (actual?.granjas ?? 0);
-      anillo.push(`granja|${lleno ? 1 : 0}|${lleno ? `${cult.granja} ${i + 1}` : `${cult.granja} ${i + 1}: llega con el nivel ${llegaCon(i, 'granjas') ?? '?'}`}`);
-    }
-    for (let i = 0; i < maxCorrales; i++) {
-      const lleno = i < (actual?.corrales ?? 0);
-      const rebano = lleno && x.rebano && i === 0 ? ` · rebaño de ${n0(x.rebano.cabezas)} cabezas` : '';
-      anillo.push(`corral|${lleno ? 1 : 0}|${lleno ? `Corral ${i + 1}${rebano}` : `Corral ${i + 1}: llega con el nivel ${llegaCon(i, 'corrales') ?? '?'}`}`);
-    }
-  }
-  const huecosAnillo = anillo.map((h, i) => {
-    const [tipo, lleno, titulo] = h.split('|') as [string, string, string];
-    const angulo = (i / anillo.length) * Math.PI * 2 - Math.PI / 2;
-    return hueco(tipo, lleno === '1', titulo, `left:${(50 + Math.cos(angulo) * 36).toFixed(1)}%;top:${(50 + Math.sin(angulo) * 36).toFixed(1)}%`);
-  }).join('');
-  const total = Object.values(x.almacen).reduce((t, n) => t + n, 0);
-  const carro = x.carroId ? p.caravanas.find((k) => k.id === x.carroId) : undefined;
-  const carroEnCasa = carro?.estado === 'disponible';
-  return `<div class="pueblo-trazado${x.batallaId ? ' en-batalla' : ''}">
-    <div class="pueblo-recinto"></div>
-    ${huecosAnillo}
-    <div class="pueblo-hueco centro" style="left:50%;top:50%" title="${e(nombreDePueblo(x))}">${iconoEdificio(aldea ? 'vivienda' : x.tipo, 30)}</div>
-    ${hueco('almacen', true, `Almacén · ${n0(total)} / ${n0(x.capacidad)}`, aldea ? 'left:37%;top:67%' : 'left:30%;top:68%')}
-    ${carroEnCasa ? hueco('carro', true, 'Carro de acarreo, parado aquí', aldea ? 'left:63%;top:67%' : 'left:70%;top:68%', ICONO_CARRO) : ''}
-    ${x.batallaId ? '<p class="pueblo-trazado-aviso">Lo están atacando: si sigues dentro, defiendes.</p>' : ''}
-  </div>`;
 }
 
 /** El rebaño de una aldea como un vaso micénico (Víctor 2026-12-17): cada corral con una vaca por cabeza, la raya roja del pie de cría, las que
@@ -908,82 +765,11 @@ export function htmlRebano(cabezas: number, nombre: string, esp: Especie, corral
   </div>`;
 }
 
-function htmlResumenPueblo(p: ProyeccionJugador, x: PuebloDeMapa, e: Escapar): string {
-  const aldea = esAldea(x);
-  const cult = cultivo(cultivoDe(x));
-  const conCorrales = (n: { granjas: number; corrales: number }): string => piezasDeAldea(cult, n);
-  const pr = reglasDePueblos();
-  const nivel = aldea ? pr?.aldea?.niveles?.[String(x.nivelAldea ?? 1)] : undefined;
-  const siguiente = aldea && x.nivelAldea ? pr?.aldea?.niveles?.[String(x.nivelAldea + 1)] : undefined;
-  const especie = x.rebano ? bloqueDeDatos<Record<string, Especie>>('ESPECIES', alLlegarDatos)?.[x.rebano.especie] : undefined;
-  const mejora = (p.obrasDeMapa ?? []).find((o) => o.tipo === 'mejoraAldea' && o.destinoId === x.id);
-  const ciudadano = x.propio;
-  // subir de nivel: el Gobernador o el Maestro de Obras de la madre; un extractor, además, con la madre al nivel que pide el siguiente
-  const gestor = ciudadano && gestionaLaMadre(p, x.madreId);
-  const sigExtractor = gestor && !mejora ? siguienteDeExtractor(x, madreDe(p, x).a) : undefined;
-  const madreFalta = ciudadano && !mejora ? madreQueFaltaParaSubir(x, madreDe(p, x).a) : undefined;
-  const subible = ciudadano && !gestor && !mejora && (siguienteDeExtractor(x, madreDe(p, x).a) || (aldea && siguiente));
-  const media = textoMedia(x);
-  const enMarcha = mejora ? ' Tiene una mejora en marcha: sus materiales se entregan en el mapa, a su puerta.' : '';
-  const columna = miColumna(p);
-  const dentro = columna ? columna.participantes.map((q) => nombreDeHeroe(p, q.heroeId)).join(', ') : '';
-  // lo que rinde por minuto (Víctor 2026-12-02): lo que dan sus edificios, quepa o no en el almacén
-  const rinde = textoComida(x.produccion);
+/** El rebaño de esa aldea en su vaso; nada si no lo lleva o aún no llegan sus reglas. */
+export function rebanoEnVaso(x: PuebloDeMapa): string {
+  const especie = x.rebano && bloqueDeDatos<Record<string, Especie>>('ESPECIES', alLlegarDatos)?.[x.rebano.especie], corrales = reglasDePueblos()?.aldea?.niveles?.[String(nivelDePueblo(x))]?.corrales;
   const lleno = x.capacidad > 0 && Object.values(x.almacen).reduce((t, n) => t + n, 0) >= x.capacidad;
-  return `<p class="asent-lado-nota">De ${e(nombrePlaza(p, x.madreId))}.${x.fertilidad !== undefined && cult.granjas ? ` Fertilidad ${x.fertilidad.toFixed(2).replace('.', ',')}.` : ''}${x.batallaId ? ' <strong>Lo están atacando: si sigues dentro, defiendes.</strong>' : ''}</p>
-    ${aldea ? `<strong class="heroe-sub">Aldea</strong>
-      <p class="asent-lado-nota">${e(cult.aldea)}, nivel ${x.nivelAldea ?? 1}${nivel ? `: ${conCorrales(nivel)}` : ''}. ${e(cult.uso)}${enMarcha}</p>
-      ${gestor && siguiente && !mejora ? `<div class="mapa-seleccion-acciones"><button class="btn-secondary" type="button" data-pueblo-dentro="mejorar" title="${e(`Al nivel ${x.nivelAldea! + 1}: ${conCorrales(siguiente)}. Pide ${listaRecursos(siguiente.coste)}, que se traen como una obra.`)}">Mejorar a nivel ${x.nivelAldea! + 1}</button></div>` : ''}
-      ${x.rebano ? (especie && nivel?.corrales ? htmlRebano(x.rebano.cabezas, e(ESPECIE_NOMBRE[x.rebano.especie] ?? x.rebano.especie), especie, nivel.corrales, lleno)
-        : `<div class="carro-ocupacion"><strong class="heroe-sub">Rebaño ${e(ESPECIE_NOMBRE[x.rebano.especie] ?? x.rebano.especie)}</strong><span>${n0(x.rebano.cabezas)} cabezas</span></div>`) : ''}` : ''}
-    ${aldea ? '' : `<strong class="heroe-sub">${e(EDIFICIO_NOMBRE[x.tipo] ?? x.tipo)}</strong>
-      <p class="asent-lado-nota">Nivel ${nivelDePueblo(x)}: ${factorDeExtractor(x) > 1 ? `saca ${veces(factorDeExtractor(x))} que en el nivel 1` : 'saca lo de serie'}.${enMarcha}</p>
-      ${sigExtractor ? `<div class="mapa-seleccion-acciones"><button class="btn-secondary" type="button" data-pueblo-dentro="mejorar" title="${e(`${textoMejoraExtractor(sigExtractor)} Pide ${listaRecursos(sigExtractor.coste)}.`)}">Mejorar a nivel ${sigExtractor.nivel}</button></div>` : ''}
-      ${madreFalta ? `<p class="asent-lado-nota">${e(textoMadreQueFalta(madreFalta, nombrePlaza(p, x.madreId)))}</p>` : ''}`}
-    ${subible ? `<p class="asent-lado-nota">Lo suben de nivel el Gobernador o el Maestro de Obras de ${e(nombrePlaza(p, x.madreId))}.</p>` : ''}
-    ${rinde ? `<strong class="heroe-sub">Produce</strong>
-      <p class="asent-lado-nota">${e(rinde)}.${lleno ? ' Con el almacén lleno no entra nada hasta que el carro lo vacíe.' : ''}${media ? ` ${e(media)}` : ''}</p>` : ''}
-    <strong class="heroe-sub">Dentro</strong>
-    <p class="asent-lado-nota">${dentro ? `Tu columna (${e(dentro)}), fuera del mapa: nadie la ve y sigue comiendo de sus víveres.` : 'Tú.'} Al salir vuelve a la puerta con todo lo que trajo; tu guarnición se queda.</p>
-    ${ciudadano ? '' : '<p class="asent-lado-nota">Solo los ciudadanos de la Facción de su plaza madre lo gestionan.</p>'}`;
-}
-
-/** Las partes del pueblo por dentro, en orden. «Carga» solo para el ciudadano de la Facción de la madre que entró con columna. */
-export function pestanasDePueblo(p: ProyeccionJugador, x: PuebloDeMapa): [PestanaPueblo, string][] {
-  return [['resumen', 'Resumen'], ['guarnicion', 'Guarnición'], ['acarreo', 'Acarreo y escolta'], ...(x.propio && miColumna(p) ? [['carga', 'Carga'] as [PestanaPueblo, string]] : [])];
-}
-
-/** Lo que va dentro de una parte del pueblo (la ventana de su riel), con su línea de error al pie. */
-export function htmlCuerpoPueblo(p: ProyeccionJugador, x: PuebloDeMapa, pestana: PestanaPueblo, e: Escapar): string {
-  const ciudadano = x.propio;
-  const cuerpo = pestana === 'guarnicion' ? htmlGuarnicion(p, x, ciudadano, e)
-    : pestana === 'acarreo' ? `<strong class="heroe-sub">Carro de acarreo</strong>${htmlCarroDeAcarreo(p, x, e)}${ciudadano ? htmlEscoltaDentro(p, x, e) : ''}`
-    : pestana === 'carga' ? `<div class="losa vp"><div class="losa-cuerpo">${htmlTrasvase(p, [sitioDelPueblo(x)]).html}</div></div>`
-    : htmlResumenPueblo(p, x, e);
-  return `${cuerpo}<p class="faction-error" data-pueblo-dentro-error role="alert"></p>`;
-}
-
-export function cablearInteriorPueblo(raiz: HTMLElement, p: ProyeccionJugador, x: PuebloDeMapa, ejecutar: Ejecutar, alCargar: () => void): void {
-  alCargarDatos = alCargar;
-  if (raiz.querySelector('.vp-carro')) cablearTrasvase({ cuerpo: raiz, ejecutar }, p, [sitioDelPueblo(x)], alCargar);
-  const error = raiz.querySelector<HTMLElement>('[data-pueblo-dentro-error]');
-  const enviar = async (b: HTMLButtonElement, tipo: string, params: object): Promise<void> => {
-    b.disabled = true;
-    const mensaje = await ejecutar(tipo, params);
-    b.disabled = false;
-    if (error) error.textContent = mensaje ?? '';
-  };
-  cablearMercenariosGuarnicion(raiz, { campo: 'puebloId', id: x.id }, ejecutar, (m) => { if (error) error.textContent = m ?? ''; });
-  raiz.querySelectorAll<HTMLButtonElement>('[data-pueblo-dentro]').forEach((b) => b.addEventListener('click', () => {
-    const escuadronIds = b.dataset.escuadra ? [b.dataset.escuadra] : [];
-    switch (b.dataset.puebloDentro) {
-      case 'guarnecer': return void enviar(b, 'guarnecerPueblo', { puebloId: x.id, escuadronIds });
-      case 'retirar': return void enviar(b, 'retirarDePueblo', { puebloId: x.id, escuadronIds });
-      case 'escolta': return void enviar(b, 'asignarEscolta', { caravanaId: b.dataset.caravana, heroeId: p.heroeId, escuadronIds });
-      case 'quitar-escolta': return void enviar(b, 'quitarEscolta', { caravanaId: b.dataset.caravana, heroeId: p.heroeId, escuadronIds });
-      case 'mejorar': return void enviar(b, 'mejorarAldea', { heroeId: p.heroeId, puebloId: x.id });
-    }
-  }));
+  return x.rebano && especie && corrales ? htmlRebano(x.rebano.cabezas, escapar(x.rebano.especie), especie, corrales, lleno) : '';
 }
 
 // ---------------------------------------------------------------- avanzadas: se colocan desde el mapa (decisión de Víctor, 2026-10-29)

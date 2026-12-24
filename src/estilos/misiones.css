@@ -101,7 +101,7 @@
 :is(.ciudad-screen, .mundo-screen):has(.jugador-panel:not([hidden]) > .bp) .ms-rollo { display: none; }
 
 @media (max-width: 1400px), (max-height: 520px) {
-  :is(.ciudad-screen, .mundo-screen):has(:is(.pz-losa, .vp-carta, .mu-ventana, .asent-ventana):not([hidden])) .ms-rollo { display: none; }
+  :is(.ciudad-screen, .mundo-screen):has(:is(.pz-losa, .vp-carta, .mu-ventana):not([hidden])) .ms-rollo { display: none; }
 }
 @media (max-width: 1190px), (max-height: 520px) {
   .ms-rollo { position: static; width: auto; padding: 0 6px; background: none; box-shadow: none; }

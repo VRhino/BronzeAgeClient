@@ -11,7 +11,7 @@ import type { ProyeccionJugador } from '../apiCliente';
 import { radioDeEncuentro, tropasReclutables } from '../apiCliente';
 import { dibujo } from '../dibujos/dibujos';
 import { aLaPuerta } from './puerta';
-import type { Ejercito } from '../tiposDominio';
+import type { Ejercito, Escuadron } from '../tiposDominio';
 import { nombreDeClase } from './clasesHeroe';
 import { confirmar } from './dialogo';
 import { nombreDeHeroe } from './nombres';
@@ -33,6 +33,8 @@ export function columnaALaPuerta(p: ProyeccionJugador, punto: { x: number; y: nu
 export function miColumna(p: ProyeccionJugador): Ejercito | undefined {
   return p.ejercitos.find((c) => c.participantes.some((x) => x.heroeId === p.heroeId));
 }
+/** Tus escuadras vivas que van en tu columna. */
+export const deLaColumna = (p: ProyeccionJugador): Escuadron[] => { const col = miColumna(p); return col ? p.heroe.escuadrones.filter((s) => s.contenedor.tipo === 'ejercito' && s.contenedor.ejercitoId === col.id && s.cantidad > 0) : []; };
 
 /** Los ejércitos y formaciones de tu Facción que no son tu columna (llegan completos en `ejercitos`, estén donde estén). */
 export function ejercitosDeLaFaccion(p: ProyeccionJugador): Ejercito[] {

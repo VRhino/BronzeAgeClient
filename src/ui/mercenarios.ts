@@ -3,15 +3,12 @@
 import { bloqueDeDatos, type ProyeccionJugador } from '../apiCliente';
 import type { Asentamiento, Convocatoria, ContratoMercenario, EventoDominio, FichaMercenario, ObjetivoMercenario, Point } from '../tiposDominio';
 import { dibujoA } from '../dibujos/dibujos';
-import { insigniaDeRango } from './juegoVisual';
 import { estadoCliente } from './estadoCliente';
 import { nombreDeHeroe } from './nombres';
 import type { Ejecutar } from './panelCarro';
 import { estaContigo } from './sequitoReglas';
 import { escapar, letrero } from './piezas';
 import { mandar } from './ventanaPlaza';
-
-type Escapar = (s: string) => string;
 
 // ── catálogo de textos e iconos ──
 
@@ -40,7 +37,7 @@ const ADMITE: Record<string, string[]> = { temporal: ['guardar', 'unirse', 'atac
 
 const oro = (n: number): string => (Number.isInteger(n) ? String(n) : n.toFixed(1));
 
-// ── insignias y ficha (la del rango, `insigniaDeRango`, está en juegoVisual.ts: la usa también la tira del grupo) ──
+// ── su ficha ──
 
 /** Las medallas de un mercenario, en barro: de más metal cuanto mejor es su grado. */
 export function medallasDe(f: FichaMercenario): string {
@@ -51,13 +48,6 @@ export function medallasDe(f: FichaMercenario): string {
 /** El renombre que pide el siguiente rango: el de la ficha completa o, si llega reducida (sin `renombreSiguienteRango`), el del bloque `MERCENARIOS_CONTRATO`; `undefined` en el último rango o sin el bloque. */
 export function renombreDelSiguienteRango(f: FichaMercenario): number | undefined {
   return f.renombreSiguienteRango ?? bloqueDeDatos<{ rangos: { id: string; renombre: number }[] }>('MERCENARIOS_CONTRATO')?.rangos.find((x) => x.id === RANGO_POR_NUMERO[f.rango + 1])?.renombre;
-}
-
-/** El héroe público mercenario en una ficha del mapa: insignia, marca, rango y renombre, y sus medallas como iconos (la ficha reducida). */
-export function htmlMercenarioPublico(contratado: string | undefined, f: FichaMercenario | undefined, e: Escapar): string {
-  if (!contratado && !f) return '';
-  const suyas = f?.medallas.filter((m) => m.grado > 0 && MEDALLA[m.id]) ?? [];
-  return `<div class="merc-publico">${f ? insigniaDeRango(f.rango, 22) : ''}<span><strong>${contratado ? `Mercenario ${e(contratado)}` : 'Mercenario sin contrato'}</strong><small>${f ? `${e(rangoDe(f.rangoId))}, ${f.renombre} de renombre` : ''}</small></span>${suyas.length ? `<span class="merc-medallas">${suyas.map((m) => `<span class="merc-medalla merc-grado-${m.grado}" title="${e(`${MEDALLA[m.id]!.nombre} (${GRADO[m.grado]})`)}">${dibujoA(MEDALLA[m.id]!.dibujo, 20)}</span>`).join('')}</span>` : ''}</div>`;
 }
 
 // ── el mundo visto para elegir ──
@@ -268,39 +258,6 @@ export function mercenariosParaEjercito(p: ProyeccionJugador, c: Convocatoria): 
 
 /** Quitarle la orden a uno de la lista de `mercenariosParaEjercito` o de una guarnición: «Quitar» solo si quien mira puede (`terminarOrdenMercenario`). */
 export const puedeQuitarle = (p: ProyeccionJugador, c: ContratoMercenario): boolean => puedeTerminar(misPuestos(p), c);
-
-/** El rango de un mercenario en su insignia (la de las cartas de «Contratados») con su nivel pequeño debajo (sin nivel a la vista, solo la insignia): su icono en las cartas de guarnición. */
-function insigniaConNivel(p: ProyeccionJugador, heroeId: string): string {
-  const h = p.heroesVisibles.find((x) => x.heroeId === heroeId);
-  return `<span class="merc-insignia-nivel">${insigniaDeRango(h?.fichaMercenario?.rango ?? 1, 30)}${h?.nivel ? `<small>Nv ${h.nivel}</small>` : ''}</span>`;
-}
-
-/** La sección «Mercenarios» de una guarnición (plaza, pueblo, aldea o avanzada): los que ya la guardan y los que puedes mandarle; vacía si no hay ninguno. `lugar`: «la plaza», «el pueblo»... */
-export function htmlMercenariosGuarnicion(p: ProyeccionJugador, madre: Asentamiento | undefined, o: ObjetivoDeGuarnicion, lugar: string, e: Escapar): string {
-  const { guardando, libres } = mercenariosParaGuarnicion(p, madre, o);
-  if (!guardando.length && !libres.length) return '';
-  const nombre = (m: ContratoMercenario): string => e(nombreDeHeroe(p, m.mercenarioId));
-  const yo = misPuestos(p);
-  return `<div class="salida-tropa-cab"><strong class="heroe-sub">Mercenarios</strong></div>
-      ${guardando.length ? `<div class="salida-huecos">${guardando.map((m) => `<div class="salida-hueco lleno" title="${nombre(m)} guarda ${lugar}"><span class="salida-hueco-icono">${insigniaConNivel(p, m.mercenarioId)}</span><span class="salida-hueco-nombre">${nombre(m)}</span><small>Guarda ${lugar}</small>${puedeTerminar(yo, m) ? `<button class="salida-hueco-quitar" type="button" data-guarnicion-quitar="${e(m.mercenarioId)}" title="Quitarlo de la guarnición: queda disponible" aria-label="Quitar">✕</button>` : ''}</div>`).join('')}</div>` : ''}
-      ${libres.length ? `<div class="salida-elegir">${libres.map((m) => `<button class="salida-candidata" type="button" data-guarnicion-mercenario="${e(m.mercenarioId)}">${insigniaConNivel(p, m.mercenarioId)}<span><strong>${nombre(m)}</strong><small>Ponerlo a guardar ${lugar}</small></span></button>`).join('')}</div>` : ''}`;
-}
-
-/** Cablea los botones de `htmlMercenariosGuarnicion`: `ordenarMercenario` guardar sobre `o` y «Quitar» (`terminarOrdenMercenario`); `alTerminar` recibe el mensaje de rechazo (o `null`). */
-export function cablearMercenariosGuarnicion(raiz: HTMLElement, o: ObjetivoDeGuarnicion, ejecutar: Ejecutar, alTerminar: (mensaje: string | null) => void): void {
-  raiz.querySelectorAll<HTMLButtonElement>('[data-guarnicion-mercenario]').forEach((b) => b.addEventListener('click', async () => {
-    b.disabled = true;
-    const m = await ejecutar('ordenarMercenario', { mercenarioIds: [b.dataset.guarnicionMercenario], tipo: 'guardar', objetivo: { [o.campo]: o.id } });
-    b.disabled = false;
-    alTerminar(m);
-  }));
-  raiz.querySelectorAll<HTMLButtonElement>('[data-guarnicion-quitar]').forEach((b) => b.addEventListener('click', async () => {
-    b.disabled = true;
-    const m = await ejecutar('terminarOrdenMercenario', { mercenarioIds: [b.dataset.guarnicionQuitar] });
-    b.disabled = false;
-    alTerminar(m);
-  }));
-}
 
 /** ¿Puede el jugador sacar a ese mercenario de una caravana? Quien lo puso: su comandante o quien le da la orden (el motor rechaza lo demás). */
 export function puedeSacarDeCaravana(p: ProyeccionJugador, a: Asentamiento, heroeId: string): boolean {

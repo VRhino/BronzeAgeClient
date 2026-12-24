@@ -11,7 +11,7 @@ const CAPACIDAD_CARRO = 500;
 
 /** El sitio de la puerta: su almacén, lo que cabe en él y las órdenes para sacar y dejar. */
 export interface SitioAlmacen {
-  /** `plaza:as-1`, `pueblo:pueblo-4` o `personal`. */
+  /** `plaza:as-1`, `pueblo:pueblo-4`, `avanzada:av-2` o `personal`. */
   clave: string;
   nombre: string;
   almacen: Record<string, number>;
@@ -23,7 +23,8 @@ export interface SitioAlmacen {
   motivoDejar: (r: string) => string | null;
   /** La nota del carro cuando lleva cosas que aquí no se dejan. */
   notaDejar?: string;
-  sacar: (r: string, n: number) => [string, object];
+  /** `null`: lo que hay se ve y no se saca. */
+  sacar: ((r: string, n: number) => [string, object]) | null;
   dejar: (r: string, n: number) => [string, object];
 }
 
@@ -72,6 +73,20 @@ export function sitioDePueblo(x: { id: string; almacen: Record<string, number>; 
     notaDejar: `Al pueblo solo se le deja lo que produce: ${produce.map(nombre).join(', ')}.`,
     sacar: (r, n) => ['cargarDePueblo', { puebloId: x.id, recurso: r, cantidad: n }],
     dejar: (r, n) => ['dejarEnPueblo', { puebloId: x.id, recurso: r, cantidad: n }],
+  };
+}
+
+/** El almacén de un fuerte o una ciudadela: se deja lo que quepa de cada cosa y no se saca nada. */
+export function sitioDeAvanzada(ejercitoId: string, x: { id: string; almacen?: Record<string, number>; capacidad?: Record<string, number> }, nombreDeLaAvanzada: string): SitioAlmacen {
+  return {
+    clave: `avanzada:${x.id}`,
+    nombre: `Almacén ${nombreDeLaAvanzada}`,
+    almacen: x.almacen ?? {},
+    hueco: (r, almacen) => (x.capacidad?.[r] ?? 0) - (almacen[r] ?? 0),
+    motivoSacar: null,
+    motivoDejar: (r) => (x.capacidad?.[r] ? null : 'Aquí no se guarda eso.'),
+    sacar: null,
+    dejar: (r, n) => ['depositarEnAvanzada', { ejercitoId, avanzadaId: x.id, recurso: r, cantidad: n }],
   };
 }
 

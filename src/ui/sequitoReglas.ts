@@ -26,11 +26,13 @@ const sitio = (u: HeroeProyectado['ubicacion'] | undefined): string | null => {
   }
 };
 
-/** Si el comandante y su mercenario están juntos para equipar y fijar el loadout (§3.7): dentro de la misma plaza, el mismo pueblo o el mismo campamento. */
-export function juntos(p: ProyeccionJugador, c: ContratoMercenario): boolean {
+/** ¿Está tu mercenario dentro del mismo sitio que tú? */
+export function enTuSitio(p: ProyeccionJugador, c: ContratoMercenario): boolean {
   const yo = sitio(p.heroe.ubicacion);
-  return !!yo && yo === sitio(c.ubicacion) && !yo.startsWith('columna:') && !yo.startsWith('avanzada:');
+  return !!yo && yo === sitio(c.ubicacion) && !yo.startsWith('columna:');
 }
+/** Si el comandante y su mercenario están juntos para equipar y fijar el loadout (§3.7): dentro de la misma plaza, el mismo pueblo o el mismo campamento. */
+export const juntos = (p: ProyeccionJugador, c: ContratoMercenario): boolean => enTuSitio(p, c) && p.heroe.ubicacion.tipo !== 'avanzada';
 
 /** ¿Va «Contigo» (orden `unirse` a un héroe, el suyo o el de cualquiera)? Ese no está disponible: solo sale en el Séquito y en la salida/convocatoria, no en escoltas, guarniciones ni en el pool de la plaza. */
 export const estaContigo = (c: ContratoMercenario): boolean => c.orden?.tipo === 'unirse' && c.orden.objetivo?.campo === 'heroeId';

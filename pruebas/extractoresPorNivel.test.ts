@@ -11,15 +11,15 @@ vi.stubGlobal('location', { protocol: 'http:', host: 'localhost' });
 vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => datos })));
 
 const { bloqueDeDatos } = await import('../src/apiCliente');
-const { cupo, htmlCuerpoPueblo, nombreDeObra, nombreDePueblo, siguienteDeExtractor, factorDeExtractor, mediaDeExtractor } = await import('../src/ui/pueblos');
+const { cupo, nombreDeObra, nombreDePueblo, siguienteDeExtractor, factorDeExtractor, mediaDeExtractor } = await import('../src/ui/pueblos');
 const { cablearFicha, fichaDePueblo } = await import('../src/ui/fichaTerritorio');
+const { htmlLugar } = await import('../src/ui/lugarDeFuera');
 const { explicarError } = await import('../src/ui/erroresServidor');
 
 beforeAll(async () => {
   await new Promise<void>((listo) => { if (bloqueDeDatos('PUEBLOS_EXTRACTORES', listo)) listo(); });
 });
 
-const esc = (s: string): string => s;
 const mina = (nivel: number | undefined, o: Partial<PuebloDeMapa> = {}): PuebloDeMapa =>
   ({ id: 'pueblo-4', tipo: 'minaEstano', madreId: 'as-1', propio: true, posicion: { x: 58, y: 50 }, almacen: { estano: 30 }, capacidad: 1000, nivelAldea: nivel, ...o }) as PuebloDeMapa;
 const mejora = (destinoId: string): ObraDeMapa =>
@@ -28,6 +28,7 @@ const mejora = (destinoId: string): ObraDeMapa =>
 /** Una plaza de nivel `nivel` con esos pueblos y obras; `cargo: null`, quien mira no gestiona. */
 const contexto = (pueblos: PuebloDeMapa[], obras: ObraDeMapa[], o: { cargo?: null; nivel?: number } = {}) =>
   contextoDe({ nivel: o.nivel ?? 2, posicion: { x: 50, y: 50 }, cargos: o.cargo === null ? {} : { gobernadorId: 'h' } }, { pueblos, obrasDeMapa: obras, asentamientosConocidos: [], asentamientosAvistados: [] }, { cargo: o.cargo === null ? null : 'gobernador' });
+const dentro = (x: PuebloDeMapa, o: { cargo?: null; nivel?: number } = {}, obras: ObraDeMapa[] = [], p: Partial<ProyeccionJugador> = {}): string => { const c = contexto([x], obras, o); return htmlLugar({ ...c, proyeccion: { ...c.proyeccion, ...p }, lugar: x }).html; };
 const ficha = (x: PuebloDeMapa, o: { cargo?: null; nivel?: number } = {}, obras: ObraDeMapa[] = []): string => fichaDePueblo(contexto([x], obras, o), x);
 
 describe('la Cantera y las minas por nivel: la ficha de Territorio', () => {
@@ -85,23 +86,14 @@ describe('la Cantera y las minas por nivel: nombre, datos y dentro', () => {
     expect(siguienteDeExtractor({ ...mina(1), tipo: 'aldeaAgricola' } as PuebloDeMapa, { nivel: 5 })).toBeUndefined();
   });
 
-  test('dentro del pueblo: su nivel y lo que saca; «Mejorar» solo para quien tiene cargo de obras en la madre', () => {
-    const c = contexto([mina(1)], []);
-    const gobernador = htmlCuerpoPueblo(c.proyeccion, mina(1), 'resumen', esc);
-    expect(gobernador).toContain('Nivel 1: saca lo de serie.');
-    expect(gobernador).toContain('data-pueblo-dentro="mejorar"');
-    expect(gobernador).toContain('Mejorar a nivel 2');
-    const otro = contexto([mina(2)], [], { cargo: null, nivel: 3 });
-    const sinCargo = htmlCuerpoPueblo(otro.proyeccion, mina(2), 'resumen', esc);
-    expect(sinCargo).toContain('Nivel 2: saca el doble que en el nivel 1.');
-    expect(sinCargo).not.toContain('data-pueblo-dentro="mejorar"');
-    // el Maestro de Obras de la madre, desde su ficha de miembro de la Facción
-    const maestro = { ...otro.proyeccion, facciones: [{ id: 'f', miembros: [{ heroeId: 'h', cargos: ['maestroObras@as-1'] }] }] } as unknown as ProyeccionJugador;
-    expect(htmlCuerpoPueblo(maestro, mina(2), 'resumen', esc)).toContain('Mejorar a nivel 3');
-    const conObra = { ...c.proyeccion, obrasDeMapa: [mejora('pueblo-4')] } as ProyeccionJugador;
-    const enMarcha = htmlCuerpoPueblo(conObra, mina(1), 'resumen', esc);
-    expect(enMarcha).toContain('Tiene una mejora en marcha');
-    expect(enMarcha).not.toContain('data-pueblo-dentro="mejorar"');
+  test('dentro del pueblo: su nivel y lo que cuesta subirlo; «Subir» solo para quien tiene cargo de obras en la madre', () => {
+    expect(dentro(mina(1))).toContain('data-subir>Subir a nivel II');
+    expect(dentro(mina(2), { cargo: null, nivel: 3 })).not.toContain('data-subir');
+    const maestro = [{ id: 'f', miembros: [{ heroeId: 'h', cargos: ['maestroObras@as-1'] }] }] as unknown as ProyeccionJugador['facciones'];
+    expect(dentro(mina(2), { cargo: null, nivel: 3 }, [], { facciones: maestro })).toContain('data-subir>Subir a nivel III');
+    const enMarcha = dentro(mina(1), {}, [mejora('pueblo-4')]);
+    expect(texto(enMarcha)).toContain('Sube a nivel II');
+    expect(enMarcha).not.toContain('data-subir');
   });
 
   test('los rechazos nuevos hablan del pueblo, no de la aldea', () => {
@@ -119,8 +111,7 @@ describe('playtest del 2026-12-07: por qué no sale «subir» y lo que saca de v
   });
 
   test('dentro, quien no tiene cargo de obras sabe quién lo sube', () => {
-    const c = contexto([mina(1)], [], { cargo: null });
-    expect(htmlCuerpoPueblo(c.proyeccion, mina(1), 'resumen', esc)).toContain('Lo suben de nivel el Gobernador o el Maestro de Obras');
+    expect(texto(dentro(mina(1), { cargo: null }))).toContain('Lo deciden el Gobernador y el Maestro de Obras de');
   });
 
   test('la media: el nodo se vacía al ritmo de la mina y para 10 minutos', () => {

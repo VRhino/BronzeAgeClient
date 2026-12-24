@@ -240,9 +240,9 @@ export function htmlTrasvase(p: ProyeccionJugador, sitios: SitioAlmacen[]): { ht
   return {
     html: `<div class="vp-carro"><span class="vp-carga">${lleva.map(([r, n]) => { const no = s.motivoDejar(r); return `<button type="button" data-bajar="${r}"${no ? ' disabled' : ''}${letrero(RECURSO_NOMBRE[r]!, [no ?? `Toca para bajar ${que}.`])}>${dibujoA(`r-${r}`, 38)}<b>${miles(n)}</b></button>`; }).join('') || '<small>El carro va vacío</small>'}</span>${dibujoA('caravana', 118)}${cupo(uso, Math.floor(carro.capacidad))}</div>
       ${sitios.length > 1 ? `<div class="vp-lados" role="group" aria-label="De dónde se carga">${sitios.map((x) => `<button type="button" data-sitio="${escapar(x.clave)}" aria-pressed="${x === s}">${dibujoA(x.clave === 'personal' ? 'alijo' : 'e-almacen', 40)}<b>${escapar(x.nombre)}</b></button>`).join('')}</div>` : cinta(s.nombre)}
-      ${s.motivoSacar ? fila(candado(38), 'No se puede sacar', escapar(s.motivoSacar)) : alli.length ? `<div class="vp-estante">${alli.map(([r, n]) => `<button type="button" class="vp-bien" data-subir="${r}"${libre ? '' : ' disabled'}${letrero(RECURSO_NOMBRE[r]!, [libre ? `Toca para subir ${que} al carro.` : 'El carro va lleno.'])}>${vasija(r, parte(s, r))}<b>${miles(n)}</b></button>`).join('')}</div>` : nada('alijo', 'Vacío', 'Aquí no hay nada que cargar.')}
+      ${s.motivoSacar ? fila(candado(38), 'No se puede sacar', escapar(s.motivoSacar)) : alli.length ? `<div class="vp-estante">${alli.map(([r, n]) => `<button type="button" class="vp-bien" data-subir="${r}"${libre && s.sacar ? '' : ' disabled'}${letrero(RECURSO_NOMBRE[r]!, [!s.sacar ? 'De aquí no se saca.' : libre ? `Toca para subir ${que} al carro.` : 'El carro va lleno.'])}>${vasija(r, parte(s, r))}<b>${miles(n)}</b></button>`).join('')}</div>` : nada('alijo', 'Vacío', s.sacar ? 'Aquí no hay nada que cargar.' : 'Aquí aún no se ha dejado nada.')}
       <div class="vp-linea2" role="group" aria-label="Cuánto mueve cada toque">${PUNADOS.map(([n, texto]) => `<button type="button" class="vp-liso" data-punado="${n}" aria-pressed="${n === punado}">${texto}</button>`).join('')}</div>
-      <p class="vp-pista">Toca algo para subirlo al carro. Tócalo en el carro para bajarlo ${personal ? 'a tu almacén' : 'al almacén'}.${s.notaDejar && lleva.some(([r]) => s.motivoDejar(r)) ? ` ${escapar(s.notaDejar)}` : ''}</p>`,
+      <p class="vp-pista">${s.sacar ? `Toca algo para subirlo al carro. Tócalo en el carro para bajarlo ${personal ? 'a tu almacén' : 'al almacén'}.` : 'De aquí no se saca. Toca algo en el carro para dejarlo.'}${s.notaDejar && lleva.some(([r]) => s.motivoDejar(r)) ? ` ${escapar(s.notaDejar)}` : ''}</p>`,
     pie: sitios.some((x) => x.clave === 'personal') && !miColumna(p) && lleva.length ? `<div class="losa-pie">${acto('Todo a mi almacén', 'data-todo-a-lo-mio', { id: 'alijo' })}</div>` : undefined,
   };
 }
@@ -252,14 +252,14 @@ export function cablearTrasvase({ cuerpo, ejecutar }: { cuerpo: HTMLElement; eje
   const pasar = (b: HTMLElement, [tipo, params]: [string, object], n: number): void => { if (n >= 1) void mandar({ ejecutar }, b, tipo, params); else mostrarAviso('No cabe más.', true); };
   alTocar(cuerpo, 'data-sitio', (clave) => { sitioElegido = clave; repintar(); });
   alTocar(cuerpo, 'data-punado', (n) => { punado = Number(n); repintar(); });
-  alTocar(cuerpo, 'data-subir', (r, b) => { const n = Math.min(punado, Math.floor(s.almacen[r] ?? 0), libreEn(carro)); pasar(b, s.sacar(r, n), n); });
+  alTocar(cuerpo, 'data-subir', (r, b) => { const n = Math.min(punado, Math.floor(s.almacen[r] ?? 0), libreEn(carro)); if (s.sacar) pasar(b, s.sacar(r, n), n); });
   alTocar(cuerpo, 'data-bajar', (r, b) => { const n = Math.min(punado, Math.floor(carro.bienes[r] ?? 0), Math.floor(s.hueco(r, s.almacen))); pasar(b, s.dejar(r, n), n); });
   alTocar(cuerpo, 'data-todo-a-lo-mio', (_v, b) => void mandar({ ejecutar }, b, 'vaciarCarro', { heroeId: p.heroeId }));
 }
 
 /** La ventana «Almacén» a la puerta de un sitio. */
 export const ventanaDeTrasvase = (p: ProyeccionJugador, sitios: SitioAlmacen[], ejecutar: Ejecutar, repintar: () => void): VentanaPuerta =>
-  ({ titulo: 'Almacén', icono: 'e-almacen', barro: true, html: htmlTrasvase(p, sitios).html, cablear: (cuerpo) => cablearTrasvase({ cuerpo, ejecutar }, p, sitios, repintar) });
+  ({ titulo: 'Almacén', icono: 'e-almacen', html: htmlTrasvase(p, sitios).html, cablear: (cuerpo) => cablearTrasvase({ cuerpo, ejecutar }, p, sitios, repintar) });
 
 export function htmlCarro(c: ContextoPlaza, sitios = sitiosDentroDePlaza(c.proyeccion, c.asentamiento)): { html: string; pie?: string } {
   const { proyeccion: p, asentamiento: a } = c, { html, pie } = htmlTrasvase(p, sitios);

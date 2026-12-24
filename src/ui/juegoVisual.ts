@@ -32,12 +32,6 @@ export function cuentaAtras(instanteFin: number | undefined): string {
 /** Barra de avance (0 a 1); `null` = sin saber cuánto (rayas que corren). */
 export const barraAvance = (x: number | null): string => `<span class="obra-barra${x === null ? ' indefinida' : ''}"><i style="width:${x === null ? 100 : (x * 100).toFixed(1)}%"></i></span>`;
 
-/** Un medallón de nivel (escudo con la cifra). `clase`: 'apagado' (aún no), 'listo' (se puede subir) o '' (el de ahora). `'?'`: un nivel que no se sabe. */
-export function medallonNivel(nivel: number | '?', clase = '', titulo = `Nivel ${nivel}`): string {
-  return `<span class="medallon-nivel${clase ? ` ${clase}` : ''}" title="${titulo}" aria-label="${titulo}">
-    <svg viewBox="0 0 40 46" aria-hidden="true"><path d="M20 2 37 10v14c0 10-7.4 17.4-17 20C10.4 41.4 3 34 3 24V10Z"/></svg><b>${nivel}</b></span>`;
-}
-
 export type Tono = 'bien' | 'medio' | 'mal';
 
 /** El tono de un valor de 0 a 100 en el que más es mejor: verde desde 66, ámbar desde 33, rojo por debajo. */
@@ -57,10 +51,3 @@ export function medidor(icono: string, etiqueta: string, valor: number, estados:
 
 /** Números con separador de miles. */
 export const miles = (n: number): string => Math.floor(n).toLocaleString('es-ES');
-
-/** La insignia del rango: un escudo con tantos galones como su rango (1 a 5), del bronce al oro. */
-export function insigniaDeRango(rango: number, lado = 26): string {
-  const color = rango >= 5 ? '#f1dcae' : rango >= 4 ? '#d8b878' : rango >= 3 ? '#c9a15e' : rango >= 2 ? '#a9793f' : '#8a6a45';
-  const galones = Array.from({ length: Math.max(1, Math.min(5, rango)) }, (_, i) => `<path d="M7 ${18.5 - i * 2.8} l5 -2.4 l5 2.4" fill="none" stroke="${color}" stroke-width="1.5" stroke-linecap="round"/>`).join('');
-  return `<svg class="merc-insignia" width="${lado}" height="${lado}" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 L21 5 V12 C21 17 17 20.5 12 22 C7 20.5 3 17 3 12 V5 Z" fill="#14100c" stroke="${color}" stroke-width="1.4"/>${galones}</svg>`;
-}

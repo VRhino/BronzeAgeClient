@@ -5,12 +5,11 @@ import { describe, expect, it, vi } from 'vitest';
 vi.stubGlobal('location', { protocol: 'http:', host: 'localhost' });
 vi.stubGlobal('fetch', vi.fn(async () => ({ ok: false, json: async () => ({}) })));
 const { estaContigo } = await import('../src/ui/sequitoReglas');
-const { mercenariosParaCaravana, mercenariosParaEjercito, mercenariosParaGuarnicion, htmlMercenariosGuarnicion, contratosASueldo, esDisponible } = await import('../src/ui/mercenarios');
+const { mercenariosParaCaravana, mercenariosParaEjercito, mercenariosParaGuarnicion, contratosASueldo, esDisponible } = await import('../src/ui/mercenarios');
 const { htmlGuarnicion } = await import('../src/ui/panelGuarnicion');
-const { htmlCuerpoPueblo } = await import('../src/ui/pueblos');
-const { htmlParteAvanzada } = await import('../src/ui/avanzadas');
+const { htmlGuardia } = await import('../src/ui/lugarDeFuera');
 const PLAZA = { campo: 'asentamientoId', id: 'as-1' } as const;
-const htmlMercenariosGuarnicionDe = (pro: unknown, a: object): string => htmlMercenariosGuarnicion(pro as never, a as never, PLAZA, 'la plaza', (v: string) => v);
+const guarnicion = (pro: unknown, a: object): string => htmlGuarnicion({ proyeccion: pro, asentamiento: a, resideAqui: true } as never).html;
 
 const EN_PLAZA = { tipo: 'asentamiento', asentamientoId: 'as-1' };
 const orden = (tipo: string, objetivo: object) => ({ tipo, objetivo, dadaPorId: 'h', unido: false });
@@ -66,19 +65,19 @@ describe('mercenarios disponibles', () => {
   });
   it('el panel de guarnición los enseña: «Que guarde» para los libres y «Relevar» para los que ya guardan', () => {
     const a = plaza([contrato('heroe-6'), contrato('heroe-7', { orden: guarda })]);
-    const html = htmlGuarnicion({ proyeccion: p(a), asentamiento: a, resideAqui: true } as never).html;
+    const html = guarnicion(p(a), a);
     expect(html).toContain('data-que-guarde="heroe-6"');
     expect(html).not.toContain('data-que-guarde="heroe-7"');
     expect(html).toContain('Patroclo');
     expect(html).toContain('data-relevar="heroe-7"');
   });
-  it('«Quitar» solo a quien le alcanza la orden', () => {
+  it('«Relevar» solo a quien le alcanza la orden', () => {
     const a = plaza([contrato('heroe-7', { orden: guarda })]);
     const sinCargo = p(a) as unknown as { facciones: { reyId: string; miembros: { cargos: string[] }[] }[] };
     sinCargo.facciones[0]!.reyId = 'otro';
     sinCargo.facciones[0]!.miembros[0]!.cargos = [];
-    expect(htmlMercenariosGuarnicionDe(sinCargo, a)).not.toContain('data-guarnicion-quitar');
-    expect(htmlMercenariosGuarnicionDe(p(a), a)).toContain('data-guarnicion-quitar="heroe-7"');
+    expect(guarnicion(sinCargo, a)).not.toContain('data-relevar');
+    expect(guarnicion(p(a), a)).toContain('data-relevar="heroe-7"');
   });
 
   it('para la guarnición solo vale el pool: ni el Séquito ni los cedidos, y no hace falta que estén presentes', () => {
@@ -91,20 +90,13 @@ describe('mercenarios disponibles', () => {
   });
   it('la guarnición de un pueblo y la de una avanzada ofrecen el pool de la madre con su objetivo', () => {
     const a = plaza([contrato('heroe-6'), contrato('heroe-7', { orden: { tipo: 'guardar', objetivo: { campo: 'puebloId', id: 'pu-1' }, dadaPorId: 'h', unido: false } })]);
-    const pro = p(a) as { heroesVisibles: object[] };
-    pro.heroesVisibles = [{ heroeId: 'heroe-6', nivel: 12, fichaMercenario: { rango: 3 } }];
+    const guardia = (a: object, lugar: object): string => htmlGuardia({ proyeccion: p(a), asentamiento: a, lugar, cargo: null } as never).html;
     const pueblo = { id: 'pu-1', madreId: 'as-1', propio: true, tipo: 'aldeaAgricola', almacen: {}, guarnicionJugadoresIds: [] };
-    const hp = htmlCuerpoPueblo(pro as never, pueblo as never, 'guarnicion', (v) => v);
-    expect(hp).toContain('data-guarnicion-mercenario="heroe-6"');
-    expect(hp).toContain('Guarda la aldea');
-    expect(hp).toContain('Nv 12');
-    expect(hp).toContain('merc-insignia');
+    expect(guardia(a, pueblo)).toContain('data-que-guarde="heroe-6"');
+    expect(guardia(a, pueblo)).toContain('data-relevar="heroe-7"');
     const avanzada = { id: 'av-1', madreId: 'as-1', propia: true, etapa: 1, enRuinas: false, guarnicionJugadoresIds: [] };
-    const ha = htmlParteAvanzada(pro as never, avanzada as never, 'guarnicion', (v) => v);
-    expect(ha).toContain('data-guarnicion-mercenario="heroe-6"');
-    expect(ha).not.toContain('Guarda la avanzada');
-    const b = plaza([contrato('heroe-7', { orden: { tipo: 'guardar', objetivo: { campo: 'avanzadaId', id: 'av-1' }, dadaPorId: 'h', unido: false } })]);
-    expect(htmlParteAvanzada(p(b), avanzada as never, 'guarnicion', (v) => v)).toContain('Guarda la avanzada');
+    expect(guardia(a, avanzada)).toContain('data-que-guarde="heroe-6"');
+    expect(guardia(a, avanzada)).not.toContain('data-relevar');
   });
 });
 

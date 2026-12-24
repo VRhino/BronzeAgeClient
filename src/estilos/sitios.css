@@ -321,8 +321,8 @@ circle.st-duerme { fill: #2a12062b; stroke: #5a2412; stroke-dasharray: 3 5; }
 .vp .st-dosb { display: flex; gap: 6px; }
 :is(.vp, .pz-blason) .st-estas { display: inline-block; margin-top: 4px; padding: 1px 8px; border-radius: 3px; background: #5a241222; font: 600 12.5px Inter, sans-serif; }
 :is(.vp, .pz-blason) .st-estas.si { background: #4f8a38; color: #fff9e6; }
-.camp-screen .pz-escudo { left: 10px; top: 22px; }
-.camp-screen .pz-escudo .dibujo { width: 100px; height: 72px; }
+.interior-screen .pz-escudo { left: 10px; top: 22px; }
+.interior-screen .pz-escudo .dibujo { width: 100px; height: 72px; }
 .st-solo2 { width: 74px; align-self: center; }
 .pz-barra .st-solo2 { flex-direction: column; gap: 0; padding: 3px 6px; }
 .vp .st-acampa { position: relative; height: 172px; overflow: hidden; border-bottom: 4px double var(--barniz); }
@@ -364,6 +364,8 @@ circle.st-duerme { fill: #2a12062b; stroke: #5a2412; stroke-dasharray: 3 5; }
 .vp .st-mm { flex: none; min-width: 48px; height: 40px; border-radius: 20px; text-align: center; font: 700 16px var(--fuente-titulo); color: #fff0cc; background: linear-gradient(#7a5227, #4c3014); box-shadow: 0 0 0 1.5px #1a1008, 0 0 0 3px #d8b878; }
 .vp .st-mm:disabled { opacity: 0.5; }
 .vp .st-solo3 { display: flex; justify-content: center; padding: 4px 14px 12px; }
+/* un héroe ajeno, mirado desde el mapa */
+.vp .st-ajeno { grid-template-columns: 58px minmax(0, 200px) 58px; justify-content: center; margin: 14px 14px 4px; }
 @container (min-width: 540px) {
   .vp .st-local > div { gap: 12px 26px; padding: 20px 34px 18px; }
   .vp .st-mesa > :is(.dibujo, .figura) { zoom: 1.3; }

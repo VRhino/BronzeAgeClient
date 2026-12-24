@@ -140,8 +140,8 @@ remata cabeceras y paneles con la moldura clásica. `opacity: .5` para que sea s
 
 ## 5. Estructura de pantalla
 
-- **Fondo**: siempre `position: fixed; inset: 0`, warm-dark con viñeta radial. El mapa a pantalla
-  completa (mundo y plaza en 3D) o centrado (campamento y pueblo).
+- **Fondo**: siempre `position: fixed; inset: 0`, warm-dark con viñeta radial. El mapa, a pantalla
+  completa y en 3D (mundo, plaza, campamento, pueblos y avanzadas).
 - **Chrome flotante**: el medallón del héroe arriba-derecha y paneles que se despliegan junto a su disparador. En el modo mapa, el zoom abajo-derecha con el botón de
   capas encima.
 - **Avisos y elecciones, arriba al centro**: bajo la barra salen los avisos (`.aviso-global`) y, en el mundo y en el modo
@@ -228,10 +228,9 @@ remata cabeceras y paneles con la moldura clásica. `opacity: .5` para que sea s
   - el campamento de mercenarios (`ui/campamento.ts`, 0.271.108) es la misma pantalla que la plaza: su blasón, su barra con lo que tienes allí, sus estandartes y su repisa. Sus ventanas son **Campamento** (qué es, qué hay en él, tu tropa y vivir allí),
     **Mercado** (`campamentoMercado.ts`: el puesto en baldas; quien vive allí paga con su almacén o con su carro, y quien está de paso, con su carro), **Mercenarios**, **Taberna** (solo con Facción) y **Para fundar** (`campamentoFondo.ts`, si tu Facción no
     tiene plaza); **Tropa** y **Armería** son las de la plaza. Un clic en una pieza (taberna, mercado, barracón…) abre su ventana;
-  - el pueblo (0.108.0, petición de Víctor del 2026-11-03) tiene un esqueleto parecido, aún con las piezas de antes (`.pueblo-screen.plaza-3d`; piezas en `ui/hudInterior.ts`): su vista 3D a pantalla completa; arriba a la izquierda un blasón
-    con el icono del sitio en vez del escudo, con su plaza madre y si es de tu Facción; al borde derecho, el rollo de misiones; abajo, el pie y, debajo, el riel con una ventana
-    por parte: Resumen, Guarnición, Acarreo y Carga; su pie es el almacén del pueblo; la franja roja de batalla va arriba al centro (`.pueblo-aviso-batalla`). Esc o ✕
-    cierra la ventana. El minimapa es la planta en SVG (`.pueblo-mini`); sin WebGL, el anillo de huecos del pueblo (`.pueblo-lienzo`) vuelve en grande al centro (`.sin-3d`). Salir de él es la ventana «Salir al mundo».
+  - un pueblo, una aldea o una avanzada por dentro (`ui/lugarDeFuera.ts`, 0.271.113) es también la misma pantalla: su blasón, con de quién es y su nivel; una barra con lo que guarda, su rebaño si es ganadera o tus víveres si es un
+    fuerte o una ciudadela; y la repisa con hasta cuatro ventanas. La **del lugar** (Aldea, Pueblo, Atalaya, Fuerte, Ciudadela) lleva sus niveles, lo que rinde, lo que falta para subirlo o repararlo y quién está dentro contigo; **Guarnición**
+    (`guarnicionDeFuera.ts`) y **Almacén** son las mismas que a su puerta, en el mundo; y **El carro**, solo en los pueblos, dice dónde va y quién lo escolta. De visita solo sale la del lugar. Un clic en su almacén o en su barracón abre su ventana;
 - **Login**: tarjeta central (`.login-card`) sobre el fondo, como un menú de campaña.
 - **La Facción** (`.losa.vp.bp.fa`, `src/estilos/faccion.css`, clases `fa-…`; maqueta aprobada por Víctor, 2026-12-23): una ventana en cualquier pantalla, con el blasón de la barra. `ui/faccion.ts` tiene la ventana
   y la lista de pestañas, y cada una va en su fichero; lo común, en `faccionComun.ts`, y las reglas sin pantalla, en `faccionLogica.ts`. Una acción solo sale a quien puede hacerla:
@@ -300,11 +299,11 @@ remata cabeceras y paneles con la moldura clásica. `opacity: .5` para que sea s
 
 - **Tokens + bloque de rediseño**: `src/style.css` — `:root` y la sección final
   `/* REDISEÑO ESTILO ESTRATEGIA — "bronce y arcilla" */`.
-- **Interfaz nueva**: `src/estilos/piezas.css` (lo común), `src/estilos/plaza.css` (la plaza; lo que lleva `.hud-barro` vale también en el mundo), `src/estilos/ventanas.css` (las ventanas de la plaza), `src/estilos/reclutar.css` (Reclutar y la Armería), `src/estilos/base.css` (Tu base), `src/estilos/comercio.css` (el Mercado y las rutas), `src/estilos/faccion.css` (la Facción), `src/estilos/sitios.css` (Aedas, taberna, mercenarios, campamento y Salir al mundo), `src/estilos/misiones.css` (Misiones y el rollo), `src/estilos/avisos.css` (Avisos, el informe, la Crónica y lo que corre prisa), `src/estilos/compania.css` (Compañía y la tira del grupo), `src/estilos/chat.css` (el chat), `src/estilos/mundo.css` (el mundo), `src/estilos/cerco.css` (el cerco), `src/estilos/batalla.css` y `batallaTab.css` (la batalla), `src/estilos/entrada.css` y `nacer.css` (la entrada) y `src/dibujos/`. Quedan con el estilo anterior los pueblos y las avanzadas por dentro y el mapa grande.
+- **Interfaz nueva**: `src/estilos/piezas.css` (lo común), `src/estilos/plaza.css` (la plaza; lo que lleva `.hud-barro` vale también en el mundo), `src/estilos/ventanas.css` (las ventanas de la plaza), `src/estilos/reclutar.css` (Reclutar y la Armería), `src/estilos/base.css` (Tu base), `src/estilos/comercio.css` (el Mercado y las rutas), `src/estilos/faccion.css` (la Facción), `src/estilos/sitios.css` (Aedas, taberna, mercenarios, campamento, pueblos y avanzadas por dentro, Salir al mundo y la ventana de un héroe ajeno), `src/estilos/misiones.css` (Misiones y el rollo), `src/estilos/avisos.css` (Avisos, el informe, la Crónica y lo que corre prisa), `src/estilos/compania.css` (Compañía y la tira del grupo), `src/estilos/chat.css` (el chat), `src/estilos/mundo.css` (el mundo), `src/estilos/cerco.css` (el cerco), `src/estilos/batalla.css` y `batallaTab.css` (la batalla), `src/estilos/entrada.css` y `nacer.css` (la entrada) y `src/dibujos/`. Queda con el estilo anterior el mapa grande.
 - **Fuente**: `<link>` de Google Fonts en `index.html` (Cinzel + Inter).
 - **Escala de la vista de asentamiento**: `RADIO_MAPA_ASENTAMIENTO` + `proyeccionAsentamiento` en
   `src/render.ts` (fuente única para dibujo y hit-test).
-- **Estructura de las pantallas**: `montarMapa` / `montarAsentamiento` / `htmlMedallon` en `src/main.ts`.
+- **Estructura de las pantallas**: `montarMapa`, `montarAsentamiento` y `montarInterior` (campamento, pueblo y avanzada) en `src/main.ts`.
 - Pendientes visuales conocidos: `docs/Features_Pendientes.md` §9.
 
 ## 8. El listón: interfaces de juego

@@ -2,13 +2,13 @@
 import type { ProyeccionJugador } from '../apiCliente';
 import type { Asentamiento, AvanzadaDeMapa, CampamentoMercenarios, Caravana, ContratoMercenario, Convocatoria, Ejercito, Escuadron, PuebloDeMapa } from '../tiposDominio';
 import { sitioPersonal, sitiosDentroDePlaza, type SitioAlmacen } from './almacenPuerta';
-import { ejercitosDeLaFaccion, miColumna, tropaDe } from './ejercitos';
+import { deLaColumna, ejercitosDeLaFaccion, miColumna, tropaDe } from './ejercitos';
 import { capacidadDeCaravana, mismoSitio, nombreDeCaravana } from './flotaLogica';
 import { mercenariosParaEjercito } from './mercenarios';
 import type { Ejecutar } from './panelCarro';
 import { aLaPuerta } from './puerta';
 import { escuadrasQueLleva } from './sequitoLleva';
-import { juntos } from './sequitoReglas';
+import { enTuSitio } from './sequitoReglas';
 import { piezaDeCaravana, piezaDeTropa, velocidadDePiezas, type VelocidadEstimada } from './velocidadColumna';
 
 export type LugarDeSalida =
@@ -56,7 +56,6 @@ export function reiniciarSalida(): void {
 }
 
 const sumaLiderazgo = (l: Escuadron[]): number => l.reduce((t, s) => t + s.costeLiderazgo, 0);
-const deLaColumna = (p: ProyeccionJugador): Escuadron[] => { const col = miColumna(p); return col ? p.heroe.escuadrones.filter((s) => s.contenedor.tipo === 'ejercito' && s.contenedor.ejercitoId === col.id && s.cantidad > 0) : []; };
 /** Las que ya van en tu columna, parada en la puerta: salen contigo sin elegirlas y cuentan para el Liderazgo. */
 export const fijas = (s: Salida): Escuadron[] => (seElige(s) ? deLaColumna(s.p) : []);
 /** Las que se pueden elegir. */
@@ -182,14 +181,14 @@ const conTropa = (id: string, l: { tropaId: string; cantidad: number }[]): Fila 
 /** ¿Tiene la orden de ir contigo? */
 const vaContigo = (p: ProyeccionJugador, m: ContratoMercenario): boolean => m.orden?.tipo === 'unirse' && m.orden.objetivo?.campo === 'heroeId' && m.orden.objetivo.id === p.heroeId;
 /** Los de tu Séquito que están aquí contigo. */
-export const sequitoAqui = ({ p }: Salida): ContratoMercenario[] => (p.heroe.sequito ?? []).filter((m) => juntos(p, m));
+export const sequitoAqui = ({ p }: Salida): ContratoMercenario[] => (p.heroe.sequito ?? []).filter((m) => enTuSitio(p, m));
 /** ¿Sale este mercenario tuyo contigo? */
 export const sale = ({ p, c }: Salida, m: ContratoMercenario): boolean => vaContigo(p, m) || (c !== undefined && m.convocatoriaId === c.id);
 
 /** Quién sale, de delante a atrás: el primero es el Líder. */
 export function quienes(s: Salida): Fila[] {
   const { p, c } = s, col = miColumna(p), mios = p.heroe.sequito ?? [], enColumna = (id: string): boolean => Boolean(col?.participantes.some((x) => x.heroeId === id));
-  const yo: Fila = { ...conTropa(p.heroeId, miTropa(s)), yo: true, suyos: mios.filter((m) => enColumna(m.mercenarioId) || (juntos(p, m) && sale(s, m))).map((m) => conTropa(m.mercenarioId, escuadrasQueLleva(m))) };
+  const yo: Fila = { ...conTropa(p.heroeId, miTropa(s)), yo: true, suyos: mios.filter((m) => enColumna(m.mercenarioId) || (enTuSitio(p, m) && sale(s, m))).map((m) => conTropa(m.mercenarioId, escuadrasQueLleva(m))) };
   const mio = (id: string): boolean => mios.some((m) => m.mercenarioId === id);
   if (c) {
     const plaza = new Set(mercenariosParaEjercito(p, c).van.map((x) => x.mercenarioId));

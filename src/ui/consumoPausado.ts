@@ -31,12 +31,3 @@ export function textoPausados(a: Asentamiento): string {
 export function lineaDeNutricion(a: Asentamiento): string | null {
   return a.consumoPausado?.length ? `Consumo pausado: ${textoPausados(a)}. No se come y nada lo sustituye.` : null;
 }
-
-/** «2/min» o «0.25/min»: lo que se come por minuto, con hasta dos decimales (la guarnición pequeña come menos de una unidad). */
-const porMinuto = (n: number): string => `${+n.toFixed(2)}/min`;
-
-/** «🌾 Trigo 2/min, 🥩 Carne 0.5/min», o `''` si no come nada. */
-export function textoComida(c: Record<string, number> | undefined): string {
-  const l = Object.entries(c ?? {}).filter(([, n]) => n > 0).map(([r, n]) => `${icono(r)} ${nombre(r)} ${porMinuto(n)}`);
-  return l.join(', ');
-}

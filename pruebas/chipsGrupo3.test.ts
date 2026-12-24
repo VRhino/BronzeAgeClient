@@ -1,5 +1,4 @@
-// Chips en lugar de desplegables, grupo 3 (aprobado por Víctor el 2026-12-07, 5.9 y 5.13): la tropa de serie del escalón de la avanzada en
-// cartas y los héroes (sucesor del ejército, vetar en la puerta). Sin DOM: sobre el HTML, con el input oculto que lleva los atributos que tenía el select.
+// Elegir un héroe sin desplegables (aprobado por Víctor el 2026-12-07, 5.13): el sucesor del ejército y a quién se veta en la puerta.
 import { describe, expect, test, vi } from 'vitest';
 import { botones } from './plaza/contexto';
 import type { ProyeccionJugador } from '../src/apiCliente';
@@ -18,11 +17,9 @@ vi.mock('../src/apiCliente', async (original) => ({
   puertaCerradaAPorDefecto: () => [],
 }));
 
-const { htmlEleccionDeTropa } = await import('../src/ui/avanzadas');
 const { htmlPanelEjercito } = await import('../src/ui/ejercitos');
 const { cablearPuerta, htmlPuerta } = await import('../src/ui/panelPuerta');
 
-const e = (t: string): string => t.replace(/"/g, '&quot;');
 const NOMBRES = { 'h-2': 'Aquiles', 'h-3': 'Briseida', 'h-4': 'Calcante' };
 const proy = (extra: object = {}): ProyeccionJugador => ({
   heroeId: 'h-1', faccionId: 'f-1', instante: 1_000_000,
@@ -34,29 +31,6 @@ const proy = (extra: object = {}): ProyeccionJugador => ({
   miradasIntel: [], informesPlaza: [], tarifasIntel: { mirada: { radio: 10, duracionMinutos: 120, oroBase: 5, oroPorUnidad: 1 }, informe: { oroPorNivel: 10, cooldownMinutos: 60 }, cupoMiradas: { porNivelDeTaberna: [1, 2], campamento: 1 } },
   ...extra,
 }) as unknown as ProyeccionJugador;
-
-/** El grupo de chips cuyo input oculto lleva `atributo`: sus valores en orden, el elegido y el input. */
-function grupo(html: string, atributo: string): { valores: string[]; activo: string | undefined; forma: string } {
-  const ini = html.indexOf(`<input type="hidden" ${atributo}`);
-  expect(ini, `sin input oculto ${atributo}`).toBeGreaterThan(-1);
-  const abre = html.lastIndexOf('<div class="eleccion', ini);
-  const trozo = html.slice(abre, html.indexOf('</div>', ini));
-  return {
-    forma: /eleccion eleccion-(\w+)/.exec(trozo)![1]!,
-    valores: [...trozo.matchAll(/data-eleccion-valor="([^"]*)"/g)].map((m) => m[1]!),
-    activo: /class="eleccion-op activo"[^>]*data-eleccion-valor="([^"]*)"/.exec(trozo)?.[1],
-  };
-}
-
-describe('5.9 tropa del escalón de la avanzada, en cartas de tropa', () => {
-  test('las que recluta la madre, la elegida marcada y su icono', () => {
-    const x = { id: 'av-1', etapa: 1, madreId: 'as-1', propia: true, enRuinas: false, posicion: { x: 0, y: 0 }, tropaPorEscalon: { 1: 'honderos' } };
-    const html = htmlEleccionDeTropa(proy(), x as never, true, e);
-    expect(html).not.toContain('<select');
-    expect(grupo(html, 'data-avanzada-tropa="1"')).toEqual({ forma: 'cartas', valores: ['lanceros', 'honderos'], activo: 'honderos' });
-    expect(html).toMatch(/eleccion-icono" aria-hidden="true"><span class="tropa-cuadro[^"]*"[^>]*><svg/);
-  });
-});
 
 describe('5.13 héroes en chips con desplazamiento', () => {
   test('el Líder puede dar el mando a cada uno de los que van con él', () => {

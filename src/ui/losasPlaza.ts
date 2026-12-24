@@ -6,7 +6,8 @@ import { cablearCampamento, htmlCampamento } from './campamento';
 import { cablearFondo, htmlFondo } from './campamentoFondo';
 import { cablearMercadoDeCampamento, htmlMercadoDeCampamento } from './campamentoMercado';
 import { estaDentro, mandaLaFlota } from './flotaLogica';
-import type { ContextoCampamento, ContextoPlaza, VentanaPlaza } from './ganchos';
+import type { ContextoCampamento, ContextoFuera, ContextoPlaza, VentanaPlaza } from './ganchos';
+import { cablearGuardia, cablearLugar, cablearSuAlmacen, htmlGuardia, htmlLugar, htmlSuAlmacen, htmlSuCarro, tituloDeLugar, ventanasDeFuera } from './lugarDeFuera';
 import { ponerMapa, quitarMapa } from './mapaDeRutas';
 import { cablearCaravanas, htmlCaravanas } from './mercadoFlota';
 import { cablearMostrador, htmlMostrador } from './mercadoMostrador';
@@ -112,6 +113,12 @@ const LOSAS_DE_CAMPAMENTO: Partial<Record<VentanaPlaza, Losa<ContextoCampamento>
   fondo: { titulo: 'Para fundar', dibujo: 'caravana', partes: [{ id: 'fondo', nombre: 'Para fundar', pintar: htmlFondo, cablear: cablearFondo }] },
 };
 
+/** Las de un pueblo o una avanzada; `ventanasDeFuera` dice cuáles hay. */
+const PARTE_DE_FUERA: Partial<Record<VentanaPlaza, Parte<ContextoFuera>>> = {
+  base: { id: 'lugar', nombre: '', pintar: htmlLugar, cablear: cablearLugar }, defensa: { id: 'guarnicion', nombre: 'Guarnición', pintar: htmlGuardia, cablear: cablearGuardia },
+  carro: { id: 'carro', nombre: 'El carro', pintar: htmlSuCarro, cablear: cablearLugar }, almacen: { id: 'almacen', nombre: 'Almacén', pintar: htmlSuAlmacen, cablear: cablearSuAlmacen },
+};
+
 export const esDeBarro = (v: VentanaPlaza | null): v is VentanaDeBarro => v !== null && v in LOSAS;
 
 /** Pinta en `c.cuerpo` la ventana `v` de la plaza, por la parte `sub` (o la primera que se pueda ver). */
@@ -121,6 +128,12 @@ export function pintarLosa(c: ContextoPlaza, v: VentanaDeBarro, sub: string | un
 }
 /** Pinta en `c.cuerpo` la ventana `v` del campamento de mercenarios. */
 export const pintarLosaDeCampamento = (c: ContextoCampamento, v: VentanaPlaza, sub: string | undefined): void => pintarPartes(c, v, LOSAS_DE_CAMPAMENTO[v]!, sub);
+
+/** Pinta en `c.cuerpo` la ventana `v` del pueblo o la avanzada donde estás. */
+export function pintarLosaDeFuera(c: ContextoFuera, v: VentanaPlaza): void {
+  const parte = PARTE_DE_FUERA[v]!;
+  pintarPartes(c, v, { titulo: parte.nombre || tituloDeLugar(c.lugar), dibujo: ventanasDeFuera(c.proyeccion, c.lugar).find(([id]) => id === v)![2], partes: [parte] }, undefined);
+}
 
 /** Una ventana entera: su cabecera, sus lengüetas, lo que va fijo encima (`aviso` y lo de su parte), el cuerpo con su ficha y el pie. */
 function pintarPartes<C extends ContextoPlaza>(c: C, v: VentanaPlaza, { titulo, dibujo, partes }: Losa<C>, sub: string | undefined, aviso = ''): void {

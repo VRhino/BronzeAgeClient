@@ -2,7 +2,6 @@
    con la plaza (`.hud-barro`) está en `plaza.css`; las marcas del mapa, en `mundo3d.css`. */
 .mundo-screen { --minimapa: 172px; }
 .mundo-screen > .jugador-barra { position: static; z-index: auto; min-height: 0; padding: 0; background: none; border: 0; box-shadow: none; }
-.mundo-screen .jugador-quien { display: none; }
 
 .mu-izq { position: absolute; z-index: 3; top: 14px; left: 14px; width: 316px; display: flex; flex-direction: column; gap: 16px; max-height: calc(100% - 110px); pointer-events: none; }
 .mu-izq > * { flex-shrink: 0; pointer-events: auto; }
@@ -59,7 +58,6 @@ body:has(.mundo-screen) .chat-raiz { --chat-izq: 16px; --chat-abajo: 24px; }
   body:has(.mundo-screen) .chat-raiz.abierto { --chat-abajo: 120px; }
   body:has(.chat-raiz.abierto) .mu-izq { max-height: calc(100% - 482px); }
 }
-.mundo-screen .puerta-ventana { z-index: 6; }
 
 /* ---- las ventanas: Lo que llevas, Ejército, Fundar y Vista ---- */
 .mu-ventana { position: absolute; z-index: 5; top: 14px; bottom: 146px; left: 14px; width: min(560px, calc(100% - 40px)); }

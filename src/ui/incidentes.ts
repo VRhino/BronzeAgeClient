@@ -14,9 +14,9 @@ export type ClaseDeEstructura = 'extractor' | 'aldea' | 'atalaya';
 
 /** Cualquier estructura que puede tener un incidente. */
 export type Estructura = PuebloDeMapa | AvanzadaDeMapa;
-const esPueblo = (x: Estructura): x is PuebloDeMapa => 'tipo' in x;
+export const esPueblo = (x: Estructura): x is PuebloDeMapa => 'tipo' in x;
 export const claseDe = (x: Estructura): ClaseDeEstructura => (!esPueblo(x) ? 'atalaya' : x.tipo === 'aldeaAgricola' ? 'aldea' : 'extractor');
-const esDeTuFaccion = (x: Estructura): boolean => (esPueblo(x) ? x.propio : x.propia);
+export const esDeTuFaccion = (x: Estructura): boolean => (esPueblo(x) ? x.propio : x.propia);
 export const ocupada = (x: Estructura): boolean => x.incidente?.tipo === 'ocupacion';
 
 // ---------------------------------------------------------------- las piezas (glifos de la maqueta, 24 × 24 en trazo)

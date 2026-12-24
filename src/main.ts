@@ -65,7 +65,7 @@ import { capasDelMapa, colorDeFertilidad, distanciaDeCarga, fijarCultivoDeLaCapa
 import { cablearCapas, cablearVista, cultivoVisible, htmlCapas, htmlVista } from './ui/capasMapa';
 import { tenirEstandarte } from './dibujos/estandarte';
 import { EDIFICIO_NOMBRE, RECURSO_NOMBRE, faccionColor } from './paletas';
-import type { Alijo, Asentamiento, AsentamientoAvistado, AvanzadaDeMapa, CampamentoBandido, CampamentoMercenarios, CampamentoParaElegir, Edificio, EscenaCampamento, Faccion, ParamsCrearHeroe, Point, PuebloDeMapa } from './tiposDominio';
+import type { Alijo, Asentamiento, AsentamientoAvistado, CampamentoBandido, CampamentoMercenarios, CampamentoParaElegir, Edificio, Faccion, ParamsCrearHeroe, Point } from './tiposDominio';
 import { svgSigilo } from './sigilo/sigilo';
 import { alCargarSigilos } from './sigilo/lienzo';
 import { campamentoActual, htmlBarraCampamento, htmlBlasonCampamento, plazaDeCampamento, ventanasDeCampamento, vivesEn } from './ui/campamento';
@@ -84,7 +84,7 @@ import { invalidar, olvidarEdicion, pintar, vaciar } from './ui/repintado';
 import { cablearGuarnicion, htmlGuarnicion } from './ui/panelGuarnicion';
 import { htmlInformeDePlaza, nombreDeFaccion } from './ui/interaccionAjena';
 import { cablearObras, minutosDeObra } from './ui/panelObras';
-import { esDeBarro, pintarLosa, pintarLosaDeCampamento } from './ui/losasPlaza';
+import { esDeBarro, pintarLosa, pintarLosaDeCampamento, pintarLosaDeFuera } from './ui/losasPlaza';
 import { alTocar, mandar } from './ui/ventanaPlaza';
 import { quitarMapa } from './ui/mapaDeRutas';
 import { ordenesAbiertas } from './ui/mercadoMostrador';
@@ -95,8 +95,11 @@ import { puebloEnVista } from './ciudad3d/pueblo';
 import { aldeaDeVisita } from './batalla/campo/aldea';
 import { avanzadaEnVista, svgPlanoAvanzada } from './ciudad3d/avanzada';
 import { dejarDeSeguir } from './ui/seguir';
-import { almacenDelPie, avanzadaActual, cablearAvanzada, faccionAmiga, htmlParteAvanzada, iconoDeAvanzada, madreDe, nombreDeEtapa, partesDeAvanzada, type ParteAvanzada } from './ui/avanzadas';
-import { ciudadEnVista } from './ciudad3d/estado';
+import { avanzadaActual, faccionAmiga, nombreConArticulo } from './ui/avanzadas';
+import { htmlAtaque, htmlBarraDeFuera, htmlBlasonDeFuera, lugarActual, plazaDe, ventanaDePieza, ventanasDeFuera } from './ui/lugarDeFuera';
+import { plegar } from './ui/fichaTerritorio';
+import { tieneCargoEnPlaza } from './ui/cargosPlaza';
+import { ciudadEnVista, type CiudadEnVista } from './ciudad3d/estado';
 import { encuadreDeSvg, Minimapa } from './ciudad3d/minimapa';
 import { VistaCiudad3D, type MurallaElegida } from './ciudad3d/vista';
 import { colorDelSueloEn } from './mundo/pintarArtefacto';
@@ -126,21 +129,20 @@ import { sitioDePlaza, sitioPersonal } from './ui/almacenPuerta';
 import { cablearCarro, htmlCarro, ventanaDeTrasvase } from './ui/panelAlmacen';
 import { compraIntelEn, tabernaActiva } from './ui/tabernaLogica';
 import { htmlCupoBandidos } from './ui/cupoBandidos';
-import { HTML_VENTANA_PUERTA, abrirVentanaPuerta, cablearBotonesDeVentana, cerrarVentanaPuerta, ofrecerVentanas, pintarVentanaPuerta, ventanaPuertaAbierta, type AccionPuerta, type VentanaPuerta } from './ui/accionesPuerta';
+import { abrirVentanaPuerta, cablearBotonesDeVentana, cerrarVentanaPuerta, ofrecerVentanas, pintarVentanaPuerta, ventanaPuertaAbierta, type AccionPuerta, type VentanaPuerta } from './ui/accionesPuerta';
 import { caravanasALaPuerta } from './ui/caravanasAdjuntas';
 import { catalogoDeObjetos, clasesDeHeroe } from './ui/clasesHeroe';
 import { explicarError } from './ui/erroresServidor';
 import { nombreDeHeroe } from './ui/nombres';
 import { htmlEstados } from './ui/estados';
 import { rasgoDeProteccion } from './ui/proteccionPlaza';
-import { cablearInteriorPueblo, cultivosDesbloqueados, hayTerritorioQueVer, htmlCuerpoPueblo, htmlTrazadoPueblo, nombreDePueblo, pestanasDePueblo, puebloActual, reglasDeAldea, selectorDePunto, type PestanaPueblo } from './ui/pueblos';
+import { cultivosDesbloqueados, hayTerritorioQueVer, nombreSinNivel, puebloActual, reglasDeAldea, repintarConDatos, selectorDePunto } from './ui/pueblos';
 import { pintarArosDeAldea, pintarSitiosDeAldea, type Cultivo, type SitiosDeAldea } from './mundo/fertilidad';
 import { ascensoPosible } from './ui/panelCentro';
 import { hayAedasEnPlaza } from './ui/ventanaAedas';
 import { cablearBlasonHud, htmlBlasonHud, htmlBarraPlaza, htmlEfectosIconos, recortarEfectos, htmlObrasHud, htmlOcupacion, faltaVivienda, poblacionDelBlason, vigilarPieArriba, type BlasonHud } from './ui/hudPlaza';
 import { romano } from './ui/ventanaHeroeAjeno';
-import { motivoSinRetomar, rasgoDeRebeldes } from './ui/incidentes';
-import { htmlBlasonInterior, htmlPlacaDeRecursos, htmlRielInterior, htmlTituloDeParte, iconoDePueblo } from './ui/hudInterior';
+import { esPueblo, motivoSinRetomar, rasgoDeRebeldes, type Estructura } from './ui/incidentes';
 import { cablearBase, htmlBase } from './ui/cartaBase';
 import { contratosASueldo, mercenariosQuePidenAtencion, pendientesDeValorar } from './ui/mercenarios';
 import { actualizarSeguimiento, misionesPorReclamar } from './ui/misiones';
@@ -158,7 +160,6 @@ import { pintarMinimapa } from './ui/minimapaMundo';
 import { comoSeLlama, queHaces } from './ui/queHaces';
 import { aLaPuerta as estaALaPuerta, distanciaAlBorde } from './ui/puerta';
 import { confirmar } from './ui/dialogo';
-import { instalarMenuJugadorMovil } from './ui/menuJugadorMovil';
 import { alrededor, type Zona } from './mundo/zonaMirada';
 import { htmlEntrar } from './batalla/entrar';
 import { abrirCarga, cargaAbierta, cargarCatalogoDeCarga, cerrarCarga, type VistaDeCarga } from './ui/pantallaCarga';
@@ -248,20 +249,84 @@ function montarHeroe(): void {
   });
 }
 
-/** La ventana abierta del campamento, o ninguna: al entrar se ve el campamento entero. */
-let ventanaCamp: VentanaPlaza | null = null;
+// --- EL CAMPAMENTO, EL PUEBLO Y LA AVANZADA POR DENTRO ---------------------------------------------------------------------------
 
-/** Pantalla CAMPAMENTO: dentro de un campamento de mercenarios (Doc 1.9b), donde se nace. Es la pantalla de la plaza (`montarAsentamiento`) con lo del campamento: su blasón, su barra y sus ventanas
- * (`ui/campamento.ts`). Un clic en una pieza (la taberna, el mercado, el barracón…) abre la suya. */
-function montarCampamento(): void {
-  const proyeccion = estadoCliente.proyeccionUltima;
-  const campamento = proyeccion && campamentoActual(proyeccion);
-  if (!proyeccion || !campamento) { montar('cargando'); return; }
-  ventanaCamp = null;
+/** Lo que cambia entre un campamento de mercenarios (Doc 1.9b), un pueblo o aldea y una avanzada por dentro. La pantalla es la misma: la de la plaza, con otro blasón, otra barra y otras ventanas
+ * (`ui/campamento.ts`, `ui/lugarDeFuera.ts`). */
+interface Interior {
+  posicion: Point;
+  blason: string;
+  /** Vacía, no sale. */
+  barra: string;
+  ataque: string;
+  ventanas: [VentanaPlaza, string, string][];
+  /** Su planta en SVG y lo que se ve en 3D. Vacía mientras no llega. */
+  plano: string;
+  ciudad: () => CiudadEnVista | null;
+  nombreDePieza: (tipo: string, cultivo?: string) => string;
+  /** La ventana de lo que se hace en esa pieza. */
+  ventanaDePieza: (tipo: string) => VentanaPlaza | undefined;
+  /** Llena los víveres con el trigo de aquí. */
+  llenar: () => [string, object];
+  pintarLosa: (losa: HTMLElement, v: VentanaPlaza) => void;
+}
+
+/** La ventana abierta, o ninguna: al entrar se ve el sitio entero. */
+let ventanaInterior: VentanaPlaza | null = null;
+
+function interiorActual(p: ProyeccionJugador): Interior | null {
+  const c = campamentoActual(p), x = lugarActual(p);
+  return c ? interiorDeCampamento(p, c) : x ? interiorDeFuera(p, x) : null;
+}
+
+/** La ventana de lo que se hace en cada pieza del campamento. */
+const VENTANA_DE_PIEZA: Record<string, VentanaPlaza> = {
+  taberna: 'taberna', mercado: 'mercado', puestoMercado: 'mercado', barracon: 'reclutamiento', plazaDeArmas: 'reclutamiento', caballerizas: 'reclutamiento', galeriaDeTiro: 'reclutamiento',
+};
+function interiorDeCampamento(p: ProyeccionJugador, c: CampamentoMercenarios): Interior {
+  // La planta de ESTE campamento: el héroe puede tener el ámbito de más de uno (donde reside y donde está).
+  const escena = p.escenasCampamento.find((e) => e.campamentoId === c.id), ventanas = ventanasDeCampamento(p, c);
+  return {
+    posicion: c.posicion, blason: htmlBlasonCampamento(p, c), barra: htmlBarraCampamento(p, c), ataque: '', ventanas, plano: escena ? svgPlanoCampamento(escena) : '',
+    ciudad: () => escena ? campamentoEnVista(escena, { instante: p.instante }) : null, nombreDePieza: nombreDePiezaCampamento,
+    ventanaDePieza: (tipo) => ventanas.find(([v]) => v === VENTANA_DE_PIEZA[tipo])?.[0], llenar: () => ['repostarEnCampamento', { campamentoId: c.id }],
+    pintarLosa: (cuerpo, v) => pintarLosaDeCampamento(contextoCampamento(p, c, cuerpo), v, subDeVentana[v]),
+  };
+}
+/** Lo que recibe una ventana del campamento `c` para pintarse en `cuerpo`. */
+const contextoCampamento = (p: ProyeccionJugador, c: CampamentoMercenarios, cuerpo: HTMLElement): ContextoCampamento => ({
+  ...comunDeInterior(p, cuerpo), ejecutarConDatos: ejecutarConDatosYRefrescar, campamento: c, asentamiento: plazaDeCampamento(c), cargo: null, resideAqui: vivesEn(p, c),
+});
+function interiorDeFuera(p: ProyeccionJugador, x: Estructura): Interior {
+  const comun = { posicion: x.posicion, blason: htmlBlasonDeFuera(p, x), barra: htmlBarraDeFuera(p, x), ataque: htmlAtaque(x), ventanas: ventanasDeFuera(p, x), ventanaDePieza: (tipo: string) => ventanaDePieza(p, x, tipo), llenar: (): [string, object] => ['repostar', { heroeId: p.heroeId, lugarId: x.id }] };
+  const plaza = plazaDe(p, x), manda = !esPueblo(x) && tieneCargoEnPlaza(p, plaza, 'gobernador');
+  const pintarLosa = (cuerpo: HTMLElement, v: VentanaPlaza): void => pintarLosaDeFuera({ ...comunDeInterior(p, cuerpo), lugar: x, asentamiento: plaza, cargo: manda ? 'gobernador' : null, resideAqui: !esPueblo(x) && p.heroe.residenciaId === x.madreId }, v);
+  if (!esPueblo(x)) {
+    const ciudad = avanzadaEnVista(x, { instante: p.instante, epoca: x.estiloEpocaMadre });
+    return { ...comun, pintarLosa, plano: ciudad ? svgPlanoAvanzada(ciudad, nombreDePiezaAvanzada) : '', ciudad: () => ciudad, nombreDePieza: nombreDePiezaAvanzada };
+  }
+  const delMotor = p.escenasPueblo.find((e) => e.puebloId === x.id), opciones = { instante: p.instante, epoca: delMotor?.estiloEpocaMadre };
+  // las aldeas de cultivo y las ganaderas de nivel 1 a 3, con la planta de la batalla (la del motor no se usa)
+  const visita = delMotor && x.nivelAldea ? aldeaDeVisita(delMotor, x.nivelAldea, opciones) : null, escena = visita?.escena ?? delMotor;
+  return { ...comun, pintarLosa, plano: escena ? svgPlanoPueblo(escena) : '', ciudad: () => visita?.ciudad ?? (escena ? puebloEnVista(escena, opciones) : null), nombreDePieza: nombreDePiezaPueblo };
+}
+const NOMBRE_PIEZA_AVANZADA: Record<string, string> = { torreVigia: 'Torre de vigía', torreHomenaje: 'Torre del homenaje' };
+const nombreDePiezaAvanzada = (tipo: string): string => NOMBRE_PIEZA_AVANZADA[tipo] ?? EDIFICIO_NOMBRE[tipo] ?? tipo;
+
+/** Lo que recibe toda ventana de un interior para pintarse en `cuerpo`. */
+const comunDeInterior = (p: ProyeccionJugador, cuerpo: HTMLElement): Omit<ContextoPlaza, 'asentamiento' | 'cargo' | 'resideAqui'> => ({
+  proyeccion: p, cuerpo, ejecutar: ejecutarYRefrescar, refrescar: pintarInterior, escapar: escaparHtml, ir: abrirVentanaInterior, verEdificio: () => {},
+  verEnMapa: (punto) => { abrirVentanaInterior(null); alternarVistaMapa(true, punto); }, salir: abrirVentanaSalida, verTropa,
+});
+
+function montarInterior(): void {
+  const p = estadoCliente.proyeccionUltima;
+  if (!p || !interiorActual(p)) { montar('cargando'); return; }
+  ventanaInterior = null;
   // lo de la plaza no se queda abierto por debajo (su Esc y su riel miran estas variables)
   ventanaPlaza = null;
-  app.innerHTML = `<div class="asent-screen ciudad-screen camp-screen plaza-3d hud-barro" style="--faccion:${colorMio(proyeccion)}">
-    ${htmlBarraJugador(proyeccion, escaparHtml, true)}
+  app.innerHTML = `<div class="asent-screen ciudad-screen interior-screen plaza-3d hud-barro" style="--faccion:${colorMio(p)}">
+    ${htmlBarraJugador(p)}
     <div class="asent-cuerpo">
       <div class="asent-centro">
         <div class="asent-mapa asent-mapa-3d">
@@ -271,11 +336,12 @@ function montarCampamento(): void {
       <aside class="asent-izq">
         <div class="pz-blason"></div>
       </aside>
+      <div class="asent-ocupacion" role="status" hidden></div>
       <div class="pz-barra"></div>
-      <nav class="pz-riel" aria-label="Ventanas del campamento"></nav>
-      <div class="asent-lienzo asent-minimapa camp-lienzo" title="Minimapa: un clic lleva la vista ahí"><div class="camp-plano"></div></div>
+      <nav class="pz-riel" aria-label="Ventanas de aquí"></nav>
+      <div class="asent-lienzo asent-minimapa interior-lienzo" title="Minimapa: un clic lleva la vista ahí"><div class="interior-plano"></div></div>
       <button id="btn-salir-mundo" class="pz-salir" type="button">${dibujo('puerta')}<span>Salir al mundo</span></button>
-      <section class="losa mu-ventana pz-losa vp" role="dialog" aria-label="Ventana del campamento" hidden></section>
+      <section class="losa mu-ventana pz-losa vp" role="dialog" aria-label="Ventana" hidden></section>
       ${HTML_SALIDA}
     </div>
     <div class="asent-tooltip" hidden></div>
@@ -287,47 +353,40 @@ function montarCampamento(): void {
   cablearMedallon(contenedor);
   cablearBarraJugador(contenedor);
   contenedor.querySelector('#btn-salir-mundo')?.addEventListener('click', abrirVentanaSalida);
-  // Sin tiempo real de datos, el campamento (mercado, fondo, avisos) se pone al día con el mismo sondeo suave que el asentamiento.
+  // Sin tiempo real de datos, lo de dentro (mercado, almacén, avisos) se pone al día con el mismo sondeo suave que el asentamiento.
   let sondeando = false;
   const sondeo = setInterval(() => {
-    if (sondeando || !document.querySelector('.camp-screen') || !hayQueSondear()) return;
+    if (sondeando || !document.querySelector('.interior-screen') || !hayQueSondear()) return;
     sondeando = true;
     void refrescarDatosJuego().catch(() => {}).finally(() => { sondeando = false; });
   }, 3000);
-  montarCampamento3D(contenedor);
-  limpiarPantalla = () => { clearInterval(sondeo); desmontarCampamento3D(); };
+  montarInterior3D(contenedor);
+  limpiarPantalla = () => { clearInterval(sondeo); desmontarInterior3D(); };
 }
 
-/** Abre una ventana del campamento (por una de sus partes), o ninguna, y repinta. */
-function abrirVentanaCampamento(v: VentanaPlaza | null, sub?: string): void {
+/** Abre una de sus ventanas (por una de sus partes), o ninguna, y repinta. */
+function abrirVentanaInterior(v: VentanaPlaza | null, sub?: string): void {
   if (v && sub) subDeVentana[v] = sub;
   if (v && ventanaSalidaAbierta) cerrarVentanaSalida();
-  ventanaCamp = v;
-  const p = estadoCliente.proyeccionUltima, c = p && campamentoActual(p);
-  if (p && c) pintarCampamento(p, c);
+  if (v !== ventanaInterior) plegar();
+  ventanaInterior = v;
+  pintarInterior();
 }
 
-/** Lo que recibe una ventana del campamento `c` para pintarse en `cuerpo`. */
-const contextoCampamento = (p: ProyeccionJugador, c: CampamentoMercenarios, cuerpo: HTMLElement): ContextoCampamento => ({
-  proyeccion: p, campamento: c, asentamiento: plazaDeCampamento(c), cuerpo, ejecutar: ejecutarYRefrescar, ejecutarConDatos: ejecutarConDatosYRefrescar, refrescar: () => abrirVentanaCampamento(ventanaCamp), cargo: null, resideAqui: vivesEn(p, c),
-  escapar: escaparHtml, ir: abrirVentanaCampamento, verEdificio: () => {}, verEnMapa: (punto) => { abrirVentanaCampamento(null); alternarVistaMapa(true, punto); }, salir: abrirVentanaSalida, verTropa,
+void cargarDibujos();
+document.addEventListener('keydown', (ev) => {
+  if (ev.key !== 'Escape' || ventanaSalidaAbierta || document.querySelector('.dialogo-velo, .eleccion-clic')) return;
+  if (ventanaInterior && document.querySelector('.interior-screen')) abrirVentanaInterior(null);
 });
 
-/** La vista 3D del campamento donde estás (`ciudad3d/campamento.ts`), con la planta en SVG de minimapa; y la planta que se dibuja ahora. */
-let campamento3d: { vista: VistaCiudad3D; minimapa: Minimapa; plano: string; suelo: boolean } | null = null;
+/** La vista 3D de donde estás, con la planta en SVG de minimapa; y la planta que se dibuja ahora. */
+let interior3d: { vista: VistaCiudad3D; minimapa: Minimapa; plano: string; suelo: boolean } | null = null;
 
-/** La ventana de lo que se hace en cada pieza del campamento. */
-const VENTANA_DE_PIEZA: Record<string, VentanaPlaza> = {
-  taberna: 'taberna', mercado: 'mercado', puestoMercado: 'mercado', barracon: 'reclutamiento', plazaDeArmas: 'reclutamiento', caballerizas: 'reclutamiento', galeriaDeTiro: 'reclutamiento',
-};
-
-/** Monta la vista 3D en el centro del campamento. Sin WebGL, la planta en SVG se queda en grande, como antes. */
-function montarCampamento3D(contenedor: HTMLElement): void {
-  desmontarCampamento3D();
-  const escena = contenedor.querySelector<HTMLElement>('.ciudad3d-escena');
-  const plano = contenedor.querySelector<HTMLElement>('.camp-plano');
-  const tooltip = contenedor.querySelector<HTMLElement>('.asent-tooltip');
-  if (!escena || !plano) return;
+/** Monta la vista 3D en el centro. Sin WebGL, la planta en SVG se queda en grande. */
+function montarInterior3D(contenedor: HTMLElement): void {
+  desmontarInterior3D();
+  const escena = contenedor.querySelector<HTMLElement>('.ciudad3d-escena')!, plano = contenedor.querySelector<HTMLElement>('.interior-plano')!, tooltip = contenedor.querySelector<HTMLElement>('.asent-tooltip')!;
+  const interior = (): Interior | null => { const p = estadoCliente.proyeccionUltima; return p ? interiorActual(p) : null; };
   const minimapa = new Minimapa(plano);
   try {
     const vista: VistaCiudad3D = new VistaCiudad3D(escena, {
@@ -335,15 +394,13 @@ function montarCampamento3D(contenedor: HTMLElement): void {
         const pieza = id ? vista.ciudadActual()?.edificios.find((e) => e.id === id) : undefined;
         vista.seleccionar(pieza ? { id: pieza.id, tipo: pieza.tipo } : null);
         // elegir una pieza abre la ventana de lo que se hace en ella
-        const ventana = pieza && VENTANA_DE_PIEZA[pieza.tipo];
-        const p = estadoCliente.proyeccionUltima, c = p && campamentoActual(p);
-        if (ventana && p && c && ventanasDeCampamento(p, c).some(([v]) => v === ventana) && ventana !== ventanaCamp) abrirVentanaCampamento(ventana);
+        const ventana = pieza && interior()?.ventanaDePieza(pieza.tipo);
+        if (ventana && ventana !== ventanaInterior) abrirVentanaInterior(ventana);
       },
       alPasar: (id, evento) => {
         const pieza = id ? vista.ciudadActual()?.edificios.find((e) => e.id === id) : undefined;
-        if (!tooltip) return;
         if (!pieza || !evento) { tooltip.hidden = true; return; }
-        tooltip.innerHTML = letreroPintado(nombreDePiezaCampamento(pieza.tipo));
+        tooltip.innerHTML = letreroPintado(interior()?.nombreDePieza(pieza.tipo, pieza.cultivo) ?? '');
         tooltip.hidden = false;
         tooltip.style.left = `${Math.min(window.innerWidth - tooltip.offsetWidth - 8, evento.clientX + 14)}px`;
         tooltip.style.top = `${Math.min(window.innerHeight - tooltip.offsetHeight - 8, evento.clientY + 14)}px`;
@@ -351,9 +408,9 @@ function montarCampamento3D(contenedor: HTMLElement): void {
       alMover: (huella) => minimapa.fijarHuella(huella),
     });
     plano.parentElement?.addEventListener('click', (evento) => vista.centrar(minimapa.puntoLocal(evento)));
-    campamento3d = { vista, minimapa, plano: '', suelo: false };
+    interior3d = { vista, minimapa, plano: '', suelo: false };
   } catch (error) {
-    console.warn('Sin WebGL para el campamento en 3D; queda la planta en 2D.', error);
+    console.warn('Sin WebGL para la vista en 3D; queda la planta en 2D.', error);
     minimapa.destruir();
     escena.remove();
     // la planta deja de ser minimapa y vuelve en grande al centro
@@ -366,439 +423,57 @@ function montarCampamento3D(contenedor: HTMLElement): void {
   }
 }
 
-function desmontarCampamento3D(): void {
-  campamento3d?.vista.destruir();
-  campamento3d?.minimapa.destruir();
-  campamento3d = null;
+function desmontarInterior3D(): void {
+  interior3d?.vista.destruir();
+  interior3d?.minimapa.destruir();
+  interior3d = null;
 }
 
-/** Pone en la vista 3D la planta del campamento (solo si cambió) y el color del terreno donde está. */
-function pintarCampamento3D(p: ProyeccionJugador, campamento: CampamentoMercenarios, escena: EscenaCampamento, plano: string): void {
-  const c3 = campamento3d;
+/** Pone en la vista 3D la planta (solo si cambió) y el color del terreno donde está. */
+function pintarInterior3D(p: ProyeccionJugador, i: Interior): void {
+  const c3 = interior3d;
   if (!c3) return;
-  if (c3.plano !== plano) {
-    c3.plano = plano;
-    c3.vista.fijar(campamentoEnVista(escena, { instante: p.instante }));
-    const encuadre = encuadreDeSvg(document.querySelector<SVGSVGElement>('.camp-plano svg'));
+  if (c3.plano !== i.plano) {
+    c3.plano = i.plano;
+    c3.vista.fijar(i.ciudad());
+    const encuadre = encuadreDeSvg(document.querySelector<SVGSVGElement>('.interior-plano svg'));
     if (encuadre) c3.minimapa.fijarEncuadre(encuadre);
   }
   if (!c3.suelo) {
     c3.suelo = true;
     void sincronizarMapa(p.mapaId).then((mapa) => {
-      const suelo = colorDelSueloEn(mapa, campamento.posicion);
-      if (campamento3d === c3) c3.vista.fijarMundo(campamento.posicion, mapa.config.ancho, mapa.config.alto);
-      void mundoDeBatalla(mapa).then((w) => { if (w && campamento3d === c3) c3.vista.fijarTerreno(w); });
-      if (suelo && campamento3d === c3) c3.vista.fijarSuelo((suelo[0] << 16) | (suelo[1] << 8) | suelo[2]);
+      const suelo = colorDelSueloEn(mapa, i.posicion);
+      if (interior3d === c3) c3.vista.fijarMundo(i.posicion, mapa.config.ancho, mapa.config.alto);
+      void mundoDeBatalla(mapa).then((w) => { if (w && interior3d === c3) c3.vista.fijarTerreno(w); });
+      if (suelo && interior3d === c3) c3.vista.fijarSuelo((suelo[0] << 16) | (suelo[1] << 8) | suelo[2]);
     }).catch(() => {});
   }
 }
 
-/** La ventana abierta del pueblo (una de sus partes), o ninguna. */
-let ventanaPueblo: PestanaPueblo | null = null;
+/** Vuelca la proyección en la pantalla (en cada refresco). No toca el DOM de lo que no cambió, para no llevarse lo que se escribe. */
+function pintarInterior(): void {
+  const p = estadoCliente.proyeccionUltima, i = p && interiorActual(p), pantalla = app.querySelector<HTMLElement>('.interior-screen'), lienzo = pantalla?.querySelector<HTMLElement>('.interior-plano');
+  if (!p || !i || !pantalla || !lienzo) return;
+  // Si en un refresco aún no está su planta, se deja la que hay en vez de vaciar el lienzo.
+  if (i.plano && lienzo.dataset.pintado !== i.plano) { lienzo.innerHTML = i.plano; lienzo.dataset.pintado = i.plano; }
+  if (i.plano) pintarInterior3D(p, i);
 
-/**
- * Pantalla de DENTRO DE UN PUEBLO o una aldea (`entrarEnPueblo`), a pantalla completa como la plaza (Víctor, 2026-11-03) y con su esqueleto
- * (`.plaza-3d`): el pueblo en 3D detrás de todo (o, sin planta del motor o sin WebGL, el anillo de huecos de siempre en el centro); arriba a la
- * izquierda, el blasón con lo que es y de quién; abajo, su almacén y, debajo, el riel con una ventana por parte (Resumen, Guarnición, Acarreo y
- * Carga); en la esquina, el minimapa. «Salir al mundo» abre la ventana común.
- */
-function montarPueblo(): void {
-  const proyeccion = estadoCliente.proyeccionUltima;
-  const pueblo = proyeccion && puebloActual(proyeccion);
-  if (!proyeccion || !pueblo) { montar('cargando'); return; }
-  ventanaPueblo = null;
-  ventanaPlaza = null;
-  app.innerHTML = `<div class="asent-screen pueblo-screen plaza-3d" style="--faccion:${colorMio(proyeccion)}">
-    ${htmlBarraJugador(proyeccion, escaparHtml)}
-    <div class="asent-cuerpo">
-      <div class="asent-centro">
-        <div class="asent-mapa pueblo-mapa">
-          <div class="ciudad3d-escena" hidden></div>
-          <div class="asent-lienzo pueblo-lienzo"></div>
-        </div>
-      </div>
-      <aside class="asent-izq">
-        <div class="asent-blason"></div>
-      </aside>
-      <p class="pueblo-aviso-batalla" hidden>Lo están atacando: si sigues dentro, defiendes.</p>
-      <div class="asent-pie pueblo-almacen" hidden></div>
-      <nav class="asent-riel" aria-label="Partes del pueblo"></nav>
-      <div class="asent-lienzo asent-minimapa pueblo-mini" title="Minimapa: un clic lleva la vista ahí" hidden><div class="pueblo-plano"></div></div>
-      <header class="asent-barra">
-        <div class="asent-barra-acciones"><button id="btn-salir-mundo" class="btn-primary" type="button">Salir al mundo</button></div>
-      </header>
-      <section class="asent-ventana" role="dialog" aria-label="Pueblo" hidden>
-        <header class="asent-ventana-cab"><div class="asent-ventana-titulo"></div><button class="asent-ventana-cerrar" type="button" data-ventana-cerrar title="Cerrar (Esc)" aria-label="Cerrar">✕</button></header>
-        <div class="asent-edif-cuerpo pueblo-lado"></div>
-      </section>
-      ${HTML_SALIDA}
-    </div>
-    <div class="asent-tooltip" hidden></div>
-    <aside class="jugador-panel" hidden></aside>
-    ${htmlMedallon()}
-  </div>`;
-  vigilarPieArriba(app.querySelector<HTMLElement>('.plaza-3d'));
-  const contenedor = app.querySelector<HTMLElement>('.asent-screen')!;
-  cablearMedallon(contenedor);
-  cablearBarraJugador(contenedor);
-  contenedor.querySelector('#btn-salir-mundo')?.addEventListener('click', abrirVentanaSalida);
-  contenedor.querySelector('[data-ventana-cerrar]')?.addEventListener('click', () => abrirPartePueblo(null));
-  let sondeando = false;
-  const sondeo = setInterval(() => {
-    if (sondeando || !document.querySelector('.pueblo-screen') || !hayQueSondear()) return;
-    sondeando = true;
-    void refrescarDatosJuego().catch(() => {}).finally(() => { sondeando = false; });
-  }, 3000);
-  limpiarPantalla = () => { clearInterval(sondeo); desmontarPueblo3D(); };
-}
-
-/** Abre una parte del pueblo en su ventana (o ninguna) y repinta. */
-function abrirPartePueblo(parte: PestanaPueblo | null): void {
-  if (parte && ventanaSalidaAbierta) cerrarVentanaSalida();
-  ventanaPueblo = parte;
-  const p = estadoCliente.proyeccionUltima;
-  if (p) pintarPueblo(p);
-}
-
-// Esc cierra la ventana abierta del campamento o del pueblo (la de la plaza tiene su propio Esc).
-instalarMenuJugadorMovil();
-void cargarDibujos();
-document.addEventListener('keydown', (ev) => {
-  if (ev.key !== 'Escape' || ventanaSalidaAbierta || document.querySelector('.dialogo-velo, .eleccion-clic')) return;
-  if (ventanaCamp && document.querySelector('.camp-screen')) abrirVentanaCampamento(null);
-  else if (ventanaPueblo && document.querySelector('.pueblo-screen')) abrirPartePueblo(null);
-});
-
-/** La vista 3D del pueblo donde estás (`ciudad3d/pueblo.ts`), con la planta en SVG de minimapa; la planta que se dibuja y si ya tiene su suelo. */
-let pueblo3d: { vista: VistaCiudad3D; minimapa: Minimapa; plano: string; suelo: boolean } | null = null;
-/** Ya se probó y no hay WebGL: el pueblo se queda con su anillo de huecos. */
-let pueblo3dSinWebgl = false;
-
-/** Monta la vista 3D en el centro del pueblo, si no lo está. Devuelve si hay vista 3D. */
-function montarPueblo3D(mapa: HTMLElement): boolean {
-  if (pueblo3d) return true;
-  const escena = mapa.querySelector<HTMLElement>('.ciudad3d-escena');
-  const plano = app.querySelector<HTMLElement>('.pueblo-plano');
-  const tooltip = app.querySelector<HTMLElement>('.asent-tooltip');
-  if (pueblo3dSinWebgl || !escena || !plano) return false;
-  const minimapa = new Minimapa(plano);
-  try {
-    const vista: VistaCiudad3D = new VistaCiudad3D(escena, {
-      alElegir: (id) => {
-        const pieza = id ? vista.ciudadActual()?.edificios.find((e) => e.id === id) : undefined;
-        vista.seleccionar(pieza ? { id: pieza.id, tipo: pieza.tipo } : null);
-      },
-      alPasar: (id, evento) => {
-        const pieza = id ? vista.ciudadActual()?.edificios.find((e) => e.id === id) : undefined;
-        if (!tooltip) return;
-        if (!pieza || !evento) { tooltip.hidden = true; return; }
-        tooltip.innerHTML = letreroPintado(nombreDePiezaPueblo(pieza.tipo, pieza.cultivo));
-        tooltip.hidden = false;
-        tooltip.style.left = `${Math.min(window.innerWidth - tooltip.offsetWidth - 8, evento.clientX + 14)}px`;
-        tooltip.style.top = `${Math.min(window.innerHeight - tooltip.offsetHeight - 8, evento.clientY + 14)}px`;
-      },
-      alMover: (huella) => minimapa.fijarHuella(huella),
-    });
-    plano.parentElement?.addEventListener('click', (evento) => vista.centrar(minimapa.puntoLocal(evento)));
-    pueblo3d = { vista, minimapa, plano: '', suelo: false };
-    return true;
-  } catch (error) {
-    console.warn('Sin WebGL para el pueblo en 3D; queda el trazado en 2D.', error);
-    minimapa.destruir();
-    pueblo3dSinWebgl = true;
-    return false;
-  }
-}
-
-function desmontarPueblo3D(): void {
-  pueblo3d?.vista.destruir();
-  pueblo3d?.minimapa.destruir();
-  pueblo3d = null;
-}
-
-/** El centro del pueblo: la vista 3D con su planta de minimapa si el motor la manda (y hay WebGL), si no el anillo de huecos. */
-function pintarCentroPueblo(p: ProyeccionJugador, pueblo: PuebloDeMapa): void {
-  const mapa = app.querySelector<HTMLElement>('.pueblo-mapa');
-  const lienzo = mapa?.querySelector<HTMLElement>('.pueblo-lienzo');
-  const escenaEl = mapa?.querySelector<HTMLElement>('.ciudad3d-escena');
-  const mini = app.querySelector<HTMLElement>('.pueblo-mini');
-  const planoEl = mini?.querySelector<HTMLElement>('.pueblo-plano');
-  const aviso = app.querySelector<HTMLElement>('.pueblo-aviso-batalla');
-  if (!mapa || !lienzo || !escenaEl || !mini || !planoEl) return;
-  const delMotor = p.escenasPueblo.find((e) => e.puebloId === pueblo.id), opciones = { instante: p.instante, epoca: delMotor?.estiloEpocaMadre };
-  // las aldeas de cultivo y las ganaderas de nivel 1 a 3, con la planta de la batalla (la del motor no se usa)
-  const visita = delMotor && pueblo.nivelAldea ? aldeaDeVisita(delMotor, pueblo.nivelAldea, opciones) : null, escena = visita?.escena ?? delMotor;
-  const plano = escena ? svgPlanoPueblo(escena) : '';
-  const en3d = Boolean(escena && plano) && montarPueblo3D(mapa);
-  mapa.classList.toggle('asent-mapa-3d', en3d);
-  app.querySelector('.pueblo-screen')?.classList.toggle('sin-3d', !en3d);
-  escenaEl.hidden = !en3d;
-  mini.hidden = !en3d;
-  lienzo.hidden = en3d;
-  if (aviso) aviso.hidden = !(en3d && pueblo.batallaId);
-  if (!en3d || !escena || !pueblo3d) { pintar(lienzo, htmlTrazadoPueblo(p, pueblo, escaparHtml), undefined, 'pueblo-trazado'); return; }
-  const c3 = pueblo3d;
-  if (c3.plano !== plano) {
-    c3.plano = plano;
-    planoEl.innerHTML = plano;
-    c3.vista.fijar(visita?.ciudad ?? puebloEnVista(escena, opciones));
-    const encuadre = encuadreDeSvg(planoEl.querySelector('svg'));
-    if (encuadre) c3.minimapa.fijarEncuadre(encuadre);
-  }
-  if (!c3.suelo) {
-    c3.suelo = true;
-    void sincronizarMapa(p.mapaId).then((m) => {
-      const suelo = colorDelSueloEn(m, pueblo.posicion);
-      if (pueblo3d === c3) c3.vista.fijarMundo(pueblo.posicion, m.config.ancho, m.config.alto);
-      void mundoDeBatalla(m).then((w) => { if (w && pueblo3d === c3) c3.vista.fijarTerreno(w); });
-      if (suelo && pueblo3d === c3) c3.vista.fijarSuelo((suelo[0] << 16) | (suelo[1] << 8) | suelo[2]);
-    }).catch(() => {});
-  }
-}
-
-function pintarPueblo(p: ProyeccionJugador): void {
-  const pueblo = puebloActual(p);
-  const almacen = app.querySelector<HTMLElement>('.pueblo-almacen');
-  const lado = app.querySelector<HTMLElement>('.pueblo-lado');
-  const ventana = app.querySelector<HTMLElement>('.pueblo-screen .asent-ventana');
-  const titulo = ventana?.querySelector<HTMLElement>('.asent-ventana-titulo');
-  const blason = app.querySelector<HTMLElement>('.pueblo-screen .asent-blason');
-  const riel = app.querySelector<HTMLElement>('.pueblo-screen .asent-riel');
-  if (!pueblo || !almacen || !lado || !ventana || !titulo || !blason || !riel) return;
-  const repintar = (): void => { const q = estadoCliente.proyeccionUltima; if (q) pintarPueblo(q); };
-  pintarCentroPueblo(p, pueblo);
-  const madre = p.asentamientos.find((a) => a.id === pueblo.madreId)?.nombre ?? p.asentamientosAvistados.find((a) => a.id === pueblo.madreId)?.nombre
-    ?? p.asentamientosConocidos.find((a) => a.asentamientoId === pueblo.madreId)?.nombre;
-  pintar(blason, htmlBlasonInterior({
-    icono: iconoDePueblo(pueblo.tipo, undefined, pueblo.cultivo), nombre: nombreDePueblo(pueblo),
-    lineas: [...(madre ? [`De ${madre}`] : []), pueblo.propio ? 'De tu Facción' : 'De visita'],
-  }, escaparHtml), undefined, 'blason-pueblo');
-  const htmlAlmacen = htmlPlacaDeRecursos('almacen', 'Almacén', pueblo.almacen, escaparHtml, pueblo.capacidad || undefined);
-  almacen.hidden = false;
-  pintar(almacen, htmlAlmacen, undefined, 'pueblo-almacen');
-  const partes = pestanasDePueblo(p, pueblo);
-  if (ventanaPueblo && !partes.some(([id]) => id === ventanaPueblo)) ventanaPueblo = null;
-  pintar(riel, htmlRielInterior(partes.map(([id, t]) => ({ id, titulo: t })), ventanaPueblo, escaparHtml),
-    () => riel.querySelectorAll<HTMLButtonElement>('[data-parte]').forEach((b) => b.addEventListener('click', () => {
-      const parte = b.dataset.parte as PestanaPueblo;
-      abrirPartePueblo(ventanaPueblo === parte ? null : parte);
-    })), 'riel-pueblo');
-  const abierta = ventanaPueblo;
-  if (!abierta) { ventana.hidden = true; vaciar(lado); return; }
-  ventana.hidden = false;
-  ventana.dataset.ancho = 'normal';
-  pintar(titulo, htmlTituloDeParte(abierta, partes.find(([id]) => id === abierta)?.[1] ?? abierta, escaparHtml), undefined, 'titulo-pueblo');
-  pintar(lado, htmlCuerpoPueblo(p, pueblo, abierta, escaparHtml), () => cablearInteriorPueblo(lado, p, pueblo, ejecutarYRefrescar, repintar), `pueblo-${abierta}`);
-}
-
-// --- PANTALLA DE DENTRO DE UNA AVANZADA (Víctor, 2026-11-07) ---------------------------------------------------------------------
-// Como el pueblo: el esqueleto común (`.plaza-3d`), con la avanzada en 3D detrás (su recinto y lo de dentro salen de su etapa, `ciudad3d/avanzada.ts`;
-// sin WebGL, su planta en 2D), el blasón, su almacén abajo (fuerte y ciudadela), el riel con sus partes (`ui/avanzadas.ts`) y el minimapa.
-
-let ventanaAvanzada: ParteAvanzada | null = null;
-let avanzada3d: { vista: VistaCiudad3D; minimapa: Minimapa; clave: string; suelo: boolean } | null = null;
-let avanzada3dSinWebgl = false;
-
-const NOMBRE_PIEZA_AVANZADA: Record<string, string> = { torreVigia: 'Torre de vigía', torreHomenaje: 'Torre del homenaje' };
-const nombreDePiezaAvanzada = (tipo: string): string => NOMBRE_PIEZA_AVANZADA[tipo] ?? EDIFICIO_NOMBRE[tipo] ?? tipo;
-
-function montarAvanzada(): void {
-  const proyeccion = estadoCliente.proyeccionUltima;
-  const x = proyeccion && avanzadaActual(proyeccion);
-  if (!proyeccion || !x) { montar('cargando'); return; }
-  ventanaAvanzada = null;
-  ventanaPlaza = null;
-  app.innerHTML = `<div class="asent-screen avanzada-screen plaza-3d" style="--faccion:${colorMio(proyeccion)}">
-    ${htmlBarraJugador(proyeccion, escaparHtml)}
-    <div class="asent-cuerpo">
-      <div class="asent-centro">
-        <div class="asent-mapa avanzada-mapa">
-          <div class="ciudad3d-escena" hidden></div>
-          <div class="asent-lienzo avanzada-lienzo"></div>
-        </div>
-      </div>
-      <aside class="asent-izq"><div class="asent-blason"></div></aside>
-      <p class="pueblo-aviso-batalla" hidden>La están atacando: si sigues dentro, defiendes.</p>
-      <div class="asent-pie avanzada-almacen" hidden></div>
-      <nav class="asent-riel" aria-label="Partes de la avanzada"></nav>
-      <div class="asent-lienzo asent-minimapa avanzada-mini" title="Minimapa: un clic lleva la vista ahí" hidden><div class="avanzada-plano"></div></div>
-      <header class="asent-barra">
-        <div class="asent-barra-acciones"><button id="btn-salir-mundo" class="btn-primary" type="button">Salir al mundo</button></div>
-      </header>
-      <section class="asent-ventana" role="dialog" aria-label="Avanzada" hidden>
-        <header class="asent-ventana-cab"><div class="asent-ventana-titulo"></div><button class="asent-ventana-cerrar" type="button" data-ventana-cerrar title="Cerrar (Esc)" aria-label="Cerrar">✕</button></header>
-        <div class="asent-edif-cuerpo avanzada-lado"></div>
-      </section>
-      ${HTML_SALIDA}
-    </div>
-    <div class="asent-tooltip" hidden></div>
-    <aside class="jugador-panel" hidden></aside>
-    ${htmlMedallon()}
-  </div>`;
-  vigilarPieArriba(app.querySelector<HTMLElement>('.plaza-3d'));
-  const contenedor = app.querySelector<HTMLElement>('.asent-screen')!;
-  cablearMedallon(contenedor);
-  cablearBarraJugador(contenedor);
-  contenedor.querySelector('#btn-salir-mundo')?.addEventListener('click', abrirVentanaSalida);
-  contenedor.querySelector('[data-ventana-cerrar]')?.addEventListener('click', () => abrirParteAvanzada(null));
-  let sondeando = false;
-  const sondeo = setInterval(() => {
-    if (sondeando || !document.querySelector('.avanzada-screen') || !hayQueSondear()) return;
-    sondeando = true;
-    void refrescarDatosJuego().catch(() => {}).finally(() => { sondeando = false; });
-  }, 3000);
-  limpiarPantalla = () => { clearInterval(sondeo); desmontarAvanzada3D(); };
-}
-
-function abrirParteAvanzada(parte: ParteAvanzada | null): void {
-  if (parte && ventanaSalidaAbierta) cerrarVentanaSalida();
-  ventanaAvanzada = parte;
-  const p = estadoCliente.proyeccionUltima;
-  if (p) pintarAvanzada(p);
-}
-
-document.addEventListener('keydown', (ev) => {
-  if (ev.key !== 'Escape' || ventanaSalidaAbierta || document.querySelector('.dialogo-velo, .eleccion-clic')) return;
-  if (ventanaAvanzada && document.querySelector('.avanzada-screen')) abrirParteAvanzada(null);
-});
-
-function montarAvanzada3D(mapa: HTMLElement): boolean {
-  if (avanzada3d) return true;
-  const escena = mapa.querySelector<HTMLElement>('.ciudad3d-escena');
-  const plano = app.querySelector<HTMLElement>('.avanzada-plano');
-  const tooltip = app.querySelector<HTMLElement>('.asent-tooltip');
-  if (avanzada3dSinWebgl || !escena || !plano) return false;
-  const minimapa = new Minimapa(plano);
-  try {
-    const vista: VistaCiudad3D = new VistaCiudad3D(escena, {
-      alElegir: (id) => {
-        const pieza = id ? vista.ciudadActual()?.edificios.find((e) => e.id === id) : undefined;
-        vista.seleccionar(pieza ? { id: pieza.id, tipo: pieza.tipo } : null);
-      },
-      alPasar: (id, evento) => {
-        const pieza = id ? vista.ciudadActual()?.edificios.find((e) => e.id === id) : undefined;
-        if (!tooltip) return;
-        if (!pieza || !evento) { tooltip.hidden = true; return; }
-        tooltip.innerHTML = letreroPintado(nombreDePiezaAvanzada(pieza.tipo));
-        tooltip.hidden = false;
-        tooltip.style.left = `${Math.min(window.innerWidth - tooltip.offsetWidth - 8, evento.clientX + 14)}px`;
-        tooltip.style.top = `${Math.min(window.innerHeight - tooltip.offsetHeight - 8, evento.clientY + 14)}px`;
-      },
-      alMover: (huella) => minimapa.fijarHuella(huella),
-    });
-    plano.parentElement?.addEventListener('click', (evento) => vista.centrar(minimapa.puntoLocal(evento)));
-    avanzada3d = { vista, minimapa, clave: '', suelo: false };
-    return true;
-  } catch (error) {
-    console.warn('Sin WebGL para la avanzada en 3D; queda su planta en 2D.', error);
-    minimapa.destruir();
-    avanzada3dSinWebgl = true;
-    return false;
-  }
-}
-
-function desmontarAvanzada3D(): void {
-  avanzada3d?.vista.destruir();
-  avanzada3d?.minimapa.destruir();
-  avanzada3d = null;
-}
-
-function pintarCentroAvanzada(p: ProyeccionJugador, x: AvanzadaDeMapa): void {
-  const mapa = app.querySelector<HTMLElement>('.avanzada-mapa');
-  const lienzo = mapa?.querySelector<HTMLElement>('.avanzada-lienzo');
-  const escenaEl = mapa?.querySelector<HTMLElement>('.ciudad3d-escena');
-  const mini = app.querySelector<HTMLElement>('.avanzada-mini');
-  const planoEl = mini?.querySelector<HTMLElement>('.avanzada-plano');
-  const aviso = app.querySelector<HTMLElement>('.avanzada-screen .pueblo-aviso-batalla');
-  if (!mapa || !lienzo || !escenaEl || !mini || !planoEl) return;
-  const ciudad = avanzadaEnVista(x, { instante: p.instante, epoca: x.estiloEpocaMadre });
-  const plano = ciudad ? svgPlanoAvanzada(ciudad, nombreDePiezaAvanzada) : '';
-  const en3d = Boolean(ciudad) && montarAvanzada3D(mapa);
-  mapa.classList.toggle('asent-mapa-3d', en3d);
-  app.querySelector('.avanzada-screen')?.classList.toggle('sin-3d', !en3d);
-  escenaEl.hidden = !en3d;
-  mini.hidden = !en3d;
-  lienzo.hidden = en3d;
-  if (aviso) aviso.hidden = !x.batallaId;
-  if (!en3d || !ciudad || !avanzada3d) { pintar(lienzo, `<div class="avanzada-plano-2d">${plano}</div>`, undefined, `avanzada-plano:${x.etapa}:${x.enRuinas}`); return; }
-  const c3 = avanzada3d;
-  const clave = `${x.id}:${x.etapa}:${x.enRuinas}`;
-  if (c3.clave !== clave) {
-    c3.clave = clave;
-    planoEl.innerHTML = plano;
-    c3.vista.fijar(ciudad);
-    const encuadre = encuadreDeSvg(planoEl.querySelector('svg'));
-    if (encuadre) c3.minimapa.fijarEncuadre(encuadre);
-  }
-  if (!c3.suelo) {
-    c3.suelo = true;
-    void sincronizarMapa(p.mapaId).then((m) => {
-      const suelo = colorDelSueloEn(m, x.posicion);
-      if (avanzada3d === c3) c3.vista.fijarMundo(x.posicion, m.config.ancho, m.config.alto);
-      void mundoDeBatalla(m).then((w) => { if (w && avanzada3d === c3) c3.vista.fijarTerreno(w); });
-      if (suelo && avanzada3d === c3) c3.vista.fijarSuelo((suelo[0] << 16) | (suelo[1] << 8) | suelo[2]);
-    }).catch(() => {});
-  }
-}
-
-function pintarAvanzada(p: ProyeccionJugador): void {
-  const x = avanzadaActual(p);
-  const almacen = app.querySelector<HTMLElement>('.avanzada-almacen');
-  const lado = app.querySelector<HTMLElement>('.avanzada-lado');
-  const ventana = app.querySelector<HTMLElement>('.avanzada-screen .asent-ventana');
-  const titulo = ventana?.querySelector<HTMLElement>('.asent-ventana-titulo');
-  const blason = app.querySelector<HTMLElement>('.avanzada-screen .asent-blason');
-  const riel = app.querySelector<HTMLElement>('.avanzada-screen .asent-riel');
-  if (!x || !almacen || !lado || !ventana || !titulo || !blason || !riel) return;
-  pintarCentroAvanzada(p, x);
-  const madre = madreDe(p, x);
-  pintar(blason, htmlBlasonInterior({
-    icono: iconoDeAvanzada(x.etapa, 46), nombre: nombreDeEtapa(x.etapa),
-    lineas: [`De ${madre.nombre}`, x.enRuinas ? 'En ruinas' : x.propia ? 'De tu Facción' : 'De visita'],
-  }, escaparHtml), undefined, 'blason-avanzada');
-  const pie = almacenDelPie(x);
-  almacen.hidden = !pie;
-  if (pie) pintar(almacen, htmlPlacaDeRecursos('almacen', 'Almacén', pie.recursos, escaparHtml, pie.capacidad), undefined, 'avanzada-almacen');
-  const partes = partesDeAvanzada(x);
-  if (ventanaAvanzada && !partes.some(([id]) => id === ventanaAvanzada)) ventanaAvanzada = null;
-  pintar(riel, htmlRielInterior(partes.map(([id, t]) => ({ id, titulo: t })), ventanaAvanzada, escaparHtml),
-    () => riel.querySelectorAll<HTMLButtonElement>('[data-parte]').forEach((b) => b.addEventListener('click', () => {
-      const parte = b.dataset.parte as ParteAvanzada;
-      abrirParteAvanzada(ventanaAvanzada === parte ? null : parte);
-    })), 'riel-avanzada');
-  const abierta = ventanaAvanzada;
-  if (!abierta) { ventana.hidden = true; vaciar(lado); return; }
-  ventana.hidden = false;
-  ventana.dataset.ancho = 'normal';
-  pintar(titulo, htmlTituloDeParte(abierta, partes.find(([id]) => id === abierta)?.[1] ?? abierta, escaparHtml), undefined, 'titulo-avanzada');
-  pintar(lado, htmlParteAvanzada(p, x, abierta, escaparHtml), () => cablearAvanzada(lado, p, x, ejecutarYRefrescar), `avanzada-${abierta}`);
-}
-
-/** Vuelca la proyección en la pantalla Campamento (en cada refresco). No toca el DOM de lo que no cambió, para no llevarse lo que se escribe. */
-function pintarCampamento(p: ProyeccionJugador, campamento: CampamentoMercenarios): void {
-  const pantalla = app.querySelector<HTMLElement>('.camp-screen'), lienzo = pantalla?.querySelector<HTMLElement>('.camp-plano');
-  if (!pantalla || !lienzo) return;
-  // La planta de ESTE campamento: el héroe puede tener el ámbito de más de uno (donde reside y donde está), y antes se tomaba el primero que
-  // saliera, que según el orden de llegada era este o el otro: la planta aparecía y desaparecía. Si en un refresco aún no está, se deja la que
-  // hay en vez de vaciar el lienzo.
-  const escena = p.escenasCampamento.find((e) => e.campamentoId === campamento.id);
-  const plano = escena ? svgPlanoCampamento(escena) : '';
-  if (plano && lienzo.dataset.pintado !== plano) { lienzo.innerHTML = plano; lienzo.dataset.pintado = plano; }
-  if (escena && plano) pintarCampamento3D(p, campamento, escena, plano);
-
-  const blason = pantalla.querySelector<HTMLElement>('.pz-blason')!, barra = pantalla.querySelector<HTMLElement>('.pz-barra')!, riel = pantalla.querySelector<HTMLElement>('.pz-riel')!, losa = pantalla.querySelector<HTMLElement>('.pz-losa')!;
-  const alternar = (v: VentanaPlaza): void => abrirVentanaCampamento(ventanaCamp === v ? null : v);
-  pintar(blason, htmlBlasonCampamento(p, campamento), () => alTocar(blason, 'data-abrir', (v) => alternar(v as VentanaPlaza)), 'blason-camp');
-  pintar(barra, htmlBarraCampamento(p, campamento), () => {
-    alTocar(barra, 'data-abrir', (v) => alternar(v as VentanaPlaza));
+  const parte = (clase: string): HTMLElement => pantalla.querySelector<HTMLElement>(clase)!;
+  const blason = parte('.pz-blason'), barra = parte('.pz-barra'), riel = parte('.pz-riel'), ataque = parte('.asent-ocupacion'), losa = parte('.pz-losa');
+  const alternar = (v: string): void => abrirVentanaInterior(ventanaInterior === v ? null : v as VentanaPlaza);
+  pintar(blason, i.blason, () => alTocar(blason, 'data-abrir', alternar), 'blason-interior');
+  ataque.hidden = !i.ataque;
+  pintar(ataque, i.ataque, undefined, 'ataque-interior');
+  barra.hidden = !i.barra;
+  pintar(barra, i.barra, () => {
+    alTocar(barra, 'data-abrir', alternar);
     alTocar(barra, 'data-bolsa', () => { elegirPestanaBase('bienes'); alternarBase(true); });
-    alTocar(barra, 'data-llenar', (_v, b) => void mandar({ ejecutar: ejecutarYRefrescar }, b, 'repostarEnCampamento', { campamentoId: campamento.id }));
-  }, 'barra-camp');
-  const ventanas = ventanasDeCampamento(p, campamento);
-  if (!ventanas.some(([v]) => v === ventanaCamp)) ventanaCamp = null;
-  pintar(riel, ventanas.map(([v, nombre, dib]) => `<button type="button" data-ventana-plaza="${v}" aria-pressed="${v === ventanaCamp}">${dibujo(dib)}<span>${nombre}</span></button>`).join(''), () => alTocar(riel, 'data-ventana-plaza', (v) => alternar(v as VentanaPlaza)), 'riel-camp');
-  losa.hidden = !ventanaCamp;
-  if (ventanaCamp) pintarLosaDeCampamento(contextoCampamento(p, campamento, losa), ventanaCamp, subDeVentana[ventanaCamp]);
+    alTocar(barra, 'data-llenar', (_v, b) => void mandar({ ejecutar: ejecutarYRefrescar }, b, ...i.llenar()));
+  }, 'barra-interior');
+  if (!i.ventanas.some(([v]) => v === ventanaInterior)) ventanaInterior = null;
+  pintar(riel, i.ventanas.map(([v, nombre, dib]) => `<button type="button" data-ventana-plaza="${v}" aria-pressed="${v === ventanaInterior}">${dibujo(dib)}<span>${nombre}</span></button>`).join(''), () => alTocar(riel, 'data-ventana-plaza', alternar), 'riel-interior');
+  losa.hidden = !ventanaInterior;
+  if (ventanaInterior) i.pintarLosa(losa, ventanaInterior);
   else { vaciar(losa); quitarMapa(); }
 }
 
@@ -948,7 +623,7 @@ function renderSeleccionMapa(): void {
   // cada ficha dice qué ventanas abren sus botones de la puerta; las que no dicen nada, ninguna
   ofrecerVentanas(claveSeleccion(), {});
   renderSeleccionMapaCuerpo();
-  pintarVentanaPuerta(document.querySelector<HTMLElement>('.mapa-screen > .puerta-ventana'), () => renderSeleccionMapa());
+  pintarVentanaPuerta(document.querySelector<HTMLElement>('.mapa-screen > .puerta-losa'), () => renderSeleccionMapa());
   const cont = document.querySelector<HTMLElement>('.mu-carta');
   if (errorSeleccion && errorSeleccion.clave !== claveSeleccion()) errorSeleccion = null;
   const error = cont?.querySelector<HTMLElement>('#mapa-seleccion-error');
@@ -1092,12 +767,12 @@ function puertaDePlaza(p: ProyeccionJugador, a: AsentamientoEnMapa): { acciones:
   const sitios = interior ? [...(lider && interior.almacen ? [sitioDePlaza(p, interior)] : []), ...(p.heroe.residenciaId === a.id ? [sitioPersonal(p)] : [])] : [];
   if (interior && sitios.length) {
     acciones.push({ id: 'almacen', etiqueta: 'Almacén', icono: 'e-almacen', ventana: true, titulo: 'Pasa bienes entre un almacén y el carro de tu columna sin entrar.' });
-    ventanas.almacen = () => ({ titulo: 'Almacén', icono: 'e-almacen', barro: true, html: htmlCarro(contexto(interior, document.createElement('div')), sitios).html, cablear: (cuerpo) => cablearCarro(contexto(interior, cuerpo), sitios) });
+    ventanas.almacen = () => ({ titulo: 'Almacén', icono: 'e-almacen', html: htmlCarro(contexto(interior, document.createElement('div')), sitios).html, cablear: (cuerpo) => cablearCarro(contexto(interior, cuerpo), sitios) });
   }
   if (interior) {
     acciones.push({ id: 'guarnicion', etiqueta: 'Guarnición', icono: 'defensa', ventana: true, titulo: 'Deja o recoge tropa de tu columna sin entrar.' });
     ventanas.guarnicion = () => ({
-      titulo: 'Guarnición', icono: 'defensa', barro: true,
+      titulo: 'Guarnición', icono: 'defensa',
       html: htmlGuarnicion(contexto(interior, document.createElement('div'))).html, cablear: (cuerpo) => cablearGuarnicion(contexto(interior, cuerpo)),
     });
   }
@@ -1557,8 +1232,8 @@ function cablearBarraJugador(contenedor: HTMLElement): void {
 /** Lleva de Tu base a esa ventana del sitio donde estás, o `null` si aquí no la hay. Donde no caben las dos, la base se cierra. */
 function irDesdeLaBase(v: VentanaPlaza, parte?: string): (() => void) | null {
   const p = estadoCliente.proyeccionUltima, a = p?.asentamientos[0], c = p && campamentoActual(p);
-  const abrir = p && a && document.querySelector('.ciudad-screen') && ventanaDisponible(v, p, a) && ventanaUsable(v, a) ? () => irAVentana(v, parte)
-    : p && c && document.querySelector('.camp-screen') && ventanasDeCampamento(p, c).some(([id]) => id === v) ? () => abrirVentanaCampamento(v, parte) : null;
+  const abrir = p && a && pantallaMontada === 'asentamiento' && ventanaDisponible(v, p, a) && ventanaUsable(v, a) ? () => irAVentana(v, parte)
+    : p && c && ventanasDeCampamento(p, c).some(([id]) => id === v) ? () => abrirVentanaInterior(v, parte) : null;
   return abrir && (() => { if (window.innerWidth < 1100) alternarBase(false); abrir(); });
 }
 
@@ -1959,14 +1634,14 @@ function montarMapa(): void {
   destinoMarcha = null;
   app.innerHTML = `<div class="mapa-screen mundo-screen hud-barro" style="--faccion:${colorMio(proyeccion)}">
     <div class="mapa-lienzo"><p class="mapa-cargando">Cargando el mundo…</p></div>
-    ${htmlBarraJugador(proyeccion, escaparHtml, true)}
+    ${htmlBarraJugador(proyeccion)}
     <div class="mu-izq"><div class="pz-blason"></div></div>
     <div class="pz-barra" hidden></div>
     <div class="asent-ocupacion" role="status" hidden></div>
     <aside class="losa mu-ventana" hidden></aside>
     <aside class="jugador-panel" hidden></aside>
     <aside class="losa mu-carta" hidden></aside>
-    ${HTML_VENTANA_PUERTA}
+    <section class="losa mu-ventana vp puerta-losa" role="dialog" aria-label="Puerta" hidden></section>
     <p class="mapa-aviso" role="status" hidden></p>
     <nav class="pz-riel" aria-label="Ventanas del mundo"></nav>
     <button type="button" class="pz-salir" data-mundo="salir" hidden>${dibujo('puerta')}<span>Salir</span></button>
@@ -2087,10 +1762,8 @@ document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && ventan
 
 function abrirVentanaSalida(): void { abrirSalidaPor(''); }
 function abrirSalidaPor(parte: string): void {
-  if (ventanaCamp) abrirVentanaCampamento(null);
+  if (ventanaInterior) abrirVentanaInterior(null);
   if (ventanaPlaza) abrirVentanaPlaza(null);
-  if (ventanaPueblo) abrirPartePueblo(null);
-  if (ventanaAvanzada) abrirParteAvanzada(null);
   reiniciarVentanaSalida(parte);
   ventanaSalidaAbierta = true;
   renderVentanaSalida();
@@ -2362,7 +2035,7 @@ function montarAsentamiento(): void {
   ventanaPlaza = null;
   editandoNombrePlaza = false;
   app.innerHTML = `<div class="asent-screen ciudad-screen plaza-3d hud-barro" style="--faccion:${colorMio(proyeccion)}">
-    ${htmlBarraJugador(proyeccion, escaparHtml, true)}
+    ${htmlBarraJugador(proyeccion)}
     <div class="asent-cuerpo">
       <div class="asent-centro">
         <div class="asent-mapa asent-mapa-3d">
@@ -2815,11 +2488,9 @@ function montar(pantalla: Pantalla): void {
     case 'partidas': montarPantallaPartidas(); break;
     case 'cargando': app.innerHTML = `<div class="ent ent-partidas"><div class="ent-vacio">${dibujo('ciudad3')}<h2>Cargando la partida</h2><i class="ent-gira"></i></div></div>`; break;
     case 'heroe': montarHeroe(); break;
-    case 'campamento': montarCampamento(); break;
     case 'mapa': montarMapa(); break;
     case 'asentamiento': montarAsentamiento(); break;
-    case 'pueblo': montarPueblo(); break;
-    case 'avanzada': montarAvanzada(); break;
+    case 'campamento': case 'pueblo': case 'avanzada': montarInterior(); break;
   }
 }
 
@@ -2839,7 +2510,7 @@ function hacerPasoDelCamino(a: AccionCamino): void {
   if (!p) return;
   switch (a.tipo) {
     case 'faccion': panelJugador = 'faccion'; renderPanelJugador(true); return;
-    case 'parte': abrirVentanaCampamento(a.parte); return;
+    case 'parte': abrirVentanaInterior(a.parte); return;
     case 'salir': abrirVentanaSalida(); return;
     case 'bandidos':
       // se selecciona su ficha (con «Atacar») y la columna marcha hacia él
@@ -2867,9 +2538,7 @@ function refrescarPantalla(pantalla: Pantalla): void {
   }
   if (pantalla === 'mapa') { renderSeleccionMapa(); renderPanelRiel(); return; }
   if (pantalla === 'campamento' || pantalla === 'pueblo' || pantalla === 'avanzada' || pantalla === 'asentamiento') renderVentanaSalida();
-  if (pantalla === 'campamento') { const c = campamentoActual(proyeccion); if (c) pintarCampamento(proyeccion, c); return; }
-  if (pantalla === 'pueblo') { pintarPueblo(proyeccion); return; }
-  if (pantalla === 'avanzada') { pintarAvanzada(proyeccion); return; }
+  if (pantalla === 'campamento' || pantalla === 'pueblo' || pantalla === 'avanzada') { pintarInterior(); return; }
   if (pantalla === 'asentamiento') { renderPanelEdificios(); renderPieDePlaza(); renderPanelAsent(); programarDibujoPlaza(proyeccion); return; }
 }
 
@@ -2894,8 +2563,8 @@ function tituloDeCarga(hacia: Pantalla): string {
     case 'mapa': return pantallaMontada && EN_PARTIDA.has(pantallaMontada) ? 'Saliendo al mundo' : 'Entrando en el mundo';
     case 'asentamiento': return `Entrando en ${p?.asentamientos[0]?.nombre ?? 'la plaza'}`;
     case 'campamento': return 'Entrando en el campamento';
-    case 'pueblo': { const x = p && puebloActual(p); return x ? `Entrando en ${nombreDePueblo(x)}` : 'Entrando en el pueblo'; }
-    case 'avanzada': { const x = p && avanzadaActual(p); const e = nombreDeEtapa(x?.etapa ?? 0).toLowerCase(); return `Entrando en ${e === 'fuerte' ? 'el' : 'la'} ${e}`; }
+    case 'pueblo': { const x = p && puebloActual(p); return x ? `Entrando en ${nombreSinNivel(x)}` : 'Entrando en el pueblo'; }
+    case 'avanzada': { const x = p && avanzadaActual(p); return `Entrando en ${nombreConArticulo(x?.etapa ?? 1)}`; }
     default: return 'Cargando la partida';
   }
 }
@@ -3047,7 +2716,9 @@ function arrancar(): void {
   // F4: órdenes de administración con otra cuenta; solo de pruebas, fuera del paquete de producción (Víctor, 2026-12-13)
   if (import.meta.env.DEV) void import('./ui/panelAdmin').then(({ montarPanelAdmin }) => montarPanelAdmin({ entrar: entrarComoAdmin, datos: datosParaAdmin }));
   window.addEventListener('hashchange', enrutar);
-  alCargarSigilos(() => { const p = estadoCliente.proyeccionUltima; if (p) void dibujarPantallaSegunModo(p); });
+  const repintarTodo = (): void => { const p = estadoCliente.proyeccionUltima; if (p) void dibujarPantallaSegunModo(p); };
+  alCargarSigilos(repintarTodo);
+  repintarConDatos(repintarTodo);
   alEventoTiempoReal(alEventoDelServidor);
   alTickDeMundo(alEventoDelServidor); // el tick del reloj de mundo avisa de que hay que pedir la proyección (backend 4e037c4)
   alLlegarInforme(abrirAvisos);
