@@ -25,7 +25,7 @@ import { pintarBandidos } from './vistaBandidos';
 import { coloresDeRelieve } from '../ciudad3d/relieve';
 import { CIUDAD3D, COLOR } from '../ciudad3d/config';
 import { hash3, type CiudadEnVista } from '../ciudad3d/estado';
-import { alturaDePuente, ciudadDePlaza, dePlano as deCampo } from './campo/plaza';
+import { ciudadDePlaza, dePlano as deCampo, tableroDe } from './campo/plaza';
 import { mezclar } from '../ciudad3d/piezas';
 
 const COLOR_ZONA: Record<number, number> = {
@@ -496,22 +496,25 @@ function pintarPlaza(c: Campo, f: NonNullable<Trazado['plaza']>, base: number): 
     }
   });
   poner(new MallasDePiezas(alzarPiezas(p.lista, ciudad, altura), new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true })).grupo);
-  // los puentes: el tablero de madera a trozos de pila a pila (cada `PILAS` m), a la altura de las orillas, sobre pilas de piedra que bajan
-  // al lecho, con su pretil bajo a cada lado
+  // los puentes: el tablero de madera, con una rampa en cada punta y su pretil bajo a cada lado, sobre pilas de piedra (cada `PILAS` m) que
+  // bajan al lecho
   const pp = new Piezas(), PILAS = 13, suelo = (x: number, y: number) => alturaDelCampo(c, x, y);
   for (const b of f.puentes) {
-    const ux = Math.cos(b.giro), uy = Math.sin(b.giro), tramos = Math.max(1, Math.round(b.ancho / PILAS)), largo = b.ancho / tramos, g = b.giro - f.giro;
-    const en = (s: number) => ({ x: b.x + ux * s, y: b.y + uy * s });
-    for (let i = 0; i < tramos; i++) {
-      const m = en(-b.ancho / 2 + (i + 0.5) * largo), arriba = alturaDePuente(f, m.x, m.y, suelo)!, q = deCampo(f, m), y = (arriba - h0) / k;
-      pp.caja(COLOR.madera, q.x / k, q.y / k, (largo + 0.3) / k, b.fondo / k, 0.8 / k, g, y - 0.8 / k);
-      for (const lado of [-1, 1]) {
-        const o = { x: q.x - Math.sin(g) * lado * (b.fondo / 2 - 0.4), y: q.y + Math.cos(g) * lado * (b.fondo / 2 - 0.4) };
-        pp.caja(COLOR.maderaOscura, o.x / k, o.y / k, largo / k, 0.5 / k, 1 / k, g, y);
-      }
-      if (i === 0) continue;
-      const pie = en(-b.ancho / 2 + i * largo), qp = deCampo(f, pie), fondo = suelo(pie.x, pie.y) - 1;
-      pp.caja(COLOR.piedra, qp.x / k, qp.y / k, 3 / k, (b.fondo - 3) / k, (arriba - 0.8 - fondo) / k, g, (fondo - h0) / k);
+    const alto = tableroDe(b, c), n = Math.ceil(b.ancho / 2), perfil = Array.from({ length: n + 1 }, (_, i) => { const s = b.ancho * (i / n - 0.5); return new THREE.Vector2(s, alto(s)); });
+    const tabla = (color: number, ancho: number, lado: number, sube: number, baja: number) => {
+      const g = new THREE.ExtrudeGeometry(new THREE.Shape([...perfil.map((q) => new THREE.Vector2(q.x, q.y + sube)), ...perfil.map((q) => new THREE.Vector2(q.x, q.y - baja)).reverse()]), { depth: ancho, bevelEnabled: false });
+      const o = new THREE.Mesh(g.translate(0, 0, lado - ancho / 2), new THREE.MeshLambertMaterial({ color, flatShading: true }));
+      o.castShadow = o.receiveShadow = true;
+      o.rotation.y = -b.giro;
+      o.position.set(b.x, 0, b.y);
+      grupo.add(o);
+    };
+    tabla(COLOR.madera, b.fondo, 0, 0, 0.8);
+    for (const lado of [-1, 1]) tabla(COLOR.maderaOscura, 0.5, lado * (b.fondo / 2 - 0.4), 1, 0);
+    const pilas = Math.max(1, Math.round(b.ancho / PILAS));
+    for (let i = 1; i < pilas; i++) {
+      const s = b.ancho * (i / pilas - 0.5), pie = { x: b.x + Math.cos(b.giro) * s, y: b.y + Math.sin(b.giro) * s }, q = deCampo(f, pie), fondo = suelo(pie.x, pie.y) - 1;
+      pp.caja(COLOR.piedra, q.x / k, q.y / k, 3 / k, (b.fondo - 3) / k, (alto(s) - 0.8 - fondo) / k, b.giro - f.giro, (fondo - h0) / k);
     }
   }
   poner(new MallasDePiezas(pp.lista, new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true })).grupo);

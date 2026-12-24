@@ -12,7 +12,7 @@ import type { Sigilo } from '../../contrato/gen/bronzeage/v1/common_pb';
 import { ClaseCelda, type CeldaMuro, type EstadoEdificio, type EstiloEpoca, type RectLocal } from '../../contrato/gen/bronzeage/v1/entities_pb';
 import { CIUDAD3D } from '../../ciudad3d/config';
 import { ALTO_DE_ADARVE, ejeDePuerta, enRampa, GRUESO, MEDIO_PASO, vecinasDeMuro } from '../../ciudad3d/murallas';
-import { PARAMETROS, type P, type Spawns } from './generador';
+import { alturaDelCampo, PARAMETROS, type Campo, type P, type Spawns } from './generador';
 import { anchoJunto } from '../../terreno/tipos';
 import type { Caja, Trazado } from './pueblo';
 import { TORRE, type SitioDeTorre } from '../../../servidor-batalla/torres';
@@ -468,14 +468,29 @@ function puentesDe(calles: RectLocal[], agua: (q: P) => boolean): Caja[] {
   });
 }
 
-/** La altura (m del campo) del tablero de un puente de `f` (en el campo) en (x, y), de la orilla de una punta a la de la otra, con el `suelo`
- * del campo; null fuera de los puentes. */
-export function alturaDePuente(f: Pick<Plaza, 'puentes'>, x: number, y: number, suelo: (x: number, y: number) => number): number | null {
-  const c = f.puentes.find((p) => aCajaDePlaza(p, { x, y }) === 0);
-  if (!c) return null;
-  const ux = Math.cos(c.giro), uy = Math.sin(c.giro), h = c.ancho / 2 - 2;
-  const a = suelo(c.x - ux * h, c.y - uy * h), b = suelo(c.x + ux * h, c.y + uy * h), t = ((x - c.x) * ux + (y - c.y) * uy) / c.ancho + 0.5;
-  return a + (b - a) * Math.min(1, Math.max(0, t)) + 0.6;
+/** Lo que el tablero de un puente libra del agua, y lo que mide la rampa de cada punta (m). */
+const PUENTE = { sobreElAgua: 1.2, rampa: 10 };
+const tableros = new WeakMap<Caja, (s: number) => number>();
+/** La altura (m del campo) del tablero del puente `b` a `s` m de su centro, a lo largo: de una orilla a la otra, en rampa hasta librar el agua
+ * más alta de toda su huella (la del río, que baja de un lado del puente al otro). */
+export function tableroDe(b: Caja, c: Campo): (s: number) => number {
+  let r = tableros.get(b);
+  if (r) return r;
+  const ux = Math.cos(b.giro), uy = Math.sin(b.giro), m = b.ancho / 2, lados = [-b.fondo / 2, 0, b.fondo / 2], paso = c.pasoAlturas / 2;
+  const en = (s: number, l: number): P => ({ x: b.x + ux * s - uy * l, y: b.y + uy * s + ux * l }), indice = (v: number) => Math.round((v + c.lado / 2) / c.pasoAlturas);
+  let agua = -Infinity;
+  for (let s = -m; s <= m; s += paso) for (let l = -b.fondo / 2; l <= b.fondo / 2; l += paso) { const q = en(s, l), v = c.lamina[indice(q.y) * c.nAlturas + indice(q.x)]!; if (v > agua) agua = v; }
+  const orilla = (s: number) => Math.max(...lados.map((l) => { const q = en(s, l); return alturaDelCampo(c, q.x, q.y); })) + 0.1;
+  const de = orilla(-m), a = orilla(m), alto = agua + PUENTE.sobreElAgua;
+  r = (s) => Math.max(de + ((a - de) * (s + m)) / b.ancho, Math.min(alto, de + ((alto - de) * (s + m)) / PUENTE.rampa, a + ((alto - a) * (m - s)) / PUENTE.rampa));
+  tableros.set(b, r);
+  return r;
+}
+
+/** La altura (m del campo) del tablero del puente de `f` (en el campo) en (x, y); null fuera de los puentes. */
+export function alturaDePuente(f: Pick<Plaza, 'puentes'>, x: number, y: number, c: Campo): number | null {
+  const b = f.puentes.find((p) => aCajaDePlaza(p, { x, y }) === 0);
+  return b ? tableroDe(b, c)((x - b.x) * Math.cos(b.giro) + (y - b.y) * Math.sin(b.giro)) : null;
 }
 
 /** ¿Hay agua en el punto `q` (m) del plano de la plaza `m`? La del recorte de su foto: lago o mar (la muestra más cercana) o un río, con su
