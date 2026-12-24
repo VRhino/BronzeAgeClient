@@ -568,11 +568,11 @@ function vanosDeEscalera(p: Piezas, tr: Tramo, alto: number): void {
 }
 
 /** Las hojas de la puerta de piedra de una Era y un nivel (2 o 3), en ul: lo alto de cada una (desde 0,05), lo que salen del centro del muro
- * hacia fuera, su madera y sus bandas. Lo usa también la batalla (`pintarPuertas`, `batalla/vista.ts`), para que cerradas llenen el mismo hueco. */
-export function hojasDePiedra(era: number, nivel: number): { alto: number; fuera: number; color: number; banda: number; bandas: number } {
-  const fuera = GRUESO / 2 - 0.35;
-  if (era > 1) return { alto: Math.min(2.0, altoDeMuro(era, nivel) - 0.25) - 0.15, fuera, color: COLOR.madera, banda: era >= 3 ? COLOR.bronce : COLOR.maderaOscura, bandas: 2 };
-  return nivel === 2 ? { alto: 1.8, fuera, color: COLOR.madera, banda: COLOR.bronce, bandas: 2 } : { alto: 2.4, fuera, color: COLOR.maderaOscura, banda: COLOR.bronce, bandas: 3 };
+ * hacia fuera, su madera y sus bandas; `paso`, lo alto del hueco hasta el dintel. Lo usa también la batalla (`pintarPuertas`, `batalla/vista.ts`), para que cerradas llenen el mismo hueco. */
+export function hojasDePiedra(era: number, nivel: number): { alto: number; paso: number; fuera: number; color: number; banda: number; bandas: number } {
+  const fuera = GRUESO / 2 - 0.35, Hp = Math.min(2.0, altoDeMuro(era, nivel) - 0.25);
+  if (era > 1) return { alto: Hp - 0.15, paso: Hp - 0.05, fuera, color: COLOR.madera, banda: era >= 3 ? COLOR.bronce : COLOR.maderaOscura, bandas: 2 };
+  return nivel === 2 ? { alto: 1.8, paso: 1.95, fuera, color: COLOR.madera, banda: COLOR.bronce, bandas: 2 } : { alto: 2.4, paso: 2.6, fuera, color: COLOR.maderaOscura, banda: COLOR.bronce, bandas: 3 };
 }
 
 /** Lo alto del muro de una Era y un nivel (para los andamios de la mejora). */
