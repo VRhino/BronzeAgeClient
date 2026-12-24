@@ -3,7 +3,7 @@
 // del hilo del campo (`campoAparte.ts`) por `postMessage`. Un índice por cubos dice qué cajas y tramos tocan cada cubo, y `choca` solo mira los cercanos.
 import type { BattleTicket } from '../src/contrato/gen/bronzeage/v1/battle_pb';
 import { ZONA, type Campo } from '../src/batalla/campo/generador';
-import { estampar, refinar, SUELO, trazadoDelTicket, type Caja, type Rejilla, type Trazado, type Tramo } from '../src/batalla/campo/pueblo';
+import { abrirCalles, estampar, refinar, SUELO, trazadoDelTicket, type Caja, type Rejilla, type Trazado, type Tramo } from '../src/batalla/campo/pueblo';
 
 interface P {
   x: number;
@@ -82,6 +82,8 @@ export function sueloDe(t: BattleTicket, c: Campo): { noSePisa: Rejilla; solidos
   const zonas = { lado: c.lado, celda: c.celdaZonas, n: c.nZonas, celdas: c.zonas.map((z) => (z === ZONA.honda || z === ZONA.acantilado ? SUELO.noSePisa : SUELO.libre)) };
   const pueblo = c.spawns && trazadoDelTicket(t, c.spawns);
   const noSePisa = refinar(zonas, CELDA_CAMINO);
+  abrirCalles(pueblo, noSePisa);
+  abrirCalles(pueblo, zonas, zonas.celda / 2);
   if (pueblo) estampar(pueblo, noSePisa);
   return { noSePisa, solidos: solidosDe(pueblo, zonas) };
 }

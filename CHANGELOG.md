@@ -10,8 +10,14 @@ Novedades:
 - Si delante de la puerta principal no hay sitio en tierra, el atacante llega por delante de otra puerta o, si no, por el punto de tierra más cercano desde el que se puede ir a pie hasta la ciudad.
 - Si a ninguna puerta se llega por tierra, el asalto es por la muralla: las escalas y las torres van solo a los tramos a los que se llega a pie.
 - El suelo que la ciudad allana para sus casas y su muralla se anda en la batalla, aunque antes fuera una ladera empinada.
+- Las puertas de las murallas de piedra se ven abiertas y con sus hojas, ya no tapiadas, y en la batalla se pasa por ellas como se ve: por todo su hueco y, en las dobles, por sus dos pasos.
+- Al pie del torreón de cada puerta de piedra hay una escalera, con su vano abajo y arriba: por ella suben los defensores a la muralla y bajan de ella.
+- Las calles de la ciudad siempre se andan, y los defensores ya no empiezan encerrados en un patio: llegan a su puerta y a su muralla.
+- En las batallas dentro de una ciudad, las tropas ya pueden cruzar y formar en las plazas y los parques.
 
 Cliente: `campoDelTicket` (`campo/ticket.ts`) pone las placas de la plaza (`generarCampo(…, fijas)`, sin buscarlas), la asienta y, sobre ese terreno, elige el frente (`frenteDePlaza`: la puerta principal, otra puerta, tierra a 170 m o más con camino a una puerta o, si no, a dos caras del muro o más, en una rejilla de 2 m con lo construido); si no es el de la principal, rehace el campo centrado entre las placas nuevas. `Frente` (`campo/plaza.ts`) va en `Spawns.frente` y elige el plano (`planoDePlaza(t, frente)`), con `Plaza.alcanza` y `Plaza.porPuerta`. `asentarPlaza` rehace el acantilado de lo aplanado. El llano queda solo como atajo (ningún caso en una muestra de 20 sitios fundables). Prueba en `pruebas/batallaPlazaComoLaVisita.test.ts`.
+
+La puerta de piedra: el eje de la batalla es el de la visita (`ejeDePuerta`, `ciudad3d/murallas.ts`), los lienzos se recortan hasta dejar libre el paso que se ve (`MEDIO_PASO` a cada lado) y una puerta de dos celdas lleva una jamba en medio; las hojas, de la altura del hueco (`hojasDePiedra`, las mismas de la visita). La escalera del torreón (`Plaza.escaleras`) es subida en la rejilla del muro (`alzarMuro`), y la visita le pone sus vanos (`vanosDeEscalera`). Las calles y caminos de la visita (`Trazado.calles`) se abren en el suelo de la batalla (`abrirCalles`, `servidor-batalla/solidos.ts`), y el defensor nace solo donde se llega a pie a su puerta principal (`sitiosDePlaza`). La plaza de armas y el parque no son sólidos, y de la plaza, solo su centro (4 m). Pruebas en `pruebas/batallaPlazaPuerta.test.ts`, `pruebas/batallaPlazaSubida.test.ts` y `pruebas/batallaPlazaAbierta.test.ts`.
 
 ## [0.271.122] — 2026-12-24 · Torres en cuesta y batallas que abren antes
 

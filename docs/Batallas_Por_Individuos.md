@@ -369,6 +369,13 @@ fuerte) y lo usan igual el servidor y el cliente. Las medidas, en `PLAZA`, por a
   mitad de la celda más baja (`enRampa`), y así lo pintan la visita (las hiladas y las almenas, en gradas) y la batalla. Las escalas miden lo que
   haga falta; no se ponen donde lo que suben pasa del muro más un escalón, ni las torres donde su pie queda a más de medio metro del pie del muro
   (`plazaSobreRelieve`): se busca otro tramo, de hasta 12 sitios.
+- **Lo que se pisa, como en la visita** (0.271.123). La puerta de piedra tiene el eje de la de la visita (`ejeDePuerta`, de frente a su calle
+  aunque el muro doble a su lado); sus lienzos se recortan hasta dejar libre el paso que se ve (`MEDIO_PASO` a cada lado de su eje), y la de dos
+  celdas tiene dos pasos con una jamba en medio; sus hojas, de la altura del hueco (`hojasDePiedra`). Al pie de la cara de dentro del torreón de
+  cada puerta, una escalera (`Plaza.escaleras`): subida en la rejilla del muro, y en la visita, un vano al pie y otro arriba
+  (`vanosDeEscalera`). Las calles y caminos de la visita se abren siempre en el suelo (`abrirCalles`, aunque el relieve los marque de
+  acantilado), y el defensor forma solo donde se llega a pie a su puerta principal (`sitiosDePlaza`: no en un patio cerrado ni en la franja de
+  junto al muro que cierran las casas). La plaza de armas y el parque se pisan enteros, y la plaza, toda menos su centro (4 m).
 - **La muralla, por nivel del recinto.**
   - Sin recinto: nada.
   - 1, empalizada (3 m): no se pisa ni lleva escalas. Cada celda tiene `PLAZA.estacas` de vida (hombres × s, `estaquear`): una escuadra de 40 que la

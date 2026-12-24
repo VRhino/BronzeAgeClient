@@ -6,8 +6,8 @@ import type { Punto } from '../../contrato/gen/bronzeage/v1/common_pb';
 import { aplanar, distanciaDeArranque } from './aldea';
 import { alzarFuerte, distanciaDePlano, etapaDePlano } from './fuerte';
 import { alzarBandidos, DISTANCIA_BANDIDOS, esBandidos1, sirveParaBandidos } from './bandidos';
-import { ciudadDePlaza, distanciaDePlaza, PLAZA, planoDePlaza, plazaEnCampo, trazadoDePlaza, type Frente, type Plaza } from './plaza';
-import { estampar, refinar, SUELO } from './pueblo';
+import { ciudadDePlaza, distanciaDePlaza, PLAZA, planoDePlaza, plazaEnCampo, repartirSubidas, sitiosDePlaza, trazadoDePlaza, type Frente, type Plaza } from './plaza';
+import { abrirCalles, estampar, refinar, SUELO, type Caja } from './pueblo';
 import { aplanarGrupos, enMetros, gruposDeCiudad, MARGEN, TALUD } from '../../ciudad3d/aplanado';
 import { CIUDAD3D } from '../../ciudad3d/config';
 import { muroParaAplanar } from '../../ciudad3d/murallas';
@@ -142,9 +142,7 @@ function frenteDePlaza(campo: Campo, t: BattleTicket, p: Plaza, o: P): { frente:
   const bocas = p.puertas.length ? p.puertas.map((q) => fuera(q.centro, q.n)) : muro ? p.celdas.filter((q) => q.brecha).map((q) => fuera(q, q.n)) : [D];
   // ¿a qué bocas se llega a pie desde `A`, por fuera de la muralla, sin pisar agua honda, acantilado ni lo construido (en una rejilla de 2 m,
   // como el suelo del servidor, `sueloDe`) y sin salir del área jugable del campo que quedaría (centrado entre `A` y la base)?
-  const fc = plazaEnCampo(t, campo.spawns!)!, tr = trazadoDePlaza(fc);
-  const suelo = refinar({ lado: L, celda: cz, n, celdas: z.map((x) => (x === ZONA.honda || x === ZONA.acantilado ? SUELO.noSePisa : SUELO.libre)) }, 2), m2 = suelo.n;
-  estampar({ ...tr, casas: [...tr.casas, ...fc.estacas.flatMap((e) => e.cajas)] }, suelo);
+  const fc = plazaEnCampo(t, campo.spawns!)!, suelo = sueloDePlaza(campo, fc), m2 = suelo.n;
   if (muro) for (let k = 0; k < m2 * m2; k++) if (fc.dentro({ x: -L / 2 + (k % m2) * 2 + 1, y: -L / 2 + Math.floor(k / m2) * 2 + 1 })) suelo.celdas[k] = SUELO.noSePisa;
   const en2 = (q: P) => { const i = Math.floor((q.x + L / 2) / 2), j = Math.floor((q.y + L / 2) / 2); return i < 0 || j < 0 || i >= m2 || j >= m2 ? -1 : j * m2 + i; };
   const visto = new Int32Array(m2 * m2), cola = new Int32Array(m2 * m2), h = campo.jugable / 2 - 2;
@@ -200,6 +198,50 @@ function frenteDePlaza(campo: Campo, t: BattleTicket, p: Plaza, o: P): { frente:
     if (muro && cuantas >= 2 && cuantas > (porElMuro?.f.fuera?.length ?? 0)) porElMuro = { q, f };
   }
   return porElMuro && elegido({ ...porElMuro.f, sinPuerta: true });
+}
+
+/** Lo que no se pisa en el campo de la plaza `fc` (en el campo), cada 2 m: agua honda, acantilado y lo construido, como el suelo del servidor. */
+function sueloDePlaza(campo: Campo, fc: Plaza & { centro: P; giro: number }) {
+  const tr = trazadoDePlaza(fc), z = campo.zonas;
+  const suelo = refinar({ lado: campo.lado, celda: campo.celdaZonas, n: campo.nZonas, celdas: z.map((x) => (x === ZONA.honda || x === ZONA.acantilado ? SUELO.noSePisa : SUELO.libre)) }, 2);
+  abrirCalles(tr, suelo);
+  estampar({ ...tr, casas: [...tr.casas, ...fc.estacas.flatMap((e) => e.cajas)] }, suelo);
+  return suelo;
+}
+
+/** Las subidas de la plaza, solo donde se llega a su pie andando desde donde nace el defensor (y así, desde lo alto, a la base), en cualquier
+ * sitio de la cara de dentro del muro en que quepan; repartidas como siempre (`repartirSubidas`). Puede no quedar ninguna (las casas cierran la
+ * franja de junto al muro): se sube entonces por la escalera del torreón de cada puerta (`Plaza.escaleras`). Sin cambio si son las de siempre. */
+function subidasAlcanzables(campo: Campo, t: BattleTicket): void {
+  const fc = plazaEnCampo(t, campo.spawns!)!;
+  if (!fc.subidasPosibles.length) return;
+  const suelo = sueloDePlaza(campo, fc), m = suelo.n, L = campo.lado, h = campo.jugable / 2;
+  const en = (q: P) => { const i = Math.floor((q.x + L / 2) / 2), j = Math.floor((q.y + L / 2) / 2); return i < 0 || j < 0 || i >= m || j >= m ? -1 : j * m + i; };
+  // desde lo libre a 12 m o menos de donde nace el defensor (la bandera de la base puede caer entre casas)
+  const nace = sitiosDePlaza(fc, 'defensor', [{ frente: 20, fondo: 10 }])[0] ?? fc.banderas.base;
+  const visto = new Uint8Array(m * m), cola = new Int32Array(m * m);
+  let a = 0, b = 0;
+  for (let dx = -12; dx <= 12; dx += 2) for (let dy = -12; dy <= 12; dy += 2) {
+    const k = en({ x: nace.x + dx, y: nace.y + dy });
+    if (k >= 0 && !visto[k] && suelo.celdas[k] === SUELO.libre && dx * dx + dy * dy <= 144) { visto[k] = 1; cola[b++] = k; }
+  }
+  while (a < b) {
+    const k = cola[a++]!, i = k % m, j = (k - i) / m;
+    for (const v of [i > 0 ? k - 1 : -1, i < m - 1 ? k + 1 : -1, j > 0 ? k - m : -1, j < m - 1 ? k + m : -1]) {
+      if (v < 0 || visto[v] || suelo.celdas[v] !== SUELO.libre) continue;
+      const x = -L / 2 + (v % m) * 2 + 1, y = -L / 2 + Math.floor(v / m) * 2 + 1;
+      if (Math.abs(x) <= h && Math.abs(y) <= h) { visto[v] = 1; cola[b++] = v; }
+    }
+  }
+  // el pie: lo de abajo de la rampa (el rellano de arriba va en +u, `alzarMuro`), un poco más allá; o a su lado, por dentro
+  const pie = (c: Caja) => {
+    const ux = Math.cos(c.giro), uy = Math.sin(c.giro), d = c.ancho / 2 + 3, w = c.fondo / 2 + 3;
+    return [{ x: c.x - ux * d, y: c.y - uy * d }, { x: c.x - ux * (c.ancho / 2 - 3) + uy * w, y: c.y - uy * (c.ancho / 2 - 3) - ux * w }, { x: c.x - ux * (c.ancho / 2 - 3) - uy * w, y: c.y - uy * (c.ancho / 2 - 3) + ux * w }]
+      .some((q) => { const k = en(q); return k >= 0 && visto[k] === 1; });
+  };
+  const elegidas = repartirSubidas(fc.subidasPosibles.map((c, i) => ({ ...c, i })).filter((c) => pie(c)), fc.puertas, Infinity).map((x) => x.i);
+  const siempre = fc.subidas.map((c) => fc.subidasPosibles.indexOf(c));
+  if (elegidas.join() !== siempre.join()) campo.spawns!.frente = { ...(campo.spawns!.frente ?? { puerta: 0 }), subidas: elegidas };
 }
 
 /** Bajo la plaza del ticket `t`, en su sitio, el terreno como en la visita (`ciudad3d/vista.ts`, `ponerTerreno`): un rellano por grupo de lo
@@ -263,7 +305,8 @@ export function campoDelTicket(t: BattleTicket): Campo {
     // shortcut: sin puerta ni punto de tierra desde el que se llegue a ella o a dos caras del muro (o, en el interior, con la placa del atacante en
     // agua o acantilado), al llano, como sin recorte (se ve la ciudad en un llano, no la de su sitio); en la muestra de 20 sitios fundables
     // (2026-12-24), ninguno: si sale en una partida, mirar ese sitio
-    if (!elegido) {
+    if (elegido) subidasAlcanzables(campo, t);
+    else {
       r = recorteLlano(puntoDelContexto(t) ?? { x: 0, y: 0 }, true);
       campo = generarCampo(r.recorte, r.procedencias, parametros);
     }
