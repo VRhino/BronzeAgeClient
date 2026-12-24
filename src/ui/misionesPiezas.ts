@@ -17,7 +17,7 @@ const DIBUJO: Record<string, string> = {
   salidas: 'puerta', llegadas: 'objetivo', repostajes: 'r-trigo', ciudadania: 'territorio', escuadrones: 'columna', uniones: 'reunion', batallas: 'batalla', bandidos: 'bandidos2', alijos: 'alijo',
   entregas: 'construir', atributos: 'fuerza', aportes: 'cofre', caravanas: 'caravana', fundaciones: 'ciudad2', contratos: 'contrato', aldeas: 'o-aldea', mercado: 'e-mercado', barracon: 'e-barracon',
   nivel: 'ciudad3', pueblos: 'o-pueblo', artesanos: 'martillo', nobles: 'corona', recintos: 'defensa', avanzadas: 'o-mejoraAvanzada', asedios: 'ariete', defensas: 'defensa', victorias: 'laurel',
-  capital: 'ciudad1', cargos: 'c-embajador', tecnologias: 'lira', politicas: 'misiones', trueques: 'caravana', conquistas: 'tomada', epicas: 'aedas',
+  capital: 'ciudad1', cargos: 'c-embajador', tecnologias: 'lira', politicas: 'misiones', tratos: 'contrato', conquistas: 'tomada', epicas: 'aedas',
 };
 const dibujoDeCondicion = (p: ProyeccionJugador, contador: string, alto: number): string =>
   (TROPA[contador] ? figura(`t-${TROPA[contador]}`, alto) : contador === 'aliados' ? dibujoDeTrato(p, 'alianza', '', alto * 0.75) : dibujoEn(DIBUJO[contador] ?? 'misiones', alto));

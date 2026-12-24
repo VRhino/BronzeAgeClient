@@ -731,7 +731,7 @@ const SIN_VENTANAS = { ir: () => {}, verEdificio: () => {}, verEnMapa: () => {},
  * pide). Sin cambios en el motor: lo que no se puede hacer desde fuera no sale (pasar del carro al almacén de la plaza, por ejemplo, es solo
  * dentro). Directas: Marchar aquí, Entrar, Llenar víveres (tu Facción: de una aliada no se sabe desde fuera si abre su almacén; el Líder, con sitio en
  * los víveres), Inspeccionar (ajena), La batalla (si hay un asedio). Ventanas: Mercado (sus órdenes), Caravanas (cargar de una plaza de tu
- * Facción o entregar un trueque, con caravanas enganchadas), Taberna (la de tu Facción, si compras intel) y Carga (tu almacén personal, si resides). */
+ * Facción, con caravanas enganchadas), Taberna (la de tu Facción, si compras intel) y Carga (tu almacén personal, si resides). */
 function puertaDePlaza(p: ProyeccionJugador, a: AsentamientoEnMapa): { acciones: AccionPuerta[]; ventanas: Record<string, () => VentanaPuerta> } {
   const mia = miColumna(p), col = mia?.dentroDe ? undefined : mia, propio = a.faccionId === p.faccionId, { conEjercito, soyLider } = comoVoy(p);
   const acciones: AccionPuerta[] = [];

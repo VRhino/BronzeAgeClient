@@ -23,7 +23,7 @@ const cerco = (id: string, x: Partial<CercoDeMapa> = {}): CercoDeMapa => ({
   id, asentamientoId: 'a-1', atacanteId: `f-${id}`, defensoraId: 'f-9', liderId: `h-${id}`, posicion: { x: 0, y: 0 }, plantadoEn: AHORA - DIA, hora: 21, primeraHora: AHORA + 33 * HORA, peso: 10, pesoDeTurno: 10, lazoRoto: false, ...x,
 });
 const proy = (x: object = {}): ProyeccionJugador => ({
-  heroeId: 'h-1', faccionId: 'f-1', instante: AHORA, heroe: { ubicacion: { tipo: 'columna', ejercitoId: 'e-1' } }, facciones: [{ id: 'f-1', nombre: 'Ugarit', reyId: 'h-rey' }, { id: 'f-9', nombre: 'Hatti', reyId: 'h-9' }], relaciones: [], acuerdos: [],
+  heroeId: 'h-1', faccionId: 'f-1', instante: AHORA, heroe: { ubicacion: { tipo: 'columna', ejercitoId: 'e-1' } }, facciones: [{ id: 'f-1', nombre: 'Ugarit', reyId: 'h-rey' }, { id: 'f-9', nombre: 'Hatti', reyId: 'h-9' }], relaciones: [],
   asentamientos: [], asentamientosAvistados: [{ id: 'a-1', nombre: 'Hattusa', faccionId: 'f-9', nivel: 4, posicion: { x: 0, y: 0 }, tieneMuralla: true }], asentamientosConocidos: [], ejercitos: [], heroesVisibles: [], batallas: [], cercos: [], ...x,
 } as unknown as ProyeccionJugador);
 

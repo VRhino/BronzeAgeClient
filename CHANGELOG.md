@@ -3,6 +3,17 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.120] — 2026-12-24 · Una cosa por otra
+
+Novedades:
+- En el mercado de otra ciudad ya no hace falta oro: puedes pagar lo que venden con lo que ellos compran. Eliges con qué pagas y ves cuánto das y cuánto te llevas.
+- Al comprar algo para tu ciudad puedes pedirlo «A cambio»: no aparta oro, y quien lo traiga se lleva algo de lo que vendéis.
+- Tú eliges cuánto tiempo está en pie lo que vendes o pides: 1, 3 o 7 días.
+- Las rutas hacen lo mismo solas: lo que la caravana vende en una ciudad paga lo que compra allí, y el oro solo pone lo que falte.
+- El primer trato del día con otra Facción da reputación a las dos, y el mercado te avisa antes de cerrarlo.
+- Se van los trueques: todo eso se hace ahora con los contratos del mercado.
+
+- Contrato 0.86.0 (motor d9aa824, partida nueva; no se fusiona hasta que lo haga esa rama). Fuera `mercadoTrueques.ts`, los trueques de `caravanasAdjuntas.ts` y la palanca «Reservada». Nuevos `tratoACambio` (`mercadoLogica.ts`, espejo de `servir_a_cambio`) y `CRUCE` (`mercadoComun.ts`); `mercadoMostrador.ts` manda `comerciarACambio`, y `mercadoPuestos.ts`, `aCambio` y `duracionMs`. `oroDelCircuito` empareja en cada parada ajena lo que se deja con lo que se recoge antes de mover oro. La guía (`public/wiki/mercado.html`), al día, con sus capturas.
 ## [0.271.119] — 2026-12-24 · La guía, de nuevo
 
 Novedades:

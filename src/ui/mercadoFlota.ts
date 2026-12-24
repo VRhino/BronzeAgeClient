@@ -24,7 +24,7 @@ import { cablearReglas, htmlRegla, vivo, type Regla } from './regla';
 import { motivoSinEncargo } from './rutasLogica';
 import { saqueoDeCaravana, textoAsaltada } from './saqueo';
 import { rarezaDeTropa } from './tropaConColor';
-import { alTocar, cablearNombre, campoDeNombre, cartaDeEscuadra, cuantoHay, cupo, cupoDeTropa, fila, liderazgo, mandar, motivoDePago, nada, nombre, nombreDeRecurso, palanca, persona, precio, reloj, type Pintado } from './ventanaPlaza';
+import { alTocar, cablearNombre, campoDeNombre, cartaDeEscuadra, cuantoHay, cupo, cupoDeTropa, fila, liderazgo, mandar, motivoDePago, nada, nombre, nombreDeRecurso, persona, precio, reloj, type Pintado } from './ventanaPlaza';
 
 const CARRO: Record<string, string> = { basico: 'Básico', reforzado: 'Reforzado' };
 const ANIMAL: Record<string, string> = { buey: 'Buey', caballo: 'Caballo', camello: 'Camello' };
@@ -84,11 +84,11 @@ function situacion(c: Caravana, { proyeccion: p, asentamiento: a }: ContextoPlaz
   return { dice: pueblo ? `En ${(EDIFICIO_NOMBRE[pueblo.tipo] ?? 'un pueblo').toLowerCase()}` : otra ? `En ${nombreDePlaza(p, otra.id)}` : 'Fuera de la ciudad', sello: lacre(c.estado === 'aparcada' ? 'Aparcada' : 'Fuera') };
 }
 
-/** Las señas: reservada, con ruta, asaltada y a salvo de los bandidos. */
+/** Las señas: con ruta, asaltada y a salvo de los bandidos. */
 export function senas({ proyeccion: p }: ContextoPlaza, c: Caravana, conRuta = true): string {
   const asalto = saqueoDeCaravana(p, c.id), salva = (c.protegidaHasta ?? 0) - p.instante;
   const sena = (id: string, alto: number, titulo: string, texto: string, mas = '', clase = ''): string => `<i class="${clase}"${letrero(titulo, [texto])} tabindex="0">${dibujoA(id, alto)}${mas && `<u>${mas}</u>`}</i>`;
-  return `<span class="me-senas">${c.reservadaManual ? sena('candado', 22, 'Reservada', 'La plaza no la usa para sus trueques.') : ''}${conRuta && c.encargo ? sena('viaje', 22, c.encargo.modo === 'ruta' ? 'Tiene ruta' : 'Hace un envío', 'Se ve en Rutas.') : ''}${
+  return `<span class="me-senas">${conRuta && c.encargo ? sena('viaje', 22, c.encargo.modo === 'ruta' ? 'Tiene ruta' : 'Hace un envío', 'Se ve en Rutas.') : ''}${
     asalto ? sena('bandidos2', 24, 'La están asaltando', textoAsaltada(asalto, p.instante), textoAsaltada(asalto, p.instante), 'mal') : ''}${salva > 0 ? sena('defensa', 22, 'A salvo de bandidos', `Durante ${plazo(salva)} no la atacan.`, plazo(salva)) : ''}</span>`;
 }
 
@@ -149,10 +149,9 @@ function htmlUna(x: Caravana, c: ContextoPlaza): Pintado {
   return {
     encima: volver('La flota', 'data-la-flota'),
     html: `<div class="me-gr ${puede.taller ? 'taller' : aqui ? 'dentro' : ''}">${puede.taller ? `<div class="me-huecos">${(x.carros ?? []).map((r, i) => hueco(r, 'data-carro', 'carro', i)).join('')}${carrosLlenos(cupoEn(p, a)) ? '' : `<button type="button" class="me-hue mas" data-otro-carro aria-pressed="${elegido?.t === 'nuevo'}"><i>+</i>Otro carro</button>`}</div>` : escena(p, x, 0.78)}</div>
-      <div class="me-nom"><span>${nombrando && c.resideAqui ? campoDeNombre(x.nombre ?? '') : `<h3>${escapar(nombreDeCaravana(x))}${c.resideAqui && !otra && aqui ? `<button type="button" class="me-lap" data-renombrar aria-label="Cambiar el nombre">${dibujoA('misiones', 22)}</button>` : ''}</h3>`}<small>${s.dice}</small>${senas(c, puede.casa ? { ...x, reservadaManual: false } : x)}</span>${s.sello}</div>
+      <div class="me-nom"><span>${nombrando && c.resideAqui ? campoDeNombre(x.nombre ?? '') : `<h3>${escapar(nombreDeCaravana(x))}${c.resideAqui && !otra && aqui ? `<button type="button" class="me-lap" data-renombrar aria-label="Cambiar el nombre">${dibujoA('misiones', 22)}</button>` : ''}</h3>`}<small>${s.dice}</small>${senas(c, x)}</span>${s.sello}</div>
       ${datos(`<div class="dato"${letrero('Lo que carga', ['Un carro sin animal no carga nada.'])}>${barra(cabe ? cargaDe(x) / cabe : 0)}<b>${miles(cargaDe(x))}${cabe === null ? '' : ` de ${miles(cabe)}`}</b><span>carga</span></div>`, `<div class="dato"${letrero('La velocidad', ['La marca el animal más lento.'])}><b>${v ? decimal(Math.round(v * 10) / 10) : 'Nada'}</b><span>velocidad</span></div>`, otra ? '' : `<div class="dato"><b>${plazo(preparacionDe(x))}</b><span>en prepararse</span></div>`)}
       ${otra ? `<p class="vp-pista">${puede.aparcada ? `Es de ${nombreDePlaza(p, x.origenAsentamientoId)}: puedes cargarla, descargarla y mandarla a casa.` : `La manejan los que viven en ${nombreDePlaza(p, x.origenAsentamientoId)}.`}</p>` : ''}
-      ${puede.casa ? fila(dibujoA('candado', 34), 'Reservada', x.reservadaManual ? 'La plaza no la usa para sus trueques.' : 'La plaza puede mandarla sola con un trueque.', palanca(Boolean(x.reservadaManual), 'Reservada', 'data-reserva')) : ''}
       ${puede.taller ? `${cinta('Carros sueltos')}${sueltos.length ? `<div class="me-suel">${sueltos.map((r, i) => hueco(r, 'data-suelto', 'suelto', i)).join('')}</div>` : '<p class="vp-nadie">Ninguno</p>'}` : ''}
       ${carga.length ? `${cinta('Lleva')}<div class="me-chips">${carga.map(([r, n]) => (tocable ? `<button type="button" class="me-chip" data-bajar="${r}" aria-pressed="${elegido?.t === 'carga' && elegido.r === r && !elegido.sube}"${letrero(nombreDeBien(r), ['Toca para descargarlo.'])}>${dibujoA(`r-${r}`, 30)}<b>${miles(n)}</b></button>` : ficha(r, n))).join('')}${tocable && carga.length > 1 ? '<button type="button" class="vp-liso" data-bajar-todo>Descargar todo</button>' : ''}</div>` : ''}
       ${puede.aparcada ? `${cinta('Lo que hay en el almacén')}${estante(a, (r) => vasija(r, `data-subir="${r}"`, miles(Math.floor(cuantoHay(a, r))), llenoDe(a, r), ['Toca para cargarlo.'], { elegida: elegido?.t === 'carga' && elegido.r === r && elegido.sube, apagada: cabe !== null && cargaDe(x) >= cabe }))}` : ''}
@@ -348,7 +347,6 @@ export function cablearCaravanas(c: ContextoPlaza): void {
     cierra();
     refrescar();
   });
-  cuerpo.querySelector('[data-reserva]')?.addEventListener('click', (ev) => void mandar(c, ev.currentTarget as HTMLElement, 'reservarCaravana', { caravanaId, reservada: !x.reservadaManual }));
 
   // salir y volver
   al('data-enviar', () => { limpiar(); envio = { destino: null, carga: {}, r: null }; });

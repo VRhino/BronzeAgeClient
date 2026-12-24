@@ -58,3 +58,15 @@ export function cuentaDelMostrador(o: OrdenMercado, q: number, tasa: number): { 
   const valor = q * o.precioUnitario;
   return { valor, comision: valor * tasa, mueve: Math.ceil(valor * (o.tipo === 'venta' ? 1 + tasa : 1 - tasa) - 1e-9) };
 }
+
+const PPM = 1_000_000;
+/** Llevarse algo de lo que la plaza vende pagando con lo que compra, con lo que llevas (`lleva` de eso, `oro` y `sitio` en el carro), con las cuentas de `servir_a_cambio` del motor:
+ * `cuanto`, lo más que te llevas; `sinOro`, lo más sin poner oro; `cuenta`, lo que das por cada cantidad, y el oro que pone lo que falte. */
+export function tratoACambio(venta: OrdenMercado, compra: OrdenMercado, { lleva, oro, sitio }: { lleva: number; oro: number; sitio: number }, tasa: number): { cuanto: number; sinOro: number; cuenta: (n: number) => { das: number; oro: number } } {
+  const t = Math.round(tasa * PPM), pide = Math.round(venta.precioUnitario * PPM), conOro = Math.floor((pide * (PPM + t)) / PPM), paga = Math.floor((Math.round(compra.precioUnitario * PPM) * (PPM - t)) / PPM);
+  const tope = Math.floor(Math.min(lleva, compra.cantidad - compra.cantidadCumplida)), cubre = (das: number): number => Math.floor((das * paga) / pide);
+  const cuenta = (n: number): { das: number; oro: number } => { const das = Math.min(tope, Math.ceil((n * pide) / paga)); return { das, oro: Math.ceil((Math.max(0, n - cubre(das)) * conOro) / PPM) }; };
+  let cuanto = tope < 1 ? 0 : Math.min(Math.floor(venta.cantidad - venta.cantidadCumplida), cubre(tope) + Math.floor((oro * PPM) / conOro));
+  for (; cuanto > 0; cuanto--) { const x = cuenta(cuanto); if (x.oro <= oro && cuanto - x.das - x.oro <= sitio) break; }
+  return { cuanto, sinOro: Math.min(cuanto, Math.max(1, cubre(tope))), cuenta };
+}

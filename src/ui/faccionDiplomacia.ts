@@ -217,7 +217,7 @@ function cablear(c: ContextoFaccion): void {
     const t = tratoCon(p, id), quien = de(id), R = reglasReputacion();
     if (!t?.relacion) return;
     if (t.lazo === 'senora') {
-      if (await confirmar(`Empieza una guerra contra ${quien} y sus demás vasallas, y se anulan vuestros trueques con ellas. ${R ? `${quien} pierde ${-R.penalizacionRebelionParaSenora} de reputación. ` : ''}No tiene vuelta atrás.`, { titulo: `¿Rebelarse contra ${quien}?`, aceptar: 'Rebelarse', peligro: true })) void mandar(c, b, 'rebelionVasallo', { relacionId: t.relacion.id });
+      if (await confirmar(`Empieza una guerra contra ${quien} y sus demás vasallas. ${R ? `${quien} pierde ${-R.penalizacionRebelionParaSenora} de reputación. ` : ''}No tiene vuelta atrás.`, { titulo: `¿Rebelarse contra ${quien}?`, aceptar: 'Rebelarse', peligro: true })) void mandar(c, b, 'rebelionVasallo', { relacionId: t.relacion.id });
       return;
     }
     const x = t.relacion.tributo, libera = t.lazo === 'vasalla';

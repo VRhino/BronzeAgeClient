@@ -106,7 +106,6 @@ La mayoría de acciones exigen **residir** + **tener el cargo** (`residenteConCa
 | cerrar el reclutamiento a los ciudadanos (`cerrarReclutamientoACiudadanos`) | **Gobernador** o **General**, residentes |
 | pausar el consumo de un bien (`pausarConsumo`) | **Gobernador** o **Tesorero**, residentes y dentro |
 | colocar orden de mercado / crear caravana | cualquier **residente** |
-| trueques (aceptar/rechazar) | residente del lado que contesta |
 | asignar Rey / Embajador (Facción) | ver §10 |
 
 `faccion.reyId === proyeccion.heroeId` ⇒ eres el Rey.
@@ -181,13 +180,12 @@ activar. Solo visible si el jugador tiene un cargo aquí.
 
 Solo Gobernador/Tesorero para lo de gestión; las órdenes abiertas son públicas.
 
-- `colocarOrdenMercado` — `asentamientoId, tipo` (`compra`\|`venta`)`, recurso, cantidad, precio?`
-- `proponerTrueque` / `aceptarTrueque` / `rechazarTrueque`
+- `colocarOrdenMercado` — `asentamientoId, tipo` (`compra`\|`venta`)`, recurso, cantidad, precio?, aCambio?, duracionMs?`
 - Caravanas (revamp 2026-09-08): `crearCaravana`, `agregarCarroCaravana`, `comprarAnimalCaravana`,
-  `moverCarroCaravana`, `reservarCaravana`, `prepararCaravana`, `cancelarCaravana`, +
+  `moverCarroCaravana`, `prepararCaravana`, `cancelarCaravana`, +
   `moverCargaCaravanaAparcada`, `enviarCaravanaAlOrigen`.
 
-**Info**: `proyeccion.ordenes` (las de tus plazas), `proyeccion.acuerdos` (trueques), `proyeccion.caravanas`
+**Info**: `proyeccion.ordenes` (las de tus plazas), `proyeccion.caravanas`
 (las propias), `cupoCaravanas`/`cupoEscolta`/`cooldownCaravanaRestante` (si viajan). Es un área grande —
 probablemente su propio panel más adelante.
 
@@ -228,7 +226,7 @@ La columna derecha (`.asent-lado`) es un **panel de gestión con pestañas**, es
 > completa, cada parte se abre en su propia ventana desde el riel de iconos bajo el blasón (Víctor, 2026-11-02: había demasiado en muy
 > poco espacio). **Construcción** (auto-construcción y Edificios, Obras, Producción), **Gobierno** (Cargos con los residentes,
 > Tesorería), **Defensa** (Muralla, Puerta), **Territorio** (Pueblos y aldeas, Fundación), **Reclutamiento**, **Taberna** y
-> **Mercado** (Órdenes, Caravanas, Trueques); «Subir de nivel» sale del medallón del blasón e «Información», del «?» de la barra. El
+> **Mercado** (Órdenes, Caravanas, Rutas, Región); «Subir de nivel» sale del medallón del blasón e «Información», del «?» de la barra. El
 > Resumen desaparece: la población, el almacén, la nutrición y el mantenimiento van al pie de la pantalla en tres grupos; el nombre,
 > la residencia (casa) y la capital (corona), al blasón; la ocupación, a una franja arriba al centro. Las Misiones y el Tablón de la
 > plaza, al botón «Misiones» de la barra. El campamento y el pueblo conservan su columna derecha.

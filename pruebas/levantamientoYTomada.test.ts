@@ -59,7 +59,7 @@ const HORA = 60_000;
 const orden = (efectivo: number): OrdenPublico => ({ efectivo, hacia: efectivo, sinTopeDeComida: efectivo, sinIncidentes: efectivo, estado: efectivo <= -100 ? 'colapso' : 'insurgencia', factores: [], guarnicion: 0, guarnicionRequerida: 0, factorProduccion: 1, factorDemografico: 1 });
 const plaza = (extra: Partial<Asentamiento> = {}, efectivo = -100): Asentamiento => ({ id: 'as-1', nombre: 'Micenas', faccionId: 'f-1', nivel: 3, nivelActual: 3, edificios: [], posicion: { x: 10, y: 10 }, ordenPublico: orden(efectivo), ...extra }) as Asentamiento;
 const proy = (extra: object = {}): ProyeccionJugador => ({
-  heroeId: 'h', faccionId: 'f-1', instante: AHORA, facciones: [], acuerdos: [], pueblos: [], avanzadas: [], ejercitos: [], heroesVisibles: [], batallas: [],
+  heroeId: 'h', faccionId: 'f-1', instante: AHORA, facciones: [], pueblos: [], avanzadas: [], ejercitos: [], heroesVisibles: [], batallas: [],
   heroe: { ubicacion: { tipo: 'asentamiento', asentamientoId: 'as-1' }, escuadrones: [], posicion: { x: 10, y: 10 } },
   asentamientos: [plaza()], asentamientosAvistados: [], asentamientosConocidos: [], plazasPropias: [], caravanas: [], campamentosBandidos: [], ...extra,
 }) as never;

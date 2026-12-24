@@ -32,7 +32,7 @@ export const esAjena = (p: ProyeccionJugador, plaza: string): boolean => datosCi
 export const almacenDe = (p: ProyeccionJugador, plaza: string): Asentamiento['almacen'] => (p.asentamientos.find((x) => x.id === plaza) ?? p.plazasPropias?.find((x) => x.id === plaza))?.almacen;
 /** Lo que hay de un bien en una plaza de tu Facción; `null` si no se sabe. */
 export const hayEn = (p: ProyeccionJugador, plaza: string, r: string): number | null => { const x = almacenDe(p, plaza); return x ? Math.floor(x[r]?.cantidad ?? 0) : null; };
-export const mejorOrden = (p: ProyeccionJugador, plaza: string, lado: Lado, r: string): { precio: number; pendiente: number } | undefined => recursosDeParadaAjena(p, plaza, lado).find((o) => o.recurso === r);
+export const mejorOrden = (p: ProyeccionJugador, plaza: string, lado: Lado, r: string): { precio: number; pendiente: number; aCambio?: boolean } | undefined => recursosDeParadaAjena(p, plaza, lado).find((o) => o.recurso === r);
 
 /** La primera parada que se repite con la siguiente, contando la vuelta; -1 si ninguna. */
 export const seguidas = (ruta: Parada[]): number => (ruta.length < 2 ? -1 : ruta.findIndex((x, i) => x.plaza === ruta[(i + 1) % ruta.length]!.plaza));
@@ -99,6 +99,9 @@ export function hayTrato(p: ProyeccionJugador, plaza: string, lado: Lado, r: str
   return Boolean(o && precio && (lado === 'dejar' ? o.precio >= precio : o.precio <= precio));
 }
 
+/** Lo que se deja en una parada donde solo lo quieren a cambio de algo, y no se recoge nada. */
+const sinCambio = (p: ProyeccionJugador, x: Parada, r: string): boolean => esAjena(p, x.plaza) && !x.recoger.length && Boolean(mejorOrden(p, x.plaza, 'dejar', r)?.aCambio);
+
 /** Lo que impide dar la ruta, en el orden en que lo mira el motor; vacío si se puede. */
 export function pegaDeLaRuta(p: ProyeccionJugador, ruta: Parada[], cabe: number): string {
   if (ruta.length < 2) return 'Falta adónde va: toca una ciudad';
@@ -108,6 +111,7 @@ export function pegaDeLaRuta(p: ProyeccionJugador, ruta: Parada[], cabe: number)
     if (!esAjena(p, x.plaza)) continue;
     if (!x.dejar.length && !x.recoger.length) return `En ${nombre(p, x.plaza)} hay que vender o comprar algo`;
     for (const l of x.dejar) if (!hayTrato(p, x.plaza, 'dejar', l.recurso, l.precioMin)) return `En ${nombre(p, x.plaza)} nadie paga ${nombreDeRecurso(l.recurso)} a ${decimal(l.precioMin ?? 0)}`;
+    for (const l of x.dejar) if (sinCambio(p, x, l.recurso)) return `En ${nombre(p, x.plaza)} no pagan ${nombreDeRecurso(l.recurso)} con oro: compra allí algo a cambio`;
     for (const l of x.recoger) if (!hayTrato(p, x.plaza, 'recoger', l.recurso, l.precioMax)) return `En ${nombre(p, x.plaza)} nadie vende ${nombreDeRecurso(l.recurso)} a ${decimal(l.precioMax ?? 0)}`;
   }
   if (!ruta.some((x) => x.recoger.length)) return 'Falta qué se lleva';
@@ -123,6 +127,7 @@ export function avisoDeLinea(p: ProyeccionJugador, ruta: Parada[], modo: Encargo
     return hay === null || n <= hay ? '' : ajena ? `Hoy solo quedan ${decimal(hay)}.` : x.esperarExistencias ? `Hay ${decimal(hay)}: esperará a que haya ${decimal(n)}.` : `Hay ${decimal(hay)}: se lleva lo que haya.`;
   }
   const llega = enMarcha(ruta, modo, cabe).llega[i]![r] ?? 0, tope = x.dejar.find((l) => l.recurso === r)?.tope, va = Math.min(tope ?? llega, llega), hueco = almacenDe(p, x.plaza)?.[r], sitio = orden ?? (hueco?.capacidad ? Math.max(0, Math.floor(hueco.capacidad - hueco.cantidad)) : Infinity);
+  if (sinCambio(p, x, r)) return 'No lo pagan con oro: compra aquí algo a cambio.';
   if (!llega) return r === 'oro' ? '' : 'Aquí llega sin nada de esto.';
   if (tope !== undefined && tope > llega) return `Llega solo con ${decimal(llega)}.`;
   if (va > sitio) return ajena ? `Hoy solo quieren ${decimal(sitio)}: lo demás sigue a bordo.` : `Caben ${decimal(sitio)}: ${x.desecharSobrante ? 'lo demás se tira' : 'lo demás sigue a bordo'}.`;

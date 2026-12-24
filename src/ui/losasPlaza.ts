@@ -14,7 +14,6 @@ import { cablearMostrador, htmlMostrador } from './mercadoMostrador';
 import { cablearPuestos, htmlPuestos } from './mercadoPuestos';
 import { cablearRegion, hayRegion, htmlRegion } from './mercadoRegion';
 import { cablearRutas, htmlRutas } from './mercadoRutas';
-import { cablearTrueques, htmlTrueques, truequePorContestar } from './mercadoTrueques';
 import { cablearCarro, cablearGuardado, cablearReserva, cablearTalleres, htmlCarro, htmlGuardado, htmlReserva, htmlTalleres } from './panelAlmacen';
 import { mercenariosQuePidenAtencion } from './mercenarios';
 import { cablearHoguera, htmlHoguera } from './mercenariosHoguera';
@@ -85,7 +84,6 @@ const LOSAS: Record<VentanaDeBarro, Losa> = {
   mercado: { titulo: 'Mercado', dibujo: 'mercado', partes: [
     { id: 'ordenes', nombre: 'Órdenes', pintar: htmlPuestos, cablear: cablearPuestos, visible: (c) => c.resideAqui && (dentro(c) || [c.asentamiento.cargos?.gobernadorId, c.asentamiento.cargos?.tesoreroId].includes(c.proyeccion.heroeId)) },
     { id: 'mostrador', nombre: 'Órdenes', pintar: htmlMostrador, cablear: cablearMostrador, visible: (c) => !c.resideAqui },
-    { id: 'trueques', nombre: 'Trueques', pintar: htmlTrueques, cablear: cablearTrueques, visible: dentroOManda, avisa: truequePorContestar },
     { id: 'caravanas', nombre: 'Caravanas', pintar: htmlCaravanas, cablear: cablearCaravanas, visible: (c) => !esAjena(c) && (dentro(c) || c.resideAqui) },
     { id: 'rutas', nombre: 'Rutas', pintar: htmlRutas, cablear: cablearRutas, visible: (c) => c.resideAqui },
     { id: 'region', nombre: 'Región', pintar: htmlRegion, cablear: cablearRegion, visible: (c) => dentroOManda(c) && hayRegion(c) },
