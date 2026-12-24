@@ -4,7 +4,7 @@ import { textosDeMisiones, type ProyeccionJugador } from '../apiCliente';
 import type { EncargoDeTablon, Mision } from '../tiposDominio';
 import { estadoCliente } from './estadoCliente';
 import { premiosDeEncargo, premiosDeMision, type CobroMision, type Premio } from './recompensasMision';
-import { aLaVista, blancoDe, claveDeEncargo, cobrablesDeTablon, cuanto, hecho, laTuya, pasaDeMedallas, plazoDe, porCobrarDe, quienCobra, tablonDePlaza, tablones, titulo, type DuenoTablon } from './tablonLogica';
+import { aLaVista, blancoDelEncargo, claveDeEncargo, cobrablesDeTablon, cuanto, hecho, laTuya, pasaDeMedallas, plazoDe, porCobrarDe, quienCobra, tablonDePlaza, tablones, titulo, type DuenoTablon } from './tablonLogica';
 
 /** Lo que se sigue como mucho a la vez (decisión de Víctor del 2026-10-27). */
 export const MAX_SEGUIDAS = 3;
@@ -94,7 +94,7 @@ const COBRO: Record<DuenoCadena, CobroMision> = { heroe: 'personal', plaza: 'pla
 
 /** Un encargo que has cogido, como una misión más. */
 function deEncargo(p: ProyeccionJugador, d: DuenoTablon, e: EncargoDeTablon): MisionVista[] {
-  const mia = laTuya(p, e), b = blancoDe(p, e.objetivo.objetivoId), plazo = plazoDe(p, e.hasta), guardia = e.objetivo.tipo === 'guarnicion', enHoras = (n: number): number => (guardia ? Math.floor(n / 60) : Math.floor(n));
+  const mia = laTuya(p, e), b = blancoDelEncargo(p, d, e.objetivo), plazo = plazoDe(p, e.hasta), guardia = e.objetivo.tipo === 'guarnicion', enHoras = (n: number): number => (guardia ? Math.floor(n / 60) : Math.floor(n));
   return !mia || (mia.cumplida && !porCobrarDe(p, e)) ? [] : [{
     clave: claveDeEncargo(d, e), dueno: 'tablon', duenoId: d.id, id: e.id, titulo: titulo(e.objetivo, b), texto: `${cuanto({ ...e, puestos: 1 }).filter(Boolean).join(' ')}, ${plazo.ya ? `quedan ${plazo.texto}` : `hasta ${plazo.texto}`}.`,
     estado: mia.cumplida ? 'cumplida' : 'activa', condiciones: [{ contador: guardia ? 'horas' : e.objetivo.recurso ? 'carga' : 'encargo', avance: enHoras(hecho(p, e, mia)), umbral: enHoras(e.cantidad) }],
@@ -164,9 +164,9 @@ export function actualizarSeguimiento(p: ProyeccionJugador, avisar: (texto: stri
     if (m.dueno !== 'tablon') { previo.nuevas.push(m.clave); avisar(`Nueva misión: ${m.titulo}`); }
     if ((m.dueno === 'heroe' || m.dueno === 'tablon') && previo.seguidas.length < MAX_SEGUIDAS) previo.seguidas.push(m.clave);
   }
-  // se dejan las cobradas y las de un tablón a la vista que ya no están (las que no se ven ahora siguen siendo tuyas); una de tablón se puede volver a coger: se olvida
+  // se dejan las cobradas y las de un tablón a la vista que ya no están (las que no se ven ahora siguen siendo tuyas, salvo las de un cerco, que se ven siempre); una de tablón se puede volver a coger: se olvida
   const viva = new Set(vivas.map((m) => m.clave)), vistos = new Set(tablones(p).map((d) => d.id));
-  const fuera = (k: string): boolean => !viva.has(k) && (k.startsWith('tablon:') ? vistos.has(k.split(':')[1]!) : todas.some((m) => m.clave === k));
+  const fuera = (k: string): boolean => !viva.has(k) && (k.startsWith('tablon:') ? vistos.has(k.split(':')[1]!) || k.startsWith('tablon:cerco-') : todas.some((m) => m.clave === k));
   previo.seguidas = previo.seguidas.filter((k) => !fuera(k));
   previo.conocidas = previo.conocidas.filter((k) => !k.startsWith('tablon:') || !fuera(k));
   if (JSON.stringify(previo) !== antes) guardarSeguimiento();

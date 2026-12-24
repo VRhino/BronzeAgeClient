@@ -545,7 +545,7 @@ export const RectanguloSchema: GenMessage<Rectangulo> = /*@__PURE__*/
   messageDesc(file_bronzeage_v1_common, 13);
 
 /**
- * Lo que pide un encargo del tablón. `tipo`: porte, material, escolta, limpieza, guarnicion, ataque. `objetivo_id`: la ciudad de destino, la obra o el almacén (`as-`, `pueblo-`, `av-`),
+ * Lo que pide un encargo del tablón. `tipo`: porte, material, escolta, limpieza, guarnicion, ataque y, solo en el de un cerco, salida y asalto (sin `objetivo_id`). `objetivo_id`: la ciudad de destino, la obra o el almacén (`as-`, `pueblo-`, `av-`),
  * la caravana, el campamento de bandidos o lo atacado. `recurso` en porte y material; `origen_id`, la ciudad de cuyo almacén ha de salir el porte.
  *
  * @generated from message bronzeage.v1.ObjetivoDeEncargo

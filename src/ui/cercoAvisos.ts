@@ -10,6 +10,13 @@ import { nombreDeHeroe } from './nombres';
 /** Por qué se acaba un cerco (`motivo` de `cerco.acabado`). */
 export const MOTIVO = { retirada: 0, sinCastigo: 1, hambre: 2, perdido: 3, noPresentado: 4, quedarsela: 5, vasalla: 7, arrasarla: 8 } as const;
 
+/** Por qué has sumado (`tarea` de `cerco.ayuda`). */
+const AYUDA: Record<string, (ciudad: string, atacas: boolean) => string> = {
+  abastecer: (ciudad, atacas) => `Has dejado trigo en ${atacas ? 'el campamento' : ciudad}`, materiales: (ciudad, atacas) => `Has traído material para ${atacas ? `el cerco de ${ciudad}` : 'cerrar las brechas'}`,
+  escolta: (ciudad) => `Has traído lo que hacía falta al cerco de ${ciudad}`, convoy: (ciudad) => `Has cortado un convoy de ${ciudad}`,
+  salida: (ciudad, atacas) => (atacas ? 'Has rechazado una salida' : `Has ganado una salida contra el cerco de ${ciudad}`), asalto: (ciudad, atacas) => `Estás ${atacas ? 'en el asalto a' : 'en la defensa de'} ${ciudad}`,
+};
+
 export interface AvisoDeCerco { texto: string; titulo: string; urgente: boolean; peligro: boolean; clase: 'peligro' | 'combate' | 'mirada' }
 
 function comoAcaba(motivo: number, atacas: boolean, ciudad: string, rival: string): string {
@@ -49,6 +56,7 @@ export function avisoDeCerco(e: EventoDominio, p: ProyeccionJugador): AvisoDeCer
       if (Number(q['gana'])) return atacas ? di(`${quien} sale a por vuestro cerco de ${ciudad} y se lleva ${miles(trigo)} de trigo.`, true, true) : di(`${quien} gana la salida contra el cerco de ${ciudad}: un día sin brechas.`, true);
       return atacas ? di(`Rechazáis una salida de ${quien} contra vuestro cerco de ${ciudad}.`, true) : di(`${quien} sale a por el cerco de ${ciudad} y pierde.`, true);
     }
+    case 'cerco.ayuda': return q['heroeId'] === p.heroeId ? { ...di(`${AYUDA[String(q['tarea'])]?.(ciudad, atacas) ?? 'Has ayudado'}: ${miles(Number(q['puntos']))} puntos en el tablón del cerco.`), titulo: 'Ayudas en el cerco' } : null;
     case 'cerco.acabado': return di(comoAcaba(Number(q['motivo'] ?? 0), atacas, ciudad, rival), true, !atacas && Number(q['motivo']) >= MOTIVO.quedarsela);
     default: return null;
   }

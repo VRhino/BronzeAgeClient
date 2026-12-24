@@ -154,12 +154,13 @@ import { contratosASueldo, mercenariosQuePidenAtencion, pendientesDeValorar } fr
 import { actualizarSeguimiento, misionesPorReclamar } from './ui/misiones';
 import { pintarRollo } from './ui/misionesEnPantalla';
 import { ambitoMisiones, cablearVentanaMisiones, elegirMision, htmlMisiones, irAlTablon, type ContextoMisiones } from './ui/ventanaMisiones';
-import { pedirAyuda, type ContextoTablon } from './ui/tablon';
+import { ambitoDeTablon, cablearPapeles, cablearTablon, pedirAyuda, type ContextoTablon } from './ui/tablon';
+import { tablonDeCerco } from './ui/tablonLogica';
 import { cablearEncargos, htmlDeEncargos, type Ayuda } from './ui/tablonMapa';
 import type { AccionCamino } from './ui/caminoPrimeraPlaza';
 import { dondeSeFunda, sitioDeFundacion } from './ui/sitioDeFundacion';
 import { cablearFundar, capasDeFundar, htmlFundar, type SueloDeFundar } from './ui/ventanaFundar';
-import { PARTES_DE_CERCADA, cablearCerco, htmlAlmacenDeCerco, htmlAsalto, htmlCerco, htmlCercada, htmlGente, htmlPlantar, levantar, partesDelCampamento } from './ui/cerco';
+import { PARTES_DE_CERCADA, cablearCerco, htmlAlmacenDeCerco, htmlAsalto, htmlCerco, htmlCercada, htmlGente, htmlPlantar, htmlTablonDeCerco, levantar, partesDelCampamento } from './ui/cerco';
 import { pintarFinal, reiniciarFinal } from './ui/cercoFinal';
 import { alPieDe, htmlAbandono, htmlBarraCerco, htmlBlasonCerco, htmlCercosDeCiudad, htmlCintaDeCerco, htmlHambreEnElCerco, htmlRepisaCerco, laCercais } from './ui/cercoMundo';
 import { arrasadaAun, asaltoDe, cercable, cercoActual, cercosDe, ciudadDe, reglasCerco, type ReglasCerco } from './ui/cercoReglas';
@@ -1523,11 +1524,16 @@ let cercoPintado = '';
 /** La ciudad de la ventana «Cercar». */
 let plazaACercar: string | undefined;
 
+const contextoTablonDeCerco = (cuerpo: HTMLElement, proyeccion: ProyeccionJugador): ContextoTablon => ({
+  proyeccion, cuerpo, ejecutar: ejecutarYRefrescar, repintar: renderPanelRiel, verCosa: (sel, donde) => { seleccionMapa = sel; alternarVistaMapa(true, donde); }, buscarEnMapa: (e) => selectorDePunto.abrir(e),
+});
+
 /** Las ventanas de un cerco: plantarlo y, dentro del campamento, las suyas. */
 function pintarPanelDeCerco(panel: HTMLElement, p: ProyeccionJugador): void {
   const r = reglasCerco(renderPanelRiel), c = cercoActual(p), a = p.asentamientosAvistados.find((x) => x.id === plazaACercar);
-  const html = !r ? '' : panelMapaAbierto === 'cercar' ? (a ? htmlPlantar(p, a, r) : '') : !c ? '' : panelMapaAbierto === 'gente' ? htmlGente(p, c) : panelMapaAbierto === 'almacen' ? htmlAlmacenDeCerco(p, c, r) : panelMapaAbierto === 'asalto' ? htmlAsalto(p, c, r) : htmlCerco(p, c, r);
-  pintar(panel, html, () => cablearCerco(panel, p, ejecutarYRefrescar), panelMapaAbierto ?? '');
+  const html = !r ? '' : panelMapaAbierto === 'cercar' ? (a ? htmlPlantar(p, a, r) : '') : !c ? '' : panelMapaAbierto === 'gente' ? htmlGente(p, c) : panelMapaAbierto === 'almacen' ? htmlAlmacenDeCerco(p, c, r) : panelMapaAbierto === 'asalto' ? htmlAsalto(p, c, r) : panelMapaAbierto === 'tablon' ? htmlTablonDeCerco(p, c) : htmlCerco(p, c, r);
+  const tablon = c && panelMapaAbierto === 'tablon' ? tablonDeCerco(c) : undefined;
+  pintar(panel, html, () => { cablearCerco(panel, p, ejecutarYRefrescar); if (tablon) { const x = contextoTablonDeCerco(panel, p); cablearPapeles(x); cablearTablon(x, tablon); } }, `${panelMapaAbierto ?? ''}${tablon ? ambitoDeTablon() : ''}`);
 }
 
 /** Pinta los paneles del mundo y la ventana abierta. Se llama al montar el Mapa y en cada refresco. */

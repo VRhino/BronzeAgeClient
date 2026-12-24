@@ -74,6 +74,9 @@ export function persona(p: ProyeccionJugador, heroeId: string, alto: number, pap
   return otra ? `<span style="--faccion:${faccionColor(otra.id, p.facciones)}">${heroe(clase, alto, papel)}</span>` : heroe(clase, alto, papel);
 }
 export const nombre = (p: ProyeccionJugador, heroeId: string): string => escapar(nombreDeHeroe(p, heroeId));
+/** Los tres primeros de una lista ya ordenada, el que va delante en el centro. `marcas`: HTML bajo los puntos. */
+export const podio = (p: ProyeccionJugador, l: { heroeId: string; puntos: number }[], comoSeLlama = nombre, marcas = (_heroeId: string): string => ''): string => `<div class="vp-podio">${[1, 0, 2].flatMap((i) => { const x = l[i]; return x ? [
+  `<div class="vp-pel vp-p${i + 1}">${persona(p, x.heroeId, 88)}<span class="vp-blo"><i>${i + 1}</i><b>${comoSeLlama(p, x.heroeId)}</b><strong>${miles(x.puntos)}</strong>${marcas(x.heroeId)}</span></div>`] : []; }).join('')}</div>`;
 
 export const candado = (alto: number): string => dibujoA('candado', alto);
 export const nada = (id: string, titulo: string, texto: string): string => `<div class="vp-vacio">${dibujo(id)}<span><b>${escapar(titulo)}</b>${texto}</span></div>`;

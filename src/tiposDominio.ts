@@ -150,8 +150,8 @@ interface MiembroFaccion {
   rango?: RangoDeFaccion;
 }
 
-export type TipoEncargo = 'porte' | 'material' | 'escolta' | 'limpieza' | 'guarnicion' | 'ataque';
-/** Lo que pide un encargo. `origenId`: un porte que sale del almacén de esa ciudad. */
+export type TipoEncargo = 'porte' | 'material' | 'escolta' | 'limpieza' | 'guarnicion' | 'ataque' | 'salida' | 'asalto';
+/** Lo que pide un encargo. `origenId`: un porte que sale del almacén de esa ciudad. `salida` y `asalto`, solo en un cerco y sin `objetivoId`. */
 export interface ObjetivoEncargo { tipo: TipoEncargo; objetivoId: string; recurso?: string; origenId?: string }
 /** Lo que se lleva cada uno. */
 export interface PagaEncargo { monedas: number; medallasHeroe: number; medallasUnidad: number; planos2: number; planos3: number }
@@ -976,6 +976,16 @@ export interface IncidenteDeEstructura {
 }
 
 /** Un cerco: el campamento que una Facción planta junto a una ciudad ajena para asaltarla. */
+export type TareaDeCerco = 'abastecer' | 'materiales' | 'escolta' | 'convoy' | 'salida' | 'asalto';
+/** Lo que un héroe lleva hecho en un cerco: las veces de cada tarea y lo dejado que aún no llega a otra entrega (negativo: comió de allí y ha de reponerlo antes). */
+export interface PuestoDeCerco {
+  heroeId: string;
+  puntos: number;
+  veces: Record<TareaDeCerco, number>;
+  resto: Partial<Record<TareaDeCerco, number>>;
+  escoltadoHoy: boolean;
+}
+
 export interface CercoDeMapa {
   id: string;
   asentamientoId: string;
@@ -1001,6 +1011,14 @@ export interface CercoDeMapa {
   eleccionHasta?: number;
   sinSalidasHasta?: number;
   batallaId?: string;
+  /** Quién ayuda más, de más a menos: en el campamento y en la ciudad, y cada bando ve la suya. */
+  clasificacion: PuestoDeCerco[];
+  clasificacionDefensora: PuestoDeCerco[];
+  /** Lo que pide el mando atacante. */
+  encargos?: TablonDeEncargos;
+  /** La madera y la piedra que aún hacen falta. */
+  faltanEnElCampamento: Record<string, number>;
+  faltanEnLaCiudad: Record<string, number>;
   /** Solo lo saben la Facción atacante y quien está dentro. */
   campamento?: {
     almacen: Record<string, number>;
