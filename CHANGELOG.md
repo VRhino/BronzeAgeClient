@@ -3,7 +3,7 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
-## [0.271.118] — 2026-12-24 · Una cosa por otra
+## [0.271.120] — 2026-12-24 · Una cosa por otra
 
 Novedades:
 - En el mercado de otra ciudad ya no hace falta oro: puedes pagar lo que venden con lo que ellos compran. Eliges con qué pagas y ves cuánto das y cuánto te llevas.
@@ -13,7 +13,25 @@ Novedades:
 - El primer trato del día con otra Facción da reputación a las dos, y el mercado te avisa antes de cerrarlo.
 - Se van los trueques: todo eso se hace ahora con los contratos del mercado.
 
-- Contrato 0.86.0 (motor d9aa824, partida nueva; no se fusiona hasta que lo haga esa rama). Fuera `mercadoTrueques.ts`, los trueques de `caravanasAdjuntas.ts` y la palanca «Reservada». Nuevos `tratoACambio` (`mercadoLogica.ts`, espejo de `servir_a_cambio`) y `CRUCE` (`mercadoComun.ts`); `mercadoMostrador.ts` manda `comerciarACambio`, y `mercadoPuestos.ts`, `aCambio` y `duracionMs`. `oroDelCircuito` empareja en cada parada ajena lo que se deja con lo que se recoge antes de mover oro.
+- Contrato 0.86.0 (motor d9aa824, partida nueva; no se fusiona hasta que lo haga esa rama). Fuera `mercadoTrueques.ts`, los trueques de `caravanasAdjuntas.ts` y la palanca «Reservada». Nuevos `tratoACambio` (`mercadoLogica.ts`, espejo de `servir_a_cambio`) y `CRUCE` (`mercadoComun.ts`); `mercadoMostrador.ts` manda `comerciarACambio`, y `mercadoPuestos.ts`, `aCambio` y `duracionMs`. `oroDelCircuito` empareja en cada parada ajena lo que se deja con lo que se recoge antes de mover oro. La guía (`public/wiki/mercado.html`), al día, con sus capturas.
+## [0.271.119] — 2026-12-24 · La guía, de nuevo
+
+Novedades:
+- La Guía del jugador es nueva de arriba abajo: textos cortos, dibujos y capturas del juego de hoy.
+- Empieza por un camino de cinco pasos, de crear tu cuenta a fundar tu primera plaza.
+- Cuatro páginas que faltaban: Orden y comida, El cerco, Batallas, y Compañía y chat.
+- Se lee bien en el móvil.
+- Al preguntarte si te mudas a la plaza nueva, el aviso ya dice lo que de verdad esperas para volver a cambiar de casa: 2 horas, no 3 días.
+
+- `public/wiki/`: 27 páginas con el aspecto de la interfaz nueva; la lista de páginas está en `wiki.js`. Los dibujos salen de los del juego con `scripts/dibujos-wiki.mjs`. `pruebas/guia.test.ts` vigila enlaces, imágenes y la lista. Detalle en `docs/Diseno_Interfaz.md`.
+
+## [0.271.118] — 2026-12-24 · Cargas dibujadas
+
+Novedades:
+- Las pantallas de carga estrenan diecinueve escenas dibujadas, una para cada consejo: la muralla con sus puertas, la caravana con escolta, el campamento de noche, la taberna…
+- Con el móvil tumbado, el título y el consejo ya no tapan el dibujo.
+
+- `public/carga/`: una imagen WebP por consejo, con su mismo id, en lugar de las nueve fotos que solo usaba la carga. Las tres del fondo de la entrada se quedan. Cómo se dibujan: `docs/Pantallas_De_Carga.md`.
 
 ## [0.271.117] — 2026-12-24 · Las tierras, también en las rutas
 
