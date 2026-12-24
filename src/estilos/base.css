@@ -9,7 +9,7 @@
   body:has(.jugador-panel:not([hidden]) > .bp) .chat-raiz { display: none; }
 }
 @media (min-width: 1181px) {
-  .ciudad-screen:has(.jugador-panel:not([hidden]) > .bp) :is(.pz-salir, .pz-medidores) { visibility: hidden; }
+  .ciudad-screen:has(.jugador-panel:not([hidden]) > .bp) :is(.pz-salir, .pz-medidores:not(:only-child)) { visibility: hidden; }
   .ciudad-screen:has(.jugador-panel:not([hidden]) > .bp) .pz-barra { left: 350px; transform: none; }
   .ciudad-screen:has(.jugador-panel:not([hidden]) > .bp) .pz-riel { left: 16px; transform: none; }
   body:has(.ciudad-screen .jugador-panel:not([hidden]) > .bp) .chat-raiz:not(.abierto) { --chat-izq: 16px; --chat-abajo: 140px; }
@@ -314,8 +314,6 @@
 .vp .bp-hoy i.si { background: radial-gradient(circle at 35% 30%, #fff0b8, #d9a63e 60%, #8a5f2e); }
 .vp .bp-hoy small { display: block; margin-top: 7px; font-size: 13px; }
 .vp .bp-ficha .datos { margin: 6px 14px; }
-.vp .bp-recinto { display: flex; align-items: center; gap: 10px; padding: 4px 16px; }
-.vp .bp-recinto .bp-bar { flex: 1; }
 .vp .bp-ti.bp-gana { background: #477a2a; }
 .vp .bp-ti.bp-pierde { background: #a3281a; }
 .vp .bp-plas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; padding: 0 14px; }

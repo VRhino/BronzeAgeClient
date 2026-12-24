@@ -12,13 +12,11 @@ vi.stubGlobal('location', { protocol: 'http:', host: 'localhost' });
 vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => datos })));
 
 const { bloqueDeDatos } = await import('../src/apiCliente');
-const { cultivosDesbloqueados, cultivosPosibles, nombreDePueblo, produce } = await import('../src/ui/pueblos');
+const { cultivosDesbloqueados, cultivosPosibles, dibujoDePueblo, nombreDePueblo, produce } = await import('../src/ui/pueblos');
 const { capaDe, capaDeCultivo, sitiosDeAldea } = await import('../src/mundo/fertilidad');
 const { htmlTipRecurso } = await import('../src/ui/tipsPlaza');
 const { htmlCarta } = await import('../src/ui/cartaEdificio');
 const { puebloEnVista } = await import('../src/ciudad3d/pueblo');
-const { iconoDePueblo } = await import('../src/ui/hudInterior');
-const { iconoEdificio } = await import('../src/ui/iconosEdificio');
 const { htmlSubir } = await import('../src/ui/panelCentro');
 
 beforeAll(async () => {
@@ -34,6 +32,7 @@ const aldea = (cultivo: string, nivelAldea = 1): PuebloDeMapa =>
 describe('la aldea ganadera', () => {
   test('se llama así, da lo del rebaño y nada de granjas; la de trigo, solo trigo', () => {
     expect(nombreDePueblo(aldea('ganado', 2))).toBe('Aldea ganadera (nivel 2)');
+    expect(dibujoDePueblo(aldea('ganado'))).not.toBe(dibujoDePueblo(aldea('trigo')));
     expect(produce(aldea('ganado'))).toEqual(['piel', 'carne', 'leche']);
     expect(produce(aldea('trigo'))).toEqual(['trigo']);
   });
@@ -61,8 +60,6 @@ describe('la aldea ganadera', () => {
     const corrales = (e: EscenaPueblo) => puebloEnVista(e, { instante: 0 })!.edificios.filter((x) => x.tipo === 'corral').map((x) => x.cultivo);
     expect(corrales(escena('ganado', 'corral'))).toEqual(['ganado', 'ganado']);
     expect(corrales(escena('trigo', 'granja'))).toEqual([undefined]);
-    expect(iconoDePueblo('aldeaAgricola', 46, 'ganado')).toBe(iconoEdificio('corral', 46));
-    expect(iconoDePueblo('aldeaAgricola', 46, 'trigo')).toBe(iconoEdificio('granja', 46));
   });
 });
 

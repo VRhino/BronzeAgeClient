@@ -1,6 +1,7 @@
 // La carta de una columna ajena y la ventana de cada héroe (Víctor 2026-12-14): de lejos, lo que pinta el mapa (clase, equipo, qué tropa); nivel,
 // heridas, ficha de mercenario y cuántos hombres y de qué nivel, solo con un informe tuyo vigente de esa columna (los trae `heroes`, contrato 0.70.0).
 import { describe, expect, test, vi } from 'vitest';
+import { texto } from './plaza/contexto';
 import datos from './plaza/datos.json';
 import type { ProyeccionJugador } from '../src/apiCliente';
 import type { EjercitoAvistado } from '../src/tiposDominio';
@@ -36,7 +37,7 @@ const proy = (mi: { x: number; y: number }, visto: boolean): ProyeccionJugador =
   informesDeInspeccion: visto ? [informe] : [],
 }) as never;
 const carta = (p: ProyeccionJugador): string => FICHA_COLUMNA_AJENA.html(p, columna as never, ctx);
-const ventana = (p: ProyeccionJugador): string => ventanaDeHeroeAjeno(p, columna, 'h-2', ctx).html;
+const ventana = (p: ProyeccionJugador): string => { const v = ventanaDeHeroeAjeno(p, columna, 'h-2', ctx); return texto(v.html + v.pie); };
 
 describe('la carta de una columna ajena', () => {
   test('de lejos: nombre, de quién es, la tropa y el ojo; ni nivel, ni herida, ni «Inspeccionar»', () => {
@@ -70,22 +71,20 @@ describe('la ventana de un héroe ajeno', () => {
   test('sin informe: equipo y qué tropa, pero no cuántos, ni su nivel, ni su ficha de mercenario', () => {
     const h = ventana(proy({ x: 1, y: 0 }, false));
     expect(h).toContain('Espada');
-    expect(h).toContain('Cuántos y de qué nivel: mirando de cerca');
-    expect(h).not.toContain('ha-hombres');
-    expect(h).not.toContain('merc-publico');
-    expect(h).toMatch(/medallon-nivel apagado/);
-    expect(h).toMatch(/data-ha-mirar>/);
+    expect(h).toContain('Mirando de cerca sabrás su nivel');
+    expect(h).not.toMatch(/nivel \d|hombres,|Mercenario/);
   });
   test('lejos, «Mirar de cerca» sale apagado con su motivo', () => {
-    const h = ventana(proy({ x: 30, y: 0 }, false));
-    expect(h).toMatch(/data-ha-mirar disabled/);
-    expect(h).toContain('Mirar de cerca: Acércate más.');
+    const lejos = proy({ x: 30, y: 0 }, false), cerca = proy({ x: 1, y: 0 }, false), boton = (p: ProyeccionJugador) => /<button[^>]*data-ha-mirar[^>]*>/.exec(ventanaDeHeroeAjeno(p, columna, 'h-2', ctx).pie!)![0];
+    expect(ventana(lejos)).toContain('Acércate más.');
+    expect(boton(lejos)).toContain('disabled');
+    expect(boton(cerca)).not.toContain('disabled');
   });
-  test('con informe: un rombo lleno por hombre, el nivel de la tropa en romanos y la ficha de mercenario', () => {
+  test('con informe: su nivel, la herida, cuántos hombres lleva y de qué nivel, y la ficha de mercenario', () => {
     const h = ventana(proy({ x: 1, y: 0 }, true));
-    expect(h.match(/<i class="llena"><\/i>/g)).toHaveLength(20);
-    expect(h).toContain('<small>Nivel</small>II');
-    expect(h).toContain('merc-publico');
+    expect(h).toContain('nivel 7. Herido, 9 min');
+    expect(h).toMatch(/20 de \d+ hombres, nivel 2/);
+    expect(h).toContain('Mercenario permanente Capitán, 340 de renombre');
     expect(h).toContain('Volver a mirar');
   });
   test('romanos', () => {

@@ -18,17 +18,8 @@ export interface AccionPuerta {
   atributos?: string;
 }
 
-/** Lo que pinta una ventana de la puerta: título, icono (un dibujo), ancho y el panel de dentro con su cableado; o una `losa` de la plaza, que se pinta sola. */
-export type VentanaPuerta = PanelPuerta | { losa: (cuerpo: HTMLElement) => void };
-interface PanelPuerta {
-  titulo: string;
-  icono: string;
-  ancho?: 'estrecha' | 'normal' | 'heroe';
-  /** Va en una losa de barro, como las de la plaza (`estilos/ventanas.css`). */
-  barro?: boolean;
-  html: string;
-  cablear: (cuerpo: HTMLElement) => void;
-}
+/** Lo que pinta una ventana de la puerta en su losa: título, icono (un dibujo), cuerpo, pie y su cableado; o una `losa` de la plaza, que se pinta sola. */
+export type VentanaPuerta = { losa: (cuerpo: HTMLElement) => void } | { titulo: string; icono: string; html: string; pie?: string; cablear: (cuerpo: HTMLElement) => void };
 
 /** El pie de la carta: lo que se hace al pulsarlo y, debajo, lo que abre una ventana. Destaca la acción principal; si no la hay o no se puede, la primera. */
 export function htmlAccionesPuerta(acciones: AccionPuerta[]): string {
@@ -73,56 +64,22 @@ export function cablearBotonesDeVentana(cont: HTMLElement, clave: string, repint
   }));
 }
 
-/** Pinta (o esconde) la ventana de la puerta en `ventana` (una `.asent-ventana` del mundo). Si la ficha ya no ofrece esa ventana, se cierra. */
-export function pintarVentanaPuerta(ventana: HTMLElement | null, alCerrar: () => void): void {
-  if (!ventana) return;
-  const titulo = ventana.querySelector<HTMLElement>('.asent-ventana-titulo');
-  const cuerpo = ventana.querySelector<HTMLElement>('.asent-edif-cuerpo');
-  const losa = ventana.parentElement!.querySelector<HTMLElement>('.puerta-losa');
-  if (!titulo || !cuerpo || !losa) return;
-  const id = ventanaPuertaAbierta();
-  const hacer = id ? ofrecidas[id] : undefined;
-  if (!id || !hacer) {
-    if (abierta_ && (!id || !hacer)) abierta_ = null;
-    ventana.hidden = losa.hidden = true;
-    vaciar(cuerpo);
+/** Pinta (o esconde) la ventana de la puerta en su `losa`. Si la ficha ya no ofrece esa ventana, se cierra. */
+export function pintarVentanaPuerta(losa: HTMLElement | null, alCerrar: () => void): void {
+  if (!losa) return;
+  const id = ventanaPuertaAbierta(), hacer = id ? ofrecidas[id] : undefined;
+  losa.hidden = !hacer;
+  if (!hacer) {
+    abierta_ = null;
     vaciar(losa);
     quitarMapa();
     return;
   }
   const x = hacer();
-  if ('losa' in x) {
-    ventana.hidden = true;
-    losa.hidden = false;
-    vaciar(cuerpo);
-    x.losa(losa);
-    return;
-  }
+  if ('losa' in x) { x.losa(losa); return; }
   quitarMapa();
-  ventana.hidden = x.barro === true;
-  losa.hidden = !x.barro;
-  if (x.barro) {
-    vaciar(cuerpo);
-    pintar(losa, `${cabecera(x.titulo, 'data-losa-cerrar', x.icono)}${banda}<div class="losa-cuerpo">${x.html}</div>${banda}`, () => {
-      losa.querySelector('[data-losa-cerrar]')?.addEventListener('click', () => { abierta_ = null; alCerrar(); });
-      x.cablear(losa);
-    }, `${claveOfrecida}:${id}`);
-    return;
-  }
-  vaciar(losa);
-  ventana.dataset.ancho = x.ancho ?? 'normal';
-  ventana.setAttribute('aria-label', x.titulo);
-  pintar(titulo, `<span class="asent-ventana-icono" aria-hidden="true">${dibujo(x.icono)}</span><h2>${x.titulo}</h2>`, undefined, 'titulo');
-  pintar(cuerpo, `<div class="asent-lado-cuerpo">${x.html}</div>`, () => x.cablear(cuerpo), `${claveOfrecida}:${id}`);
-  const cerrar = ventana.querySelector<HTMLButtonElement>('[data-ventana-cerrar]');
-  if (cerrar && !cerrar.dataset.cableado) {
-    cerrar.dataset.cableado = '1';
-    cerrar.addEventListener('click', () => { abierta_ = null; alCerrar(); });
-  }
+  pintar(losa, `${cabecera(x.titulo, 'data-losa-cerrar', x.icono)}${banda}<div class="losa-cuerpo">${x.html}</div>${x.pie ?? ''}${banda}`, () => {
+    losa.querySelector('[data-losa-cerrar]')?.addEventListener('click', () => { abierta_ = null; alCerrar(); });
+    x.cablear(losa);
+  }, `${claveOfrecida}:${id}`);
 }
-
-/** El HTML del marco vacío de la ventana (va una vez en la pantalla del mundo). */
-export const HTML_VENTANA_PUERTA = `<section class="asent-ventana puerta-ventana" role="dialog" aria-label="Puerta" hidden>
-  <header class="asent-ventana-cab"><div class="asent-ventana-titulo"></div><button class="asent-ventana-cerrar" type="button" data-ventana-cerrar title="Cerrar (Esc)" aria-label="Cerrar">✕</button></header>
-  <div class="asent-edif-cuerpo"></div>
-</section><section class="losa mu-ventana vp puerta-losa" role="dialog" aria-label="Puerta" hidden></section>`;

@@ -71,16 +71,19 @@ export function htmlBlasonCampamento(p: ProyeccionJugador, c: CampamentoMercenar
     <button type="button" class="pz-gente" data-abrir="base"${letrero('El campamento', ['Quién vive aquí, qué hay y dónde está tu tropa.'])}><b>${n}</b> ${viven(n)}</button>`;
 }
 
+/** Un medidor de la barra con una sola cosa: se llena hasta su tope y, al tocarlo, hace algo. */
+export const medidor = (atributos: string, id: string, n: number, tope: number, nombre: string, detalle: string): string =>
+  `<button type="button" class="pz-estado st-solo2" ${atributos}${letrero(nombre, [detalle])} aria-label="${nombre}: ${n}. ${detalle}"><span class="pz-bien">${hueco(id, n / (tope || 1))}${miles(n)} / ${miles(tope)}</span></button>`;
+
 /** Tu oro y lo que más tienes en lo que paga, los víveres (un toque los llena) y, si vives aquí, los reclutas. */
 export function htmlBarraCampamento(p: ProyeccionJugador, c: CampamentoMercenarios): string {
   const b = bolsaDe(p, c), bien = (r: string, n: number): string =>
     `<span class="pz-bien"${letrero(RECURSO_NOMBRE[r] ?? r, [`Tienes ${miles(n)} en ${b!.donde}.`])}>${hueco(`r-${r}`, n / (b!.cabe || 1))}${miles(n)}</span>`;
   const mas = Object.entries(b?.bienes ?? {}).filter(([r, n]) => n >= 1 && r !== 'oro').sort((x, y) => y[1] - x[1]).slice(0, 4);
   const come = Math.floor(p.heroe.viveres ?? 0), caben = capacidadDeViveres() * Math.max(1, miColumna(p)?.participantes.length ?? 1), llenos = come >= caben, gente = p.mercadoCampamento?.reclutamiento;
-  const solo = (atributos: string, id: string, n: number, tope: number, nombre: string, detalle: string): string => `<button type="button" class="pz-estado st-solo2" ${atributos}${letrero(nombre, [detalle])} aria-label="${nombre}: ${n}. ${detalle}"><span class="pz-bien">${hueco(id, n / (tope || 1))}${miles(n)} / ${miles(tope)}</span></button>`;
   return `${b ? `<button type="button" class="pz-almacen" data-bolsa aria-label="Abrir tus bienes">${[['oro', b.bienes.oro ?? 0] as [string, number], ...mas].map(([r, n]) => bien(r, Math.floor(n))).join('')}</button>` : ''}
-    <div class="pz-medidores">${solo('data-llenar', 'r-trigo', come, caben, 'Tus víveres', llenos ? 'Llenos.' : 'Aquí te los llenan gratis: toca.')}${
-      vivesEn(p, c) && gente ? solo('data-abrir="reclutamiento"', 'g-pesants', Math.floor(gente.poblacion), Math.floor(gente.topePoblacion), 'Reclutas', 'De aquí salen los soldados.') : ''}</div>`;
+    <div class="pz-medidores">${medidor('data-llenar', 'r-trigo', come, caben, 'Tus víveres', llenos ? 'Llenos.' : 'Aquí te los llenan gratis: toca.')}${
+      vivesEn(p, c) && gente ? medidor('data-abrir="reclutamiento"', 'g-pesants', Math.floor(gente.poblacion), Math.floor(gente.topePoblacion), 'Reclutas', 'De aquí salen los soldados.') : ''}</div>`;
 }
 
 // ── La ventana «Campamento» ──

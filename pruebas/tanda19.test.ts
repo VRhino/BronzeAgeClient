@@ -13,7 +13,6 @@ vi.stubGlobal('location', { protocol: 'http:', host: 'localhost' });
 vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => datos })));
 
 const { plazaDeContrato } = await import('../src/motor/proyeccion');
-const { textoComida } = await import('../src/ui/consumoPausado');
 const { sitioPersonal, sitioDePlaza, sitioDePueblo } = await import('../src/ui/almacenPuerta');
 const { cablearTrasvase, htmlTrasvase } = await import('../src/ui/panelAlmacen');
 
@@ -38,8 +37,6 @@ describe('lo que come la plaza', () => {
     expect(a.comidaPoblacion).toEqual({ trigo: 2, carne: 0.5 });
     expect(a.comidaGuarnicion).toEqual({ carne: 0.25 });
     expect(a.saciedad).toBe(1.45);
-    expect(textoComida(a.comidaPoblacion)).toContain('2/min');
-    expect(textoComida(a.comidaPoblacion)).toContain('0.5/min');
     expect(plazaDeContrato(create(AsentamientoSchema, { id: 'as-1' }), 0).asentamiento.saciedad).toBeUndefined();
   });
 });

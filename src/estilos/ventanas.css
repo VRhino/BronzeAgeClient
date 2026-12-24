@@ -219,6 +219,7 @@
 .vp .vp-filaM .figura + .figura { margin-left: -9px; }
 .vp .vp-filaM .mio { filter: drop-shadow(0 0 3px #ffe08a) drop-shadow(0 0 2px #ffe08a); }
 .vp .vp-almenas { position: relative; height: 46px; background: repeating-linear-gradient(90deg, #f0e9d8 0 24px, #0000 24px 38px) 0 0/100% 13px no-repeat, repeating-linear-gradient(90deg, #0000 0 44px, #8b7e6a 44px 46px) 0 13px/100% 16px no-repeat, repeating-linear-gradient(90deg, #8b7e6a 0 2px, #0000 2px 46px) 22px 29px/100% 17px no-repeat, linear-gradient(#0000 13px, #8b7e6a 13px 15px, #d8ccb2 15px 28px, #8b7e6a 28px 30px, #cbbfa8 30px); border-bottom: 4px double var(--barniz); }
+.vp .vp-estacas { position: relative; height: 46px; background: linear-gradient(#5a3416, #8a5a2c 3px 8px, #5a3416 11px) 0 24px/100% 11px no-repeat, conic-gradient(from 143deg at 50% 0, #a9743f 74deg, #0000 0) 0 0/16px 11px repeat-x, repeating-linear-gradient(90deg, #5a3416 0 1.5px, #b98149 1.5px 8px, #94622f 8px 14.5px, #5a3416 14.5px 16px) 0 10px/16px 100% repeat-x; }
 .vp .vp-vara { flex: none!important; position: relative; width: 104px; height: 14px; border-radius: 7px; background: #5a241233; box-shadow: inset 0 0 0 1.5px #5a2412; overflow: hidden; }
 .vp .vp-vara::before, .vp .vp-cupo u::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: var(--l); background: linear-gradient(#8fc05a, #477a2a); }
 .vp .vp-cupo { display: flex; align-items: center; gap: 12px; padding: 0 16px 8px; }
@@ -360,7 +361,7 @@
   .vp .vp-tablilla { min-height: 92px; padding-top: 6px; }
   .vp .vp-tablilla .dibujo { zoom: 0.8; }
   .vp .vp-filaM { zoom: 0.8; }
-  .vp .vp-almenas { height: 34px; }
+  .vp :is(.vp-almenas, .vp-estacas) { height: 34px; }
   .vp .vp-fila { padding: 6px 12px; }
   .vp .vp-dos { padding: 0 10px; }
   .vp .vp-grupos .vp-alto { height: 64px; }
@@ -669,6 +670,8 @@
 .vp .vp-capi + p { margin-top: 8px; }
 .vp .vp-edi > .acto { width: 100%; margin-top: 12px; }
 @container (max-width: 470px) {
+  .vp .vp-aj2:has(> .tropitas > :nth-child(5)) { flex-wrap: wrap; }
+  .vp .vp-aj2 > .tropitas:has(> :nth-child(5)) { flex-basis: 100%; }
   .vp .vp-dosO { grid-template-columns: 1fr; }
   .vp .vp-fies, .vp .vp-escala, .vp .vp-pides.vp-cua { grid-template-columns: 1fr 1fr; }
   .vp .vp-manos { grid-template-columns: 1fr; }

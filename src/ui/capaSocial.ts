@@ -6,7 +6,8 @@ import { regionEn } from '../mundo/region';
 import { montarChat } from './chat';
 import { borrarHistorialDeChat, type Lugar } from './chatLogica';
 import { HECHO, pintarTira } from './compania';
-import { nombreDePueblo } from './pueblos';
+import { avanzadaActual, nombreDeEtapa } from './avanzadas';
+import { nombreSinNivel } from './pueblos';
 import { mostrar } from './avisos';
 
 export interface OpcionesCapaSocial {
@@ -28,9 +29,10 @@ function lugarDe(p: ProyeccionJugador): Lugar {
 function dentroDe(p: ProyeccionJugador): string | undefined {
   const u = p.heroe.ubicacion;
   if (u.tipo === 'asentamiento') return p.asentamientos[0]?.nombre;
-  if (u.tipo !== 'pueblo') return u.tipo === 'mercenarios' || u.tipo === 'cerco' ? 'Campamento' : u.tipo === 'avanzada' ? 'Avanzada' : undefined;
+  if (u.tipo === 'avanzada') { const x = avanzadaActual(p); return x ? nombreDeEtapa(x.etapa) : 'Avanzada'; }
+  if (u.tipo !== 'pueblo') return u.tipo === 'mercenarios' || u.tipo === 'cerco' ? 'Campamento' : undefined;
   const pueblo = (p.pueblos ?? []).find((x) => x.id === u.puebloId);
-  return pueblo ? nombreDePueblo(pueblo) : 'Pueblo';
+  return pueblo ? nombreSinNivel(pueblo) : 'Pueblo';
 }
 
 /** Abre el chat en un privado con alguien. */

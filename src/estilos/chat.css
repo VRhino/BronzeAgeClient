@@ -61,7 +61,6 @@
   .ch-tabla nav [aria-pressed="true"] { box-shadow: inset 0 -3px var(--co); }
   .chat-raiz .chat-boton { width: 44px; height: 44px; }
   .chat-raiz .chat-boton .dibujo { width: 28px; height: 28px; }
-  body:has(:is(.pueblo-screen, .avanzada-screen)) .chat-raiz:not(.abierto) { --chat-abajo: 150px; }
 }
 @media (max-height: 520px) {
   body .chat-raiz.abierto { inset: 14px auto 14px 14px; z-index: 60; }

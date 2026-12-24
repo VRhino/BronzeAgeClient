@@ -8,17 +8,14 @@
 // Las cifras de cada pieza salen de su ficha (`OBJETOS`) o, si es forjada, de sus `estadisticas`, ya por su calidad. Aquí no se copia ninguna cifra.
 import type { ProyeccionJugador } from '../apiCliente';
 import type { Escuadron, HeroeProyectado, ItemInstancia, SlotEquipo } from '../tiposDominio';
-import { catalogoDeObjetos, clasesDeHeroe, fichaDeObjeto, nombreDeClase, NOMBRE_DE_ATRIBUTO, type AtributoDeClase, type CombateDeObjeto, type FichaObjeto, type PorTipoDeGolpe } from './clasesHeroe';
+import { catalogoDeObjetos, clasesDeHeroe, fichaDeObjeto, type AtributoDeClase, type CombateDeObjeto, type FichaObjeto, type PorTipoDeGolpe } from './clasesHeroe';
 import { claveDeRareza } from './fichaCombate';
 
-type Escapar = (valor: string) => string;
 export type DondeObjeto = 'mochila' | 'almacen';
 
 /** Los siete huecos, en el orden de la pantalla. */
 export const HUECOS: readonly [SlotEquipo, string][] = [['arma', 'Arma'], ['casco', 'Casco'], ['torso', 'Torso'], ['guantes', 'Guantes'], ['pantalones', 'Pantalones'], ['botas', 'Botas'], ['montura', 'Montura']];
-export const ICONO_HUECO: Record<SlotEquipo, string> = { arma: '⚔️', casco: '⛑️', torso: '🥋', guantes: '🧤', pantalones: '👖', botas: '🥾', montura: '🐎' };
 const ATRIBUTOS: readonly AtributoDeClase[] = ['fuerza', 'destreza', 'armadura', 'vitalidad'];
-const GOLPES: readonly [keyof PorTipoDeGolpe, string, string][] = [['perforante', 'Perforante', 'Perf.'], ['cortante', 'Cortante', 'Cort.'], ['contundente', 'Contundente', 'Cont.']];
 
 // ── Lo que dice el catálogo ──
 
@@ -27,19 +24,6 @@ export const piezasDe = (h: HeroeProyectado, donde: DondeObjeto): ItemInstancia[
 /** Casillas libres en la mochila o en el almacén. */
 export const libresEn = (h: HeroeProyectado, donde: DondeObjeto): number => Math.max(0, casillasDe(donde) - piezasDe(h, donde).length);
 export const nombreDeObjeto = (id: string): string => fichaDeObjeto(id)?.nombre ?? id.replace(/_/g, ' ');
-
-/** El icono de una pieza por su ficha: el del hueco en lo que se pone; el plano, el crisol, las medallas y el cofre, el suyo. */
-export function iconoDeObjeto(id: string): string {
-  const f = fichaDeObjeto(id);
-  if (f?.hueco && f.hueco in ICONO_HUECO) return ICONO_HUECO[f.hueco as SlotEquipo];
-  if (id === 'crisol') return '🏺';
-  if (id.startsWith('plano_')) return '📜';
-  if (id.startsWith('medalla_tropa')) return '🎖️';
-  if (id.startsWith('medalla_heroe')) return '🏅';
-  if (id.startsWith('cofre')) return '🧰';
-  if (f?.tipo === 'vale') return '🎫';
-  return f?.tipo === 'consumible' ? '✨' : '📦';
-}
 
 /** Las cifras de una pieza: las de su ficha o, si es forjada, las suyas (`estadisticas`, ya por la calidad). */
 export function cifrasDe(item: Pick<ItemInstancia, 'itemDefinitionId' | 'estadisticas'>): CombateDeObjeto {
@@ -64,15 +48,6 @@ export function textoDeEfecto(f: FichaObjeto): string {
   if (x?.experienciaHeroePct) return `Da a tu héroe el ${x.experienciaHeroePct}\u00a0% de lo que pide su nivel para subir.`;
   if (x?.monturaDe?.length) return `Una montura: ${x.monturaDe.map((m) => `${nombreDeObjeto(m.objeto)} (${Math.round(m.probabilidad * 100)}\u00a0%)`).join(', ')}. Va a la mochila; si no cabe, al almacén de objetos.`;
   return '';
-}
-
-/** Qué es la pieza, en una línea: «Arma de la clase Dagas», «Armadura media para el torso», «Montura», «Material de la forja», «Consumible». */
-export function textoDeTipo(f: FichaObjeto): string {
-  if (f.tipo === 'arma') return `Arma · clase ${nombreDeClase(f.clase ?? '')}`;
-  if (f.tipo === 'armadura') return `Armadura ${f.tipoArmadura ?? ''} · ${HUECOS.find(([h]) => h === f.hueco)?.[1].toLowerCase() ?? f.hueco}`;
-  if (f.tipo === 'montura') return 'Montura';
-  if (f.tipo === 'material') return 'Material de la forja';
-  return 'Consumible';
 }
 
 // ── Dónde se puede ──
@@ -163,30 +138,6 @@ export const rarezaDeObjeto = (id: string): string => { const t = fichaDeObjeto(
 export function noSePuedePoner(h: HeroeProyectado, id: string): boolean {
   const f = fichaDeObjeto(id);
   return !!f && f.tipo === 'armadura' && !!f.tipoArmadura && !pesosDeLaClase(h).includes(f.tipoArmadura);
-}
-
-const num = (n: number): string => (Number.isInteger(n) ? String(n) : String(+n.toFixed(2)).replace('.', ','));
-/** Las cifras de una pieza en filas: atributos, la terna de daño, penetración o defensa, la salud; o lo de la montura. */
-function htmlCifras(c: CombateDeObjeto): string {
-  const filas: string[] = [];
-  const atr = ATRIBUTOS.filter((a) => c.atributos?.[a]).map((a) => `${NOMBRE_DE_ATRIBUTO[a]} +${num(c.atributos![a]!)}`);
-  if (atr.length) filas.push(`<p class="obj-atributos">${atr.join(' · ')}</p>`);
-  const tabla = (['dano', 'penetracion', 'defensa'] as const).filter((k) => c[k]).map((k) => `<tr><th scope="row">${k === 'dano' ? 'Daño' : k === 'penetracion' ? 'Penetración' : 'Defensa'}</th>${GOLPES.map(([g]) => `<td>${c[k]![g] ? num(c[k]![g]) : '·'}</td>`).join('')}</tr>`).join('');
-  if (tabla) filas.push(`<table class="ta-combate obj-tabla"><thead><tr><td></td>${GOLPES.map(([, n, corto]) => `<th scope="col" title="${n}"><abbr title="${n}">${corto}</abbr></th>`).join('')}</tr></thead><tbody>${tabla}</tbody></table>`);
-  const sueltas = [c.salud ? `Salud ${num(c.salud)}` : '', c.vida ? `Vida ${num(c.vida)}` : '', c.trote ? `Trote ${num(c.trote)}` : '', c.galope ? `Galope ${num(c.galope)}` : '', c.aguante ? `Aguante ${num(c.aguante)}` : ''].filter(Boolean);
-  if (sueltas.length) filas.push(`<p class="obj-atributos">${sueltas.join(' · ')}</p>`);
-  return filas.join('');
-}
-
-/** La ficha de una pieza suelta, `nota` va entre la cabecera y las cifras y `pie` (precio, botones) al final.
- * La usan el héroe ajeno y los mercenarios. */
-export function htmlFichaDePieza(item: Pick<ItemInstancia, 'itemDefinitionId' | 'estadisticas'> & { cantidad?: number }, e: Escapar, nota = '', pie = ''): string {
-  const f = fichaDeObjeto(item.itemDefinitionId);
-  if (!f) return '';
-  const metal = f.metal && f.metal !== 'inicio' ? ` · ${e(f.metal.replace(/_/g, ' '))}` : '';
-  const efecto = f.tipo === 'consumible' ? `<p>${e(textoDeEfecto(f))}</p>` : f.tipo === 'vale' ? '<p>Paga entera la firma de un contrato de mercenario de los días de su nombre: lo eliges en «Pagar con» al contratar. No se usa ni se vende.</p>' : f.tipo === 'material' ? `<p>${f.id === 'crisol' ? 'Se gasta al forjar: cada receta pide sus crisoles.' : `Se gasta al forjar una pieza de tier ${e(String(f.tier ?? f.id.replace('plano_', '')))}.`}</p>` : '';
-  return `<section class="obj-col obj-ficha ${rarezaDeObjeto(f.id)}"><div class="obj-ficha-cab"><i aria-hidden="true">${iconoDeObjeto(f.id)}</i><div><h4>${e(f.nombre)}${(item.cantidad ?? 1) > 1 ? ` ×${item.cantidad}` : ''}</h4><small>${e(textoDeTipo(f))}${metal}</small></div></div>
-    ${nota}${htmlCifras(cifrasDe(item))}${efecto}${pie}</section>`;
 }
 
 // ── Avisos ──

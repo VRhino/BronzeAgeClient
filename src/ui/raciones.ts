@@ -12,7 +12,7 @@ interface ReglasPoliticas { enfriamientoMinutos?: number; politicas?: Record<str
 export const reglasEstado = (): ReglasEstado => bloqueDeDatos<ReglasEstado>('ESTADO_ALIMENTARIO') ?? {};
 export const reglasPoliticas = (): ReglasPoliticas => bloqueDeDatos<ReglasPoliticas>('POLITICAS_ALIMENTARIAS') ?? {};
 
-/** El color de cada estado alimentario (el mismo en la barra, la tira y los chips: `--estado-*` en `style.css`). */
+/** El color de cada estado alimentario. */
 export const COLOR_ESTADO: Record<string, string> = { bien: '#5fae5a', leve: '#9aa83c', moderada: '#d9b13a', grave: '#d9792e', hambruna: '#c8402f' };
 export const NOMBRE_ESTADO: Record<string, string> = { bien: 'Bien alimentada', leve: 'Escasez leve', moderada: 'Escasez moderada', grave: 'Escasez grave', hambruna: 'Hambruna' };
 /** El nombre de cada tramo de nutrición, del mejor al peor, en el orden de `bandasNutricion`. */

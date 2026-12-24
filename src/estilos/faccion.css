@@ -105,7 +105,6 @@
 .vp .bp-ficha .fa-dos { display: grid; grid-template-columns: 272px 1fr; align-items: center; justify-items: center; gap: 12px; padding: 3px 16px 16px; }
 .vp .fa-ord { width: 100%; }
 .vp .fa-ord .ord-pista { width: 100%; }
-.vp .bp-ficha .lema { color: #4a1c0e!important; }
 .vp .fa-pob { padding: 0 16px; }
 .vp .fa-pob > span { display: flex; gap: 2px; height: 16px; box-shadow: 0 0 0 1.5px #3d1a0c; border-radius: 3px; overflow: hidden; }
 .vp .fa-pob i.p0 { background: linear-gradient(#c99a5a, #9a6d34); }
