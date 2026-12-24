@@ -45,6 +45,8 @@ export interface Trazado {
   cerca: Tramo[];
   /** Los campos de la aldea: se pisan. */
   campos: Caja[];
+  /** Las calles y los caminos de la plaza: se pisan siempre, aunque caigan en cuesta (`abrirCalles`). */
+  calles?: Caja[];
   /** La extracción del extractor (mina o cantera, según el recurso): no se pisa. */
   extraccion: Caja | null;
   /** Los campamentos de cada bando, con su empalizada: como la cerca, se entra por su puerta. */
@@ -171,6 +173,20 @@ export function refinar(r: Rejilla, celda: number): Rejilla {
 
 /** Marca el pueblo en la rejilla: casas y extracción, que no se pisan (la celda cuyo centro cae en la caja, con medio metro de margen, y la
  * de su centro), y la cerca y las empalizadas, que tampoco (las celdas que cruzan). */
+/** Abre en `r` (la deja pisable) cada celda que toca una calle o un camino de `t` (su centro a menos de `holgura` m de la caja): en la cuesta de
+ * una plaza, el acantilado que cae en sus calles no las corta. Antes de `estampar`, que vuelve a cerrar las casas. */
+export function abrirCalles(t: Trazado | null, r: Rejilla, holgura = 0): void {
+  for (const c of t?.calles ?? []) {
+    const cg = Math.cos(c.giro), sg = Math.sin(c.giro), radio = Math.hypot(c.ancho, c.fondo) / 2 + r.celda;
+    for (let y = c.y - radio; y <= c.y + radio; y += r.celda) for (let x = c.x - radio; x <= c.x + radio; x += r.celda) {
+      const i = Math.floor((x + r.lado / 2) / r.celda), j = Math.floor((y + r.lado / 2) / r.celda);
+      if (i < 0 || j < 0 || i >= r.n || j >= r.n) continue;
+      const cx = i * r.celda + r.celda / 2 - r.lado / 2 - c.x, cy = j * r.celda + r.celda / 2 - r.lado / 2 - c.y;
+      if (Math.abs(cx * cg + cy * sg) <= c.ancho / 2 + holgura && Math.abs(-cx * sg + cy * cg) <= c.fondo / 2 + holgura) r.celdas[j * r.n + i] = SUELO.libre;
+    }
+  }
+}
+
 export function estampar(t: Trazado, r: Rejilla): void {
   const celda = (p: P) => {
     const i = Math.floor((p.x + r.lado / 2) / r.celda), j = Math.floor((p.y + r.lado / 2) / r.celda);

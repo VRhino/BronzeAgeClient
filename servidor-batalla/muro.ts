@@ -108,7 +108,7 @@ export function ponerMuroDePlaza(batalla: Batalla, f: Plaza): void {
 
 /** El piso del muro de la obra `o`, sus puertas (cerradas y del defensor, con su base en `dentro`) y, delante de la bandera del atacante
  * (`base`), sus `juegos` de escalas y sus `torres` torres de asedio; con `ariete`, el ariete, frente a la puerta principal. */
-function alzarMuro(batalla: Batalla, o: Obra, dentro: P, base: P, juegos: number, cuantas: number, ariete: boolean): void {
+function alzarMuro(batalla: Batalla, o: Obra & { escaleras?: Caja[] }, dentro: P, base: P, juegos: number, cuantas: number, ariete: boolean): void {
   const r = batalla.noSePisa, s = batalla.solidos;
   if (!r || !s) return;
   const celdas = new Uint8Array(r.n * r.n).fill(SUELO.noSePisa), subida = new Uint8Array(r.n * r.n);
@@ -120,6 +120,8 @@ function alzarMuro(batalla: Batalla, o: Obra, dentro: P, base: P, juegos: number
     const ux = Math.cos(c.giro), uy = Math.sin(c.giro), lado = [1, -1].find((l) => o.muros.some((m) => aCaja(m, { x: c.x - uy * l * (c.fondo / 2 + 1.5), y: c.y + ux * l * (c.fondo / 2 + 1.5) }) === 0)) ?? 0;
     enCaja(muro, { x: c.x + ux * (c.ancho / 2 - o.tope / 2) - uy * lado * 0.75, y: c.y + uy * (c.ancho / 2 - o.tope / 2) + ux * lado * 0.75, ancho: o.tope, fondo: c.fondo + 1.5, giro: c.giro }, (k) => ((subida[k] = 1), libre(k)));
   }
+  // la escalera de dentro del torreón de cada puerta (la plaza): una subida sin rampa, al pie de su cara de dentro
+  for (const c of o.escaleras ?? []) enCaja(muro, c, (k) => ((subida[k] = 1), libre(k)));
   for (const t of o.torres) enCaja(muro, t, (k) => void (celdas[k] = SUELO.noSePisa), 0.5);
   const clase = new Uint8Array(celdas.length), enlace = new Uint8Array(celdas.length);
   for (let k = 0; k < celdas.length; k++) {

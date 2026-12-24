@@ -36,6 +36,8 @@ interface Tramo {
   hacia: V[];
   /** Por cada medio tramo, si va hacia otra celda de puerta (el paso sigue: ni estacas ni muro). */
   aPuerta: boolean[];
+  /** Por cada medio tramo, qué trozo de él se levanta (de 0, su centro, a 1): el paso de la puerta queda libre de muro. */
+  trozo: [number, number][];
   /** Sus vecinas (su puesto en la lista del recinto). */
   vecinas: number[];
   t: V;
@@ -51,7 +53,7 @@ export const ALTO_DE_ADARVE = [0, 0, 2.2, 3.0];
 export const GRUESO = 2.77;
 const SALE = 2.2;
 /** Medio paso de la puerta de piedra (ul): 10,65 m de hueco, el de la batalla. */
-const MEDIO_PASO = 1.17;
+export const MEDIO_PASO = 1.17;
 
 const LADOS = [[1, 0], [0, 1], [-1, 0], [0, -1]] as const;
 const DIAGONALES = [[1, 1], [-1, 1], [-1, -1], [1, -1]] as const;
@@ -124,9 +126,17 @@ export function muroParaAplanar(c: CiudadEnVista, k: number): MuroParaAplanar {
 
 const lejos = (a: V, b: V): number => Math.hypot(a.x - b.x, a.y - b.y);
 
+/** El eje de lo ancho de la puerta de la celda `c` (con sus `vecinas` y `t`, el del muro en ella): el de la rejilla que sigue la vecina en
+ * línea recta, o el más cercano a `t`; así mira de frente a la calle que la cruza aunque el muro doble a su lado. Lo usa también la batalla
+ * (`batalla/campo/plaza.ts`), para que su paso, sus pilares y sus hojas casen con lo que se ve. */
+export function ejeDePuerta(c: V, vecinas: V[], t: V): V {
+  const recta = vecinas.find((q) => q.x === c.x || q.y === c.y), aLoAncho = recta ? recta.y === c.y : Math.abs(t.x) >= Math.abs(t.y);
+  return aLoAncho ? { x: 1, y: 0 } : { x: 0, y: 1 };
+}
+
 function tramos(r: RecintoEnVista): Tramo[] {
   const vecinas = vecinasDeMuro(r.celdas, ladoDe(r));
-  return r.celdas.map((c, i) => {
+  const ts = r.celdas.map((c, i) => {
     const vs = vecinas[i]!;
     const hacia = vs.map((j) => ({ x: (c.x + r.celdas[j]!.x) / 2, y: (c.y + r.celdas[j]!.y) / 2 }));
     const aPuerta = vs.map((j) => c.clase === 'puerta' && r.celdas[j]!.clase === 'puerta');
@@ -142,17 +152,37 @@ function tramos(r: RecintoEnVista): Tramo[] {
     tx /= l;
     ty /= l;
     if (vs.length === 0) { tx = 1; ty = 0; }
+    // la puerta mira de frente a la calle que la cruza, aunque el muro doble a su lado
+    if (c.clase === 'puerta') ({ x: tx, y: ty } = ejeDePuerta(c, vs.map((j) => r.celdas[j]!), { x: tx, y: ty }));
     // hacia fuera: la perpendicular que se aleja del centro de la plaza
     let nx = ty, ny = -tx;
     if (nx * c.x + ny * c.y < 0) { nx = -nx; ny = -ny; }
-    return { c, hacia, aPuerta, vecinas: vs, t: { x: tx, y: ty }, n: { x: nx, y: ny }, k: i };
+    return { c, hacia, aPuerta, trozo: hacia.map((): [number, number] => [0, 1]), vecinas: vs, t: { x: tx, y: ty }, n: { x: nx, y: ny }, k: i };
+  });
+  for (const g of ts) if (g.c.clase === 'puerta') g.vecinas.forEach((j, i) => {
+    // el muro, tan grueso, empieza donde su esquina ya no entra en el paso
+    const o = ts[j]!, dx = o.c.x - g.c.x, dy = o.c.y - g.c.y, l = Math.hypot(dx, dy), cos = Math.abs(dx * g.t.x + dy * g.t.y) / l, sen = Math.sqrt(Math.max(0, 1 - cos * cos));
+    const libre = (MEDIO_PASO + 0.02 + (GRUESO / 2 + 0.06) * sen) / (Math.max(cos, 1e-6) * (l / 2));
+    g.trozo[i] = [Math.min(1, libre), 1];
+    if (o.c.clase !== 'puerta') o.trozo[o.vecinas.indexOf(g.k)] = [0, Math.max(0, Math.min(1, 2 - libre))];
+  });
+  return ts;
+}
+
+/** Donde el muro dobla junto a una puerta, lo que une su jamba con la celda en diagonal: el centro y las medidas de su caja, a lo largo de `t` y de `n`. */
+function rincones({ c, hacia, t, n }: Tramo): { x: number; z: number; ancho: number; fondo: number }[] {
+  return hacia.flatMap((h) => {
+    const u = (h.x - c.x) * t.x + (h.y - c.y) * t.y, v = (h.x - c.x) * n.x + (h.y - c.y) * n.y;
+    if (c.clase !== 'puerta' || Math.abs(u) < 1e-6 || Math.abs(v) < 1e-6) return [];
+    const a = Math.sign(u) * (MEDIO_PASO + 0.85), b = Math.sign(v) * 1.4;
+    return [{ x: c.x + t.x * a + n.x * b, z: c.y + t.y * a + n.y * b, ancho: 1.1, fondo: 1.7 }];
   });
 }
 
 /** Una caja a lo largo de un medio tramo, desplazada `d` hacia fuera. */
-function aLoLargo(p: Piezas, color: number, tr: Tramo, h: V, grueso: number, alto: number, y = 0, d = 0, alarga = 0, desde = 0): void {
-  const lh = Math.hypot(h.x - tr.c.x, h.y - tr.c.y) || 1, f = Math.min(1, desde / lh);
-  const x0 = tr.c.x + (h.x - tr.c.x) * f + tr.n.x * d, z0 = tr.c.y + (h.y - tr.c.y) * f + tr.n.y * d, x1 = h.x + tr.n.x * d, z1 = h.y + tr.n.y * d;
+function aLoLargo(p: Piezas, color: number, tr: Tramo, h: V, grueso: number, alto: number, y = 0, d = 0, alarga = 0, trozo: readonly [number, number] = [0, 1]): void {
+  const dx = h.x - tr.c.x, dy = h.y - tr.c.y, [f, e] = trozo;
+  const x0 = tr.c.x + dx * f + tr.n.x * d, z0 = tr.c.y + dy * f + tr.n.y * d, x1 = tr.c.x + dx * e + tr.n.x * d, z1 = tr.c.y + dy * e + tr.n.y * d;
   const l = Math.hypot(x1 - x0, z1 - z0) + alarga;
   if (l < 0.05) return;
   const g = Math.atan2(z1 - z0, x1 - x0);
@@ -376,14 +406,18 @@ function torreDeMadera(p: Piezas, x: number, z: number, lado: number, alto: numb
 
 function piedraYAdobe(p: Piezas, tr: Tramo, flanco = false): void {
   const { c } = tr, g = giroDe(tr.t), adobe = mezclar(COLOR.adobe, COLOR.barro, 0.25);
-  const H0 = 0.7, H = ALTO_DE_ADARVE[2]!, paso = c.clase === 'puerta' ? 0.5 : 0;
-  if (!paso) {
+  const H0 = 0.7, H = ALTO_DE_ADARVE[2]!;
+  if (c.clase !== 'puerta') {
     p.caja(COLOR.piedra, c.x, c.y, GRUESO + 0.2, GRUESO + 0.2, H0, g);
     p.caja(adobe, c.x, c.y, GRUESO, GRUESO, H - H0, g, H0);
   }
-  for (const h of tr.hacia) {
-    aLoLargo(p, COLOR.piedra, tr, h, GRUESO + 0.2, H0, 0, 0, 0, paso);
-    aLoLargo(p, adobe, tr, h, GRUESO, H - H0, H0, 0, 0, paso);
+  for (const q of rincones(tr)) {
+    p.caja(COLOR.piedra, q.x, q.z, q.ancho, q.fondo, H0, g);
+    p.caja(adobe, q.x, q.z, q.ancho, q.fondo, H - H0, g, H0);
+  }
+  for (const [j, h] of tr.hacia.entries()) {
+    aLoLargo(p, COLOR.piedra, tr, h, GRUESO + 0.2, H0, 0, 0, 0, tr.trozo[j]);
+    aLoLargo(p, adobe, tr, h, GRUESO, H - H0, H0, 0, 0, tr.trozo[j]);
     // almenas en el borde de fuera
     for (const q of puntos(tr, h, 0.5, GRUESO / 2 - 0.13)) p.caja(adobe, q.x, q.y, 0.28, 0.24, 0.3, g, H);
   }
@@ -408,6 +442,7 @@ function piedraYAdobe(p: Piezas, tr: Tramo, flanco = false): void {
     pendon(p, { x: q.x + n.x * 1.05, y: q.y + n.y * 1.05 }, gt, 0.75, 1.0, 2.15, n);
   }
   if (c.clase === 'puerta') {
+    vanosDeEscalera(p, tr, H);
     // el paso por el medio: el umbral enlosado, las jambas de piedra con su marco enlucido por fuera, el dintel pintado de rojo, las hojas
     // entreabiertas hacia dentro, un brasero a cada lado y el muro corrido por encima, con sus almenas
     const J = MEDIO_PASO + 0.3, F = GRUESO / 2;
@@ -415,7 +450,8 @@ function piedraYAdobe(p: Piezas, tr: Tramo, flanco = false): void {
     for (const s of [-1, 1]) {
       p.caja(COLOR.piedra, c.x + tr.t.x * s * J, c.y + tr.t.y * s * J, 0.6, GRUESO + 0.1, 2.0, g);
       p.caja(COLOR.enlucido, c.x + tr.t.x * s * (MEDIO_PASO + 0.1) + tr.n.x * (F + 0.06), c.y + tr.t.y * s * (MEDIO_PASO + 0.1) + tr.n.y * (F + 0.06), 0.22, 0.05, 1.96, g);
-      hoja(p, { x: c.x + tr.t.x * s * MEDIO_PASO + tr.n.x * (F - 0.35), y: c.y + tr.t.y * s * MEDIO_PASO + tr.n.y * (F - 0.35) }, tr.t, tr.n, s, MEDIO_PASO - 0.01, 1.8, 0.05, COLOR.madera, COLOR.bronce, 2);
+      const hh = hojasDePiedra(1, 2);
+      hoja(p, { x: c.x + tr.t.x * s * MEDIO_PASO + tr.n.x * hh.fuera, y: c.y + tr.t.y * s * MEDIO_PASO + tr.n.y * hh.fuera }, tr.t, tr.n, s, MEDIO_PASO - 0.01, hh.alto, 0.05, hh.color, hh.banda, hh.bandas);
       brasero(p, c.x + tr.t.x * s * (J + 0.05) + tr.n.x * (F + 0.12), c.y + tr.t.y * s * (J + 0.05) + tr.n.y * (F + 0.12));
     }
     p.caja(COLOR.maderaOscura, c.x, c.y, 2 * J + 0.6, GRUESO + 0.2, 0.3, g, 1.95);
@@ -432,11 +468,12 @@ function ciclopea(p: Piezas, tr: Tramo, flanco = false): void {
   const { c } = tr, g = giroDe(tr.t), H = ALTO_DE_ADARVE[3]!, puerta = c.clase === 'puerta';
   const color = (k: number): number => mezclar(COLOR.piedra, COLOR.piedraOscura, 0.15 + 0.5 * hash3(Math.round(c.x * 7), Math.round(c.y * 7), k));
   if (!puerta) p.caja(color(0), c.x, c.y, GRUESO, GRUESO, H, g);
+  for (const q of rincones(tr)) p.caja(color(0), q.x, q.z, q.ancho, q.fondo, H, g);
   tr.hacia.forEach((h, j) => {
     // tres hiladas de dos bloques, cada uno algo distinto (de grueso y de color): se lee como piedra grande
-    const dx = h.x - c.x, dy = h.y - c.y, l = Math.hypot(dx, dy), t00 = puerta ? Math.min(0.9, 0.5 / (l || 1)) : 0;
+    const dx = h.x - c.x, dy = h.y - c.y, l = Math.hypot(dx, dy), [t00, t11] = tr.trozo[j]!;
     for (let hil = 0; hil < 3; hil++) for (let b = 0; b < 2; b++) {
-      const t0 = Math.max(t00, (b + (hil % 2) * 0.5) / 2), t1 = Math.min(1, (b + (hil % 2) * 0.5) / 2 + 0.5);
+      const t0 = Math.max(t00, (b + (hil % 2) * 0.5) / 2), t1 = Math.min(t11, (b + (hil % 2) * 0.5) / 2 + 0.5);
       if (t1 <= t0) continue;
       const k = j * 10 + hil * 3 + b, ex = 0.04 * hash3(Math.round(c.x * 3), Math.round(c.y * 3), k + 40);
       const x = c.x + dx * ((t0 + t1) / 2), z = c.y + dy * ((t0 + t1) / 2);
@@ -457,16 +494,19 @@ function ciclopea(p: Piezas, tr: Tramo, flanco = false): void {
     if (deLaPuerta) { const { n } = ejesDeTorre(tr); pendon(p, { x: x + n.x * 1.32, y: z + n.y * 1.32 }, gt, 0.9, 1.9, 3.75, n); }
   }
   if (c.clase === 'puerta') {
+    vanosDeEscalera(p, tr, H);
     // la puerta de los leones: el paso enlosado, dos jambas y el dintel enorme de piedra clara (labrada, más clara que el muro), las hojas
     // chapadas de bronce entreabiertas, un brasero a cada lado y el triángulo de descarga encima con su relieve: la columna roja entre dos leones
     const gn = giroDe(tr.n), en = (dt: number, dn: number): [number, number] => [c.x + tr.t.x * dt + tr.n.x * dn, c.y + tr.t.y * dt + tr.n.y * dn];
     const F = GRUESO / 2;
     p.caja(COLOR.losa, c.x, c.y, 2 * MEDIO_PASO, GRUESO + 0.2, 0.05, g);
     for (const s of [-1, 1]) {
-      const [jx, jz] = en(s * (MEDIO_PASO + 0.5), 0), [bx, bz] = en(s * (MEDIO_PASO + 0.55), F + 0.12);
-      p.caja(COLOR.piedraClara, jx, jz, GRUESO + 0.2, 1.0, 3.2, gn);
-      const [hx, hz] = en(s * MEDIO_PASO, F - 0.35);
-      hoja(p, { x: hx, y: hz }, tr.t, tr.n, s, MEDIO_PASO - 0.01, 2.4, 0.05, COLOR.maderaOscura, COLOR.bronce, 3);
+      // entre dos celdas de puerta, una sola jamba para los dos pasos
+      const otra = tr.hacia.find((h, j) => tr.aPuerta[j] && s * ((h.x - c.x) * tr.t.x + (h.y - c.y) * tr.t.y) > 0), jamba = otra ? 2 * (lejos(c, otra) - MEDIO_PASO) : 1.0;
+      const [jx, jz] = en(s * (MEDIO_PASO + jamba / 2), 0), [bx, bz] = en(s * (MEDIO_PASO + 0.55), F + 0.12);
+      p.caja(COLOR.piedraClara, jx, jz, GRUESO + 0.2, jamba, 3.2, gn);
+      const hh = hojasDePiedra(1, 3), [hx, hz] = en(s * MEDIO_PASO, hh.fuera);
+      hoja(p, { x: hx, y: hz }, tr.t, tr.n, s, MEDIO_PASO - 0.01, hh.alto, 0.05, hh.color, hh.banda, hh.bandas);
       brasero(p, bx, bz, 0.8);
     }
     p.caja(COLOR.piedraClara, c.x, c.y, 2 * MEDIO_PASO + 1.0, GRUESO + 0.2, 0.55, g, 2.6);
@@ -474,7 +514,7 @@ function ciclopea(p: Piezas, tr: Tramo, flanco = false): void {
     p.forma('aguas', COLOR.rocaClara, tx, tz, 0.2, 1.4, 0.8, gn, 3.15);
     p.forma('cilindro', COLOR.rojo, kx, kz, 0.1, 0.1, 0.45, 0, 3.17);
     p.caja(COLOR.negro, kx, kz, 0.18, 0.08, 0.06, g, 3.62);
-    for (const s of [-1, 1]) { const [lx, lz] = en(s * 0.24, 1.07); p.caja(COLOR.piedraOscura, lx, lz, 0.2, 0.05, 0.32, g, 3.17); }
+    for (const s of [-1, 1]) { const [lx, lz] = en(s * 0.24, F + 0.07); p.caja(COLOR.piedraOscura, lx, lz, 0.2, 0.05, 0.32, g, 3.17); }
   }
 }
 
@@ -515,6 +555,25 @@ const FABRICAS: Record<number, (c: CeldaDeMuro) => FabricaDeMuro> = {
   // V: sillería más alta, con almenas; torres redondas, más altas
   5: () => ({ alto: 3.2, alto3: 3.8, zocalo: 0.4, colorZocalo: COLOR.piedraClara, color: () => COLOR.sillar, hiladas: true, vigas: false, almenas: true, dintel: COLOR.marmol, torre: 'redonda', ladoTorre: 2.5, altoTorre: 5.6, altoTorre3: 6.2 }),
 };
+
+/** La escalera de dentro del torreón de una puerta de piedra (la de la batalla, `Plaza.escaleras`): un vano oscuro al pie de la cara de dentro
+ * de la jamba, del lado del que sube (el de la batalla: del eje de la puerta, el contrario al de su normal girada), y otro en lo alto, en el
+ * adarve, a `alto`. Uno por puerta: en la de dos celdas, solo en la de ese lado. */
+function vanosDeEscalera(p: Piezas, tr: Tramo, alto: number): void {
+  const { c, t, n } = tr, s = Math.sign(n.x * t.y - n.y * t.x) || 1, g = giroDe(t);
+  if (tr.hacia.some((h, j) => tr.aPuerta[j] && s * ((h.x - c.x) * t.x + (h.y - c.y) * t.y) > 0)) return;
+  const x = c.x + t.x * s * 1.5, z = c.y + t.y * s * 1.5, d = GRUESO / 2 + 0.06;
+  p.caja(COLOR.hueco, x - n.x * d, z - n.y * d, 0.5, 0.06, 1.1, g);
+  p.caja(COLOR.hueco, x - n.x * (d - 0.5), z - n.y * (d - 0.5), 0.5, 0.6, 0.04, g, alto);
+}
+
+/** Las hojas de la puerta de piedra de una Era y un nivel (2 o 3), en ul: lo alto de cada una (desde 0,05), lo que salen del centro del muro
+ * hacia fuera, su madera y sus bandas. Lo usa también la batalla (`pintarPuertas`, `batalla/vista.ts`), para que cerradas llenen el mismo hueco. */
+export function hojasDePiedra(era: number, nivel: number): { alto: number; fuera: number; color: number; banda: number; bandas: number } {
+  const fuera = GRUESO / 2 - 0.35;
+  if (era > 1) return { alto: Math.min(2.0, altoDeMuro(era, nivel) - 0.25) - 0.15, fuera, color: COLOR.madera, banda: era >= 3 ? COLOR.bronce : COLOR.maderaOscura, bandas: 2 };
+  return nivel === 2 ? { alto: 1.8, fuera, color: COLOR.madera, banda: COLOR.bronce, bandas: 2 } : { alto: 2.4, fuera, color: COLOR.maderaOscura, banda: COLOR.bronce, bandas: 3 };
+}
 
 /** Lo alto del muro de una Era y un nivel (para los andamios de la mejora). */
 function altoDeMuro(era: number, nivel: number): number {
@@ -572,18 +631,22 @@ function torreDeEra(p: Piezas, f: FabricaDeMuro, nivel: number, x: number, z: nu
  */
 function muroDeEra(p: Piezas, tr: Tramo, era: number, nivel: number, flanco: boolean): void {
   const { c } = tr, g = giroDe(tr.t), f = FABRICAS[era]!(c), H = nivel >= 3 ? f.alto3 : f.alto, G = GRUESO, puerta = c.clase === 'puerta';
-  const desde = puerta ? 0.5 : 0;
   if (!puerta) {
     if (f.zocalo) p.caja(f.colorZocalo, c.x, c.y, G + 0.12, G + 0.12, f.zocalo, g);
     p.caja(f.color(0), c.x, c.y, G, G, H - f.zocalo, g, f.zocalo);
     if (f.hiladas) hiladasDe(p, c.x, c.y, G, G, g, f.zocalo, H);
   }
+  for (const q of rincones(tr)) {
+    if (f.zocalo) p.caja(f.colorZocalo, q.x, q.z, q.ancho, q.fondo, f.zocalo, g);
+    p.caja(f.color(0), q.x, q.z, q.ancho, q.fondo, H - f.zocalo, g, f.zocalo);
+  }
   tr.hacia.forEach((h, j) => {
+    const trozo = tr.trozo[j]!, desde = trozo[0] * Math.hypot(h.x - c.x, h.y - c.y);
     if (f.torre === 'tosca') {
       // de piedras: tres hiladas de dos, cada una de su tono y algo más o menos gruesa, y un remate de lajas
-      const dx = h.x - c.x, dy = h.y - c.y, l = Math.hypot(dx, dy), t00 = Math.min(0.9, desde / (l || 1)), gg = Math.atan2(dy, dx);
+      const dx = h.x - c.x, dy = h.y - c.y, l = Math.hypot(dx, dy), [t00, t11] = trozo, gg = Math.atan2(dy, dx);
       for (let hil = 0; hil < 3; hil++) for (let b = 0; b < 2; b++) {
-        const t0 = Math.max(t00, (b + (hil % 2) * 0.5) / 2), t1 = Math.min(1, (b + (hil % 2) * 0.5) / 2 + 0.5);
+        const t0 = Math.max(t00, (b + (hil % 2) * 0.5) / 2), t1 = Math.min(t11, (b + (hil % 2) * 0.5) / 2 + 0.5);
         if (t1 <= t0) continue;
         const k = j * 10 + hil * 3 + b, ex = 0.1 * (hash3(Math.round(c.x * 3), Math.round(c.y * 3), k + 40) - 0.5);
         p.caja(f.color(k + 1), c.x + dx * ((t0 + t1) / 2), c.y + dy * ((t0 + t1) / 2), l * (t1 - t0) + 0.02, G + ex, H / 3, gg, (hil * H) / 3);
@@ -591,32 +654,34 @@ function muroDeEra(p: Piezas, tr: Tramo, era: number, nivel: number, flanco: boo
       for (const q of puntos(tr, h, 0.3, 0)) if (Math.hypot(q.x - c.x, q.y - c.y) >= desde) p.caja(f.color(j * 7 + 50), q.x, q.y, 0.36, G - 0.2, 0.12, g + 0.15, H);
       return;
     }
-    if (f.zocalo) aLoLargo(p, f.colorZocalo, tr, h, G + 0.12, f.zocalo, 0, 0, 0, desde);
-    aLoLargo(p, f.color(j + 1), tr, h, G, H - f.zocalo, f.zocalo, 0, 0, desde);
-    if (f.hiladas) for (let y = f.zocalo + 0.4; y < H - 0.15; y += 0.4) aLoLargo(p, mezclar(COLOR.sillar, COLOR.piedraOscura, 0.3), tr, h, G + 0.02, 0.03, y, 0, 0, desde);
+    if (f.zocalo) aLoLargo(p, f.colorZocalo, tr, h, G + 0.12, f.zocalo, 0, 0, 0, trozo);
+    aLoLargo(p, f.color(j + 1), tr, h, G, H - f.zocalo, f.zocalo, 0, 0, trozo);
+    if (f.hiladas) for (let y = f.zocalo + 0.4; y < H - 0.15; y += 0.4) aLoLargo(p, mezclar(COLOR.sillar, COLOR.piedraOscura, 0.3), tr, h, G + 0.02, 0.03, y, 0, 0, trozo);
     if (f.vigas) {
       // el adobe: la albardilla de piedra sobre el zócalo y las vigas de atado de madera
-      aLoLargo(p, COLOR.piedraClara, tr, h, G + 0.16, 0.08, f.zocalo, 0, 0, desde);
-      for (let y = f.zocalo + 0.45; y < H - 0.2; y += 0.45) aLoLargo(p, COLOR.maderaOscura, tr, h, G + 0.03, 0.06, y, 0, 0, desde);
+      aLoLargo(p, COLOR.piedraClara, tr, h, G + 0.16, 0.08, f.zocalo, 0, 0, trozo);
+      for (let y = f.zocalo + 0.45; y < H - 0.2; y += 0.45) aLoLargo(p, COLOR.maderaOscura, tr, h, G + 0.03, 0.06, y, 0, 0, trozo);
     }
     if (f.almenas) for (const q of puntos(tr, h, 0.4, G / 2 - 0.14)) p.caja(f.color(j + 20), q.x, q.y, 0.24, 0.24, 0.32, g, H);
     // el adarve: el pretil de dentro, por donde se anda
-    if (f.almenas) aLoLargo(p, f.color(j + 30), tr, h, 0.2, 0.22, H, -(G / 2 - 0.1), 0, desde);
+    if (f.almenas) aLoLargo(p, f.color(j + 30), tr, h, 0.2, 0.22, H, -(G / 2 - 0.1), 0, trozo);
   });
   const sale = G / 2 + SALE - f.ladoTorre / 2;
   if (c.clase === 'torre' && !puerta) torreDeEra(p, f, nivel, c.x + tr.n.x * sale, c.y + tr.n.y * sale, g, tr.n);
   else if (flanco) {
-    const q = sitioDeTorre(tr, 0.2), { g: gt, n } = ejesDeTorre(tr), alto = torreDeEra(p, f, nivel, q.x, q.y, gt, n), fuera = f.ladoTorre / 2 + 0.05;
+    const q = sitioDeTorre(tr, Math.max(0.2, G / 2 + 0.2 - f.ladoTorre / 2)), { g: gt, n } = ejesDeTorre(tr), alto = torreDeEra(p, f, nivel, q.x, q.y, gt, n), fuera = f.ladoTorre / 2 + 0.05;
     pendon(p, { x: q.x + n.x * fuera, y: q.y + n.y * fuera }, gt, 0.75, alto * 0.35, alto * 0.75, n);
   }
   if (puerta) {
+    vanosDeEscalera(p, tr, H);
     // el paso: umbral, jambas (de la piedra del muro), el dintel, las hojas, los braseros y el muro corrido encima (con sus almenas)
     const Hp = Math.min(2.0, H - 0.25), jamba = f.torre === 'tosca' ? f.color(60) : f.hiladas ? COLOR.piedraClara : COLOR.piedra;
     const J = MEDIO_PASO + 0.3;
     p.caja(COLOR.losa, c.x, c.y, 2 * MEDIO_PASO, G + 0.2, 0.05, g);
     for (const s of [-1, 1]) {
       p.caja(jamba, c.x + tr.t.x * s * J, c.y + tr.t.y * s * J, 0.6, G + 0.1, Hp, g);
-      hoja(p, { x: c.x + tr.t.x * s * MEDIO_PASO + tr.n.x * (G / 2 - 0.35), y: c.y + tr.t.y * s * MEDIO_PASO + tr.n.y * (G / 2 - 0.35) }, tr.t, tr.n, s, MEDIO_PASO - 0.01, Hp - 0.15, 0.05, COLOR.madera, era >= 3 ? COLOR.bronce : COLOR.maderaOscura, 2);
+      const hh = hojasDePiedra(era, nivel);
+      hoja(p, { x: c.x + tr.t.x * s * MEDIO_PASO + tr.n.x * hh.fuera, y: c.y + tr.t.y * s * MEDIO_PASO + tr.n.y * hh.fuera }, tr.t, tr.n, s, MEDIO_PASO - 0.01, hh.alto, 0.05, hh.color, hh.banda, hh.bandas);
       brasero(p, c.x + tr.t.x * s * (J + 0.05) + tr.n.x * (G / 2 + 0.12), c.y + tr.t.y * s * (J + 0.05) + tr.n.y * (G / 2 + 0.12));
     }
     p.caja(f.dintel, c.x, c.y, 2 * J + 0.6, G + 0.1, 0.3, g, Hp - 0.05);
