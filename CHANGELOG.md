@@ -3,6 +3,21 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.120] — 2026-12-24 · Las plazas
+
+Novedades:
+- El asedio se juega en tu plaza de verdad: sus casas, talleres y templos donde los tienes, dañados si lo están, y sus calles entre ellos.
+- La muralla es la que tiene la plaza. Sin muralla, se entra por donde se quiera. La empalizada no se pisa ni se escala: una escuadra pegada a ella la tumba en un minuto y por el hueco se pasa a pie. La de piedra y la de adarve se pisan arriba, con sitio para pelear, y tienen sus torres y sus escaleras por dentro.
+- Contra la piedra, el asaltante lleva 4 juegos de escalas y 1 torre de asedio; contra el adarve, 5 escalas y 2 torres.
+- Las brechas de la muralla se ven con sus escombros y se cruzan a pie. Si la puerta principal estaba abierta, la batalla empieza con ella abierta.
+- El defensor tiene dos banderas entre las puertas y su base, junto al centro de la plaza; la base no se toma hasta que caen las otras dos. Si la plaza guarda un tesoro, tiene su propia bandera.
+- En una ciudad de nivel 5 el asalto va en dos fases: primero las murallas y luego el interior, donde el asaltante ya tiene el muro y las puertas abiertas y empieza dentro.
+- La máquina que defiende guarda por dentro cada brecha y cada trozo de empalizada que le golpean. La que ataca tumba la empalizada, o entra por una brecha si la tiene cerca; si no, sube con escalas y torres.
+- En la segunda fase de una ciudad de nivel 5 hay calle de por medio: el defensor despliega lejos de la puerta por la que entra el asaltante, y sus dos banderas también.
+- En la visita a la ciudad, la muralla de piedra es más ancha, con sus torres hacia fuera, igual que en la batalla.
+
+Servidor: `src/batalla/campo/plaza.ts` (`planoDePlaza`, `plazaEnCampo`, cifras en `PLAZA`), `servidor-batalla/muro.ts` (`ponerMuroDePlaza`, `estaquear`), las banderas de la plaza en `batalla.ts` (`trasTodas` en `reglas.ts`), el objetivo `tesoro` en `servidor.ts` y la máquina en `ia.ts` (`repartir`). Vista en `vistaCampo.ts` (`pintarPlaza`, `empalizada`); la muralla de la visita, en `ciudad3d/murallas.ts` (`GRUESO`). Mesa: `?tipo=asedio&plaza=1..5&brechas=0..3`, con `&fase=murallas|interior`, `&abierta=1` y `&lado=defensor`; en todas, `&heroes=N` (hasta 15) llena los dos bandos con héroes de la máquina y `&mirar=1` deja solo mirar. Docs en `docs/Batallas_Por_Individuos.md` §12; pruebas en `pruebas/batallaPlaza.test.ts`. La retoma y el levantamiento aún no traen la plaza en el ticket.
+
 ## [0.271.119] — 2026-12-24 · Quien ya subió, sigue adelante
 
 Novedades:

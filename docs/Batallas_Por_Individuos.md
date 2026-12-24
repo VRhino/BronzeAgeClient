@@ -343,3 +343,46 @@ con orden de ir y sin enemigo a 40 m). Sin ajustar el equilibrio.
 Coste, 15 contra 15 en el fuerte, medido seguido contra la fase 3 en el mismo PC: 17,0 ms por paso de media y p95 51 contra 12,5 y 31; pero la
 batalla es otra (en la fase 3 la máquina no asaltaba y apenas se peleaba): lo nuevo (`asaltar` y `cubrir`) se lleva 639 ms de 59 s, el 1,1 %.
 
+
+## 12. Las plazas (fase 6)
+
+El asedio se juega en la plaza real del jugador: la foto del ticket (`SettlementBattleSnapshot`: sus edificios, el estado de cada uno y su
+recinto de muralla, celda a celda, con sus brechas) y el contexto del asalto (`ContextoAsedio`: la fase y si la puerta principal está abierta).
+El motor no se toca. Todo sale de `src/batalla/campo/plaza.ts` (`planoDePlaza`, en m del plano; `plazaEnCampo`, colocado en el campo como el
+fuerte) y lo usan igual el servidor y el cliente. Las medidas, en `PLAZA`, por ajustar jugando.
+
+- **La plaza en el campo.** Los edificios son sólidos (su huella, medio metro por dentro de sus celdas), y lo de entre ellos se pisa. La vista
+  pinta los modelos de la visita (`ciudad3d`); el dañado, dañado. El ticket no trae las calles: se sacan de las huellas (las celdas libres junto a
+  una casa y el camino de fuera de cada puerta). Para que salgan iguales que en la visita, el motor tendría que mandarlas.
+- **La muralla, por nivel del recinto.**
+  - Sin recinto: nada.
+  - 1, empalizada (3 m): no se pisa ni lleva escalas. Cada celda tiene `PLAZA.estacas` de vida (hombres × s, `estaquear`): una escuadra de 40 que la
+    golpea pegada por fuera la tumba en un minuto, y el hueco (13,65 m) se cruza a pie. Sus puertas, como las otras.
+  - 2, piedra, y 3, adarve: el muro del fuerte (`alzarMuro`) en cualquier anillo, con 12,6 m de paso (`GRUESO` de `ciudad3d/murallas.ts`, que es
+    también el de la visita, en todas las Eras), sus torres de 10 m hacia fuera, un torreón sobre cada puerta (10,65 m de paso), una subida de
+    6 m por dentro junto a cada puerta y otra cada 80–100 m donde cabe. Lo alto, a la del muro de la Era I (`ALTO_DE_ADARVE`): el ticket no trae
+    la Era.
+- **Escalas y torres.** Piedra, 4 juegos y 1 torre; adarve, 5 y 2; empalizada y sin muro, ninguna. Los sitios de las torres los elige el juego:
+  los tramos rectos más largos sin torre ni puerta, con el carril de delante libre.
+- **Brechas.** Cada una, 4 celdas sin muro (55 m) con escombros, que se cruzan a pie y cortan el paso de arriba. Con `puertaAbierta`, la principal
+  empieza abierta.
+- **Banderas.** La base del defensor, junto al centro urbano (o el palacio); la A y la B, en el sitio más abierto (una plaza o un cruce ancho)
+  entre las dos puertas principales y la base, cada una con su suministro. La base no se toma hasta que caen la A y la B (`trasTodas`). El
+  atacante nace fuera, delante de la puerta principal, a 170 m (fuera de tiro). El Tesoro, si lo hay, es una bandera más que no decide la batalla:
+  va al resultado como el objetivo `tesoro`, con quien la tiene (Batalla_Unity_Ciclo.md).
+- **Las dos fases del nivel 5.** Murallas, la batalla de siempre. Interior: el muro es del atacante, con sus puertas abiertas, sin escalas ni torres,
+  y el atacante nace por dentro de la puerta principal. Para que haya calle de por medio, A y B quedan a `PLAZA.calle` (170 m) o más de él, el
+  defensor nace a 170 m o más y el atacante no pasa de su placa hacia la base.
+- **Retoma y levantamiento.** Igual, cuando el ticket traiga la plaza. Hoy solo la trae el asedio (`MapaAsentamiento`): la retoma y el
+  levantamiento llevan `MapaReferencia` y se juegan como hasta ahora.
+- **La máquina** (`ia.ts`, `repartir`).
+  - El defensor pone una escuadra en Guardia por dentro de cada hueco (brecha o empalizada tumbada) y de cada trozo de empalizada golpeado en
+    los últimos 10 s.
+  - El atacante, con un hueco de su lado (una brecha, la empalizada tumbada o una puerta de fuera abierta o rota, no más de 150 m más lejos que
+    la puerta), va primero a su boca, a 20 m por fuera, y de allí a por las banderas, sin escalas ni torres. Así no busca a la vez el camino por
+    las calles cada escuadra desde su placa: eran 45 búsquedas de unos 180 ms en el mismo paso. Una brecha al otro lado de la plaza no se usa:
+    sube con escalas.
+  - Sin hueco, contra la empalizada: cada escuadra de a pie, al trozo más cercano. Con muro de piedra, al asalto (§11).
+
+La mesa: `?tipo=asedio&plaza=1..5&brechas=0..3`, y `&fase=murallas|interior`, `&abierta=1` y `&lado=defensor`. Con `&heroes=N` (hasta 15), cada
+bando con N héroes, los que faltan de la máquina, y mandas solo lo tuyo; con `&mirar=1`, solo miras (vale también en el fuerte y la ciudadela).
