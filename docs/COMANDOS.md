@@ -272,8 +272,12 @@ Solo tienen efecto si el backend declara `SERVIDORES_BATALLA` (en Render, hoy no
 
 - [x] `dejarResidencia` — `{ heroeId }` · la carta de tu base
 - [x] `designarCapital` — `{ faccionId, asentamientoId }` · la carta de tu base (`ui/cartaBase.ts`)
-- [x] `solicitarIngreso` — `faccionId` · ventana de Facción sin tener ninguna › Entrar en una (`ui/faccionNueva.ts`)
-- [x] `responderSolicitud` — `faccionId`, `heroeId`, `aceptar` · Facción › Gente, los que piden entrar (el Rey)
+- [x] `solicitarIngreso` — `faccionId` · ventana de Facción sin tener ninguna › Entrar en una (`ui/faccionNueva.ts`); con la puerta abierta entra al momento
+- [x] `responderSolicitud` — `faccionId`, `heroeId`, `aceptar` · Facción › Gente, los que piden entrar (el Rey, el Embajador y los Gobernadores; `ui/faccionPuerta.ts`)
+- [x] `fijarPuertaDeFaccion` — `faccionId`, `puerta` (`abierta`, `con_permiso`, `cerrada`) · Facción › Gente (el Rey; `ui/faccionPuerta.ts`)
+- [x] `fijarBuscaDeFaccion` — `faccionId`, `texto` · Facción › Gente, a quién buscáis (el Rey; `ui/faccionPuerta.ts`)
+- [x] `ascenderRecluta` — `faccionId`, `heroeId` · Facción › Gente, la ficha del Recluta (el Rey, el Embajador y el Gobernador de donde vive; `ui/faccionGente.ts`)
+- [x] `expulsarDeFaccion` — `faccionId`, `heroeId` · la misma ficha y, para el Rey, la de cualquier ciudadano (`ui/faccionGente.ts`)
 - [x] `admitirOtrasFacciones` — `faccionId`, `admitir` · Facción › Gente (`ui/faccionGente.ts`)
 
 ### Diplomacia (Doc 2.4)

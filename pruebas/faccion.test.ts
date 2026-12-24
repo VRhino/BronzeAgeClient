@@ -33,7 +33,7 @@ const proy = (x: { mia?: object } & Record<string, unknown> = {}): ProyeccionJug
     titulos: [], relaciones: [], propuestasRelacion: [], propuestasAnexion: [], propuestasFusion: [], ejercitos: [], caravanas: [], cercos: [], misiones: { faccion: [], plazas: {}, heroe: [] },
     asentamientos: [], asentamientosAvistados: [{ id: 'as-9', nombre: 'Argos', faccionId: 'f-2', posicion: { x: 0, y: 8 }, nivel: 2 }], asentamientosConocidos: [], plazasPropias: [ciudad('as-1', 'Tirinto'), ciudad('as-2', 'Pilos', { nivel: 3 })],
     facciones: [
-      { id: 'f-1', nombre: 'Micenas', nivel: 3, reyId: 'h-1', capitalId: 'as-1', prestigio: 62, topeAlianzas: 2, ciudadanosIds: ['h-1', 'h-2', 'h-3', 'h-4'], solicitudesIds: [], miembros: [miembro('h-1'), miembro('h-2', { participacion: 5 }), miembro('h-3', { participacion: 9 }), miembro('h-4', { participacion: 20, marca: 'mercenario' })], ...mia },
+      { id: 'f-1', nombre: 'Micenas', nivel: 3, reyId: 'h-1', capitalId: 'as-1', prestigio: 62, topeAlianzas: 2, ciudadanosIds: ['h-1', 'h-2', 'h-3', 'h-4'], miembros: [miembro('h-1'), miembro('h-2', { participacion: 5 }), miembro('h-3', { participacion: 9 }), miembro('h-4', { participacion: 20, marca: 'mercenario' })], ...mia },
       { id: 'f-2', nombre: 'Hatti', nivel: 2, reyId: 'h-20', ciudadanosIds: ['h-20'] }, { id: 'f-3', nombre: 'Troya', nivel: 1, reyId: 'h-30', ciudadanosIds: ['h-30'] }, { id: 'f-4', nombre: 'Ugarit', nivel: 1, reyId: 'h-40', ciudadanosIds: ['h-40'] },
     ], ...resto,
   } as unknown as ProyeccionJugador;
@@ -158,9 +158,13 @@ describe('Diplomacia', () => {
 });
 
 describe('Gente', () => {
-  test('el Rey abre la puerta, y nombra a quien no sea mercenario, los que más han hecho delante', async () => {
+  const PIDE = { solicitudes: [{ heroeId: 'h-9', nivel: 7, clase: 'dagas' }] }, RECLUTA = miembro('h-5', { rango: 'recluta', participacion: 30, residenciaId: 'as-2' });
+
+  test('el Rey deja pasar a quien pide entrar, y nombra a quien no sea mercenario ni Recluta, los que más han hecho delante', async () => {
     elegirEnFaccion('gente', 'n/embajador');
-    const v = ventana(proy({ mia: { solicitudesIds: ['h-9'] } }));
+    const p = proy({ mia: PIDE }), v = ventana(p);
+    p.facciones[0]!.miembros!.push(RECLUTA as never);
+    expect(v.lee()).toContain('Dolón Nivel 7');
     await v.toca('data-fa-entra', 'h-9');
     expect(v.ejecutar.mock.calls[0]).toEqual(['responderSolicitud', { faccionId: 'f-1', heroeId: 'h-9', aceptar: true }]);
     expect([...v.ve().matchAll(/data-fa-pon="embajador\/([^"]+)"/g)].map((m) => m[1])).toEqual(['h-3', 'h-2', 'h-1']);
@@ -168,11 +172,50 @@ describe('Gente', () => {
     expect(v.ejecutar.mock.calls[1]).toEqual(['asignarEmbajador', { faccionId: 'f-1', heroeId: 'h-3' }]);
   });
 
-  test('quien no es Rey ve quién pide entrar, pero ni decide ni nombra', () => {
+  test('contestan también el Embajador y los Gobernadores; los demás ni ven quién pide entrar ni nombran', () => {
     elegirEnFaccion('gente');
-    const v = ventana(proy({ mia: { ...comoOtro, solicitudesIds: ['h-9'] } }));
-    expect(v.lee()).toContain('Decide el Rey.');
-    expect(v.ve()).not.toMatch(/data-fa-entra|data-fa-pon|gente:n\//);
+    const con = (extra: object): string => ventana(proy({ mia: { ...comoOtro, ...PIDE, ...extra } })).ve();
+    expect(con({})).not.toMatch(/data-fa-entra|data-fa-pon|data-fa-puerta|gente:n\//);
+    expect(con({ embajadorId: 'h-1' })).toContain('data-fa-entra="h-9"');
+    expect(con({ miembros: [miembro('h-1', { cargos: ['gobernador@as-1'] })] })).toContain('data-fa-entra="h-9"');
+  });
+
+  test('el Rey fija la puerta y escribe a quién buscáis', async () => {
+    elegirEnFaccion('gente');
+    const p = proy({ mia: { puerta: 'con_permiso', busca: 'Lanceros' } }), v = ventana(p);
+    await v.toca('data-fa-puerta', 'con_permiso');
+    await v.toca('data-fa-puerta', 'abierta');
+    await v.toca('data-fa-frase');
+    await v.toca('data-fa-dice');
+    expect(v.ejecutar.mock.calls).toEqual([['fijarPuertaDeFaccion', { faccionId: 'f-1', puerta: 'abierta' }]]);
+    expect(v.ve()).toContain('data-fa-frase');
+  });
+
+  test('a un Recluta lo ascienden y lo echan el Rey, el Embajador y el Gobernador de la ciudad donde vive', async () => {
+    elegirEnFaccion('gente', 'p/h-5');
+    const con = (extra: object, yo: object = {}) => ventana(proy({ mia: { miembros: [miembro('h-1', yo), RECLUTA], ...extra } }));
+    expect(con(comoOtro).ve()).not.toMatch(/data-fa-asciende|gente:p\/h-5/);
+    expect(con(comoOtro, { cargos: ['gobernador@as-1'] }).ve()).not.toContain('data-fa-asciende');
+    expect(con(comoOtro, { cargos: ['gobernador@as-2'] }).ve()).toContain('data-fa-asciende="h-5"');
+    expect(con({ ...comoOtro, embajadorId: 'h-1' }).ve()).toContain('data-fa-echa="h-5"');
+    const rey = con({});
+    await rey.toca('data-fa-echa', 'h-5');
+    expect(confirmar).toHaveBeenCalledTimes(1);
+    elegirEnFaccion('gente', 'p/h-5');
+    await rey.toca('data-fa-asciende', 'h-5');
+    expect(rey.ejecutar.mock.calls).toEqual([['expulsarDeFaccion', { faccionId: 'f-1', heroeId: 'h-5' }], ['ascenderRecluta', { faccionId: 'f-1', heroeId: 'h-5' }]]);
+  });
+
+  test('a un ciudadano solo lo echa el Rey', () => {
+    elegirEnFaccion('gente', 'p/h-3');
+    expect(ventana(proy()).ve()).toContain('data-fa-echa="h-3"');
+    expect(ventana(proy({ mia: { ...comoOtro, embajadorId: 'h-1' } })).ve()).not.toContain('data-fa-echa');
+  });
+
+  test('un Recluta lee en el Reino quién puede ascenderlo; los demás, no', () => {
+    const con = (rango: string) => ventana(proy({ mia: { ...comoOtro, embajadorId: 'h-3', miembros: [miembro('h-1', { rango }), miembro('h-2'), miembro('h-3')] } })).lee();
+    expect(con('recluta')).toContain('Eres Recluta');
+    expect(con('miembro')).not.toContain('Eres Recluta');
   });
 });
 

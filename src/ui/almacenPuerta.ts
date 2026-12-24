@@ -3,6 +3,7 @@
 import type { ProyeccionJugador } from '../apiCliente';
 import { capacidadDeCarga } from '../apiCliente';
 import { RECURSO_NOMBRE } from '../paletas';
+import { soyRecluta } from './faccionLogica';
 import { almacenPersonalAMano } from './panelCarro';
 import { bienesDeConsumo } from './consumoPausado';
 
@@ -31,6 +32,8 @@ export interface SitioAlmacen {
 const nombre = (r: string): string => RECURSO_NOMBRE[r] ?? r;
 const suma = (x: Record<string, number>): number => Object.values(x).reduce((t, n) => t + n, 0);
 
+const NO_SACA = 'Eres Recluta: aquí puedes dejar, pero no sacar.';
+
 function columnaDe(p: ProyeccionJugador) {
   return p.ejercitos.find((c) => c.participantes.some((x) => x.heroeId === p.heroeId));
 }
@@ -53,7 +56,7 @@ export function sitioDePlaza(p: ProyeccionJugador, a: { id: string; nombre?: str
     nombre: 'Almacén de la plaza',
     almacen: Object.fromEntries(Object.entries(a.almacen ?? {}).map(([r, v]) => [r, v.cantidad])),
     hueco: (r, almacen) => capacidad(r) - (almacen[r] ?? 0),
-    motivoSacar: a.tomada ? 'La plaza está tomada por los rebeldes: no se saca nada de su almacén, solo se puede dejar comida.' : !ciudadano ? 'Solo sus ciudadanos sacan de este almacén; si es de una Facción aliada o vasalla, puedes dejarle lo del carro.'
+    motivoSacar: a.tomada ? 'La plaza está tomada por los rebeldes: no se saca nada de su almacén, solo se puede dejar comida.' : !ciudadano ? 'Solo sus ciudadanos sacan de este almacén; si es de una Facción aliada o vasalla, puedes dejarle lo del carro.' : soyRecluta(p) ? NO_SACA
       : a.almacenCerradoACiudadanos && !conCargo ? 'El Gobernador ha cerrado el almacén a los ciudadanos: no se saca al carro, pero se puede dejar.' : null,
     motivoDejar: (r) => (a.tomada && !bienesDeConsumo().includes(r) ? 'La plaza está tomada por los rebeldes: solo se puede dejar comida.' : a.almacen?.[r] || r in RECURSO_NOMBRE ? null : 'Este almacén no guarda eso.'),
     sacar: (r, n) => ['cargarDePlaza', { asentamientoId: a.id, recurso: r, cantidad: n }],
@@ -62,13 +65,13 @@ export function sitioDePlaza(p: ProyeccionJugador, a: { id: string; nombre?: str
 }
 
 /** El sitio de un pueblo de tu Facción a la puerta: se saca lo que haya; se deja solo lo que produce, hasta su capacidad (compartida). */
-export function sitioDePueblo(x: { id: string; almacen: Record<string, number>; capacidad: number }, nombreDelPueblo: string, produce: string[]): SitioAlmacen {
+export function sitioDePueblo(p: ProyeccionJugador, x: { id: string; almacen: Record<string, number>; capacidad: number }, nombreDelPueblo: string, produce: string[]): SitioAlmacen {
   return {
     clave: `pueblo:${x.id}`,
     nombre: `Almacén de ${nombreDelPueblo}`,
     almacen: x.almacen,
     hueco: (_r, almacen) => x.capacidad - suma(almacen),
-    motivoSacar: null,
+    motivoSacar: soyRecluta(p) ? NO_SACA : null,
     motivoDejar: (r) => (produce.includes(r) ? null : 'El pueblo solo guarda lo que produce.'),
     notaDejar: `Al pueblo solo se le deja lo que produce: ${produce.map(nombre).join(', ')}.`,
     sacar: (r, n) => ['cargarDePueblo', { puebloId: x.id, recurso: r, cantidad: n }],

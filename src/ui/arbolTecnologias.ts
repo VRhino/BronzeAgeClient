@@ -264,8 +264,8 @@ export interface EstadoArbol {
   logros: { contador: string; umbral: number }[];
   /** Lo que lleva cada contador de logro en el mundo (forma pública de `HEROE`, motor aa70ece6); el que falta va a 0. */
   contadores?: Record<string, number>;
-  /** N, las plazas vivas del mundo, y las partes de logro aún pendientes con su umbral de ahora (motor 8feafd4). */
-  plazas?: number;
+  /** Las ciudades activas con que se miden los logros de la Era vigente y las partes de logro aún pendientes con su umbral de ahora. */
+  ciudadesActivas?: number;
   pendientes?: { contador: string; umbral: number }[];
   eraMundo: string;
 }
@@ -292,21 +292,27 @@ export function ultimaEraVisible(D: DatosArbol, adoptadas: string[]): number {
 
 /** Las partes del logro de una tecnología (la Aleación del bronce lleva dos: cobre y estaño). */
 export const partesLogro = (t: Tec): ParteLogro[] => (t.logro ? [t.logro, ...(t.logro.ademas ? [t.logro.ademas] : [])] : []);
-/** El umbral de ahora de una parte: el fijo, o `porPlaza × max(N, 1)` con N las plazas vivas del mundo. */
-export const umbralDe = (E: Pick<EstadoArbol, 'plazas'>, x: ParteLogro): number => x.umbral ?? (x.porPlaza ?? 0) * Math.max(1, E.plazas ?? 1);
+/** Lo que pide ahora una parte del logro de una tecnología, o `undefined` si aún no está fijado: depende de las ciudades activas, que se cuentan al empezar su Era. */
+export function umbralDe(G: Grafo, E: Pick<EstadoArbol, 'ciudadesActivas' | 'eraMundo'>, id: string, x: ParteLogro): number | undefined {
+  if (x.umbral !== undefined) return x.umbral;
+  if (E.ciudadesActivas === undefined || G.nodos.get(id)!.era > eraOrd(G.D, E.eraMundo)) return undefined;
+  const n = Math.max(1, E.ciudadesActivas);
+  return x.unaDeCada === undefined ? Math.ceil(x.porPlaza! * n) : Math.min(x.maximo!, Math.max(x.minimo!, Math.floor(n / x.unaDeCada)));
+}
 /** ¿Está cumplida esta parte? Con el motor 8feafd4, la que no sale entre las pendientes con su umbral de ahora; antes, un logro cumplido igual o mayor. */
-export function parteCumplida(E: EstadoArbol, x: ParteLogro): boolean {
-  const u = umbralDe(E, x);
+export function parteCumplida(G: Grafo, E: EstadoArbol, id: string, x: ParteLogro): boolean {
+  const u = umbralDe(G, E, id, x);
+  if (u === undefined) return false;
   if (E.pendientes) return !E.pendientes.some((l) => l.contador === x.contador && l.umbral === u);
   return E.logros.some((l) => l.contador === x.contador && l.umbral >= u);
 }
-const logroCumplido = (E: EstadoArbol, t: Tec): boolean => partesLogro(t).length > 0 && partesLogro(t).every((x) => parteCumplida(E, x));
+function logroCumplido(G: Grafo, E: EstadoArbol, id: string): boolean { const l = partesLogro(G.D.tec[id]!); return l.length > 0 && l.every((x) => parteCumplida(G, E, id, x)); }
 export function estadoDe(G: Grafo, E: EstadoArbol, id: string): EstadoCarta {
   if (E.adoptadas.includes(id)) return 'adoptada';
   if (E.aparecidas.includes(id)) return 'adoptable';
   if (G.nodos.get(id)!.era > eraOrd(G.D, E.eraMundo)) return 'futura';
   if (E.reveladas.has(id)) return 'revelada';
-  if (logroCumplido(E, G.D.tec[id]!)) return 'logro';
+  if (logroCumplido(G, E, id)) return 'logro';
   return 'bloqueada';
 }
 
@@ -319,7 +325,7 @@ export function estadoDesdeProyeccion(p: ProyeccionJugador): EstadoArbol | null 
     reveladas: new Map(t.reveladas.map((r) => [r.tecnologiaId, { cumplidas: r.cumplidas, hito: r.hito, descubridor: r.descubridorFaccionId }])),
     logros: t.logros,
     contadores: t.contadores,
-    plazas: t.plazas,
+    ciudadesActivas: t.ciudadesActivas,
     pendientes: t.logrosPendientes,
     eraMundo: t.era,
   };

@@ -4,7 +4,8 @@ import { botones, contextoDe, texto } from './plaza/contexto';
 
 vi.stubGlobal('location', { protocol: 'http:', host: 'localhost' });
 vi.stubGlobal('localStorage', { getItem: () => null, setItem: () => {}, removeItem: () => {} });
-const { anotar, historialDeAvisos, reiniciarAvisos } = await import('../src/ui/avisos');
+const { anotar, historialDeAvisos, procesar, reiniciarAvisos } = await import('../src/ui/avisos');
+const { estadoCliente } = await import('../src/ui/estadoCliente');
 const { cablearAvisos, htmlAvisos } = await import('../src/ui/ventanaAvisos');
 
 const { proyeccion } = contextoDe({}), verEnMapa = vi.fn();
@@ -38,4 +39,13 @@ test('dar por vistos y borrar los vistos tocan solo la categoría que miras', as
 test('cada uno se borra con su ✕', async () => {
   await toca('data-av-borra', '1');
   expect(quedan()).toEqual(['Dos.']);
+});
+test('te avisa de lo que otros deciden sobre ti en una Facción, y no de lo que deciden sobre los demás', () => {
+  estadoCliente.proyeccionUltima = contextoDe({}, { directorioFacciones: [{ id: 'f-2', nombre: 'Hatti' }] } as never).proyeccion;
+  const hecho = (codigo: string, heroeId: string, version: number): void => procesar({ codigo, version, mensaje: '', payload: { heroeId, faccionId: 'f-2' } }, 'h', 'recuperado');
+  ['faccion.ciudadania_union', 'faccion.solicitud_denegada', 'faccion.ascenso', 'faccion.expulsado'].forEach((codigo, i) => { hecho(codigo, 'h', 10 + i); hecho(codigo, 'h-9', 20 + i); });
+  const suyos = quedan().filter((x) => x.includes('Hatti'));
+  expect(suyos).toHaveLength(4);
+  expect(suyos).toContain('Te echan de Hatti.');
+  estadoCliente.proyeccionUltima = null;
 });

@@ -3,6 +3,21 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.121] — 2026-12-24 · Llamad a la puerta
+
+Novedades:
+- Quien entra en una Facción empieza de Recluta: vive y pelea como los demás, pero aún no saca del almacén, no lleva caravanas, no tiene cargos, no funda y no empieza guerras. Lo ascienden el Rey, el Embajador o el Gobernador de su ciudad.
+- El Rey elige cómo se entra: puerta abierta, con permiso o cerrada. Y escribe a quién buscáis, para que lo lea quien busca Facción.
+- Al buscar Facción ves la puerta de cada una y a quién busca. En las abiertas entras al momento.
+- También el Embajador y los Gobernadores dejan pasar a quien pide entrar, y ven su clase y su nivel.
+- El Rey puede echar a cualquiera; el Embajador y los Gobernadores, a los Reclutas.
+- Si el Rey lleva muchos días sin entrar, su silla avisa de a qué hora pasa el trono a otro.
+- El juego te avisa cuando entras en una Facción, cuando te dicen que no, cuando te ascienden y cuando te echan.
+- Lo que el mundo ha de hacer para descubrir cada saber depende ahora de cuántas ciudades haya, y la ventana de Saber lo explica.
+- Arreglado: al dejar tu Facción, o si te echaban, seguías viéndola hasta volver a entrar en el juego.
+
+- Contrato del motor ef8f7d8 (partida nueva; no se fusiona hasta que lo haga esa rama): `Faccion.solicitudes`, `puerta`, `busca`, `relevo_rey_en_ms`, el rango de cada miembro y `EstadoTecnologia.ciudades_activas`. Órdenes nuevas: `fijarPuertaDeFaccion`, `fijarBuscaDeFaccion`, `ascenderRecluta` y `expulsarDeFaccion`. Nuevo `faccionPuerta.ts`. `proyectar` ya no toma la Facción de la bienvenida cuando el héroe no tiene ninguna.
+
 ## [0.271.120] — 2026-12-24 · Una cosa por otra
 
 Novedades:

@@ -3,6 +3,7 @@ import type { ProyeccionJugador } from '../apiCliente';
 import type { Asentamiento, AvanzadaDeMapa, CampamentoMercenarios, Caravana, ContratoMercenario, Convocatoria, Ejercito, Escuadron, PuebloDeMapa } from '../tiposDominio';
 import { sitioPersonal, sitiosDentroDePlaza, type SitioAlmacen } from './almacenPuerta';
 import { deLaColumna, ejercitosDeLaFaccion, miColumna, tropaDe } from './ejercitos';
+import { soyRecluta } from './faccionLogica';
 import { capacidadDeCaravana, mismoSitio, nombreDeCaravana } from './flotaLogica';
 import { mercenariosParaEjercito } from './mercenarios';
 import type { Ejecutar } from './panelCarro';
@@ -116,13 +117,13 @@ export interface Vagon { c: Caravana; va: boolean; puesta: boolean; soltable: bo
 const esFundacion = (c: Caravana): boolean => c.tipo === 'construccion';
 export const nombreDeVagon = (c: Caravana): string => (esFundacion(c) ? 'Caravana de Fundación' : nombreDeCaravana(c));
 
-/** Las que esperan aquí y tu ejército puede llevarse: la de Fundación de este sitio y, en una plaza de tu Facción, las libres de su flota y las que otro ejército dejó. */
+/** Las que esperan aquí y tu ejército puede llevarse: la de Fundación de este sitio, si puedes fundar, y, en una plaza de tu Facción, las libres de su flota y las que otro ejército dejó. */
 function esperan(s: Salida): Caravana[] {
   const { p, l, c } = s, col = miColumna(p), plaza = plazaDe(l);
   // de visita sin convocar, solo las engancha el Líder de un ejército ya hecho
   if (!admiteEjercito(p, l) || tomada(s) || (l.tipo === 'plazaAjena' && !c && !(col?.tipo === 'ejercito' && col.liderId === p.heroeId && !col.formacion))) return [];
   return p.caravanas.filter((x) => (esFundacion(x)
-    ? x.estado === 'disponible' && x.faccionId === p.faccionId && !col?.caravanaFundacionId && (plaza ? x.origenAsentamientoId === plaza.id : l.tipo === 'campamento' && x.origenCampamentoId === l.campamento.id)
+    ? !soyRecluta(p) && x.estado === 'disponible' && x.faccionId === p.faccionId && !col?.caravanaFundacionId && (plaza ? x.origenAsentamientoId === plaza.id : l.tipo === 'campamento' && x.origenCampamentoId === l.campamento.id)
     : plaza && !x.encargo && mismoSitio(x.posicionActual, plaza.posicion) && (x.estado === 'aparcada' || (x.estado === 'disponible' && x.origenAsentamientoId === plaza.id))));
 }
 /** ¿Hay caravanas que el Líder puede llevarse? */

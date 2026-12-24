@@ -41,6 +41,12 @@ describe('caravana enganchada a tu columna', () => {
     const h = htmlCaravanasAdjuntas(proyeccion({ ejercitos: [{ ...col, posicionActual: plaza.posicion }], caravanas: [caravana('car-1', { estado: 'adjunta', contenido: { cobre: 5 } })] }));
     expect([...h.matchAll(/data-cc="(\w+)"[^>]*data-recurso="(\w+)" data-cantidad="(\d+)"/g)].map((x) => x.slice(1))).toEqual([['descargar', 'cobre', '5'], ['cargar', 'trigo', '50'], ['cargar', 'madera', '50']]);
   });
+
+  test('un Recluta deja lo que lleva, pero no carga', () => {
+    const h = htmlCaravanasAdjuntas(proyeccion({ facciones: [{ id: 'f-1', miembros: [{ heroeId: 'h', rango: 'recluta' }] }], ejercitos: [{ ...col, posicionActual: plaza.posicion }], caravanas: [caravana('car-1', { estado: 'adjunta', contenido: { cobre: 5 } })] }));
+    expect([...h.matchAll(/data-cc="(\w+)"/g)].map((x) => x[1])).toEqual(['descargar']);
+    expect(h).toContain('Eres Recluta');
+  });
 });
 
 describe('el aviso de la caravana que deja tu columna', () => {

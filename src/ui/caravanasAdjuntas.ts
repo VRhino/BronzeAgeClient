@@ -6,6 +6,7 @@ import { dibujo } from '../dibujos/dibujos';
 import { RECURSO_NOMBRE } from '../paletas';
 import type { Caravana } from '../tiposDominio';
 import { columnaALaPuerta, miColumna } from './ejercitos';
+import { soyRecluta } from './faccionLogica';
 import { escoltaDe } from './fichaMundo';
 import { miles } from './juegoVisual';
 import type { Ejecutar } from './panelCarro';
@@ -42,7 +43,7 @@ const enOrden = (r: Record<string, number>): [string, number][] => Object.entrie
 function htmlCaravanaContigo(p: ProyeccionJugador, c: Caravana): string {
   const conocidas = conocidos(p), lleva = cargaTotal(c), cabe = c.capacidad ?? 0, escolta = escoltaDe(p, c);
   const dentro = p.asentamientos.find((a) => a.id === miColumna(p)?.dentroDe), puerta = dentro ?? conocidas.find((a) => columnaALaPuerta(p, a.posicion));
-  const fundacion = c.tipo === 'construccion';
+  const fundacion = c.tipo === 'construccion', recluta = soyRecluta(p);
   const mia = puerta && puerta.faccionId === p.faccionId && !fundacion ? puerta : undefined;
   const almacen = mia && [...p.asentamientos, ...p.asentamientosAvistados].find((x) => x.id === mia.id)?.almacen;
   const orden = (tipo: string) => (r: string, n: number): string => `data-cc="${tipo}" data-caravana="${escapar(c.id)}" data-plaza="${escapar(mia!.id)}" data-recurso="${r}" data-cantidad="${n}"`;
@@ -52,7 +53,7 @@ function htmlCaravanaContigo(p: ProyeccionJugador, c: Caravana): string {
     ${nota(dibujo(c.escolta?.length || c.escoltaIds?.length ? 'caravanaEscolta' : 'caravana'), fundacion ? 'Caravana de Fundación' : nombreDeCaravana(c), puerta ? `${dentro ? 'Dentro de' : 'A la puerta de'} ${escapar(puerta.nombre ?? 'una plaza')}` : 'Va con tu columna, a su paso', lacre('Contigo', 'v'))}
     ${cabe ? `<div class="mu-carga"><b>${miles(lleva)} de ${miles(cabe)}</b>${adobes(lleva / cabe)}</div>` : ''}
     <div class="mu-carga">${!carga.length ? 'Va vacía.' : mia ? fichas(carga, orden('descargar'), `Toca para dejar ${PUNADO} en ${mia.nombre ?? 'la plaza'}.`) : recursos(carga)}</div>
-    ${mia && almacen ? `${cinta(`Cargar de ${mia.nombre ?? 'la plaza'}`)}<div class="mu-carga">${hay.length ? fichas(hay, orden('cargar'), `Toca para cargar ${PUNADO}.`) : 'Su almacén está vacío.'}</div>` : fundacion ? '' : '<p class="mu-pista">Se carga a la puerta de una plaza de tu Facción.</p>'}
+    ${mia && almacen && !recluta ? `${cinta(`Cargar de ${mia.nombre ?? 'la plaza'}`)}<div class="mu-carga">${hay.length ? fichas(hay, orden('cargar'), `Toca para cargar ${PUNADO}.`) : 'Su almacén está vacío.'}</div>` : fundacion ? '' : `<p class="mu-pista">${recluta ? 'Eres Recluta: puedes dejar su carga en vuestras plazas, pero no cargarla.' : 'Se carga a la puerta de una plaza de tu Facción.'}</p>`}
     ${escolta ? `${cinta('Escolta')}${escolta}` : ''}</section>`;
 }
 

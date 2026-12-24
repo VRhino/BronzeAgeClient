@@ -8,18 +8,20 @@ import type { Sigilo } from '../src/tiposDominio';
 
 vi.stubGlobal('location', { protocol: 'http:', host: 'localhost' });
 vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => datos })));
+const confirmar = vi.hoisted(() => vi.fn(async () => true));
+vi.mock('../src/ui/dialogo', async (original) => ({ ...(await original<object>()), confirmar }));
 
 const { cablearFaccion, htmlFaccion } = await import('../src/ui/faccion');
 const { motivosParaCrearFaccion } = await import('../src/ui/validarFaccion');
 const { CATALOGO_SIGILO, sigiloAleatorio, svgPiezaSigilo } = await import('../src/sigilo/sigilo');
 
 const proy = (x: object = {}): ProyeccionJugador => ({
-  heroeId: 'h-1', faccionId: null, instante: 0, nombresDeCompaneros: {}, asentamientos: [], asentamientosConocidos: [], asentamientosAvistados: [], plazasPropias: [], relaciones: [],
+  heroeId: 'h-1', heroe: { solicitudesFaccionIds: ['f-2'] }, faccionId: null, instante: 0, nombresDeCompaneros: {}, asentamientos: [], asentamientosConocidos: [], asentamientosAvistados: [], plazasPropias: [], relaciones: [],
   facciones: [
-    { id: 'f-1', nombre: 'Micenas', nivel: 2, ciudadanosIds: ['a', 'b'], solicitudesIds: [] },
-    { id: 'f-2', nombre: 'Troya', nivel: 1, ciudadanosIds: ['c'], solicitudesIds: ['h-1'] },
-    { id: 'f-3', nombre: 'Ugarit', nivel: 1, ciudadanosIds: ['d', 'e'], solicitudesIds: [] },
-    { id: 'f-4', nombre: 'Casa de Ahiram', nivel: 1, ciudadanosIds: ['g'], solicitudesIds: [], esBot: true },
+    { id: 'f-1', nombre: 'Micenas', nivel: 2, ciudadanosIds: ['a', 'b'] },
+    { id: 'f-2', nombre: 'Troya', nivel: 1, ciudadanosIds: ['c'] },
+    { id: 'f-3', nombre: 'Ugarit', nivel: 1, ciudadanosIds: ['d', 'e'] },
+    { id: 'f-4', nombre: 'Casa de Ahiram', nivel: 1, ciudadanosIds: ['g'], esBot: true },
   ],
   directorioFacciones: [{ id: 'f-3', nombre: 'Ugarit', nivel: 1, ciudadanos: 2, ciudadanosMaximo: 2 }], ...x,
 }) as unknown as ProyeccionJugador;
@@ -49,6 +51,20 @@ describe('entrar en una', () => {
     await v.toca('data-fa-sinbots');
     expect(texto(v.ve())).toContain('Casa de Ahiram Nivel 1 1 ciudadano Solo de bots');
     expect(v.ve()).not.toContain('data-fa-pide="f-4"');
+    await v.toca('data-fa-sinbots');
+  });
+
+  test('con la puerta abierta se entra al momento, previo aviso; con la cerrada no se pide, y las abiertas van delante', async () => {
+    const v = ventana(proy({ facciones: [{ id: 'f-5', nombre: 'Tebas', nivel: 1, ciudadanosIds: [], puerta: 'cerrada' }, { id: 'f-6', nombre: 'Argos', nivel: 1, ciudadanosIds: [], puerta: 'con_permiso' }, { id: 'f-7', nombre: 'Pilos', nivel: 1, ciudadanosIds: [], puerta: 'abierta', busca: 'Mercaderes' }], directorioFacciones: [], heroe: {} }));
+    expect(texto(v.ve())).toMatch(/Pilos.*Entrar.*Mercaderes.*Argos.*Pedir entrar.*Tebas.*Cerrada/);
+    await v.toca('data-fa-pide', 'f-6');
+    expect(confirmar).not.toHaveBeenCalled();
+    await v.toca('data-fa-pide', 'f-7');
+    expect(confirmar).toHaveBeenCalledTimes(1);
+    expect(v.ejecutar.mock.calls).toEqual([['solicitarIngreso', { faccionId: 'f-6' }], ['solicitarIngreso', { faccionId: 'f-7' }]]);
+    await v.toca('data-fa-abiertas');
+    expect(texto(v.ve())).not.toContain('Argos');
+    await v.toca('data-fa-abiertas');
   });
 });
 

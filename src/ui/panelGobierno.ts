@@ -5,6 +5,7 @@ import { dibujoA } from '../dibujos/dibujos';
 import type { Asentamiento } from '../tiposDominio';
 import { confirmar } from './dialogo';
 import type { ContextoPlaza } from './ganchos';
+import { puedeTenerCargo } from './faccionLogica';
 import { cuentaAtras, duracion } from './juegoVisual';
 import { nombreDeHeroe } from './nombres';
 import { reglas as reglasDelOrden } from './ordenPublico';
@@ -55,10 +56,10 @@ export function htmlCargos(c: ContextoPlaza): { html: string } {
   let quien = '';
   if (sillasQueDoy(c).includes(elegida)) {
     const ciudadanos = new Set(p.facciones.find((f) => f.id === p.faccionId)?.ciudadanosIds ?? []);
-    const candidatos = porPuntos(c, miembrosDe(c).filter((m) => m.residenciaId === a.id && !m.marca && ciudadanos.has(m.heroeId) && m.heroeId !== sentado).map((m) => m.heroeId));
+    const candidatos = porPuntos(c, miembrosDe(c).filter((m) => m.residenciaId === a.id && puedeTenerCargo(m) && ciudadanos.has(m.heroeId) && m.heroeId !== sentado).map((m) => m.heroeId));
     quien = `${cinta(sentado ? 'Sentar a otro' : '¿Quién se sienta?')}${candidatos.length
       ? `<div class="vp-cola">${candidatos.map((id) => `<button type="button" class="vp-cand" data-sentar="${escapar(id)}">${persona(p, id, 64)}<b>${nombre(p, id)}</b><small>${cargosDe(a, id).map((x) => CARGOS[x].nombre).join(' y ') || cuantos(puntosDe(a, id), 'punto')}</small></button>`).join('')}</div>`
-      : '<p class="vp-nadie">Nadie más vive aquí. Solo se sientan los ciudadanos con su base en esta plaza.</p>'}`;
+      : '<p class="vp-nadie">Nadie más puede. Solo se sientan los ciudadanos con su base en esta plaza que ya no son Reclutas.</p>'}`;
   } else if (elegida === 'gobernador') quien = fila(dibujoA('corona', 34), '', `Esta silla la da el Rey${rey ? ` ${nombre(p, rey)}` : ''}.`);
   else {
     const gobernador = titular(a, 'gobernador');

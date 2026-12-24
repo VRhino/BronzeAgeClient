@@ -30,7 +30,7 @@ const queEs = (x: Estructura): string => (!esPueblo(x) ? nombreDeEtapa(x.etapa) 
 export const tituloDeLugar = (x: Estructura): string => (esPueblo(x) ? nombreSinNivel(x) : nombreDeEtapa(x.etapa));
 
 /** El almacén que se toca con el carro de tu columna, si lo hay. */
-const almacenDe = (p: ProyeccionJugador, x: Estructura): SitioAlmacen | undefined => (!esPueblo(x) ? almacenDeAvanzada(p, x) : x.propio && miColumna(p) ? sitioDelPueblo(x) : undefined);
+const almacenDe = (p: ProyeccionJugador, x: Estructura): SitioAlmacen | undefined => (!esPueblo(x) ? almacenDeAvanzada(p, x) : x.propio && miColumna(p) ? sitioDelPueblo(p, x) : undefined);
 
 /** Las ventanas que hay ahora: su id, su nombre y su dibujo. De visita solo se mira. */
 export function ventanasDeFuera(p: ProyeccionJugador, x: Estructura): [VentanaPlaza, string, string][] {

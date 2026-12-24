@@ -12,6 +12,7 @@ import type { ProyeccionJugador } from '../apiCliente';
 import type { CampamentoMercenarios, Ejercito } from '../tiposDominio';
 import { RECURSO_NOMBRE } from '../paletas';
 import { distanciasDeFundar } from '../apiCliente';
+import { soyRecluta } from './faccionLogica';
 import { aLaPuerta } from './puerta';
 
 type Punto = { x: number; y: number };
@@ -25,6 +26,13 @@ export const TITULO: Record<PasoCamino, string> = {
   comprar: 'Compra la Caravana de Fundación',
   llevar: 'Sal con la caravana',
   fundar: 'Funda tu plaza',
+};
+
+/** Los pasos que un Recluta no da: qué puede hacer mientras. */
+const SI_ERES_RECLUTA: Partial<Record<PasoCamino, string>> = {
+  comprar: 'El Fondo está completo. Eres Recluta: la caravana la compra otro de los tuyos.',
+  llevar: 'Eres Recluta: la caravana la saca otro de los tuyos. Tú puedes ir en su ejército.',
+  fundar: 'Eres Recluta: funda otro de los tuyos. Tú puedes ir en su ejército.',
 };
 
 /** Lo que hace el botón del paso. Lo hace `main.ts`, con lo de cada pantalla. */
@@ -105,7 +113,11 @@ export function pasoDelCamino(p: ProyeccionJugador, donde: DondeEstas, precio: R
   if (p.faccionId && faccionConPlaza(p)) return null;
   const columna = miColumna(p);
   const dentro = donde.campamento;
-  const paso = (id: PasoCamino, texto: string, boton?: Paso['boton']): Paso => ({ id, titulo: TITULO[id], texto, ...(boton ? { boton } : {}) });
+  const recluta = soyRecluta(p);
+  const paso = (id: PasoCamino, texto: string, boton?: Paso['boton']): Paso => {
+    const espera = recluta ? SI_ERES_RECLUTA[id] : undefined;
+    return { id, titulo: TITULO[id], texto: espera ?? texto, ...(boton && !espera ? { boton } : {}) };
+  };
 
   if (!p.faccionId) {
     return paso('faccion', 'Para fundar hace falta una Facción. Únete a una que ya tenga plaza y te ahorras el camino, o crea la tuya.', { etiqueta: 'Abrir Facción', accion: { tipo: 'faccion' } });

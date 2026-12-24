@@ -5,6 +5,7 @@ import { cablearTienda, htmlTienda } from './armeriaTienda';
 import { cablearCampamento, htmlCampamento } from './campamento';
 import { cablearFondo, htmlFondo } from './campamentoFondo';
 import { cablearMercadoDeCampamento, htmlMercadoDeCampamento } from './campamentoMercado';
+import { soyRecluta } from './faccionLogica';
 import { estaDentro, mandaLaFlota } from './flotaLogica';
 import type { ContextoCampamento, ContextoFuera, ContextoPlaza, VentanaPlaza } from './ganchos';
 import { cablearGuardia, cablearLugar, cablearSuAlmacen, htmlGuardia, htmlLugar, htmlSuAlmacen, htmlSuCarro, tituloDeLugar, ventanasDeFuera } from './lugarDeFuera';
@@ -69,7 +70,7 @@ const LOSAS: Record<VentanaDeBarro, Losa> = {
   territorio: { titulo: 'Territorio', dibujo: 'territorio', partes: [{ id: 'territorio', nombre: 'Territorio', pintar: htmlTerritorio, cablear: cablearTerritorio }] },
   ciudad: { titulo: 'La ciudad', dibujo: 'e-centroUrbano', partes: [
     { id: 'subir', nombre: 'Subir de nivel', pintar: htmlSubir, cablear: cablearSubir, visible: sigueNuestra }, { id: 'gente', nombre: 'Gente', pintar: htmlGente, cablear: cablearGente },
-    { id: 'fundar', nombre: 'Fundar otra', pintar: htmlFundar, cablear: cablearFundar, visible: (c) => c.resideAqui && sigueNuestra(c), avisa: fundacionLista },
+    { id: 'fundar', nombre: 'Fundar otra', pintar: htmlFundar, cablear: cablearFundar, visible: (c) => c.resideAqui && sigueNuestra(c) && !soyRecluta(c.proyeccion), avisa: fundacionLista },
   ] },
   almacen: { titulo: 'Almacén', dibujo: 'e-almacen', partes: [
     { id: 'guardado', nombre: 'Lo guardado', pintar: htmlGuardado, cablear: cablearGuardado }, { id: 'talleres', nombre: 'Talleres', pintar: htmlTalleres, cablear: cablearTalleres },

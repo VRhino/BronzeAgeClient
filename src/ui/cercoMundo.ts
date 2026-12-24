@@ -12,6 +12,7 @@ import { partesDelCampamento } from './cerco';
 import { cabenEnElAsalto, cercable, cercosDe, ciudadDe, columnasDentro, cuando, cuandoToca, esNuestro, mandaEn, minutosDeComida, reglasCerco, textoDeComida, topeDelAlmacen, type ReglasCerco } from './cercoReglas';
 import { confirmar } from './dialogo';
 import { miColumna } from './ejercitos';
+import { soyRecluta } from './faccionLogica';
 import { escudoDe, htmlFicha, lejania, rasgo, rasgos, selloDe } from './fichaMundo';
 import type { ContextoFicha, FichaMapaExtra, ObjetoBajoElClic } from './ganchos';
 import type { PanelMundo } from './hudMundo';
@@ -85,6 +86,7 @@ function impideAtacarlo(p: ProyeccionJugador, c: CercoDeMapa, r: ReglasCerco, im
   if (miColumna(p)?.tipo !== 'ejercito') return 'Solo un ejército ataca un campamento.';
   if (c.eleccionHasta || c.batallaId) return 'Ahora no: hay una batalla o están decidiendo su suerte.';
   if (c.cita && c.cita.en - r.bloqueoMinutos * 60_000 <= p.instante) return 'El asalto está a punto de empezar: ya no se le puede atacar.';
+  if (soyRecluta(p) && relacionCon(p, c.atacanteId) !== 'guerra') return 'Sería empezar una guerra, y un Recluta no puede.';
   if (c.sinSalidasHasta && c.sinSalidasHasta > p.instante) return `Ya se le ganó una salida. Se le puede volver a atacar ${cuando(c.sinSalidasHasta)}.`;
   return impide;
 }
