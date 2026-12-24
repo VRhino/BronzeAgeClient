@@ -9,7 +9,7 @@
 import { FaseDeAsalto, type BattleTicket, type ContextoAsedio } from '../../contrato/gen/bronzeage/v1/battle_pb';
 import { ClaseCelda, EstadoEdificio } from '../../contrato/gen/bronzeage/v1/entities_pb';
 import { CIUDAD3D } from '../../ciudad3d/config';
-import { ALTO_DE_ADARVE, vecinasDeMuro } from '../../ciudad3d/murallas';
+import { ALTO_DE_ADARVE, GRUESO, vecinasDeMuro } from '../../ciudad3d/murallas';
 import type { P, Spawns } from './generador';
 import type { Caja, Trazado } from './pueblo';
 import type { SitioDeTorre } from '../../../servidor-batalla/torres';
@@ -17,9 +17,9 @@ import type { SitioDeTorre } from '../../../servidor-batalla/torres';
 const k = CIUDAD3D.metrosPorUl, CELDA = 3 * k;
 
 /** Las medidas de la plaza en la batalla (m), por ajustar jugando (Víctor, 2026-12-24). `estacas`: la vida de una celda de empalizada en
- * hombres × s (una escuadra de 40 la tumba en un minuto). `fueraDeTiro`: a cuánto de la puerta principal nace el atacante. */
+ * hombres × s (una escuadra de 40 la tumba en un minuto). `adarve`: el paso de lo alto, el grueso del muro de la visita (12,6 m). `fueraDeTiro`: a cuánto de la puerta principal nace el atacante. */
 export const PLAZA = {
-  adarve: 12.6, empalizada: 3, torre: 10, torreon: 16.65, pilar: 3, estacas: 40 * 60,
+  adarve: GRUESO * k, empalizada: 3, torre: 10, torreon: 16.65, pilar: 3, estacas: 40 * 60,
   subida: { largo: 20, ancho: 6, tope: 6, cada: 80 }, fueraDeTiro: 170, dentro: 40,
 };
 
@@ -183,7 +183,8 @@ function hacerPlano(m: Extract<BattleTicket['mapa'], { case: 'mapaAsentamiento' 
     else estacas.push({ celda: i, cajas });
   });
 
-  // las puertas: cada grupo de celdas de puerta que se tocan; su eje, de punta a punta (con una celda, el del muro)
+  // las puertas: cada grupo de celdas de puerta que se tocan; su eje, el del muro en sus celdas (la media de sus normales: el de la vista, que va
+  // celda a celda, también en un tramo en diagonal)
   const puertas: PuertaDePlaza[] = [], torreones: Caja[] = [], pilares: Caja[] = [], visto = new Set<number>();
   celdas.forEach((q, i) => {
     if (q.clase !== 'puerta' || q.brecha || visto.has(i)) return;
@@ -191,9 +192,7 @@ function hacerPlano(m: Extract<BattleTicket['mapa'], { case: 'mapaAsentamiento' 
     visto.add(i);
     while (pila2.length) for (const j of vecinas[pila2.pop()!]!) if (!visto.has(j) && celdas[j]!.clase === 'puerta' && !celdas[j]!.brecha) { visto.add(j); grupo.push(j); pila2.push(j); }
     const gs = grupo.map((j) => celdas[j]!), m0 = gs.reduce((s, x) => sum(s, x, 1 / gs.length), { x: 0, y: 0 });
-    let t = { x: -q.n.y, y: q.n.x };
-    if (gs.length > 1) { let a = gs[0]!, b = gs[0]!; for (const x of gs) for (const y of gs) if (lejos(x, y) > lejos(a, b)) [a, b] = [x, y]; t = unit({ x: b.x - a.x, y: b.y - a.y }); }
-    const L = gs.length * CELDA, n = fuera(m0, { x: -t.y, y: t.x }) ? { x: -t.y, y: t.x } : { x: t.y, y: -t.x };
+    const n = unit(gs.reduce((s, x) => sum(s, x.n, 1), { x: 0, y: 0 })), L = gs.length * CELDA;
     const g = Math.atan2(-n.x, n.y), ancho = PLAZA.pilar * 2 + L - PLAZA.pilar;
     torreones.push({ ...m0, ancho, fondo: nivel >= 2 ? PLAZA.torreon : 6, giro: g });
     for (const s of [-1, 1]) pilares.push({ ...sum(m0, { x: Math.cos(g), y: Math.sin(g) }, (s * L) / 2), ancho: PLAZA.pilar, fondo: nivel >= 2 ? PLAZA.torreon : 6, giro: g });
