@@ -205,8 +205,8 @@ test('el cliente avisa de los carros que cambian de manos o se aseguran y dice e
   expect(avisosDeCarros([c], [{ ...c, asegurado: 'defensor' }], 'atacante')).toEqual(['El enemigo ha asegurado un carro.']);
   expect(avisosDeCarros([c], [{ ...c, tomando: 'atacante', progreso: 10 }], 'defensor')).toEqual(['El enemigo está tomando uno de tus carros.']);
   const fin = { ganador: null, razon: 'tiempo_agotado' as const, escuadras: [], carros: [{ id: 'a', lado: 'atacante' as const }, { id: 'b', lado: 'defensor' as const }, { id: 'c', lado: 'defensor' as const }] };
-  expect(textoDelFin(fin, 'atacante', 3)).toEqual({ titulo: 'Empate', detalle: 'Se acabó el tiempo: cada carro se queda con el último bando que lo controló. Te quedas con 1 carro; el enemigo, con 2. Caídos: 3.' });
-  expect(textoDelFin({ ...fin, ganador: 'defensor', razon: 'rendicion' }, 'atacante', 0).titulo).toBe('Derrota');
+  expect(textoDelFin(fin, 'atacante')).toEqual({ titulo: 'Empate', detalle: 'Se acabó el tiempo: cada carro se queda con el último bando que lo controló. Te quedas con 1 carro; el enemigo, con 2.' });
+  expect(textoDelFin({ ...fin, ganador: 'defensor', razon: 'rendicion' }, 'atacante').titulo).toBe('Derrota');
 });
 
 test('en el servidor: cualquier jugador del bando mueve su carro y el bando se rinde con la mitad más uno de sus conectados', async () => {

@@ -76,7 +76,7 @@ describe('Nombres de pueblos', () => {
   });
 
   test('el mapa rotula los pueblos con nombre y no los demás', () => {
-    const p = { facciones: [], asentamientos: [], asentamientosAvistados: [], asentamientosConocidos: [], pueblos: [pueblo({ nombre: 'Valdecuervo' }), pueblo({ id: 'pueblo-2' })] } as unknown as ProyeccionJugador;
+    const p = { heroe: {}, facciones: [], asentamientos: [], asentamientosAvistados: [], asentamientosConocidos: [], pueblos: [pueblo({ nombre: 'Valdecuervo' }), pueblo({ id: 'pueblo-2' })] } as unknown as ProyeccionJugador;
     const e = etiquetasDesdeProyeccion(p, [], []).filter((x) => x.tipo === 'pueblo');
     expect(e.map((x) => x.texto)).toEqual(['Valdecuervo']);
   });

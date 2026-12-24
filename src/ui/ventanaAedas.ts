@@ -1,126 +1,136 @@
-// La ventana AEDAS de la plaza (Víctor, 2026-11-07: «los Aedas son de plaza, no de Facción»): un icono más en el riel de la ciudad, que solo sale
-// cuando en la plaza donde estás hay un Aeda, itinerante parado en ella o residente. Antes todo esto estaba abajo de Facción → Tecnología.
-//   itinerante   quién es, qué hace y lo que os vende (las tecnologías reveladas que aún no tenéis); el Rey o el Gobernador le compran:
-//                `comprarTecnologiaAeda { asentamientoId, tecnologiaId }`, paga el almacén de la plaza
-//   residente    qué da a la plaza y su épica: en curso, con su capítulo y Abandonar; sin épica, las que puede cantar. El Rey, el Gobernador o el
-//                (no hay más cargos que encarguen épicas): `empezarEpica { asentamientoId, aedaId, tecnologiaId }`, `abandonarEpica { asentamientoId, aedaId }`
-// Solo en una plaza de tu Facción: los residentes llegan en FACCION y a un itinerante solo le compra tu Rey o tu Gobernador.
-import { catalogoDeTecnologia, type ProyeccionJugador } from '../apiCliente';
-import type { Asentamiento } from '../tiposDominio';
+// La ventana de los Aedas de la plaza: el que está de paso y vende saberes, y los que viven en ella y cantan épicas; se toca a quién oír. Compra y encarga cantos el Rey o el Gobernador estando dentro.
+// Solo en una plaza de tu Facción: al de paso solo le compra ella. Su CSS, en `estilos/sitios.css`.
+import { catalogoDeTecnologia, type CatalogoTecnologia, type ProyeccionJugador } from '../apiCliente';
+import { dibujo, dibujoA } from '../dibujos/dibujos';
 import { nombreDeAeda } from '../mundo/aedas';
+import { EDIFICIO_NOMBRE } from '../paletas';
+import type { AedaResidenteProyectado, Asentamiento } from '../tiposDominio';
 import { nombreDeTecnologia, precioDeAeda } from './aedas';
-import { ayuda } from './ayuda';
-import { textoEnTiempoReal } from './estadoCliente';
-import { barraAvance } from './juegoVisual';
+import { mostrar as mostrarAviso } from './avisos';
 import { confirmar } from './dialogo';
+import { textoEnTiempoReal } from './estadoCliente';
+import { ROMANO } from './faccionComun';
+import { soyRey } from './faccionLogica';
+import { saber } from './faccionSaber';
+import { estaDentro } from './flotaLogica';
+import type { ContextoPlaza } from './ganchos';
+import { miles } from './juegoVisual';
+import { acto, escapar, letrero } from './piezas';
+import { alTocar, cuantoHay, mandar, reloj, type Pintado } from './ventanaPlaza';
 
-type Escapar = (valor: string) => string;
-type Ejecutar = (tipo: string, params: object) => Promise<string | null>;
+const dePaso = (p: ProyeccionJugador, a: Asentamiento) => (p.aedasAvistados ?? []).filter((x) => x.enAsentamientoId === a.id);
+const deCasa = (p: ProyeccionJugador, a: Asentamiento): AedaResidenteProyectado[] => (p.aedasResidentes ?? []).filter((x) => x.asentamientoId === a.id);
+export const hayAedasEnPlaza = (p: ProyeccionJugador, a: Asentamiento): boolean => Boolean(p.faccionId) && a.faccionId === p.faccionId && dePaso(p, a).length + deCasa(p, a).length > 0;
 
-const cifra = (n: number): string => n.toLocaleString('es');
+const manda = ({ proyeccion: p, asentamiento: a }: ContextoPlaza): boolean => estaDentro(p, a) && (soyRey(p) || a.cargos?.gobernadorId === p.heroeId);
+/** El dibujo de un Aeda, siempre el mismo para el mismo: hay cinco. */
+const figuraDe = (id: string, casa: boolean): string => `aeda${Number(/(\d+)$/.exec(id)?.[1] ?? 0) % 5}${casa ? '-casa' : ''}`;
 
-/** Los itinerantes parados en la plaza y sus residentes. */
-function aedasDePlaza(p: ProyeccionJugador, a: Asentamiento): { itinerantes: string[]; residentes: NonNullable<ProyeccionJugador['aedasResidentes']> } {
-  return {
-    itinerantes: (p.aedasAvistados ?? []).filter((x) => x.enAsentamientoId === a.id).map((x) => x.id),
-    residentes: (p.aedasResidentes ?? []).filter((x) => x.asentamientoId === a.id),
+let oyendo: string | null = null;
+
+// ---------------------------------------------------------------- lo que pide un canto
+
+type Capitulo = CatalogoTecnologia['EPICAS'][string]['capitulos'][number];
+const DIBUJO_DE_HECHO: Record<string, string> = { obra: 'construir', batalla: 'batalla', defensa: 'defensa', conquista: 'levanta', ascenso: 'ciudad5', adopcion: 'misiones', caravana: 'caravana' };
+const dibujoDeHecho = (x: Capitulo, alto: number): string => dibujoA(x.edificio ? `e-${x.edificio}` : DIBUJO_DE_HECHO[x.hecho] ?? 'lira', alto);
+function quePide(cat: CatalogoTecnologia, { hecho, cantidad: n, edificio }: Capitulo): string {
+  switch (hecho) {
+    case 'obra': return edificio ? `Acabad la obra o una mejora: ${EDIFICIO_NOMBRE[edificio] ?? edificio}` : 'Acabad una obra o una mejora';
+    case 'batalla': return n > 1 ? `Ganad ${n} batallas a otras Facciones` : 'Ganad una batalla a otra Facción';
+    case 'defensa': return n > 1 ? `Resistid ${n} asedios en esta ciudad` : 'Resistid un asedio en esta ciudad';
+    case 'conquista': return n > 1 ? `Conquistad ${n} ciudades` : 'Conquistad una ciudad';
+    case 'ascenso': return 'Subid de nivel esta ciudad';
+    case 'adopcion': return n > 1 ? `Aprended otros ${n} saberes` : 'Aprended otro saber';
+    case 'caravana': return `Que lleguen ${n} caravanas de esta ciudad con ${cat.AEDAS.epica.cargaMinimaCaravana ?? 100} o más de carga`;
+    default: return cat.TITULO_CAPITULO[hecho] ?? hecho;
+  }
+}
+
+// ---------------------------------------------------------------- la sala
+
+function htmlSala(c: ContextoPlaza, cat: CatalogoTecnologia | null): string {
+  const { proyeccion: p, asentamiento: a } = c, casa = deCasa(p, a), r = cat?.AEDAS.residentes;
+  const caben = a.edificios.some((e) => e.tipo === 'palacio' && e.estado === 'activo') && (a.poblacion?.nobleza ?? 0) > 0 ? r?.cupoPorNivel?.[a.nivel] ?? 0 : 0;
+  const quien = (id: string, dib: string, alto: number, nombre: string, texto: string, mas = ''): string =>
+    `<button type="button" class="st-per" data-oir="${escapar(id)}" aria-pressed="${id === oyendo}">${dibujoA(dib, alto)}<b>${escapar(nombre)}</b><small>${texto}</small>${mas}</button>`;
+  return `<div class="st-sala">${dibujo('sala-aedas')}<div class="st-gente">${dePaso(p, a).map((x) => quien(x.id, figuraDe(x.id, false), 132, nombreDeAeda(x.id), 'De paso')).join('')}<span class="st-fuego">${dibujoA('hoguera', 64)}</span>${
+    casa.map((x) => quien(x.id, figuraDe(x.id, true), 112, x.nombre, x.epica ? 'Canta' : 'Está libre', x.epica || !manda(c) || !p.tecnologia?.epicasPosibles?.length ? '' : '<b class="pz-cuenta">!</b>')).join('')}${
+    Array.from({ length: Math.max(0, caben - casa.length) }, () => `<span class="st-per vacio" tabindex="0"${letrero('Sitio libre', ['Vienen a vivir donde hay Palacio y nobles.', ...(r?.llegadaMinutos ? [`Llega uno cada ${textoEnTiempoReal(r.llegadaMinutos * 60_000)}.`] : [])])}>${dibujoA('asiento', 34)}<b>Sitio libre</b></span>`).join('')}</div></div>`;
+}
+
+// ---------------------------------------------------------------- el de paso
+
+function htmlVenta(c: ContextoPlaza, cat: CatalogoTecnologia | null, id: string): string {
+  const { proyeccion: p, asentamiento: a } = c, oro = Math.floor(cuantoHay(a, 'oro')), puede = manda(c), estancia = cat?.AEDAS.itinerantes?.estanciaMinutos;
+  const rollos = (p.tecnologia?.reveladas ?? []).flatMap(({ tecnologiaId }) => {
+    const pide = precioDeAeda(p, cat, tecnologiaId), s = saber(p, tecnologiaId, 74, c.refrescar);
+    if (pide === null || !s) return [];
+    const falta = Math.ceil(pide - oro);
+    const trato = s.antes.length ? `<span class="st-pega">${dibujoA('candado', 24)}Antes hay que aprender ${escapar(s.antes.join(' y '))}</span>`
+      : `<span class="st-oro${falta > 0 && puede ? ' no' : ''}">${miles(pide)}${dibujoA('r-oro', 24)}</span>${!puede ? '' : falta > 0 ? `<span class="st-pega">Faltan ${miles(falta)} de oro</span>` : acto('Comprar', `data-comprar="${escapar(tecnologiaId)}"`, { clase: 'fuerte' })}`;
+    return `<article class="st-rollo">${s.medallon}<div><h4>${escapar(s.nombre)}</h4><small>Era ${ROMANO[s.era] ?? s.era}</small><span class="st-abre">${s.abre}</span></div><div class="st-trato">${trato}</div></article>`;
+  });
+  return `<div class="st-quien"><h3>${escapar(nombreDeAeda(id))}</h3>${estancia ? `<small>Se queda ${textoEnTiempoReal(estancia * 60_000)} en cada ciudad y sigue camino</small>` : ''}</div>${rollos.length
+    ? `<p class="st-dice">«He visto cosas que aquí no conocéis.»</p>${rollos.join('')}<p class="vp-pista">${puede ? 'Lo paga el almacén de la ciudad. Al comprarlo os saltáis lo que os faltara y ya podéis aprenderlo en Facción.' : 'Los compra el Rey o el Gobernador desde dentro, y los paga el almacén de la ciudad.'}</p>`
+    : `<div class="st-calla">${dibujoA('lira', 64)}<p>«Ya os he contado todo lo que sé.»</p></div>`}`;
+}
+
+// ---------------------------------------------------------------- los de casa
+
+/** La épica que canta, pintada en un friso: un cuadro por capítulo y, al final, el saber que se gana. */
+function htmlCanto(c: ContextoPlaza, cat: CatalogoTecnologia, x: AedaResidenteProyectado): string {
+  const e = x.epica!, capitulos = cat.EPICAS[e.tecnologiaId]?.capitulos ?? [], ahora = capitulos[e.capitulo], s = saber(c.proyeccion, e.tecnologiaId, 70);
+  const espera = e.ultimoHechoEn === undefined ? 0 : cat.AEDAS.epica.enfriamientoMinutos * 60_000 - (c.proyeccion.instante - e.ultimoHechoEn);
+  const cuadro = (y: Capitulo, i: number): string => {
+    const ya = i < e.capitulo, hoy = i === e.capitulo;
+    return `<span class="${ya ? 'ya' : hoy ? 'hoy' : 'aun'}"${letrero(`${i + 1}. ${cat.TITULO_CAPITULO[y.hecho] ?? ''}`, [`${quePide(cat, y)}.`, ...(ya ? ['Hecho.'] : [])])} tabindex="0">${dibujoDeHecho(y, 54)}<em>${ya ? '' : Array.from({ length: y.cantidad }, (_, j) => `<i${hoy && j < e.hechos ? ' class="si"' : ''}></i>`).join('')}</em></span>`;
   };
+  return `<div class="st-epica"><h4>${escapar(cat.EPICAS[e.tecnologiaId]?.nombre ?? e.nombre)}</h4>
+    <div class="st-friso">${capitulos.map(cuadro).join('')}<span class="fin"${letrero(s?.nombre ?? '', ['Lo que ganáis al acabar el canto.'])} tabindex="0">${s?.medallon ?? ''}</span></div>
+    ${ahora ? `<div class="st-cap"><span class="st-num">${e.capitulo + 1}<small>de ${e.capitulos}</small></span><span><b>${escapar(cat.TITULO_CAPITULO[ahora.hecho] ?? e.tituloCapitulo)}</b>${escapar(quePide(cat, ahora))}. ${ahora.cantidad > 1 ? `Lleváis ${e.hechos}.` : ''}${espera > 0 ? `<small>${reloj(textoEnTiempoReal(espera))} para que cuente el siguiente hecho</small>` : ''}</span></div>` : ''}
+    <p class="st-gana">Al acabarlo podréis aprender <b>${escapar(s?.nombre ?? '')}</b>, aunque os falte algo.</p></div>`;
 }
 
-/** ¿Sale el icono de los Aedas en el riel? Plaza de tu Facción con algún Aeda dentro. */
-export function hayAedasEnPlaza(p: ProyeccionJugador, a: Asentamiento): boolean {
-  if (!p.faccionId || a.faccionId !== p.faccionId) return false;
-  const { itinerantes, residentes } = aedasDePlaza(p, a);
-  return itinerantes.length + residentes.length > 0;
+function htmlLibre(c: ContextoPlaza, cat: CatalogoTecnologia, x: AedaResidenteProyectado): string {
+  const posibles = c.proyeccion.tecnologia?.epicasPosibles ?? [], calla = (texto: string): string => `<div class="st-calla">${dibujoA('lira', 64)}<p>${texto}</p></div>`;
+  if (!posibles.length) return calla('Ahora no hay ningún canto que podáis pedirle.');
+  if (!manda(c)) return calla('Espera a que el Rey o el Gobernador le encargue un canto desde la ciudad.');
+  return `<p class="st-dice">«¿Qué hazaña queréis que cante?»</p><div class="st-cantos">${posibles.map((id) => {
+    const s = saber(c.proyeccion, id, 66), canto = cat.EPICAS[id];
+    return canto && s ? `<button type="button" class="st-canto" data-cantar="${escapar(id)}" data-aeda="${escapar(x.id)}">${s.medallon}<span><b>${escapar(canto.nombre)}</b><small>Para aprender ${escapar(s.nombre)}</small><span class="st-pasos">${
+      canto.capitulos.map((y) => `<span${letrero(cat.TITULO_CAPITULO[y.hecho] ?? '', [`${quePide(cat, y)}.`])}>${dibujoDeHecho(y, 30)}${y.cantidad > 1 ? `<u>${y.cantidad}</u>` : ''}</span>`).join('')}</span></span><strong>Que lo cante</strong></button>` : '';
+  }).join('')}</div><p class="vp-pista">No cuesta nada. Cada hecho cuenta ${textoEnTiempoReal(cat.AEDAS.epica.enfriamientoMinutos * 60_000)} después del anterior.</p>`;
 }
 
-/** Quién manda aquí sobre los Aedas: el Rey de la Facción o el Gobernador de la plaza compran y dirigen las épicas. */
-function cargos(p: ProyeccionJugador, a: Asentamiento): { compra: boolean; epica: boolean } {
-  const rey = p.facciones.find((f) => f.id === p.faccionId)?.reyId === p.heroeId;
-  const gob = a.cargos?.gobernadorId === p.heroeId;
-  const u = p.heroe.ubicacion;
-  const aqui = u.tipo === 'asentamiento' && u.asentamientoId === a.id;
-  return { compra: aqui && (rey || gob), epica: aqui && (rey || gob) };
+function htmlLoQueDan({ proyeccion: p, asentamiento: a }: ContextoPlaza, cat: CatalogoTecnologia): string {
+  const n = deCasa(p, a).length, r = cat.AEDAS.residentes, orden = a.ordenPublico?.factores.find((f) => f.id === 'aedas')?.puntos;
+  const da = (dib: string, alto: number, cuanto: string, nombre: string, texto: string): string => `<span${letrero(nombre, [texto])} tabindex="0">${dibujoA(dib, alto)}<b>${cuanto}</b>${nombre}</span>`;
+  const parte = (x: number): string => `${Math.round(x * 100)}\u00a0%`;
+  return `<div class="st-dan">${orden ? da('orden', 30, `+${orden}`, 'Orden', 'Lo que suman los Aedas que viven aquí.') : ''}${
+    r?.bonoFelicidad ? da('g-pesants', 38, `+${parte(n * r.bonoFelicidad)}`, 'Más felices', 'Con la gente contenta, la ciudad crece más.') : ''}${
+    r?.bonoNobleza ? da('g-nobleza', 38, `+${parte(n * r.bonoNobleza)}`, 'Más nobles', `Cada Aeda de casa hace que los nobles crezcan un ${parte(r.bonoNobleza)} más deprisa.`) : ''}${
+    da('ti-mecenasAedas', 34, `+${n}`, 'Título de Mecenas', 'Es de la Facción con más: cada Aeda de casa suma 1 y cada canto acabado, 10.')}</div>`;
 }
 
-export function htmlVentanaAedas(p: ProyeccionJugador, a: Asentamiento, e: Escapar): string {
-  const cat = catalogoDeTecnologia(() => {});
-  const tec = (id: string): string => nombreDeTecnologia(cat, id);
-  const { itinerantes, residentes } = aedasDePlaza(p, a);
-  const puede = cargos(p, a);
-  const oro = Math.floor(a.almacen?.['oro']?.cantidad ?? 0);
-  const partes: string[] = [];
-
-  if (itinerantes.length) {
-    const estancia = cat?.AEDAS.itinerantes?.estanciaMinutos;
-    const venta = (p.tecnologia?.reveladas ?? []).filter((r) => precioDeAeda(p, cat, r.tecnologiaId) !== null);
-    const ventaTexto = cat ? `Cobra ${cat.AEDAS.venta.factorOro} veces el oro de la tarifa de la Era de la tecnología (hasta la Era ${cat.AEDAS.venta.ordenEraMaximo}), del almacén de la plaza.` : 'Cobra en oro, del almacén de la plaza.';
-    const lista = venta.length === 0
-      ? '<p class="asent-lado-nota">Ha revelado a tu Facción todo lo que sabe que os falta: no tiene nada más que venderos.</p>'
-      : `<ul class="aedas-lista">${venta.map((r) => {
-        const precio = precioDeAeda(p, cat, r.tecnologiaId)!;
-        const boton = puede.compra
-          ? `<button class="btn-primary" type="button" data-aeda-comprar="${e(r.tecnologiaId)}"${oro < precio ? ' disabled title="El almacén de la plaza no tiene bastante oro"' : ''}>Comprar</button>` : '';
-        return `<li class="aedas-fila"><span><strong>${e(tec(r.tecnologiaId))}</strong><small>Revelada: la descubrió otra Facción</small></span><span class="ta-rec${oro < precio ? ' falta' : ''}"><i aria-hidden="true">🪙</i><b>${cifra(precio)}</b></span>${boton}</li>`;
-      }).join('')}</ul>${puede.compra ? `<p class="asent-lado-nota">Almacén de la plaza: ${cifra(oro)} de oro.</p>` : '<p class="asent-lado-nota">Solo le compran el Rey o el Gobernador de la plaza.</p>'}`;
-    partes.push(`<section class="aedas-seccion">
-      <h3 class="heroe-sub">📜 ${e(itinerantes.map(nombreDeAeda).join(' y '))} <small>${itinerantes.length > 1 ? 'Aedas itinerantes' : 'Aeda itinerante'}</small>${ayuda('plaza:aeda-itinerante', `Va de plaza en plaza cantando lo que se descubre en el mundo${estancia ? ` y se queda ${textoEnTiempoReal(estancia * 60_000)} en cada una` : ''}. Al pararse revela a tu Facción las tecnologías que conoce y os faltan. Comprarle una os salta el hito de la Facción, no el logro del mundo; luego hay que adoptarla en Facción → Tecnología. ${ventaTexto}`)}</h3>
-      <p class="asent-lado-nota">Parado en la plaza${estancia ? ` (se queda ${e(textoEnTiempoReal(estancia * 60_000))} en cada plaza)` : ''}. Lo que os vende:</p>
-      ${lista}
-    </section>`);
-  }
-
-  if (residentes.length) {
-    const res = cat?.AEDAS.residentes;
-    const pct = (x: number | undefined): string => (x === undefined ? '' : `${Math.round(x * 100)} %`);
-    const cupos = res?.cupoPorNivel ? Object.entries(res.cupoPorNivel).sort(([x], [y]) => Number(x) - Number(y)).map(([n, c]) => `${c} en nivel ${n}`).join(', ') : '';
-    const da = res
-      ? `Cada Aeda residente da +${pct(res.bonoFelicidad)} de felicidad a la plaza (crece más su población) y +${pct(res.bonoNobleza)} al crecimiento de la nobleza.`
-      : 'Un Aeda residente da felicidad y crecimiento de nobleza a la plaza.';
-    const ayudaRes = `${res ? `Viven en plazas con Palacio activo y algo de nobleza: caben ${cupos}. Con sitio libre llega uno cada ${textoEnTiempoReal((res.llegadaMinutos ?? 0) * 60_000)}${res.factorLlegadaReputacionBaja && res.umbralReputacionBaja !== undefined ? ` (${res.factorLlegadaReputacionBaja} veces más lento si la reputación de tu Facción está en ${res.umbralReputacionBaja} o menos)` : ''}. ` : ''}Cuentan para el título «Mecenas de los Aedas»: épicas cumplidas × 10 más residentes.`;
-    const enfriamiento = cat ? cat.AEDAS.epica.enfriamientoMinutos * 60_000 : null;
-    const posibles = p.tecnologia?.epicasPosibles ?? [];
-    const filas = residentes.map((r) => {
-      const ep = r.epica;
-      if (ep) {
-        const espera = ep.ultimoHechoEn !== undefined && enfriamiento !== null ? enfriamiento - (p.instante - ep.ultimoHechoEn) : 0;
-        const hecho = cat?.EPICAS[ep.tecnologiaId]?.capitulos[ep.capitulo]?.hecho;
-        const titulo = (hecho && cat?.TITULO_CAPITULO[hecho]) || ep.tituloCapitulo;
-        const avance = (ep.capitulo + (ep.hechosNecesarios ? ep.hechos / ep.hechosNecesarios : 0)) / Math.max(1, ep.capitulos);
-        return `<li class="aedas-residente"><div class="aedas-fila"><span><strong>${e(r.nombre)}</strong><small>Canta «${e(cat?.EPICAS[ep.tecnologiaId]?.nombre ?? ep.nombre)}», la épica de ${e(tec(ep.tecnologiaId))}</small></span>
-          ${puede.epica ? `<button class="btn-secondary" type="button" data-aeda-abandonar="${e(r.id)}">Abandonar</button>` : ''}</div>
-          ${barraAvance(avance)}
-          <small>Capítulo ${ep.capitulo + 1} de ${ep.capitulos}: ${e(titulo)} · ${ep.hechos} / ${ep.hechosNecesarios} hechos${espera > 0 ? ` · otro hecho cuenta en ${e(textoEnTiempoReal(espera))}` : ep.ultimoHechoEn === undefined ? '' : ' · ya puede contar otro hecho'}</small></li>`;
-      }
-      const opciones = puede.epica && posibles.length
-        ? `<ul class="aedas-lista">${posibles.map((id) => `<li class="aedas-fila"><span><strong>${e(cat?.EPICAS[id]?.nombre ?? tec(id))}</strong><small>Épica de ${e(tec(id))}${cat?.EPICAS[id] ? ` · ${cat.EPICAS[id]!.capitulos.length} capítulos` : ''}</small></span><button class="btn-primary" type="button" data-aeda-epica="${e(r.id)}" data-tec-id="${e(id)}">Que la cante</button></li>`).join('')}</ul>`
-        : `<small>${posibles.length ? 'Le encargan una épica el Rey o el Gobernador de la plaza.' : 'Ahora no hay ninguna tecnología con épica posible.'}</small>`;
-      return `<li class="aedas-residente"><div class="aedas-fila"><span><strong>${e(r.nombre)}</strong><small>Sin épica en curso</small></span></div>${opciones}</li>`;
-    }).join('');
-    const ayudaEpica = `Una épica sustituye al hito de la Facción (no al logro del mundo), no cuesta oro y avanza con hechos de la plaza o de la Facción, ${enfriamiento !== null ? `uno cada ${textoEnTiempoReal(enfriamiento)} de mundo como mucho` : 'con un enfriamiento entre uno y otro'}. Al cumplirla la tecnología aparece y se adopta como siempre. Solo se ofrecen las tecnologías con logro cumplido, Era alcanzada y que ningún Aeda vuestro canta ya.`;
-    partes.push(`<section class="aedas-seccion">
-      <h3 class="heroe-sub">${residentes.length > 1 ? 'Aedas residentes' : 'Aeda residente'}${ayuda('plaza:aeda-residente', ayudaRes)}</h3>
-      <p class="asent-lado-nota">${e(da)}</p>
-      <strong class="heroe-sub">Épicas${ayuda('plaza:aeda-epica', ayudaEpica)}</strong>
-      <ul class="aedas-lista">${filas}</ul>
-    </section>`);
-  }
-
-  return `<div class="aedas-ventana">${partes.join('')}<p class="faction-error" data-campo="error-aedas" role="alert"></p></div>`;
+export function htmlAedas(c: ContextoPlaza): Pintado {
+  const { proyeccion: p, asentamiento: a } = c, cat = catalogoDeTecnologia(c.refrescar), viene = dePaso(p, a), casa = deCasa(p, a);
+  oyendo = [...viene, ...casa].find((x) => x.id === oyendo)?.id ?? viene[0]?.id ?? casa[0]?.id ?? null;
+  const x = casa.find((y) => y.id === oyendo);
+  if (!x) return { html: `${htmlSala(c, cat)}${oyendo ? htmlVenta(c, cat, oyendo) : ''}` };
+  const deja = x.epica && manda(c) ? `<button type="button" class="vp-liso mal" data-callar="${escapar(x.id)}">Que deje el canto</button>` : '';
+  return { html: `${htmlSala(c, cat)}<div class="st-quien"><h3>${escapar(x.nombre)}</h3><small>Vive en ${escapar(a.nombre ?? 'la ciudad')}</small>${deja}</div>${cat ? `${x.epica ? htmlCanto(c, cat, x) : htmlLibre(c, cat, x)}${htmlLoQueDan(c, cat)}` : ''}` };
 }
 
-export function cablearVentanaAedas(cuerpo: HTMLElement, a: Asentamiento, ejecutar: Ejecutar, aviso: (m: string) => void): void {
-  const accion = (selector: string, tipo: string, params: (b: HTMLButtonElement) => object, hecho?: string, antes?: () => Promise<boolean>): void => cuerpo.querySelectorAll<HTMLButtonElement>(selector).forEach((b) => b.addEventListener('click', async () => {
-    if (antes && !(await antes())) return;
-    b.disabled = true;
-    const error = await ejecutar(tipo, params(b));
-    b.disabled = false;
-    const campo = cuerpo.querySelector<HTMLElement>('[data-campo="error-aedas"]');
-    if (campo) campo.textContent = error ?? '';
-    if (!error && hecho) aviso(hecho);
-  }));
-  accion('[data-aeda-comprar]', 'comprarTecnologiaAeda', (b) => ({ asentamientoId: a.id, tecnologiaId: b.dataset.aedaComprar }), 'Compra hecha: la tecnología ya es de tu Facción. Adóptala en Facción → Tecnología.');
-  accion('[data-aeda-epica]', 'empezarEpica', (b) => ({ asentamientoId: a.id, aedaId: b.dataset.aedaEpica, tecnologiaId: b.dataset.tecId }));
-  accion('[data-aeda-abandonar]', 'abandonarEpica', (b) => ({ asentamientoId: a.id, aedaId: b.dataset.aedaAbandonar }), undefined,
-    () => confirmar('Se pierde todo lo que lleva cantado de la épica. Podrá empezar otra después.', { titulo: '¿Abandonar la épica?', aceptar: 'Abandonar' }));
+export function cablearAedas(c: ContextoPlaza): void {
+  const { cuerpo, asentamiento: a, proyeccion: p } = c, cat = catalogoDeTecnologia(() => {});
+  alTocar(cuerpo, 'data-oir', (id) => { oyendo = id; c.refrescar(); });
+  alTocar(cuerpo, 'data-comprar', async (id, b) => {
+    const nombre = nombreDeTecnologia(cat, id);
+    if (!await confirmar(`Lo paga el almacén de la ciudad: ${miles(precioDeAeda(p, cat, id) ?? 0)} de oro. Después hay que aprenderlo en Facción.`, { titulo: `¿Comprar ${nombre}?`, aceptar: 'Comprar' })) return;
+    if (await mandar(c, b, 'comprarTecnologiaAeda', { asentamientoId: a.id, tecnologiaId: id })) mostrarAviso(`${nombre}: ya podéis aprenderlo en Facción.`);
+  });
+  alTocar(cuerpo, 'data-cantar', (id, b) => void mandar(c, b, 'empezarEpica', { asentamientoId: a.id, aedaId: b.getAttribute('data-aeda'), tecnologiaId: id }));
+  alTocar(cuerpo, 'data-callar', async (id, b) => {
+    if (await confirmar('Se pierde todo lo cantado hasta ahora. Después podrá empezar otro.', { titulo: '¿Que deje el canto?', aceptar: 'Que lo deje', peligro: true })) await mandar(c, b, 'abandonarEpica', { asentamientoId: a.id, aedaId: id });
+  });
 }

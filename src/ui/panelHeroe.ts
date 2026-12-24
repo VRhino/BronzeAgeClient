@@ -1,12 +1,14 @@
 // Tu base › Héroe: quién eres, tus atributos y sus puntos, tus cargos, dónde estás y dónde vives.
 import { bloqueDeDatos, type ProyeccionJugador } from '../apiCliente';
-import { dibujoA } from '../dibujos/dibujos';
+import { dibujoA, dibujoEn } from '../dibujos/dibujos';
 import type { AtributoHeroe, HeroeProyectado } from '../tiposDominio';
 import { nombreCampamento, nombrePlaza, plaza, residencia, type ContextoBase, type PestanaDeBase } from './baseComun';
+import { usar } from './baseEquipo';
 import { ATRIBUTOS } from './casillaObjeto';
 import { clasesDeHeroe, nombreDeClase, NOMBRE_DE_ATRIBUTO, textoDeArmaduras } from './clasesHeroe';
+import { efectosDelHeroe, pintarEfectos, SOLO_JUGANDO } from './efectosHeroe';
 import { miles } from './juegoVisual';
-import { cifrasDe } from './objetosHeroe';
+import { cifrasDe, horasDeMedalla, medallasDeHeroe, motivoDeLugar } from './objetosHeroe';
 import { acto, cinta, cuantos, escapar, heroe, letrero } from './piezas';
 import { progresoDeNivel } from './progresionHeroe';
 import { nombreDePueblo } from './pueblos';
@@ -36,6 +38,15 @@ function loQueViene(h: HeroeProyectado): string {
   const ahora = liderazgoDelNivel(h.nivel), luego = liderazgoDelNivel(h.nivel + 1), mas = ahora !== null && luego !== null ? luego - ahora : 0;
   const proxima = [...r.habilidadesEnNivel.map((n) => [n, 'habilidad'] as const), ...r.perksEnNivel.map((n) => [n, 'mejora'] as const)].filter(([n]) => n > h.nivel).sort(([a], [b]) => a - b)[0];
   return `<p class="bp-sig">${dibujoA('brote', 24)}<span>Al nivel ${h.nivel + 1}: <b>1 punto</b>${mas ? ` y <b>${mas} de Liderazgo</b>` : ''}.${proxima ? ` Al ${proxima[0]}, una ${proxima[1]} de batalla.` : ''}</span></p>`;
+}
+
+/** Lo que te estorba, con su cuenta, y la medalla que llevas o las que puedes usar aquí. */
+function loQueTeAfecta(p: ProyeccionJugador): string {
+  const l = efectosDelHeroe(p), puesta = l.find((x) => x.id === 'medalla'), tienes = p.heroe.medalla || motivoDeLugar(p) ? [] : medallasDeHeroe(p.heroe);
+  return `<div class="bp-afe">${l.filter((x) => x.malo).map((x) => `<div class="bp-avi r" data-efecto="${x.id}">${dibujoEn(x.dibujo, 34)}<p><b>${x.nombre}.</b> ${x.texto}</p><b class="bp-que" data-queda></b></div>`).join('')}${
+    puesta ? `<div class="bp-mdl" data-efecto="medalla">${dibujoEn(puesta.dibujo, 58)}<span><b>${puesta.nombre}</b><span class="bp-bar o" style="--l:var(--queda)"></span><small>Dura aún <span data-queda></span>. ${SOLO_JUGANDO}</small></span></div>` : ''}${
+    tienes.length ? `<div class="bp-mdl bp-mdt"><span><b>Tus medallas</b><small>Más experiencia en cada batalla, durante ${horasDeMedalla()} de juego.</small></span><span class="bp-mds">${tienes.map(({ item, pct }) =>
+      `<button type="button" data-medalla="${item.casillaInventario}" aria-label="Usar una medalla del ${pct} por ciento. Tienes ${item.cantidad}">${dibujoEn(`ob-${item.itemDefinitionId}`, 40)}<b>+${pct} %</b><i>${item.cantidad}</i></button>`).join('')}</span></div>` : ''}</div>`;
 }
 
 function atributos(h: HeroeProyectado): string {
@@ -86,22 +97,24 @@ function donde({ proyeccion: p, irA }: ContextoBase): string {
 
 export const PESTANA_HEROE: PestanaDeBase = {
   pintar: (c) => {
-    const { proyeccion: p, repintar, irA, ajustes } = c, h = p.heroe, clase = clasesDeHeroe(repintar)?.find((c) => c.id === h.classDefinitionId), herido = minutosHerido(p), x = progresoDeNivel(h, repintar), faccion = p.facciones.find((f) => f.id === p.faccionId);
+    const { proyeccion: p, repintar, ajustes } = c, h = p.heroe, clase = clasesDeHeroe(repintar)?.find((c) => c.id === h.classDefinitionId), herido = minutosHerido(p), x = progresoDeNivel(h, repintar), faccion = p.facciones.find((f) => f.id === p.faccionId);
     return {
-      html: `<div class="bp-yo"><div class="bp-podio${herido === null ? '' : ' bp-mal'}">${heroe(h.classDefinitionId, 160, 'y')}<span class="vp-medalla"${letrero(`Nivel ${h.nivel}`)}>${h.nivel}</span>${herido === null ? '' : `<span class="bp-herida">Herido, ${herido} min</span>`}</div>
+      html: `<div class="bp-yo"><div class="bp-podio${herido === null ? '' : ' bp-mal'}">${heroe(h.classDefinitionId, 160, 'y')}<span class="vp-medalla"${letrero(`Nivel ${h.nivel}`)}>${h.nivel}</span>${herido === null ? '' : '<span class="bp-herida">Herido</span>'}</div>
           <div class="bp-quien"><h3>${escapar(h.displayName)}</h3><p>${escapar(nombreDeClase(h.classDefinitionId))}${clase ? `, armadura ${textoDeArmaduras(clase)}` : ''}${faccion ? `. ${escapar(faccion.nombre)}` : ''}</p>
             <div class="bp-xp">${x ? `<span class="bp-cta" role="img" aria-label="${x.pct} por ciento">${Array.from({ length: 10 }, (_, i) => `<i${i < Math.round(x.pct / 10) ? ' class="ll"' : ''}></i>`).join('')}</span><small>${Math.floor(x.lleva)} de ${x.pide} para el nivel ${h.nivel + 1}</small>` : `<small>Faltan ${Math.ceil(h.experienciaHaciaSiguienteNivel)} para el nivel ${h.nivel + 1}</small>`}</div>
             <div class="bp-dos"><span${letrero('Liderazgo', ['Cuánta tropa puedes llevar contigo. Sube con el nivel.'])} tabindex="0">${dibujoA('corona', 28)}<b>${h.liderazgoBase}</b>Liderazgo</span><span${letrero('Monedas', ['Las ganas combatiendo y pagan contratos de mercenario y equipo. 100 monedas valen 1 de oro.'])} tabindex="0">${dibujoA('moneda', 28)}<b>${miles(h.monedas)}</b>Monedas</span></div>
             ${loQueViene(h)}</div></div>
-        ${herido === null ? '' : `<div class="bp-avi r">${dibujoA('peligro', 34)}<p><b>Estás herido.</b> No atacas, no persigues y tus tropas no combaten hasta que te cures.</p></div>`}
+        ${loQueTeAfecta(p)}
         ${atributos(h)}${cargos(p)}${donde(c)}
-        <div class="bp-lin bp-pie"><button type="button" class="vp-liso" data-cronica>Crónica</button>${irA('informacion') ? '<button type="button" class="vp-liso" data-ir="informacion">Información</button>' : ''}<button type="button" class="vp-liso" data-ajustes>Ajustes</button><button type="button" class="vp-liso" data-cerrar-sesion>Cerrar sesión</button></div>`,
+        <div class="bp-lin bp-pie"><button type="button" class="vp-liso" data-cronica>Crónica</button><button type="button" class="vp-liso" data-ajustes>Ajustes</button><button type="button" class="vp-liso" data-cerrar-sesion>Cerrar sesión</button></div>`,
       pie: puestos() ? `<div class="losa-pie">${acto('Deshacer', 'data-atr-deshacer')}${acto(h.puntosDeAtributoSinGastar > puestos() ? `Confirmar, ${cuantos(puestos(), 'punto')}` : 'Confirmar', 'data-atr-confirmar', { clase: 'fuerte' })}</div>` : undefined,
       ficha: ajustando ? `<h4 class="bp-h4">Ajustes</h4><div class="bp-aju">${ajustes.map((a, i) => (a.encendido === undefined ? `<button type="button" class="vp-liso" data-ajuste="${i}">${escapar(a.nombre)}</button>` : `<div class="bp-int"><span>${escapar(a.nombre)}</span>${palanca(a.encendido, a.nombre, `data-ajuste="${i}"`)}</div>`)).join('')}</div>` : undefined,
     };
   },
   cablear: (c) => {
     const { cuerpo, proyeccion: p, repintar } = c;
+    pintarEfectos();
+    alTocar(cuerpo, 'data-medalla', (casilla, b) => void usar(c, b, p.heroe.inventario.find((x) => x.casillaInventario === Number(casilla))!));
     const poner = (a: AtributoHeroe, n: number): void => { reparto[a] = Math.max(0, (reparto[a] ?? 0) + n); repintar(); };
     alTocar(cuerpo, 'data-atr-mas', (a) => poner(a as AtributoHeroe, 1));
     alTocar(cuerpo, 'data-atr-menos', (a) => poner(a as AtributoHeroe, -1));
@@ -123,7 +136,7 @@ export const PESTANA_HEROE: PestanaDeBase = {
 
 function irAlCargo(c: ContextoBase, cargo: string): void {
   const [clave, sitio] = cargo.split('@');
-  if (!sitio) return c.abrirFaccion(clave === 'embajador' ? 'diplomacia' : 'miembros');
+  if (!sitio) return c.abrirFaccion(clave === 'embajador' ? 'diplomacia' : 'gente');
   const aqui = c.proyeccion.asentamientos[0]?.id === sitio ? c.irA('gobierno') : null, punto = plaza(c.proyeccion, sitio)?.posicion;
   if (aqui) aqui();
   else if (punto) c.verEnMapa(punto);

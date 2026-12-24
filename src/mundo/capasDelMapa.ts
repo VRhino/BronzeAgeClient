@@ -1,22 +1,19 @@
-// Las capas del mapa que el jugador pone y quita (Víctor, 2026-11-03): los nombres de los nodos, en el modo mundo y en el modo mapa, y en el
-// modo mapa la fertilidad del suelo y las parcelas de bosque, estas dos solo sobre lo explorado alguna vez. También hasta dónde se carga el mundo
-// 3D. Se recuerdan en este navegador. La fertilidad es la de un cultivo, que se elige en la leyenda (motor b55e90f: cada cultivo tiene su capa).
-// Aquí va lo que no pinta: qué capas hay puestas, qué se ha explorado y el color de cada fertilidad. Lo pinta `render.ts`.
+// Lo que el jugador pone y quita en el mundo (Víctor, 2026-11-03): los nombres de los nodos y la fertilidad del suelo. También hasta dónde se
+// carga. Se recuerda en este navegador. Las capas del mapa grande, en `mapa/capas.ts`. La fertilidad es la de un cultivo, que se elige en la leyenda (motor b55e90f: cada cultivo tiene su capa).
+// Aquí va lo que no pinta: qué capas hay puestas, qué se ha explorado y el color de cada fertilidad.
 import type { RasterU8 } from '../terreno';
 import { DISTANCIA_CARGA } from '../mundo3d/config';
 import type { NieblaProyectada } from '../tiposDominio';
 import { esCultivo, type Cultivo } from './fertilidad';
 
 export interface CapasDelMapa {
-  /** Los nombres de los nodos de recursos (en el 3D, los cercanos; en el modo mapa, de cerca). */
+  /** Los nombres de los nodos de recursos cercanos. */
   nombresDeNodos: boolean;
-  /** La fertilidad del suelo, con el corte de la aldea agrícola. En el modo mapa y, desde 0.131.0, en el mundo 3D. */
+  /** La fertilidad del suelo, con el corte de la aldea agrícola. */
   fertilidad: boolean;
-  /** Las parcelas de bosque (el cupo de Leñeras), libres, con Leñera o en zona ajena. Solo en el modo mapa. */
-  parcelas: boolean;
 }
 
-export const CAPAS_POR_DEFECTO: Readonly<CapasDelMapa> = { nombresDeNodos: true, fertilidad: false, parcelas: false };
+export const CAPAS_POR_DEFECTO: Readonly<CapasDelMapa> = { nombresDeNodos: true, fertilidad: false };
 const CLAVE = 'bronzeage.capas';
 
 function leer(): CapasDelMapa {

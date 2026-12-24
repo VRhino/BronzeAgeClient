@@ -6,10 +6,11 @@ import { nombreDeEtapa } from './avanzadas';
 import { nombrePlaza, residencia, type ContextoBase, type PestanaDeBase } from './baseComun';
 import { barra } from './casillaObjeto';
 import { fuentesDePago, type FuenteDePago, type PagarCon } from './columnaQuePaga';
+import { factorDeDecisiones } from './decisiones';
 import { confirmar } from './dialogo';
 import { miColumna, nombreDeTropa } from './ejercitos';
 import { minutosHerido } from './panelHeroe';
-import { nombreDeCaravana } from './panelMercado';
+import { nombreDeCaravana } from './flotaLogica';
 import { acto, cinta, cuantos, escapar, letrero, tier } from './piezas';
 import { dibujoDeFormacion, familiasDeFormacion, formacionesPermitidas, nombreDeFormacion, progresoDeEscuadra, siguienteHabilidad } from './progresionEscuadra';
 import { nombreDePueblo } from './pueblos';
@@ -67,10 +68,11 @@ export function reposicionCedida(p: ProyeccionJugador, s: Escuadron): { coste: R
 }
 
 /** Lo que gasta el almacén de una plaza en esos hombres: su equipo y su oro. */
-export function costeEnPlaza(t: TropaReclutable, hombres: number): Record<string, number> {
-  const porSoldado: Record<string, number> = { ...(t.costoEquipo as Record<string, number>) }, oro = oroPorSoldado(t) ?? 0;
-  if (oro > 0) porSoldado.oro = (porSoldado.oro ?? 0) + oro;
-  return Object.fromEntries(Object.entries(porSoldado).map(([r, n]): [string, number] => [r, Math.ceil(n * hombres)]).filter(([, n]) => n > 0));
+export function costeEnPlaza(a: Asentamiento, t: TropaReclutable, hombres: number): Record<string, number> {
+  const f = factorDeDecisiones(a, 'factorCostoReclutamiento'), oro = (oroPorSoldado(t) ?? 0) * hombres;
+  const coste = Object.fromEntries(Object.entries(t.costoEquipo as Record<string, number>).map(([r, n]) => [r, Math.ceil(+(n * hombres * f).toFixed(3))]));
+  if (oro > 0) coste.oro = (coste.oro ?? 0) + oro;
+  return Object.fromEntries(Object.entries(coste).filter(([, n]) => n > 0));
 }
 
 export function comoReponer(p: ProyeccionJugador, s: Escuadron, tropas: TropaReclutable[]): Reponer | null {
@@ -90,7 +92,7 @@ export function comoReponer(p: ProyeccionJugador, s: Escuadron, tropas: TropaRec
     if (!aqui) return null;
     const nivel = Math.max(0, ...(a.edificios ?? []).filter((x) => x.tipo === t.edificio && x.estado === 'activo').map((x) => x.nivelInterno ?? 1));
     if (t.edificio !== 'centroUrbano' && nivel < t.nivelRequerido) return null;
-    const coste = costeEnPlaza(t, faltan);
+    const coste = costeEnPlaza(a, t, faltan);
     const origen = origenDeTropa(t);
     const falta = Object.entries(coste).some(([r, n]) => (a.almacen?.[r]?.cantidad ?? 0) < n);
     const motivo = falta ? 'El almacén de la plaza no tiene bastante.' : Math.floor(a.poblacion?.[origen] ?? 0) < faltan ? `No hay ${faltan} ${origen} libres en la plaza.` : '';
@@ -105,11 +107,11 @@ export function comoReponer(p: ProyeccionJugador, s: Escuadron, tropas: TropaRec
 
 // ── Pantalla ──
 
-const topeDe = (s: Escuadron): number => tropasReclutables()?.find((t) => t.id === s.tropaId)?.unidadesPorDefecto ?? s.cantidad;
+export const topeDe = (s: Escuadron): number => tropasReclutables()?.find((t) => t.id === s.tropaId)?.unidadesPorDefecto ?? s.cantidad;
 export const mermadas = (p: ProyeccionJugador): number => p.heroe.escuadrones.filter((s) => topeDe(s) > s.cantidad).length;
 
 /** Dónde está una escuadra: su dibujo y cómo se dice. */
-function sitioDe(p: ProyeccionJugador, s: Escuadron): [string, string] {
+export function sitioDe(p: ProyeccionJugador, s: Escuadron): [string, string] {
   const c = s.contenedor;
   switch (c.tipo) {
     case 'campamento': return s.enGuarnicion ? ['defensa', `Guarda ${residencia(p)?.nombre ?? 'tu base'}`] : ['hogar', 'En tu base'];

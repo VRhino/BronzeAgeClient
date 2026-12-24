@@ -5,6 +5,7 @@
 import { create, fromBinary, toBinary } from '@bufbuild/protobuf';
 import { BattleParticipantSnapshotSchema, BattleTicketSchema, FaseDeAsalto, type BattleTicket } from '../../src/contrato/gen/bronzeage/v1/battle_pb';
 import { abrirBatalla } from '../../src/batalla/vista';
+import { cargarDibujos } from '../../src/dibujos/dibujos';
 import { montarPanelRendimiento } from '../../src/ui/panelRendimiento';
 import { datosDeMuestra } from './datosDeMuestra';
 import { montarPanel } from './panel';
@@ -95,6 +96,7 @@ window.addEventListener('keydown', (e) => {
   panel.hidden = !panel.hidden;
 }, true);
 
+void cargarDibujos();
 // `?como=aliado`: entra en la última batalla abierta como ese héroe del ticket (dos jugadores en dos pestañas), sin abrir otra
 const como = new URLSearchParams(location.search).get('como'), ULTIMA = 'mesa-batalla:ultima';
 let b: { puerto: number; battleId: string; token: string; tokens: Record<string, string> };

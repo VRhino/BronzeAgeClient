@@ -30,6 +30,13 @@ export function cabezaDeTropa(t: TropaReclutable, donde: string): string {
 }
 
 const mayor = (x: PorTipoDeDano): number => Math.max(x.perforante, x.cortante, x.contundente);
+/** Las cifras de una tropa en batalla, enteras. `mas`: otras que van delante (HTML). */
+export function cifrasDeCombate(c: CombateDeTropa, mas = ''): string {
+  const tabla: [string, PorTipoDeDano, string][] = [['Daño', c.dano, ''], ['Atraviesa', c.penetracion, ' %'], ['Defensa', c.defensa, ' %'], ['Alivio', c.alivio, ' %']];
+  return `<table class="ra-tab"><thead><tr><td></td>${GOLPES.map(([, id, n]) => `<th scope="col">${dibujoA(id, 24)}${n}</th>`).join('')}</tr></thead><tbody>${
+    tabla.map(([nombre, x, unidad]) => `<tr><th scope="row">${nombre}</th>${GOLPES.map(([g]) => `<td${x[g] ? '' : ' class="ra-cero"'}>${cifra(x[g])}${unidad}</td>`).join('')}</tr>`).join('')}</tbody></table>
+    <p class="ra-otras">${mas}<span>Un golpe cada <b>${cifra(c.cadencia)} s</b></span><span>Alcance <b>${cifra(c.alcance)} m</b></span><span>Bloqueo <b>${cifra(c.bloqueo)}</b></span>${c.municion ? `<span>Puntería <b>${cifra(c.precision ?? 0)}</b></span><span>Tiros <b>${c.municion}</b></span>` : ''}</p>`;
+}
 function enBatalla(t: TropaReclutable, c: CombateDeTropa): string {
   const todas = tropasReclutables() ?? [], tope = (de: (x: TropaReclutable) => number | undefined): number => Math.max(1, ...todas.map((x) => de(x) ?? 0));
   const fila = (id: string, nombre: string, de: (x: TropaReclutable) => number | undefined, detalle: string, unidad = ''): string => {
@@ -37,16 +44,13 @@ function enBatalla(t: TropaReclutable, c: CombateDeTropa): string {
     return `<span class="ra-bar"${letrero(nombre, [detalle])}>${dibujoA(id, 26)}<em>${nombre}</em>${barra(valor / tope(de), 'o')}<b>${cifra(valor)}${unidad}</b></span>`;
   };
   const [, dibujoDelGolpe, golpe] = GOLPES.find(([g]) => c.dano[g] === mayor(c.dano))!, lejos = Boolean(c.municion);
-  const tabla: [string, PorTipoDeDano, string][] = [['Daño', c.dano, ''], ['Atraviesa', c.penetracion, ' %'], ['Defensa', c.defensa, ' %'], ['Alivio', c.alivio, ' %']];
   return `<h4 class="bp-h4">En batalla</h4><div class="ra-bars">${[
     fila('vitalidad', 'Vida', (x) => x.combate?.vida, 'La de cada hombre'), fila(dibujoDelGolpe, 'Pega', (x) => x.combate && mayor(x.combate.dano), `Sobre todo, de ${golpe.toLowerCase()}`),
     fila('objetivo', 'Atraviesa', (x) => x.combate && mayor(x.combate.penetracion), 'La defensa del rival que no cuenta', ' %'),
     lejos ? fila('t-arqueros', 'Alcance', (x) => (x.combate?.municion ? x.combate.alcance : 0), `${c.municion} tiros cada hombre`, ' m') : fila('armadura', 'Se cubre', (x) => x.combate?.bloqueo, 'Lo que aguanta el escudo'),
     fila('defensa', 'Defensa', (x) => x.combate && mayor(x.combate.defensa), 'Lo que para de cada golpe', ' %'), fila('columna', 'Velocidad', (x) => x.velocidad, 'En marcha'),
   ].join('')}</div>
-  ${plegable('cifras', 'Todas las cifras', `<table class="ra-tab"><thead><tr><td></td>${GOLPES.map(([, id, n]) => `<th scope="col">${dibujoA(id, 24)}${n}</th>`).join('')}</tr></thead><tbody>${
-    tabla.map(([nombre, x, unidad]) => `<tr><th scope="row">${nombre}</th>${GOLPES.map(([g]) => `<td${x[g] ? '' : ' class="ra-cero"'}>${cifra(x[g])}${unidad}</td>`).join('')}</tr>`).join('')}</tbody></table>
-    <p class="ra-otras"><span>Un golpe cada <b>${cifra(c.cadencia)} s</b></span><span>Alcance <b>${cifra(c.alcance)} m</b></span><span>Bloqueo <b>${cifra(c.bloqueo)}</b></span>${lejos ? `<span>Puntería <b>${cifra(c.precision ?? 0)}</b></span><span>Tiros <b>${c.municion}</b></span>` : ''}</p>`)}`;
+  ${plegable('cifras', 'Todas las cifras', cifrasDeCombate(c))}`;
 }
 
 /** De dónde sale el equipo de una tropa: cada pieza con su taller y lo que gasta, hasta lo que se saca de la tierra. */

@@ -76,8 +76,3 @@ export function iconoTropa(id: string, lado = 32): string {
   const d = DIBUJOS[id] ?? `${lanza(9, 29, 24, 3)}${escudo(10, 20, 6)}`;
   return `<svg class="icono-tropa" width="${lado}" height="${lado}" viewBox="0 0 32 32" aria-hidden="true">${d}</svg>`;
 }
-
-/** El icono de la tropa al principio de una fila de lista (`.mapa-lista-item.con-tropa`). */
-export const iconoEnFila = (tropaId: string): string => `<span class="tropa-icono" aria-hidden="true">${iconoTropa(tropaId, 26)}</span>`;
-/** El icono pequeño, dentro de un texto. */
-export const iconoMini = (tropaId: string): string => `<span class="tropa-icono-mini" aria-hidden="true">${iconoTropa(tropaId, 16)}</span>`;

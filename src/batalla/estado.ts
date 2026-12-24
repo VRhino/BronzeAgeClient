@@ -24,7 +24,7 @@ export function entre(antes: Toma | null, ahora: Toma, t: number): BloqueVisto[]
 }
 
 /** Cómo llama el jugador de `lado` a un suministro: el de su bando o el del enemigo. */
-const nombreDelSuministro = (s: SuministroVisto, lado: Lado) => (s.de === lado ? 'tu suministro' : 'el suministro enemigo');
+export const nombreDelSuministro = (s: SuministroVisto, lado: Lado) => (s.de === lado ? 'tu suministro' : 'el suministro enemigo');
 
 /** Cómo llama el jugador de `lado` a una bandera: la base de uno de los dos bandos, la del centro de un pueblo o la bandera con su letra. */
 export const nombreDeLaBandera = (b: BanderaVisto, lado: Lado) => (b.base ? (b.de === lado ? 'tu base' : 'la base enemiga') : b.centro ? 'la bandera del centro' : `la bandera ${b.id.slice(-1)}`);
@@ -60,14 +60,13 @@ export function avisosDe(antes: BloqueVisto[], ahora: BloqueVisto[], lado: Lado)
   for (const b of ahora) {
     const p = previo.get(b.id);
     if (!p || p.estado === b.estado) continue;
-    const quien = `${b.heroe ? '★ ' : ''}${b.nombre}`;
     if (b.lado !== lado) {
-      if (b.estado === 'desbandada') avisos.push(`¡El enemigo huye! (${quien})`);
-    } else if (b.estado === 'muerto') avisos.push(`${quien} ha caído.`);
-    else if (b.estado === 'fuera') avisos.push(`${quien} ha salido del campo.`);
-    else if (b.estado === 'desbandada') avisos.push(`¡${quien} huye!`);
-    else if (p.estado === 'desbandada') avisos.push(`${quien} se rehace.`);
-    else if (b.estado === 'vacilante') avisos.push(`${quien} vacila.`);
+      if (b.estado === 'desbandada') avisos.push(`¡El enemigo huye! (${b.nombre})`);
+    } else if (b.estado === 'muerto') avisos.push(`${b.nombre} ha caído.`);
+    else if (b.estado === 'fuera') avisos.push(`${b.nombre} ha salido del campo.`);
+    else if (b.estado === 'desbandada') avisos.push(`¡${b.nombre} huye!`);
+    else if (p.estado === 'desbandada') avisos.push(`${b.nombre} se rehace.`);
+    else if (b.estado === 'vacilante') avisos.push(`${b.nombre} vacila.`);
   }
   return avisos;
 }
@@ -121,9 +120,9 @@ export function fuerzas(bloques: BloqueVisto[], lado: Lado): { tuyos: { quedan: 
 
 /** La pantalla de fin para el jugador de `lado`: el título (victoria, derrota o empate), por qué acabó y, en una caravana, cuántos carros se
  * queda cada bando. */
-export function textoDelFin(f: Fin, lado: Lado, caidos: number): { titulo: string; detalle: string } {
+export function textoDelFin(f: Fin, lado: Lado): { titulo: string; detalle: string } {
   const razon = {
-    aniquilacion: 'Un bando quedó deshecho.',
+    aniquilacion: !f.ganador ? 'Los dos bandos quedaron deshechos.' : f.ganador === lado ? 'Habéis deshecho al enemigo.' : 'El enemigo os ha deshecho.',
     tiempo_agotado: f.carros.length ? 'Se acabó el tiempo: cada carro se queda con el último bando que lo controló.' : 'Se acabó el tiempo: el defensor aguanta.',
     rendicion: f.ganador === lado ? 'El enemigo se rindió.' : 'Tu bando se rindió.',
     todos_asegurados: 'Todos los carros están asegurados.',
@@ -131,7 +130,7 @@ export function textoDelFin(f: Fin, lado: Lado, caidos: number): { titulo: strin
   }[f.razon];
   const tuyos = f.carros.filter((c) => c.lado === lado).length;
   const carros = f.carros.length ? ` Te quedas con ${tuyos} ${tuyos === 1 ? 'carro' : 'carros'}; el enemigo, con ${f.carros.length - tuyos}.` : '';
-  return { titulo: !f.ganador ? 'Empate' : f.ganador === lado ? 'Victoria' : 'Derrota', detalle: `${razon}${carros} Caídos: ${caidos}.` };
+  return { titulo: !f.ganador ? 'Empate' : f.ganador === lado ? 'Victoria' : 'Derrota', detalle: `${razon}${carros}` };
 }
 
 /** Un clic de elegir sobre la escuadra `id` (o sobre nada): sin tecla, solo esa; con Mayús, la suma; con Ctrl (⌘ en Mac), la suma o la

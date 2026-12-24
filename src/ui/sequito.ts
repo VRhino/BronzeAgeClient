@@ -12,8 +12,8 @@ import { textoEnTiempoReal } from './estadoCliente';
 import { miles } from './juegoVisual';
 import { cablearLoQueDecides, htmlLoQueDecides } from './mercenarioDecide';
 import { loQueDecides, tieneQueDecidir } from './mercenarioDecideReglas';
-import { cablearValorar, medallasDe, objetivoDe, objetivosPropios, ORDEN, pendientesDeValorar, porCercania, porValorar, RANGO_MERCENARIO, renombreDelSiguienteRango, textoDeObjetivo } from './mercenarios';
-import { HUECOS, nombreDeObjeto } from './objetosHeroe';
+import { cablearValorar, medallasDe, objetivoDe, objetivosPropios, ORDEN, pendientesDeValorar, porCercania, porValorar, rangoDe, renombreDelSiguienteRango, textoDeObjetivo } from './mercenarios';
+import { armadurasQueSobran, HUECOS, nombreDeObjeto } from './objetosHeroe';
 import { acto, cinta, escapar, heroe, letrero, tropitas } from './piezas';
 import { juntos, moverEnLista, nivelesDePlaza, plazasLibres, puedeJuramentar, xpParaNivel, type ReglasMando } from './sequitoReglas';
 import { rarezaDeTropa } from './tropaConColor';
@@ -79,7 +79,7 @@ function contrato(p: ProyeccionJugador, c: ContratoMercenario): string {
     : c.retenidoHasta !== undefined ? ['peligro', 'Su contrato venció', `Se queda ${quedaDe(p, c.retenidoHasta)} más. Renuévalo para que siga.`, 'r'] : queda === null ? null : ['misiones', `Le ${/^1 /.test(quedaDe(p, c.venceEn!)) ? 'queda' : 'quedan'} ${quedaDe(p, c.venceEn!)}`, queda < DIA_MS && !c.renovacionAutomaticaDias ? 'Si no renuevas, se marcha.' : c.renovacionAutomaticaDias ? 'Después se renueva solo.' : 'De contrato.', queda < DIA_MS && !c.renovacionAutomaticaDias ? 'r' : ''];
   const renueva = !cedido(c) && !c.juramentado && !acabando(c);
   return `<div class="bp-lea"${letrero('Lealtad', ['Sube cada día a tu lado, con cada victoria y al renovar. Con más lealtad cobra menos.'])}><span>${dibujoA('vitalidad', 26)}<b>Lealtad ${valor}</b></span><span class="bp-esc">${barra(valor / 100, 'r')}${tramos.map((t) => `<i class="${valor >= t.desde ? 'si' : ''}" style="left:${t.desde}%">−${t.descuentoPct} %</i>`).join('')}</span></div>
-    ${ficha ? `<div class="bp-lea"><span>${dibujoA('ob-medalla_heroe_pequena', 28)}<b>Renombre ${miles(ficha.renombre)}</b></span><span class="bp-esc">${barra(sube ? ficha.renombre / sube : 1, 'o')}<small>${escapar(RANGO_MERCENARIO[ficha.rangoId] ?? ficha.rangoId)}. ${sube ? `Le faltan ${miles(sube - ficha.renombre)} para subir de rango.` : 'Es el rango más alto.'}</small></span></div>${medallasDe(ficha)}` : ''}
+    ${ficha ? `<div class="bp-lea"><span>${dibujoA('ob-medalla_heroe_pequena', 28)}<b>Renombre ${miles(ficha.renombre)}</b></span><span class="bp-esc">${barra(sube ? ficha.renombre / sube : 1, 'o')}<small>${escapar(rangoDe(ficha.rangoId))}. ${sube ? `Le faltan ${miles(sube - ficha.renombre)} para subir de rango.` : 'Es el rango más alto.'}</small></span></div>${medallasDe(ficha)}` : ''}
     ${estado ? `<div class="bp-nota ${estado[3]}">${dibujoA(estado[0]!, 44)}<span><b>${estado[1]}</b>${estado[2]}</span></div>` : ''}
     ${renueva ? `<div class="bp-ren">${PLAZOS.map((d) => {
         const n = tarifa(d), falta = n !== undefined && n > p.heroe.monedas;
@@ -90,22 +90,22 @@ function contrato(p: ProyeccionJugador, c: ContratoMercenario): string {
     ${acabando(c) ? '' : `<div class="bp-lin"><button type="button" class="vp-liso mal" data-despide>${cedido(c) ? 'Devolverlo a la Facción' : 'Despedirlo'}</button></div>`}`;
 }
 
-const DIBUJO_DE_SITIO: Record<string, string> = { asentamientoId: 'ciudad2', puebloId: 'o-aldea', avanzadaId: 'o-avanzada', caravanaId: 'caravana' };
+export const DIBUJO_DE_SITIO: Record<string, string> = { asentamientoId: 'ciudad2', puebloId: 'o-aldea', avanzadaId: 'o-avanzada', caravanaId: 'caravana' };
 function ordenes(p: ProyeccionJugador, c: ContratoMercenario): string {
   if (acabando(c)) return '<p class="vp-pista">Ya no recibe órdenes: se marcha al acabar su batalla.</p>';
   const o = c.orden, conmigo = contigo(p, c), guarda = guardando || o?.tipo === 'guardar', ids = (p.heroe.sequito ?? []).map((x) => x.mercenarioId), i = ids.indexOf(c.mercenarioId), propios = objetivosPropios(p);
   const sitios = porCercania(p, [...propios.plazas, ...propios.pueblos, ...propios.avanzadas, ...propios.caravanas]), elSuyo = o?.tipo === 'guardar' && o.objetivo ? `${o.objetivo.campo}:${o.objetivo.id}` : '';
   const carta = (id: string, dib: string, titulo: string, texto: string, puesta: boolean): string => `<button type="button" data-orden="${id}" aria-pressed="${puesta}">${dibujoA(dib, 52)}<b>${titulo}</b><small>${texto}</small></button>`;
-  return `${!o ? '<p class="vp-pista bp-rojo">Sin órdenes: solo se defiende.</p>' : conmigo ? (o.unido ? '<p class="vp-pista">Ya va en tu columna.</p>' : '') : `<p class="vp-pista">Ahora: ${escapar((ORDEN[o.tipo]?.nombre ?? o.tipo).toLowerCase())} ${escapar(textoDeObjetivo(p, o.objetivo))}.${o.venceEn === undefined ? '' : ` Le queda ${quedaDe(p, o.venceEn)}.`}</p>`}
+  return `${!o ? '<p class="vp-pista bp-rojo">Sin órdenes: solo se defiende.</p>' : conmigo ? (o.unido ? '<p class="vp-pista">Ya va en tu columna.</p>' : '') : `<p class="vp-pista">Ahora: ${escapar((ORDEN[o.tipo] ?? o.tipo).toLowerCase())} ${escapar(textoDeObjetivo(p, o.objetivo))}.${o.venceEn === undefined ? '' : ` Le queda ${quedaDe(p, o.venceEn)}.`}</p>`}
     <div class="bp-ords">${carta('contigo', 'columna', 'Contigo', 'Sale en tu columna y pelea a tu lado', conmigo && !guardando)}${p.faccionId ? carta('guardar', 'defensa', 'Que guarde', 'Se queda a defender un sitio', guarda) : ''}</div>
     ${guarda && p.faccionId ? `<h4 class="bp-h4">Qué guarda</h4>${sitios.length ? `<div class="bp-sit">${sitios.slice(0, todosLosSitios ? undefined : SITIOS).map((s) => { const [campo, id] = s.valor.split(':') as [string, string]; return `<button type="button" data-guarda="${escapar(s.valor)}" aria-pressed="${s.valor === elSuyo}">${dibujoA(DIBUJO_DE_SITIO[campo] ?? 'mapa', 44)}<span>${escapar(textoDeObjetivo(p, { campo, id }))}</span>${s.detalle ? `<small>${escapar(s.detalle)}</small>` : ''}</button>`; }).join('')}</div>${sitios.length > SITIOS && !todosLosSitios ? `<div class="bp-lin"><button type="button" class="vp-liso" data-mas-sitios>Ver los ${sitios.length}</button></div>` : ''}` : '<p class="vp-pista">Tu Facción no tiene nada que guardar.</p>'}` : ''}
     ${ids.length > 1 ? `<h4 class="bp-h4">Cuándo entra en batalla</h4><div class="bp-act">${acto('Antes', 'data-turno="-1"', { apagado: !i })}<b class="bp-turno">${i + 1}.º</b>${acto('Después', 'data-turno="1"', { apagado: i === ids.length - 1 })}</div>` : ''}`;
 }
 
-/** ¿Le sirve la pieza a ese mercenario? Arma y montura siempre; armadura, del peso de su clase. */
+/** ¿Le sirve la pieza a ese mercenario? La montura, siempre; la armadura, si es del peso de su clase; el arma, si admite todo lo que lleva puesto. */
 function leSirve(p: ProyeccionJugador, c: ContratoMercenario, x: ItemInstancia): boolean {
   const f = fichaDeObjeto(x.itemDefinitionId);
-  return f?.tipo === 'arma' || f?.tipo === 'montura' || (f?.tipo === 'armadura' && Boolean(clasesDeHeroe()?.find((k) => k.id === claseDe(p, c))?.armaduras.some((a) => a === f.tipoArmadura)));
+  return f?.tipo === 'montura' || (f?.tipo === 'arma' && !armadurasQueSobran(c.equipamiento ?? {}, f.clase).length) || (f?.tipo === 'armadura' && Boolean(clasesDeHeroe()?.find((k) => k.id === claseDe(p, c))?.armaduras.some((a) => a === f.tipoArmadura)));
 }
 
 function equipo(p: ProyeccionJugador, c: ContratoMercenario): string {

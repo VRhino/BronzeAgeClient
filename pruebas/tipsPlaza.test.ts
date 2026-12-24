@@ -11,7 +11,6 @@ vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => datos })
 
 const { bloqueDeDatos, tropasReclutables } = await import('../src/apiCliente');
 const { htmlConstruir } = await import('../src/ui/panelObras');
-const { fichaRecurso } = await import('../src/ui/vistaCiudad');
 const { cablearGuardado, htmlGuardado } = await import('../src/ui/panelAlmacen');
 const { htmlTipEdificio, htmlTipRecurso, loQueAnade, loQueDaAhora } = await import('../src/ui/tipsPlaza');
 const { contenidoTip } = await import('../src/ui/tipFicha');
@@ -118,8 +117,8 @@ describe('el tooltip de los edificios de Construir', () => {
     estadoCliente.proyeccionUltima = null;
   });
 
-  test('la Sala del Consejo da una política más al Gobernador', () => {
-    expect(sinEtiquetas(htmlTipEdificio(plaza(3), 'salaConsejo'))).toContain('hueco más de política');
+  test('con la Sala del Consejo caben más encargos', () => {
+    expect(sinEtiquetas(htmlTipEdificio(plaza(3), 'salaConsejo'))).toContain('caben más encargos');
   });
 
   test('un tipo que no está en el catálogo no tiene tooltip', () => {
@@ -134,12 +133,8 @@ describe('el tooltip de los recursos del Almacén', () => {
   };
   const sinFaccion = (): void => { estadoCliente.proyeccionUltima = null; };
 
-  test('las fichas y las vasijas del Almacén lo piden, con las cifras para el teclado', () => {
+  test('las vasijas del Almacén lo piden', () => {
     const a = plaza(1, [], { trigo: { cantidad: 300, capacidad: 800, porMinuto: 4, produccion: 10, consumido: 6 } });
-    const ficha = fichaRecurso('trigo', a.almacen!.trigo! as never, esc);
-    expect(ficha).toContain('data-tip="recurso:trigo"');
-    expect(ficha).toContain('aria-label="Trigo: 300 de 800 · por minuto produce 10, consume 6 · neto +4/min');
-    expect(ficha).not.toContain('title=');
     expect(htmlGuardado(contextoDe(a)).html).toContain('data-tip="recurso:madera"');
     expect(contenidoTip({ dataset: { tip: 'recurso:madera' } } as unknown as HTMLElement)).toContain('Madera');
   });
@@ -196,7 +191,7 @@ describe('el tooltip de los recursos del Almacén', () => {
     const t = sinEtiquetas(htmlTipRecurso(plaza(1), 'oro'));
     expect(t).toContain('La recaudación: los impuestos de la población de la plaza');
     expect(t).toContain('Reclutar: lo paga cada soldado, y cada caballo aparte');
-    expect(t).toContain('Presión Fiscal');
+    expect(t).toContain('Recaudación');
   });
 
   test('la leche no se come: es de la quesera; sale de los rebaños', () => {

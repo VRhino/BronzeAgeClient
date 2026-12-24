@@ -1,18 +1,23 @@
 // La CRÓNICA del mundo (Tecnologia_Aedas §8): lo que cantan los Aedas para todos. Es la misma para todos los jugadores: caídas y fundaciones de
 // plazas, guerras y vasallajes, títulos, los logros del mundo y las Eras, los descubrimientos que cantan los Aedas y las épicas que se cumplen.
 // El motor la guarda entera y se pide por páginas (`paginaDeCronica`, hacia atrás); lo nuevo llega en vivo (`alEntrarEnCronica`). El contrato no
-// trae texto: la frase la compone el cliente aquí, con una de dos variantes según la entrada (siempre la misma para la misma entrada).
+// trae texto: la frase la compone el cliente aquí, con una de dos variantes según la entrada (siempre la misma para la misma entrada). Va grabada en piedra en su pestaña de la ventana de Avisos
+// (`ventanaAvisos.ts`); su CSS, en `estilos/avisos.css`.
 import { alEntrarEnCronica, catalogoDeTecnologia, paginaDeCronica, type EntradaCronica, type ProyeccionJugador } from '../apiCliente';
+import { dibujo, dibujoA, dibujoEn } from '../dibujos/dibujos';
+import medidas from '../dibujos/medidas.json';
 import { textoContador } from './arbolTecnologias';
-import { ayuda } from './ayuda';
 import { MOTIVO } from './cercoAvisos';
-
-type Escapar = (valor: string) => string;
+import { diaDe, fechaReal } from './estadoCliente';
+import { escudo } from './faccionComun';
+import { colorDeFaccion, TITULO } from './faccionLogica';
+import { nombreDeHeroe } from './nombres';
+import { escapar } from './piezas';
+import { alTocar } from './ventanaPlaza';
 
 let entradas: EntradaCronica[] = [];
 let masAntiguas = false;
 let estado: 'sin_pedir' | 'cargando' | 'lista' | 'error' = 'sin_pedir';
-let error = '';
 const claves = new Set<string>();
 let alCambiar: (() => void) | null = null;
 
@@ -42,7 +47,6 @@ export function reiniciarCronica(): void {
   claves.clear();
   masAntiguas = false;
   estado = 'sin_pedir';
-  error = '';
 }
 
 async function pedir(hasta?: number, avisar = true): Promise<void> {
@@ -53,9 +57,8 @@ async function pedir(hasta?: number, avisar = true): Promise<void> {
     sumar(p.entradas);
     masAntiguas = p.masAntiguas;
     estado = 'lista';
-  } catch (e) {
+  } catch {
     estado = 'error';
-    error = e instanceof Error ? e.message : String(e);
   }
   alCambiar?.();
 }
@@ -69,17 +72,12 @@ function hash(s: string): number {
   return h;
 }
 
-interface Nombres { faccion: (id: string | undefined) => string; plaza: (id: string | undefined) => string }
-
-function nombres(p: ProyeccionJugador): Nombres {
+/** Los nombres de lo que se conoce, pasados por `marca`; lo demás, «lejano». */
+function nombres(p: ProyeccionJugador, marca: (s: string) => string): { faccion: (id: string) => string; plaza: (id: string | undefined) => string } {
+  const o = (n: string | undefined, si: string): string => (n ? marca(n) : si);
   return {
-    faccion: (id) => {
-      if (!id) return 'una Facción';
-      const n = p.facciones.find((f) => f.id === id)?.nombre ?? p.directorioFacciones?.find((f) => f.id === id)?.nombre;
-      return id === p.faccionId ? `${n ?? 'tu Facción'} (la tuya)` : n ?? 'una Facción lejana';
-    },
-    plaza: (id) => (id ? p.asentamientos.find((a) => a.id === id)?.nombre ?? p.asentamientosAvistados?.find((a) => a.id === id)?.nombre
-      ?? p.asentamientosConocidos?.find((a) => a.asentamientoId === id)?.nombre : undefined) ?? 'una plaza lejana',
+    faccion: (id) => o(p.facciones.find((f) => f.id === id)?.nombre ?? p.directorioFacciones?.find((f) => f.id === id)?.nombre, id === p.faccionId ? 'tu Facción' : 'una Facción lejana'),
+    plaza: (id) => o(p.asentamientos.find((a) => a.id === id)?.nombre ?? p.asentamientosAvistados?.find((a) => a.id === id)?.nombre ?? p.asentamientosConocidos?.find((a) => a.asentamientoId === id)?.nombre, 'una plaza lejana'),
   };
 }
 
@@ -89,91 +87,105 @@ const FIN_DE_CERCO: Record<number, (atacante: string, defensor: string, plaza: s
   [MOTIVO.perdido]: (a, _b, plaza) => `${plaza} aguanta el asalto de ${a}.`,
   [MOTIVO.noPresentado]: (a, _b, plaza) => `Nadie de ${a} se presenta al asalto de ${plaza}.`,
   [MOTIVO.quedarsela]: (a, _b, plaza) => `${a} se queda con ${plaza}.`,
-  [MOTIVO.saquearla]: (a, _b, plaza) => `${a} saquea ${plaza} y se marcha.`,
   [MOTIVO.vasalla]: (a, b) => `${b} se rinde y es vasalla de ${a}.`,
+  [MOTIVO.arrasarla]: (a, _b, plaza) => `${a} arrasa ${plaza} y se marcha.`,
 };
 
-/** Icono y frase de una entrada. */
-export function fraseDeCronica(x: EntradaCronica, p: ProyeccionJugador): { icono: string; texto: string } {
-  const n = nombres(p), d = x.datos as { faccionIds?: string[]; asentamientoId?: string; nivel?: number; titulo?: string; contador?: string; umbral?: number; era?: string; orden?: number; porPlazo?: number; tecnologia?: string; motivo?: number };
+/** Por qué cae una plaza en ruinas, si no es por no poder mantenerla. */
+const RUINA: Record<string, (plaza: string, quien: string) => string> = {
+  arrasada: (plaza, quien) => `${quien} arrasa ${plaza} hasta los cimientos: solo quedan ruinas.`,
+  abandonada: (plaza) => `${plaza} se queda sola: nadie volvió a cuidarla y cae en ruinas.`,
+  tomada: (plaza) => `${plaza} cae en ruinas: nadie echó a los rebeldes.`,
+};
+
+/** La frase de una entrada, su dibujo y, si empieza una Era, su nombre. Los nombres, y lo que viene del catálogo, pasan por `marca`. */
+export function fraseDeCronica(x: EntradaCronica, p: ProyeccionJugador, marca = (s: string): string => s): { dibujo: string; texto: string; era?: string } {
+  const f = frase(x, p, marca);
+  return { ...f, texto: f.texto.replace(/^(una|otra|tu|sus|dos) /, (m) => m[0]!.toUpperCase() + m.slice(1)) };
+}
+function frase(x: EntradaCronica, p: ProyeccionJugador, marca: (s: string) => string): { dibujo: string; texto: string; era?: string } {
+  const n = nombres(p, marca), d = x.datos as { faccionIds?: string[]; asentamientoId?: string; nivel?: number; titulo?: string; contador?: string; umbral?: number; era?: string; orden?: number; porPlazo?: number; tecnologia?: string; motivo?: number | string; primeros?: string[]; nombre?: string; faccionId?: string; porId?: string };
   const [a, b, c] = (d.faccionIds ?? []).map((f) => n.faccion(f));
   const plaza = n.plaza(d.asentamientoId);
   const una = (...opciones: string[]): string => opciones[hash(claveDe(x)) % opciones.length]!;
   const cat = catalogoDeTecnologia(() => {});
-  const tec = d.tecnologia ? cat?.TECNOLOGIAS[d.tecnologia]?.nombre ?? d.tecnologia.replace(/[._]/g, ' ') : 'un saber nuevo';
-  const titulo = (p.titulos ?? []).find((t) => t.tituloId === d.titulo)?.nombre ?? (d.titulo ?? 'un título').replace(/[._]/g, ' ');
+  const tec = d.tecnologia ? marca(cat?.TECNOLOGIAS[d.tecnologia]?.nombre ?? d.tecnologia.replace(/[._]/g, ' ')) : 'un saber nuevo';
+  const titulo = marca(TITULO[d.titulo ?? ''] ?? (p.titulos ?? []).find((t) => t.tituloId === d.titulo)?.nombre ?? (d.titulo ?? 'un título').replace(/[._]/g, ' '));
+  const dibujoDeTitulo = `ti-${d.titulo}-oro` in medidas ? `ti-${d.titulo}-oro` : 'corona';
   const quien = a ?? 'Una Facción', suya = b ?? 'otra';
   switch (x.tipo) {
-    case 'cerco.plantado': return { icono: '⛺', texto: una(`${quien} cerca ${plaza}, de ${suya}.`, `Las tiendas de ${quien} se alzan ante los muros de ${plaza}.`) };
-    case 'cerco.turno_cerrado': return { icono: '⛺', texto: `${quien} se gana el turno: asaltará ${plaza}.` };
-    case 'cerco.asalto_convocado': return { icono: '⚔', texto: una(`${quien} asalta ${plaza}.`, `Suenan los cuernos ante ${plaza}: ${quien} va al asalto.`) };
-    case 'cerco.asalto_aplazado': return { icono: '⛺', texto: `El asalto de ${quien} a ${plaza} pasa a otro día.` };
-    case 'cerco.brecha_abierta': return { icono: '⚒', texto: `Se abre una brecha en la muralla de ${plaza}.` };
-    case 'cerco.eleccion': return { icono: '⚔', texto: `${plaza} cae ante ${quien}, que decide su suerte.` };
-    case 'cerco.acabado': return { icono: '⛺', texto: FIN_DE_CERCO[d.motivo ?? 0]?.(quien, suya, plaza) ?? `${quien} levanta el cerco de ${plaza}.` };
+    case 'cerco.plantado': return { dibujo: 'cerco', texto: una(`${quien} cerca ${plaza}, de ${suya}.`, `Las tiendas de ${quien} se alzan ante los muros de ${plaza}.`) };
+    case 'cerco.turno_cerrado': return { dibujo: 'cerco', texto: `${quien} se gana el turno: asaltará ${plaza}.` };
+    case 'cerco.asalto_convocado': return { dibujo: 'batalla', texto: una(`${quien} asalta ${plaza}.`, `Suenan los cuernos ante ${plaza}: ${quien} va al asalto.`) };
+    case 'cerco.asalto_aplazado': return { dibujo: 'cerco', texto: `El asalto de ${quien} a ${plaza} pasa a otro día.` };
+    case 'cerco.brecha_abierta': return { dibujo: 'brecha', texto: `Se abre una brecha en la muralla de ${plaza}.` };
+    case 'cerco.eleccion': return { dibujo: 'tomada', texto: `${plaza} cae ante ${quien}, que decide su suerte.` };
+    case 'cerco.acabado': {
+      const primeros = (d.primeros ?? []).map((id) => marca(nombreDeHeroe(p, id)));
+      return { dibujo: 'cerco', texto: `${FIN_DE_CERCO[Number(d.motivo ?? 0)]?.(quien, suya, plaza) ?? `${quien} levanta el cerco de ${plaza}.`}${primeros.length ? ` ${primeros.length > 1 ? 'Quienes más ayudaron' : 'Quien más ayudó'}: ${new Intl.ListFormat('es').format(primeros)}.` : ''}` };
+    }
     case 'asentamiento.conquistada':
-      return { icono: '⚔', texto: una(`${a ?? 'Una Facción'} arranca ${plaza} de manos de ${b ?? 'sus dueños'}.`, `${plaza} cae: sus puertas se abren a ${a ?? 'los vencedores'} y ${b ?? 'sus dueños'} la pierde.`) };
-    case 'asentamiento.ruinas':
-      return { icono: '🜂', texto: una(`${plaza} queda en ruinas; los Aedas lloran sus muros caídos.`, `Del fuego de ${plaza} solo quedan piedras: nadie la habita ya.`) };
+      return { dibujo: 'tomada', texto: una(`${a ?? 'Una Facción'} arranca ${plaza} de manos de ${b ?? 'sus dueños'}.`, `${plaza} cae: sus puertas se abren a ${a ?? 'los vencedores'} y ${b ?? 'sus dueños'} la pierde.`) };
+    case 'asentamiento.ruinas': {
+      const cual = d.nombre ? marca(d.nombre) : plaza, caida = d.faccionId ? `${cual}, de ${n.faccion(d.faccionId)},` : cual;
+      return { dibujo: 'ruinas', texto: RUINA[String(d.motivo)]?.(caida, d.porId ? n.faccion(d.porId) : quien) ?? una(`${caida} queda en ruinas; los Aedas lloran sus muros caídos.`, `Del fuego de ${cual} solo quedan piedras: nadie la habita ya.`) };
+    }
     case 'fundacion.asentamiento_fundado':
-      return { icono: '⌂', texto: una(`${a ?? 'Una Facción'} funda ${plaza}.`, `Se alzan las primeras casas de ${plaza}, de ${a ?? 'una Facción'}.`) };
+      return { dibujo: 'ciudad1', texto: una(`${a ?? 'Una Facción'} funda ${plaza}.`, `Se alzan las primeras casas de ${plaza}, de ${a ?? 'una Facción'}.`) };
     case 'diplomacia.guerra_declarada':
-      return { icono: '⚑', texto: una(`${a ?? 'Una Facción'} declara la guerra a ${b ?? 'otra'}.`, `Suenan los cuernos: ${a ?? 'una Facción'} va a la guerra contra ${b ?? 'otra'}.`) };
+      return { dibujo: 'tr-guerra', texto: una(`${a ?? 'Una Facción'} declara la guerra a ${b ?? 'otra'}.`, `Suenan los cuernos: ${a ?? 'una Facción'} va a la guerra contra ${b ?? 'otra'}.`) };
     case 'diplomacia.rebelion_vasallo':
-      return { icono: '⚑', texto: `Se rompe el vasallaje entre ${a ?? 'dos Facciones'} y ${b ?? 'su señora'}: el vasallo se rebela.` };
+      return { dibujo: 'cadena', texto: `Se rompe el vasallaje entre ${a ?? 'dos Facciones'} y ${b ?? 'su señora'}: el vasallo se rebela.` };
     case 'diplomacia.vasallo_liberado':
-      return { icono: '⚑', texto: `Termina el vasallaje entre ${a ?? 'dos Facciones'} y ${b ?? 'su vasallo'}: el vasallo queda libre.` };
+      return { dibujo: 'cadena', texto: `Termina el vasallaje entre ${a ?? 'dos Facciones'} y ${b ?? 'su vasallo'}: el vasallo queda libre.` };
     case 'diplomacia.vasallo_conquistado':
-      return { icono: '⚑', texto: `El vasallaje entre ${a ?? 'dos Facciones'} y ${b ?? 'su vasallo'} se impone por las armas.` };
+      return { dibujo: 'tr-vasallaje', texto: `El vasallaje entre ${a ?? 'dos Facciones'} y ${b ?? 'su vasallo'} se impone por las armas.` };
     case 'diplomacia.anexion':
-      return { icono: '⚑', texto: una(`${a ?? 'Una Facción'} se anexiona a ${b ?? 'otra'}.`, `${b ?? 'Una Facción'} deja de existir: ${a ?? 'otra'} la absorbe.`) };
+      return { dibujo: 'tr-anexion', texto: una(`${a ?? 'Una Facción'} se anexiona a ${b ?? 'otra'}.`, `${b ?? 'Una Facción'} deja de existir: ${a ?? 'otra'} la absorbe.`) };
     case 'diplomacia.fusion':
-      return { icono: '⚑', texto: `${a ?? 'Dos Facciones'} y ${b ?? 'otra'} se funden en una sola: ${c ?? 'una Facción nueva'}.` };
+      return { dibujo: 'tr-fusion', texto: `${a ?? 'Dos Facciones'} y ${b ?? 'otra'} se funden en una sola: ${c ?? 'una Facción nueva'}.` };
     case 'titulo.nace':
-      return { icono: '★', texto: `Nace el título «${titulo}»: lo gana ${a ?? 'una Facción'}.` };
+      return { dibujo: dibujoDeTitulo, texto: `Nace el título «${titulo}»: lo gana ${a ?? 'una Facción'}.` };
     case 'titulo.cambia_manos':
-      return { icono: '★', texto: `El título «${titulo}» pasa ${b ? `de ${b} ` : ''}a ${a ?? 'otra Facción'}.` };
+      return { dibujo: dibujoDeTitulo, texto: `El título «${titulo}» pasa ${b ? `de ${b} ` : ''}a ${a ?? 'otra Facción'}.` };
     case 'tecnologia.logro':
-      return { icono: '⚒', texto: `Entre todas las Facciones se llega a ${(d.umbral ?? 0).toLocaleString('es')} ${textoContador(d.contador ?? '')}: algo nuevo puede descubrirse.` };
+      return { dibujo: 'laurel', texto: `Entre todas las Facciones se llega a ${(d.umbral ?? 0).toLocaleString('es')} ${textoContador(d.contador ?? '')}: algo nuevo puede descubrirse.` };
     case 'era.comienza': {
-      const era = (d.era ? cat?.ERAS[d.era]?.nombre : undefined) ?? (d.era ?? '').replace(/[._]/g, ' ');
-      return { icono: '☀', texto: `Comienza la Era ${['', 'I', 'II', 'III', 'IV', 'V'][d.orden ?? 0] ?? d.orden ?? ''}${era ? `, ${era}` : ''}${d.porPlazo ? ': se cumplió su plazo' : ''}.` };
+      const era = marca((d.era ? cat?.ERAS[d.era]?.nombre : undefined) ?? (d.era ?? '').replace(/[._]/g, ' '));
+      return { dibujo: 'era', texto: `Comienza la Era ${['', 'I', 'II', 'III', 'IV', 'V'][d.orden ?? 0] ?? d.orden ?? ''}${d.porPlazo ? '. Se cumplió su plazo' : ''}`, era };
     }
     case 'aedas.canta_descubrimiento':
-      return { icono: '📜', texto: una(`Los Aedas cantan por los caminos que ${a ?? 'una Facción'} ha descubierto ${tec}.`, `De plaza en plaza se canta el hallazgo de ${a ?? 'una Facción'}: ${tec}.`) };
+      return { dibujo: 'aedaCanta', texto: una(`Los Aedas cantan por los caminos que ${a ?? 'una Facción'} ha descubierto ${tec}.`, `De plaza en plaza se canta el hallazgo de ${a ?? 'una Facción'}: ${tec}.`) };
     case 'aedas.epica_cumplida':
-      return { icono: '📜', texto: una(`Un Aeda de ${a ?? 'una Facción'} termina su épica: un saber nuevo entra en sus plazas.`, `Se canta entera la épica de un Aeda de ${a ?? 'una Facción'}.`) };
+      return { dibujo: 'lira', texto: una(`Un Aeda de ${a ?? 'una Facción'} termina su épica: un saber nuevo entra en sus plazas.`, `Se canta entera la épica de un Aeda de ${a ?? 'una Facción'}.`) };
     case 'asentamiento.nivel_subio':
-      return { icono: '♛', texto: `${plaza}${a ? `, de ${a},` : ''} es la primera plaza del mundo en llegar al nivel ${d.nivel ?? '?'}.` };
+      return { dibujo: `ciudad${Math.max(1, Math.min(5, d.nivel ?? 1))}`, texto: `${plaza}${a ? `, de ${a},` : ''} es la primera plaza del mundo en llegar al nivel ${d.nivel ?? '?'}.` };
   }
-  return { icono: '•', texto: x.tipo.replace(/[._]/g, ' ') };
+  return { dibujo: 'avisos', texto: x.tipo.replace(/[._]/g, ' ') };
 }
 
-// --- El panel -------------------------------------------------------------------------------------------------------------------------------
+// --- La pestaña -----------------------------------------------------------------------------------------------------------------------------
 
-export function htmlCronica(p: ProyeccionJugador, e: Escapar): string {
+const sola = (id: string, titulo: string, texto: string, boton = ''): string => `<div class="cr-piedra cr-sola">${dibujoA(id, 96)}<h3>${titulo}</h3><p>${texto}</p>${boton}</div>`;
+export function htmlCronica(p: ProyeccionJugador): string {
   if (estado === 'sin_pedir') void pedir(undefined, false); // pintando: no se repinta aquí, ya lo hará al llegar
-  const cab = `<div class="cronica-cab"><strong>Crónica del mundo</strong>${ayuda('jugador:cronica', 'Lo que cantan los Aedas para todos: la misma crónica para todos los jugadores, desde el principio de la partida. Lo de tu Facción va marcado.')}</div>`;
-  if (estado === 'error') return `${cab}<p class="faction-error">No se pudo leer la crónica: ${e(error)}</p><button class="btn-secondary" type="button" data-cronica-reintentar>Reintentar</button>`;
-  if (entradas.length === 0) return `${cab}<p class="mapa-lista-vacia">${estado === 'cargando' || estado === 'sin_pedir' ? 'Leyendo la crónica…' : 'La crónica aún no canta nada: el mundo acaba de empezar.'}</p>`;
-  const mia = (x: EntradaCronica): boolean => !!p.faccionId && ((x.datos as { faccionIds?: string[] }).faccionIds ?? []).includes(p.faccionId);
+  if (entradas.length === 0) {
+    return estado === 'error' ? sola('ruinas', 'No se puede leer ahora', 'No llega la crónica del mundo.', '<button type="button" class="vp-liso" data-cronica-mas>Volver a probar</button>')
+      : estado === 'lista' ? sola('era', 'El mundo acaba de empezar', 'Lo que hagan los reinos quedará grabado aquí.') : sola('era', 'Un momento', 'Está llegando la crónica.');
+  }
+  let dia = '';
   const filas = entradas.map((x) => {
-    const f = fraseDeCronica(x, p);
-    return `<li class="cronica-entrada${mia(x) ? ' es-propia' : ''}"><span class="cronica-icono" aria-hidden="true">${f.icono}</span><span class="cronica-texto">${e(f.texto)}<small>${e(new Date(x.en).toLocaleString('es', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }))}</small></span></li>`;
+    const f = fraseDeCronica(x, p, (s) => `<b>${escapar(s)}</b>`), ids = (x.datos as { faccionIds?: string[] }).faccionIds ?? [], hoy = diaDe(fechaReal(x.en, p.instante)), otro = hoy !== dia;
+    dia = hoy;
+    const [a, b] = ids.map((id) => colorDeFaccion(p, id));
+    return `${otro ? `<h3>${hoy}</h3>` : ''}${f.era !== undefined ? `<div class="cr-era">${dibujo('era')}<span><small>${f.texto}</small>${f.era}</span></div>`
+      : `<div class="cr-hito${p.faccionId && ids.includes(p.faccionId) ? ' cr-tuyo' : ''}"><span class="av-med">${dibujoEn(f.dibujo, 44, a ? `${a}${b ? `;--otra:${b}` : ''}` : '')}${ids[0] ? `<i>${escudo(p, ids[0], 24)}</i>` : ''}</span><p>${f.texto}</p></div>`}`;
   }).join('');
-  const mas = masAntiguas ? `<button class="btn-secondary cronica-mas" type="button" data-cronica-mas${estado === 'cargando' ? ' disabled' : ''}>${estado === 'cargando' ? 'Leyendo…' : 'Más antiguas'}</button>` : '';
-  return `${cab}<ol class="cronica-lista">${filas}</ol>${mas}`;
+  return `<div class="cr-piedra">${filas}${masAntiguas ? `<div class="bp-lin"><button type="button" class="vp-liso" data-cronica-mas${estado === 'cargando' ? ' disabled' : ''}>${estado === 'error' ? 'Volver a probar' : 'Más antiguas'}</button></div>` : ''}</div>`;
 }
 
-/** Cablea el panel; `repintar` se llama cuando llega algo (una página o una entrada en vivo). */
-export function cablearCronica(panel: HTMLElement, repintar: () => void): void {
+/** Cablea la pestaña; `repintar` se llama cuando llega algo (una página o una entrada en vivo). */
+export function cablearCronica(cuerpo: HTMLElement, repintar: () => void): void {
   alCambiar = repintar;
-  panel.querySelector('[data-cronica-mas]')?.addEventListener('click', () => {
-    const vieja = entradas[entradas.length - 1];
-    if (vieja) void pedir(vieja.version - 1);
-  });
-  panel.querySelector('[data-cronica-reintentar]')?.addEventListener('click', () => void pedir());
+  alTocar(cuerpo, 'data-cronica-mas', () => { const vieja = entradas[entradas.length - 1]; void pedir(vieja && vieja.version - 1); });
 }
-
-/** El panel se cerró: lo que llegue no lo repinta. */
-export function soltarCronica(): void { alCambiar = null; }

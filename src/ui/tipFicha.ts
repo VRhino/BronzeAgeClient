@@ -1,5 +1,5 @@
 // Tooltips con ficha (0.192.0, Víctor 2026-11-10): los de los botones de «Construir» y los de los recursos del Almacén, con la misma pinta que
-// los de los árboles de tecnologías y de tropas (`.ta-tip`, ui/arbolTablero.ts). Un elemento lo pide con `data-tip="tipo:argumento"`; quien
+// los del árbol de tropas (`.ta-tip`). Un elemento lo pide con `data-tip="tipo:argumento"`; quien
 // sabe pintar ese tipo se apunta con `registrarTip`. El tooltip vive en <body>, sigue al ratón (o se pone junto al elemento con el teclado) y
 // se va al salir, al pulsar Esc o cuando el elemento desaparece en un repintado sin otro igual bajo el ratón (si el repintado pone el mismo en su
 // sitio, el tooltip pasa a él con las cifras nuevas). No se fija ni tiene acciones: el clic sigue siendo del botón.
@@ -94,16 +94,18 @@ const conTip = (x: EventTarget | null): HTMLElement | null => (x instanceof Elem
 function instalar(): void {
   if (instalado || typeof document === 'undefined') return;
   instalado = true;
+  let tactil = false; // con el dedo, el tooltip se queda hasta tocar en otro sitio
+  document.addEventListener('pointerdown', (ev) => { tactil = ev.pointerType === 'touch'; }, true);
   document.addEventListener('mouseover', (ev) => {
     raton = { x: ev.clientX, y: ev.clientY };
     const el = conTip(ev.target);
     if (el && el !== ancla) mostrar(el, ev);
-    else if (!el && ancla) ocultar();
+    else if (!el && ancla && !tactil) ocultar();
   });
   document.addEventListener('mousemove', (ev) => { raton = { x: ev.clientX, y: ev.clientY }; if (ancla) colocar(ev); });
-  document.addEventListener('mouseout', (ev) => { if (ancla && !conTip(ev.relatedTarget)) ocultar(); });
+  document.addEventListener('mouseout', (ev) => { if (ancla && !tactil && !conTip(ev.relatedTarget)) ocultar(); });
   document.addEventListener('focusin', (ev) => { const el = conTip(ev.target); if (el) { raton = null; mostrar(el, ev); } });
-  document.addEventListener('focusout', () => ocultar());
+  document.addEventListener('focusout', () => { if (!tactil) ocultar(); });
   document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && ancla) ocultar(); });
-  document.addEventListener('click', () => ocultar(), true);
+  document.addEventListener('click', (ev) => { const el = conTip(ev.target); if (!tactil || !el || el.closest('button')) ocultar(); }, true);
 }
