@@ -3,6 +3,16 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.123] — 2026-12-24 · La ciudad en su sitio, también junto al mar
+
+Novedades:
+- El asedio de una ciudad junto al mar o en cuesta se juega en su sitio, sobre su terreno de verdad, como en la visita, y ya no en un llano.
+- Si delante de la puerta principal no hay sitio en tierra, el atacante llega por delante de otra puerta o, si no, por el punto de tierra más cercano desde el que se puede ir a pie hasta la ciudad.
+- Si a ninguna puerta se llega por tierra, el asalto es por la muralla: las escalas y las torres van solo a los tramos a los que se llega a pie.
+- El suelo que la ciudad allana para sus casas y su muralla se anda en la batalla, aunque antes fuera una ladera empinada.
+
+Cliente: `campoDelTicket` (`campo/ticket.ts`) pone las placas de la plaza (`generarCampo(…, fijas)`, sin buscarlas), la asienta y, sobre ese terreno, elige el frente (`frenteDePlaza`: la puerta principal, otra puerta, tierra a 170 m o más con camino a una puerta o, si no, a dos caras del muro o más, en una rejilla de 2 m con lo construido); si no es el de la principal, rehace el campo centrado entre las placas nuevas. `Frente` (`campo/plaza.ts`) va en `Spawns.frente` y elige el plano (`planoDePlaza(t, frente)`), con `Plaza.alcanza` y `Plaza.porPuerta`. `asentarPlaza` rehace el acantilado de lo aplanado. El llano queda solo como atajo (ningún caso en una muestra de 20 sitios fundables). Prueba en `pruebas/batallaPlazaComoLaVisita.test.ts`.
+
 ## [0.271.122] — 2026-12-24 · Torres en cuesta y batallas que abren antes
 
 Novedades:

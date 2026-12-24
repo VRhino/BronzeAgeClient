@@ -356,8 +356,15 @@ fuerte) y lo usan igual el servidor y el cliente. Las medidas, en `PLAZA`, por a
   0.85.0 la foto trae el trazado (calles y caminos), el nivel, la época, el ascenso, la receta, el buey y la mejora de cada edificio, los recintos
   que no defiende y las celdas por levantar; el sigilo, el del bando dueño. Sin ello (un motor de antes), las calles se sacan de las huellas.
 - **Sobre su terreno.** Con el recorte de la foto, el campo se centra entre las dos placas de la plaza (`alSitioDeLaPlaza`): la plaza queda en su
-  sitio del mundo y con su norte, y se aplana como en la visita (`asentarPlaza`, con el mismo `aplanarGrupos`). Si sus placas caen en agua o
-  acantilado, el campo giraría: entonces, el llano de antes (atajo). Bajo la muralla, cada celda en su terraza, a escalones de un cuarto de celda
+  sitio del mundo y con su norte, sobre el relieve del recorte tal cual (el de la visita), y se aplana como en la visita (`asentarPlaza`, con el
+  mismo `aplanarGrupos`). La plaza no gira (Víctor, 2026-12-24): el atacante nace delante de la puerta principal si su placa cae en seco y sin
+  acantilado y desde ella se llega a pie a la puerta; si no, delante de otra puerta de fuera (de la más cercana a la principal a la más lejana);
+  si no, en el punto de tierra más cercano a 170 m o más del muro desde el que se llega a pie a una puerta; si no, en el que llega a más caras
+  del muro (dos o más), y entra por el muro (`Plaza.porPuerta` falso; las escalas y las torres, solo en los tramos a los que se llega,
+  `Plaza.alcanza`). Los caminos se miran en una rejilla de 2 m con lo construido, como el suelo del servidor (`frenteDePlaza`, `campo/ticket.ts`;
+  `Frente` en `Spawns.frente`, y el plano, `planoDePlaza(t, frente)`). Si no es la principal, el campo se rehace centrado entre las placas
+  nuevas, con ellas puestas (`generarCampo(…, fijas)`). Solo sin ninguno de esos sitios (o en el interior, con las placas en agua), el llano de
+  antes (atajo). Bajo la muralla, cada celda en su terraza, a escalones de un cuarto de celda
   (3,4 m), y entre dos vecinas un escalón como mucho (ninguno junto a una puerta o una torre: `limitarMuro`); por lo alto se sube en rampa por la
   mitad de la celda más baja (`enRampa`), y así lo pintan la visita (las hiladas y las almenas, en gradas) y la batalla. Las escalas miden lo que
   haga falta; no se ponen donde lo que suben pasa del muro más un escalón, ni las torres donde su pie queda a más de medio metro del pie del muro
@@ -376,7 +383,8 @@ fuerte) y lo usan igual el servidor y el cliente. Las medidas, en `PLAZA`, por a
   empieza abierta.
 - **Banderas.** La base del defensor, junto al centro urbano (o el palacio); la A y la B, en el sitio más abierto (una plaza o un cruce ancho)
   entre las dos puertas principales y la base, cada una con su suministro. La base no se toma hasta que caen la A y la B (`trasTodas`). El
-  atacante nace fuera, delante de la puerta principal, a 170 m (fuera de tiro). El Tesoro, si lo hay, es una bandera más que no decide la batalla:
+  atacante nace fuera, delante de la puerta del frente (la principal, si cabe), a 170 m (fuera de tiro); A, entre esa puerta y la base, y sus
+  escalas, delante de él. El Tesoro, si lo hay, es una bandera más que no decide la batalla:
   va al resultado como el objetivo `tesoro`, con quien la tiene (Batalla_Unity_Ciclo.md).
 - **Las dos fases del nivel 5.** Murallas, la batalla de siempre. Interior: el muro es del atacante, con sus puertas abiertas, sin escalas ni torres,
   y el atacante nace por dentro de la puerta principal. Para que haya calle de por medio, A y B quedan a `PLAZA.calle` (170 m) o más de él, el

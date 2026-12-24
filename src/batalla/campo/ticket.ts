@@ -6,11 +6,12 @@ import type { Punto } from '../../contrato/gen/bronzeage/v1/common_pb';
 import { aplanar, distanciaDeArranque } from './aldea';
 import { alzarFuerte, distanciaDePlano, etapaDePlano } from './fuerte';
 import { alzarBandidos, DISTANCIA_BANDIDOS, esBandidos1, sirveParaBandidos } from './bandidos';
-import { ciudadDePlaza, distanciaDePlaza, planoDePlaza, plazaEnCampo, type Plaza } from './plaza';
+import { ciudadDePlaza, distanciaDePlaza, PLAZA, planoDePlaza, plazaEnCampo, trazadoDePlaza, type Frente, type Plaza } from './plaza';
+import { estampar, refinar, SUELO } from './pueblo';
 import { aplanarGrupos, enMetros, gruposDeCiudad, MARGEN, TALUD } from '../../ciudad3d/aplanado';
 import { CIUDAD3D } from '../../ciudad3d/config';
 import { muroParaAplanar } from '../../ciudad3d/murallas';
-import { generarCampo, leerTicket, medidasDe, PARAMETROS, type Campo, type P, type Procedencias, type Recorte, type RejillaDelTicket, type TicketDelLugar } from './generador';
+import { alturaDelCampo, generarCampo, leerTicket, medidasDe, PARAMETROS, ZONA, type Campo, type P, type Procedencias, type Recorte, type RejillaDelTicket, type TicketDelLugar } from './generador';
 
 /** Las cifras de la mesa con los spawns más cerca (§3.1): a 275 m del centro hay 6 min de marcha hasta el contacto; a 100 (150 en la grande), uno. */
 const PARAMETROS_BATALLA = { ...PARAMETROS, distancia_pequena: 100, distancia_grande: 150 };
@@ -117,11 +118,107 @@ function alSitioDeLaPlaza(r: { recorte: Recorte; procedencias: Procedencias }, p
   return { recorte: { ...r.recorte, centro: mundo({ x: (A.x + D.x) / 2, y: (A.y + D.y) / 2 }) }, procedencias: { atacante: mundo(A), defensor: mundo(D) } };
 }
 
+/** Delante de qué puerta de la plaza nace el atacante, sobre el terreno del `campo` (con el origen del plano de `p` en `o`, m del campo, sin
+ * girar): la principal si su placa cae en seco, sin acantilado, y desde ella se llega a pie a la puerta; si no, otra puerta de fuera, de la más
+ * cercana a la principal a la más lejana; si no, el punto de tierra más cercano a `PLAZA.fueraDeTiro` m o más del muro (sin muro, de las casas)
+ * desde el que se llega a pie a una puerta (sin puertas, a una brecha o, sin muro, a la base), con la de más cerca. Null si no hay ninguno. */
+function frenteDePlaza(campo: Campo, t: BattleTicket, p: Plaza, o: P): { frente: Frente; plano: Plaza } | null {
+  const n = campo.nZonas, cz = campo.celdaZonas, L = campo.lado, z = campo.zonas, R = PARAMETROS_BATALLA.radio_placa;
+  const en = (q: P): P => ({ x: o.x + q.x, y: o.y + q.y });
+  // la placa entera en seco y sin acantilado (como la de los spawns, `generarCampo`)
+  function seca(q: P): boolean {
+    for (let y = -R; y <= R; y += cz) for (let x = -R; x <= R; x += cz) {
+      const k = celda({ x: q.x + x, y: q.y + y });
+      if (Math.hypot(x, y) <= R && (k < 0 || z[k] === ZONA.somero || z[k] === ZONA.honda || z[k] === ZONA.acantilado)) return false;
+    }
+    return true;
+  }
+  if (p.fase === 'interior' || p.levantamiento) return seca(en(p.placas.atacante)) ? { frente: { puerta: 0 }, plano: p } : null;
+  function celda(q: P): number { const i = Math.floor((q.x + L / 2) / cz), j = Math.floor((q.y + L / 2) / cz); return i < 0 || j < 0 || i >= n || j >= n ? -1 : j * n + i; }
+  const centroDe = (k: number): P => ({ x: -L / 2 + ((k % n) + 0.5) * cz, y: -L / 2 + (Math.floor(k / n) + 0.5) * cz });
+  const pisa = (k: number) => k >= 0 && z[k] !== ZONA.honda && z[k] !== ZONA.acantilado;
+  // la boca de fuera de cada puerta (o brecha); sin muro, la base
+  const muro = p.celdas.length > 0, fuera = (q: P, m: P) => en({ x: q.x + m.x * 20, y: q.y + m.y * 20 }), D = en(p.placas.defensor);
+  const bocas = p.puertas.length ? p.puertas.map((q) => fuera(q.centro, q.n)) : muro ? p.celdas.filter((q) => q.brecha).map((q) => fuera(q, q.n)) : [D];
+  // ¿a qué bocas se llega a pie desde `A`, por fuera de la muralla, sin pisar agua honda, acantilado ni lo construido (en una rejilla de 2 m,
+  // como el suelo del servidor, `sueloDe`) y sin salir del área jugable del campo que quedaría (centrado entre `A` y la base)?
+  const fc = plazaEnCampo(t, campo.spawns!)!, tr = trazadoDePlaza(fc);
+  const suelo = refinar({ lado: L, celda: cz, n, celdas: z.map((x) => (x === ZONA.honda || x === ZONA.acantilado ? SUELO.noSePisa : SUELO.libre)) }, 2), m2 = suelo.n;
+  estampar({ ...tr, casas: [...tr.casas, ...fc.estacas.flatMap((e) => e.cajas)] }, suelo);
+  if (muro) for (let k = 0; k < m2 * m2; k++) if (fc.dentro({ x: -L / 2 + (k % m2) * 2 + 1, y: -L / 2 + Math.floor(k / m2) * 2 + 1 })) suelo.celdas[k] = SUELO.noSePisa;
+  const en2 = (q: P) => { const i = Math.floor((q.x + L / 2) / 2), j = Math.floor((q.y + L / 2) / 2); return i < 0 || j < 0 || i >= m2 || j >= m2 ? -1 : j * m2 + i; };
+  const visto = new Int32Array(m2 * m2), cola = new Int32Array(m2 * m2), h = campo.jugable / 2 - 2;
+  let vez = 0;
+  const llegaA = (A: P): ((g: P) => boolean) => {
+    const m = { x: (A.x + D.x) / 2, y: (A.y + D.y) / 2 }, i0 = Math.max(0, Math.floor((m.x - h + L / 2) / 2)), i1 = Math.min(m2 - 1, Math.floor((m.x + h + L / 2) / 2));
+    const j0 = Math.max(0, Math.floor((m.y - h + L / 2) / 2)), j1 = Math.min(m2 - 1, Math.floor((m.y + h + L / 2) / 2)), k0 = en2(A), esta = ++vez;
+    const llegado = (g: P) => { const k = en2(g); return k >= 0 && visto[k] === esta; };
+    if (k0 < 0 || suelo.celdas[k0] !== SUELO.libre) return () => false;
+    let a = 0, b = 0;
+    visto[k0] = esta;
+    cola[b++] = k0;
+    while (a < b) {
+      const k = cola[a++]!, i = k % m2, j = (k - i) / m2;
+      for (const [v, ok] of [[k - 1, i > i0], [k + 1, i < i1], [k - m2, j > j0], [k + m2, j < j1]] as const) if (ok && visto[v] !== esta && suelo.celdas[v] === SUELO.libre) { visto[v] = esta; cola[b++] = v; }
+    }
+    return llegado;
+  };
+  // la cara de fuera de cada celda del muro (donde se apoya una escala o se arrima una torre) a la que se llega; sin `fuera`, todas
+  const caras = p.celdas.map((q) => fuera(q, q.n)), conFuera = (f: Frente, v: (g: P) => boolean): Frente => {
+    const fuera = caras.flatMap((g, i) => (v(g) ? [i] : []));
+    return fuera.length === caras.length ? f : { ...f, fuera };
+  };
+  const elegido = (f: Frente) => ({ frente: f, plano: planoDePlaza(t, f)! });
+  const orden = p.puertas.map((_, i) => i).sort((a, b) => (a === 0 ? -1 : b === 0 ? 1 : Math.hypot(p.puertas[a]!.centro.x - p.puertas[0]!.centro.x, p.puertas[a]!.centro.y - p.puertas[0]!.centro.y) - Math.hypot(p.puertas[b]!.centro.x - p.puertas[0]!.centro.x, p.puertas[b]!.centro.y - p.puertas[0]!.centro.y)));
+  for (const i of p.puertas.length ? orden : [0]) {
+    const plano = i === 0 ? p : planoDePlaza(t, { puerta: i })!, A = en(plano.placas.atacante), v = seca(A) ? llegaA(A) : null;
+    if (v?.(bocas[p.puertas.length ? i : 0]!)) {
+      const f = conFuera({ puerta: i }, v);
+      return f.fuera ? elegido(f) : { frente: f, plano };
+    }
+  }
+  // el punto de tierra más cercano a `fueraDeTiro` m o más del muro (cada 8 m) desde el que se llega a una boca, con la más cercana; si no, del
+  // que se llega a más caras del muro (dos o más): entra por el muro, sin puerta
+  // shortcut: prueba los 80 primeros (un recorrido del campo cada uno, unos 10 ms); más, si en sitios de verdad no basta
+  const marcas = (muro ? p.celdas : p.casas).map(en), lejos = (a: P, b: P) => Math.hypot(a.x - b.x, a.y - b.y);
+  const candidatos: { q: P; d: number }[] = [];
+  for (let k = 0; k < n * n; k += 2) {
+    if (Math.floor(k / n) & 1 || !pisa(k)) continue;
+    const q = centroDe(k), d = Math.min(...marcas.map((x) => lejos(x, q)));
+    if (d >= PLAZA.fueraDeTiro && d < PLAZA.fueraDeTiro + 150) candidatos.push({ q, d });
+  }
+  candidatos.sort((a, b) => a.d - b.d || lejos(a.q, bocas[0]!) - lejos(b.q, bocas[0]!));
+  let porElMuro: { q: P; f: Frente } | null = null;
+  for (const { q } of candidatos.filter((c) => seca(c.q)).slice(0, 80)) {
+    const v = llegaA(q), atacante = { x: q.x - o.x, y: q.y - o.y };
+    if (bocas.some(v)) {
+      const puerta = p.puertas.length ? bocas.map((g, i) => ({ i, g })).filter((x) => v(x.g)).sort((a, b) => lejos(a.g, q) - lejos(b.g, q))[0]!.i : 0;
+      return elegido(conFuera({ puerta, atacante }, v));
+    }
+    // (con sus caras ya: el recorrido siguiente borra este)
+    const f = conFuera({ puerta: 0, atacante }, v), cuantas = f.fuera?.length ?? caras.length;
+    if (muro && cuantas >= 2 && cuantas > (porElMuro?.f.fuera?.length ?? 0)) porElMuro = { q, f };
+  }
+  return porElMuro && elegido({ ...porElMuro.f, sinPuerta: true });
+}
+
 /** Bajo la plaza del ticket `t`, en su sitio, el terreno como en la visita (`ciudad3d/vista.ts`, `ponerTerreno`): un rellano por grupo de lo
  * construido y el núcleo sobre el relieve suavizado (`aplanarGrupos`). */
 function asentarPlaza(campo: Campo, t: BattleTicket): void {
-  const f = plazaEnCampo(t, campo.spawns!)!, ciudad = ciudadDePlaza(f), k = CIUDAD3D.metrosPorUl;
+  const f = plazaEnCampo(t, campo.spawns!)!, ciudad = ciudadDePlaza(f), k = CIUDAD3D.metrosPorUl, antes = Float32Array.from(campo.alturas);
   aplanarGrupos({ ...campo, sitio: f.centro, grupos: enMetros(gruposDeCiudad(ciudad, true), k), margen: MARGEN * ciudad.celda * k, talud: TALUD * ciudad.celda * k, relieve: true, muro: muroParaAplanar(ciudad, k) });
+  // lo aplanado ya no es acantilado (ni lo es lo que no pasa de la pendiente que se anda), y un talud que pase de ella, sí: lo que pisa el servidor
+  const n = campo.nAlturas, pa = campo.pasoAlturas, nz = campo.nZonas, cz = campo.celdaZonas, L = campo.lado, e = cz / 2;
+  const tope = Math.tan((PARAMETROS_BATALLA.pendiente_max_transitable * Math.PI) / 180);
+  for (let j = 0, q = 0; j < nz; j++) for (let i = 0; i < nz; i++, q++) {
+    const z = campo.zonas[q]!;
+    if (z === ZONA.somero || z === ZONA.honda) continue;
+    const x = -L / 2 + (i + 0.5) * cz, y = -L / 2 + (j + 0.5) * cz, a = Math.min(n - 1, Math.round((x + L / 2) / pa)), b = Math.min(n - 1, Math.round((y + L / 2) / pa));
+    if (campo.alturas[b * n + a] === antes[b * n + a]) continue;
+    const g = Math.hypot(alturaDelCampo(campo, x + e, y) - alturaDelCampo(campo, x - e, y), alturaDelCampo(campo, x, y + e) - alturaDelCampo(campo, x, y - e)) / (2 * e);
+    if (g > tope) campo.zonas[q] = ZONA.acantilado;
+    else if (z === ZONA.acantilado) campo.zonas[q] = ZONA.llano;
+  }
 }
 
 /** Las batallas contra un lugar del mundo (pueblos y aldeas, sus rebeliones, avanzadas y plazas) van en el campo grande, 1000 m jugables
@@ -142,17 +239,35 @@ export function campoDelTicket(t: BattleTicket): Campo {
   const etapa = etapaDePlano(t), bandidos = esBandidos1(t);
   const d = etapa ? distanciaDePlano(etapa) : bandidos ? DISTANCIA_BANDIDOS : plaza ? distanciaDePlaza(plaza) : pueblo ? distanciaDeArranque(pueblo, id) : null;
   const parametros = c?.case === 'caravana' ? PARAMETROS_CARAVANA : d ? { ...PARAMETROS_BATALLA, distancia_pequena: d, distancia_grande: d } : PARAMETROS_BATALLA;
-  let campo = generarCampo(r.recorte, r.procedencias, parametros);
+  // en la plaza, sus placas, las del plano (con el atacante delante de la principal), puestas
+  const fijasDe = (f: Plaza, frente?: Frente) => {
+    const { atacante: A, defensor: D } = f.placas, m = { x: (A.x + D.x) / 2, y: (A.y + D.y) / 2 };
+    return { atacante: { x: A.x - m.x, y: A.y - m.y }, defensor: { x: D.x - m.x, y: D.y - m.y }, ...(frente && { frente }) };
+  };
+  let campo = generarCampo(r.recorte, r.procedencias, parametros, false, enSuSitio ? fijasDe(plaza!) : undefined);
   if (bandidos && !sirveParaBandidos(campo)) {
     const llano = recorteLlano(puntoDelContexto(t) ?? { x: 0, y: 0 });
     campo = generarCampo(llano.recorte, llano.procedencias, parametros);
   }
-  // shortcut: si las placas de la plaza caen en agua o acantilado, el campo gira y la plaza no queda en su sitio: al llano, como sin recorte (se
-  // ve la ciudad en un llano, no la de su sitio del mundo); mover las placas del plano si pasa en plazas de verdad
-  if (enSuSitio && campo.spawns?.giro !== 0) {
-    r = recorteLlano(puntoDelContexto(t) ?? { x: 0, y: 0 }, true);
-    campo = generarCampo(r.recorte, r.procedencias, parametros);
-  } else if (enSuSitio) asentarPlaza(campo, t);
+  // la plaza, en su sitio y sin girar (Víctor, 2026-12-24: «la ciudad junto al agua no puede irse al llano»), asentada; y, sobre ese terreno, el
+  // atacante delante de la puerta que caiga en tierra (`frenteDePlaza`): si no es la principal, el campo otra vez, centrado entre sus placas
+  if (enSuSitio) {
+    asentarPlaza(campo, t);
+    const { atacante: A, defensor: D } = plaza!.placas, elegido = frenteDePlaza(campo, t, plaza!, { x: -(A.x + D.x) / 2, y: -(A.y + D.y) / 2 });
+    if (elegido && elegido.plano !== plaza) {
+      const dm = distanciaDePlaza(elegido.plano);
+      r = alSitioDeLaPlaza(real!, elegido.plano);
+      campo = generarCampo(r.recorte, r.procedencias, { ...parametros, distancia_pequena: dm, distancia_grande: dm }, false, fijasDe(elegido.plano, elegido.frente));
+      asentarPlaza(campo, t);
+    }
+    // shortcut: sin puerta ni punto de tierra desde el que se llegue a ella o a dos caras del muro (o, en el interior, con la placa del atacante en
+    // agua o acantilado), al llano, como sin recorte (se ve la ciudad en un llano, no la de su sitio); en la muestra de 20 sitios fundables
+    // (2026-12-24), ninguno: si sale en una partida, mirar ese sitio
+    if (!elegido) {
+      r = recorteLlano(puntoDelContexto(t) ?? { x: 0, y: 0 }, true);
+      campo = generarCampo(r.recorte, r.procedencias, parametros);
+    }
+  }
   if (etapa) alzarFuerte(campo, etapa);
   else if (bandidos) alzarBandidos(campo);
   else if (d && pueblo) aplanar(campo, pueblo, id);

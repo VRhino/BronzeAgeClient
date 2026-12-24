@@ -7,6 +7,7 @@ import { chaikin } from '../../mundo3d/lineas';
 import { anchoJunto } from '../../terreno/tipos';
 import { probabilidades, TIPOS_DE_MATA } from '../../mundo3d/matas';
 import { azar, manchas } from '../../mundo3d/ruido';
+import type { Frente } from './plaza';
 
 export interface P {
   x: number;
@@ -579,6 +580,8 @@ export interface Spawns {
   distancia: number;
   /** El radio de las placas, en metros. */
   radio: number;
+  /** En una plaza, delante de qué puerta está la placa del atacante (`plaza.ts`). */
+  frente?: Frente;
 }
 
 interface Informe {
@@ -717,7 +720,8 @@ const girar = (v: P, grados: number): P => {
 };
 
 /** El campo de la batalla a partir del recorte y de dónde llega cada bando. */
-export function generarCampo(r: Recorte, procedencias: Procedencias, p: Parametros = PARAMETROS, llanoForzado = false): Campo {
+/** Con `fijas`, las placas van ahí (m del campo) y no se buscan. */
+export function generarCampo(r: Recorte, procedencias: Procedencias, p: Parametros = PARAMETROS, llanoForzado = false, fijas?: Pick<Spawns, 'atacante' | 'defensor' | 'frente'>): Campo {
   const t0 = performance.now();
   const lectura = leerElLugar(r, p);
   const tipo: TipoDeCampo = llanoForzado ? 'llano' : lectura.tipo;
@@ -1189,7 +1193,12 @@ export function generarCampo(r: Recorte, procedencias: Procedencias, p: Parametr
     return null;
   };
   let spawns: Spawns | null = null;
-  if (tipo === 'vado' && rioDelVado.length > 1) {
+  if (fijas) {
+    const { atacante: A, defensor: D } = fijas, d = Math.hypot(A.x - D.x, A.y - D.y) / 2, e = { x: (A.x - D.x) / (2 * d), y: (A.y - D.y) / (2 * d) };
+    const n = { x: -e.y, y: e.x }, tres = (q: P) => [-1, 0, 1].map((f) => ({ x: q.x + n.x * f * SEPARACION_PUNTOS, y: q.y + n.y * f * SEPARACION_PUNTOS }));
+    spawns = { ...fijas, puntos: [...tres(A), ...tres(D)], eje: e, giro: 0, distancia: d, radio: p.radio_placa };
+  }
+  if (!spawns && tipo === 'vado' && rioDelVado.length > 1) {
     const ladoAtacante = procedencias.atacante ? ladoDelRio(pa) : 0;
     spawns = buscarEnElVado(ladoAtacante) ?? (ladoAtacante ? buscarEnElVado(0) : null);
     if (spawns && ladoAtacante && ladoDelRio(spawns.atacante) !== ladoAtacante) avisos.push('el atacante no cae en la orilla de la que viene');
