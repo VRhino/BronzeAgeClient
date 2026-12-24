@@ -8,7 +8,7 @@ import { miles } from './juegoVisual';
 import { nombreDeHeroe } from './nombres';
 
 /** Por qué se acaba un cerco (`motivo` de `cerco.acabado`). */
-export const MOTIVO = { retirada: 0, sinCastigo: 1, hambre: 2, perdido: 3, noPresentado: 4, quedarsela: 5, saquearla: 6, vasalla: 7 } as const;
+export const MOTIVO = { retirada: 0, sinCastigo: 1, hambre: 2, perdido: 3, noPresentado: 4, quedarsela: 5, vasalla: 7, arrasarla: 8 } as const;
 
 export interface AvisoDeCerco { texto: string; titulo: string; urgente: boolean; peligro: boolean; clase: 'peligro' | 'combate' | 'mirada' }
 
@@ -18,8 +18,8 @@ function comoAcaba(motivo: number, atacas: boolean, ciudad: string, rival: strin
     case MOTIVO.perdido: return atacas ? `${ciudad} resiste vuestro asalto: el cerco se levanta.` : `¡${ciudad} aguanta el asalto de ${rival}!`;
     case MOTIVO.noPresentado: return atacas ? `No fue nadie al asalto de ${ciudad}: el cerco se levanta y perdéis reputación.` : `${rival} no se presenta al asalto de ${ciudad} y se va.`;
     case MOTIVO.quedarsela: return atacas ? `${ciudad} es vuestra.` : `${rival} se queda con ${ciudad}.`;
-    case MOTIVO.saquearla: return atacas ? `Saqueáis ${ciudad} y levantáis el cerco.` : `${rival} saquea ${ciudad} y se va: sigue siendo vuestra.`;
     case MOTIVO.vasalla: return atacas ? `${rival} es ahora vuestra vasalla.` : `Sois vasallos de ${rival}.`;
+    case MOTIVO.arrasarla: return atacas ? `Arrasáis ${ciudad} y levantáis el cerco.` : `${rival} arrasa ${ciudad} y se va.`;
     default: return atacas ? `Se levanta vuestro cerco de ${ciudad}.` : `${rival} levanta el cerco de ${ciudad}.`;
   }
 }

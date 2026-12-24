@@ -85,6 +85,13 @@ describe('frases de la crónica', () => {
     expect(fraseDeCronica(entrada('aedas.canta_descubrimiento', { faccionIds: ['f-2'], tecnologia: 'bronce' }), p).dibujo).toBe('aedaCanta');
   });
 
+  test('una plaza en ruinas dice por qué cayó', () => {
+    const cae = (motivo: string, faccionIds: string[] = []): string => fraseDeCronica(entrada('asentamiento.ruinas', { faccionIds, asentamientoId: 'as-9', motivo }), p).texto;
+    expect(cae('arrasada', ['f-3'])).toBe('Hatti arrasa Ilión hasta los cimientos: solo quedan ruinas.');
+    expect(cae('tomada')).toContain('rebeldes de Ilión');
+    expect(cae('mantenimiento')).toMatch(/ruinas|piedras/);
+  });
+
   test('la variante es siempre la misma para la misma entrada', () => {
     const x = entrada('asentamiento.conquistada', { faccionIds: ['f-1', 'f-2'], asentamientoId: 'as-9' });
     expect(fraseDeCronica(x, p).texto).toBe(fraseDeCronica({ ...x }, p).texto);

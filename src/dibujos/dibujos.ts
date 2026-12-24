@@ -45,5 +45,8 @@ export function carreta(tipo: string, animal: string | undefined, carga: string[
   return `<svg class="figura" viewBox="${x0} ${y0} ${ancho} ${alto}" width="${Math.round(ancho! * escala)}" height="${Math.round(alto! * escala)}"${faccion && ` style="--faccion:${faccion}"`} stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><use href="#d-${id}-t"/>${bultos}<use href="#d-${id}-d"/></svg>`;
 }
 
+/** Una ciudad de ese nivel; `arrasada`, en llamas: el motor no deja ninguna por encima del III. */
+export const ciudadDeNivel = (nivel: number, arrasada = false): string => `${arrasada ? 'arrasada' : 'ciudad'}${Math.max(1, Math.min(arrasada ? 3 : 5, nivel))}`;
+
 /** El yacimiento de un recurso; los que no tienen el suyo, con el dibujo del recurso. */
 export const dibujoDeNodo = (r: string): string => (['cobre', 'hierro', 'estano', 'oro', 'piedra'].includes(r) ? `n-${r}` : `r-${r}`);

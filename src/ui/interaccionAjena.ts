@@ -4,6 +4,7 @@
 //   Inspeccionar   desde 40; el observado se entera. Vale entre cualquier clase de columna.
 //   Atacar         a `radioEncuentro` (1 u desde 2026-10-31); un ejército y una columna personal nunca combaten entre sí; ni a los tuyos ni a un aliado; sin herida.
 //                  De una caravana se llama «Interceptar» y es el mismo comando `atacar`; si va adjunta a un ejército se ataca al ejército.
+//                  A quien no es ni amigo ni enemigo: si va con caravanas es declarar la guerra (un Recluta no puede); sin ellas, solo cuesta reputación.
 //   Perseguir      un ejército solo persigue a otro ejército; una columna personal, a otra o a una caravana suelta.
 //   Dejar de perseguir   si ya vas tras esa presa.
 // Lo que da `inspeccionar` (de una columna, lo que enseña la ventana de cada héroe; la carga de la caravana o la defensa de la plaza) se lee SIEMPRE
@@ -19,6 +20,7 @@ import { dejarDeSeguir, motivoParaSeguir, puedeSeguir, quienSigo, seguirA } from
 import { confirmar } from './dialogo';
 import { miColumna } from './ejercitos';
 import { guardia } from './fichaMundo';
+import { reglasReputacion, soyRecluta } from './faccionLogica';
 import type { FichaMapaExtra, ObjetoBajoElClic } from './ganchos';
 import { nombreDeHeroe } from './nombres';
 import { minutosHerido } from './panelHeroe';
@@ -43,8 +45,8 @@ export function ajenosBajoElClic(p: ProyeccionJugador, punto: Punto): ObjetoBajo
 // --- Qué se puede hacer ----------------------------------------------------------------------------------------------------------------------
 
 type Accion = 'inspeccionar' | 'perseguir' | 'atacar' | 'soltar' | 'seguir';
-/** `peligro`: atacar declara la guerra a esa Facción (el nombre); se confirma antes. */
-export interface Estado { accion: Accion; etiqueta: string; motivo: string; peligro?: string }
+/** `peligro`: atacar declara la guerra a esa Facción (el nombre); se confirma antes. `coste`: la reputación que cuesta atacar sin guerra. */
+export interface Estado { accion: Accion; etiqueta: string; motivo: string; peligro?: string; coste?: number }
 
 export interface Objetivo {
   tipo: 'ejercito' | 'caravana';
@@ -56,7 +58,7 @@ export interface Objetivo {
   /** Solo columnas. */
   clase?: 'personal' | 'ejercito';
   heroeIds?: string[];
-  /** Solo columnas: lo que lleva cada caravana enganchada (qué, nunca cuánto). */
+  /** Solo columnas: lo que lleva cada caravana enganchada, también la de Fundación (qué, nunca cuánto). */
   caravanas?: string[][];
   /** Solo caravanas: va pegada a un ejército avistado, o sea adjunta (entonces se ataca/persigue al ejército). */
   adjunta?: boolean;
@@ -106,12 +108,15 @@ export function estados(p: ProyeccionJugador, o: Objetivo): Estado[] {
       : d! > encuentro ? 'Acércate más.'
         : protegido ? `A menos de ${radioDeProteccionMercenarios()} del campamento de mercenarios ${protegido.id} nadie inicia un combate.` : '');
 
+  const neutral = relacionCon(p, o.faccionId) === 'neutral', declara = neutral && (esCaravana || Boolean(o.caravanas?.length));
+
   const siguiendo = mi?.persiguiendo?.tipo === o.tipo && mi.persiguiendo.id === o.id;
   return [
     { accion: 'inspeccionar', etiqueta: 'Inspeccionar', motivo: inspeccionar },
     siguiendo ? { accion: 'soltar', etiqueta: 'Dejar de perseguir', motivo: '' } : { accion: 'perseguir', etiqueta: 'Perseguir', motivo: persigue },
-    // sin guerra con su Facción, atacar la declara (el motor pide `declaraGuerra`, con el arrastre por vasallaje)
-    { accion: 'atacar', etiqueta: esCaravana ? 'Interceptar' : o.teSigue ? 'Plantar cara' : 'Atacar', motivo: ataca, ...(relacionCon(p, o.faccionId) === 'neutral' ? { peligro: nombreDeFaccion(p, o.faccionId!) } : {}) },
+    // declarar la guerra lo pide el motor con `declaraGuerra`, y arrastra al vasallaje
+    { accion: 'atacar', etiqueta: esCaravana ? 'Interceptar' : o.teSigue ? 'Plantar cara' : 'Atacar', motivo: ataca || (declara && soyRecluta(p) ? 'Sería empezar una guerra, y un Recluta no puede.' : ''),
+      ...(declara ? { peligro: nombreDeFaccion(p, o.faccionId!) } : neutral && !hostil ? { coste: -(reglasReputacion()?.penalizacionAtaqueSinGuerra ?? 0) } : {}) },
     // seguir (solo cliente): solo quien decide a dónde va su columna; en una columna, si no, no sale; en una caravana sale apagado con su motivo
     ...(esCaravana ? [{ accion: 'seguir' as const, etiqueta: quienSigo() === o.id ? 'Dejar de seguir' : 'Seguir', motivo: motivoParaSeguir(p) }]
       : mi && puedeSeguir(p) ? [{ accion: 'seguir' as const, etiqueta: quienSigo() === o.id ? 'Dejar de seguir' : 'Seguir', motivo: '' }] : []),
@@ -143,7 +148,7 @@ export function htmlInformeDePlaza(p: ProyeccionJugador, id: string): string {
 
 export const deColumna = (p: ProyeccionJugador, x: EjercitoAvistado): Objetivo => ({
   tipo: 'ejercito', id: x.id, posicion: x.posicionActual, faccionId: x.faccionId, clase: x.tipo, heroeIds: x.heroeIds, teSigue: x.teSigue === true,
-  caravanas: x.caravanasAdjuntasIds.map((id) => (p.caravanasAvistadas ?? []).find((c) => c.id === id)?.recursos ?? []),
+  caravanas: [...x.caravanasAdjuntasIds, ...(x.caravanaFundacionId ? [x.caravanaFundacionId] : [])].map((id) => (p.caravanasAvistadas ?? []).find((c) => c.id === id)?.recursos ?? []),
 });
 // Adjunta = viaja pegada a un ejército avistado (misma posición): `escoltada` también es true con escolta cedida, que sí se puede perseguir e interceptar.
 export const deCaravana = (p: ProyeccionJugador, c: CaravanaAvistada): Objetivo => ({ tipo: 'caravana', id: c.id, posicion: c.posicionActual, faccionId: c.faccionId,
@@ -166,9 +171,9 @@ export function cablear(cont: HTMLElement, o: Objetivo, heroeId: string, ctx: Pa
       ctx.repintar();
       return;
     }
-    // sin guerra, atacar la declara: se confirma antes (Víctor 2026-12-14, como en Diplomacia)
+    // declarar la guerra se confirma antes (Víctor 2026-12-14, como en Diplomacia)
     const peligro = accion === 'atacar' ? boton.dataset.peligro : undefined;
-    if (peligro && !await confirmar(`${o.tipo === 'caravana' ? 'Interceptar su caravana' : 'Atacar su columna'} es declararles la guerra, y con ellos a su señor y a sus vasallos. Solo termina con la paz de las dos Facciones.`,
+    if (peligro && !await confirmar(`${o.tipo === 'caravana' ? 'Interceptar su caravana' : 'Atacar una columna con caravanas'} es declararles la guerra, y con ellos a su señor y a sus vasallos. Solo termina con la paz de las dos Facciones.`,
       { titulo: `¿Declarar la guerra a ${peligro}?`, aceptar: o.tipo === 'caravana' ? 'Declarar la guerra e interceptar' : 'Declarar la guerra y atacar', peligro: true })) return;
     // otra orden de movimiento del jugador corta el seguimiento
     if (accion === 'perseguir' || accion === 'atacar') dejarDeSeguir();

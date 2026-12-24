@@ -169,5 +169,6 @@ body:has(.jugador-panel:not([hidden]) > .cp) :is(.av-placas:not(:has(.av-placa:n
 }
 @media (max-height: 520px) {
   .av-pila { top: 8px; width: 360px; }
+  body:has(.mu-ventana:not([hidden])) .av-pila { left: auto; right: 62px; width: auto; transform: none; }
   .vp .av-lid { min-height: 140px; }
 }

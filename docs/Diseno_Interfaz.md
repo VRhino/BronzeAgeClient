@@ -272,12 +272,14 @@ remata cabeceras y paneles con la moldura clásica. `opacity: .5` para que sea s
   - **Bienes** (`baseBienes.ts`): tu almacén y tu carro, para pasar cosas de uno a otro si están a mano, y los víveres de tu columna;
   - **Hazañas** (`baseHazanas.ts`): lo que has hecho, tus combates y las plazas que conoces por dentro.
 - **El cerco** (`src/estilos/cerco.css`; maqueta aprobada por Víctor, 2026-12-23). Las cuentas (turno, próxima brecha, comida) van en `ui/cercoReglas.ts`; el motor decide:
-  - **Cercar** (`htmlPlantar`, `ui/cerco.ts`): desde la carta de una ciudad o la repisa, solo si mandas y estás a su pie. Lo que falta se dice en el pie, junto al botón apagado;
+  - **Cercar** (`htmlPlantar`, `ui/cerco.ts`): desde la carta de una ciudad o la repisa, solo si mandas y estás a su pie. Lo que falta se dice en el pie, junto al botón apagado. Si la ciudad era vuestra
+    hace menos de siete días lleva «Vuestra ventaja» y el precio de antes tachado; si está arrasada, dice desde cuándo se la puede asaltar;
   - **dentro del campamento** (`ui/cercoMundo.ts`): el mundo, con el blasón y la barra del cerco (comida, madera, héroes, brechas), su repisa (El cerco, El asalto, Quién está, Almacén, Levantarlo) y la puerta
     de salir. Se abre «El cerco» al entrar y «El asalto» cuando empieza. Quien no manda no ve «Levantarlo» ni «Ampliar»;
   - **te cercan**: cinta roja en la plaza y ventana «El cerco», la primera de la repisa, con el color del atacante (`.pz-cercada`; El cerco, La muralla, La hora);
-  - **quién va primero** (`htmlCola`): estandartes más altos cuanto más pesa cada Facción; seis y la tuya, y el resto se cuenta;
-  - **el final** (`ui/cercoFinal.ts`, `.cerco-sala`): a pantalla completa, encima de lo que haya. Tres cartas para elegir, dos si no es la capital; y cómo queda cada bando cuando el cerco se acaba. El reloj y
+  - **quién va primero** (`htmlCola`): estandartes más altos cuanto más pesa cada Facción; seis y la tuya, y el resto se cuenta. Quien perdió la ciudad lleva la chapa «Era suya» y va delante;
+  - **arrasada y reconquista en el mundo**: la marca de la ciudad usa el dibujo `arrasadaN` y dice «Arrasada» o «Era vuestra»; su carta y las noticias del mapa grande, hasta cuándo;
+  - **el final** (`ui/cercoFinal.ts`, `.cerco-sala`): a pantalla completa, encima de lo que haya. Tres cartas para elegir (quedársela, arrasarla, hacerla vasalla), dos si no es la capital; y cómo queda cada bando cuando el cerco se acaba. El reloj y
     el tributo se actualizan sin repintar, para no soltar la barra que se arrastra.
 - **Pantalla de carga** (`.pantalla-carga`, 0.102.0, petición de Víctor del 2026-11-02): al pasar del mundo a una plaza, un
   campamento o un pueblo, al volver y al entrar en la partida. Una imagen a pantalla completa (de la mesa de escalas 3D o de la

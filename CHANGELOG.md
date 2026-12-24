@@ -3,6 +3,19 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.122] — 2026-12-24 · Hasta los cimientos
+
+Novedades:
+- Al tomar una ciudad ya no se saquea: podéis arrasarla. Os lleváis parte de su oro y ella sigue siendo suya, pero baja de nivel, sin muralla y con edificios rotos. Una de nivel 1 desaparece para siempre.
+- A una ciudad arrasada no la asalta nadie en siete días. El mapa la enseña ardiendo y te dice hasta cuándo.
+- Si os quitan una ciudad tenéis siete días para reconquistarla con ventaja: cercarla cuesta la mitad, vais los primeros en el turno y no os piden prestigio.
+- Esperar turno ante una ciudad suma un 25 % más de peso cada día, sin tope.
+- Podéis atacar a una columna de otra Facción que vaya sin caravanas sin empezar una guerra. Cuesta 2 de reputación, y su carta lo dice antes.
+- Al acabar un cerco, los dos bandos ven cómo ha quedado la ciudad: su nivel, la gente que se ha ido y el oro que se han llevado.
+- Arreglado: en el móvil tumbado, el reloj de una petición tapaba el botón de cerrar de las ventanas del mundo.
+
+- Contrato del motor 0dd5ad5 (partida nueva): `arrasada_hasta_ms` y `reconquista` de la ciudad, `Cerco.reconquista`, los finales 1 a 3 y el motivo 8 de `cerco.acabado`. Dibujos nuevos `arrasada1` a `arrasada3`. Guía: el cerco, con dos capturas rehechas y una nueva.
+
 ## [0.271.121] — 2026-12-24 · Llamad a la puerta
 
 Novedades:

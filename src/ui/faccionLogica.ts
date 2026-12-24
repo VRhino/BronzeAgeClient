@@ -32,7 +32,7 @@ export const ciudadanosDe = (p: ProyeccionJugador, id: string): number => p.dire
 export const llena = (p: ProyeccionJugador, id: string): boolean => { const d = p.directorioFacciones?.find((f) => f.id === id); return d?.ciudadanosMaximo !== undefined && ciudadanosDe(p, id) >= d.ciudadanosMaximo; };
 export const esDeBots = (p: ProyeccionJugador, id: string): boolean => Boolean(laFaccion(p, id)?.esBot || p.directorioFacciones?.find((f) => f.id === id)?.esBot);
 
-interface ReglasReputacion { penalizacionRomperAlianza: number; penalizacionGuerraTrasRomperAlianza: number; ventanaGuerraTrasRomperAlianzaDias: number; bonusLiberarVasalloVoluntario: number; penalizacionRebelionParaSenora: number; umbralBajoParaEmbajador: number; bonusPrimerTratoDelDia: number; valorMinimoPrimerTratoOro: number }
+interface ReglasReputacion { penalizacionRomperAlianza: number; penalizacionGuerraTrasRomperAlianza: number; ventanaGuerraTrasRomperAlianzaDias: number; bonusLiberarVasalloVoluntario: number; penalizacionRebelionParaSenora: number; penalizacionAtaqueSinGuerra: number; umbralBajoParaEmbajador: number; bonusPrimerTratoDelDia: number; valorMinimoPrimerTratoOro: number }
 export const reglasReputacion = (): ReglasReputacion | null => bloqueDeDatos<ReglasReputacion>('REPUTACION');
 
 /** Lo que le queda a una propuesta, en tiempo real. */
