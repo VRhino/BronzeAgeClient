@@ -14,7 +14,7 @@
 import { anotarHechoMercenario, textoDeHechoMercenario } from './mercenarios';
 import { bloqueDeDatos, consultarEventos, tropasReclutables, type ReglasPrestigio } from '../apiCliente';
 import type { EventoDominio } from '../tiposDominio';
-import { esPeticionNueva, MINIMO_FORMACION } from './ejercitos';
+import { MINIMO_FORMACION } from './ejercitos';
 import { estadoCliente, textoEnTiempoReal } from './estadoCliente';
 import { nombreDeHeroe } from './nombres';
 import { enumerar, informeDeEvento, textoDeBotin, type InformeDeCombate } from './informeCombate';
@@ -33,7 +33,7 @@ import { anotarCalidadDeForja } from './armeriaForja';
 import { avisoDeCerco } from './cercoAvisos';
 import { anotarFinal } from './cercoFinal';
 import { avisoDeTramo, reglas } from './ordenPublico';
-import { avisarDeConvocatoriaDeOrden, avisarDeConvocatoriaDeSaqueo } from './avisoSaqueo';
+import { avisarDeConvocatoriaDeOrden, avisarDeConvocatoriaDeSaqueo, pilaDeAvisos } from './prisa';
 import { nombreDeEstructura } from './saqueo';
 import { TEXTO_DE_LIBERACION } from './ordenPublico';
 
@@ -62,8 +62,7 @@ export function loQueAbreElPrestigio(antes: number, ahora: number): string[] {
 export type CategoriaAviso = 'combate' | 'diplomacia' | 'movimientos' | 'inteligencia' | 'economia' | 'aedas' | 'orden';
 /** Orden y nombre de las categorías en el panel. */
 export const CATEGORIAS: readonly (readonly [CategoriaAviso, string])[] = [
-  ['combate', 'Combate'], ['diplomacia', 'Diplomacia'], ['orden', 'Orden público'], ['movimientos', 'Movimientos'], ['inteligencia', 'Inteligencia'], ['economia', 'Economía y tropas'],
-  ['aedas', 'Aedas y tecnología'],
+  ['combate', 'Combate'], ['diplomacia', 'Diplomacia'], ['orden', 'Orden'], ['movimientos', 'Ejércitos'], ['inteligencia', 'Espías'], ['economia', 'Bienes y tropas'], ['aedas', 'Aedas y saber'],
 ];
 
 export interface EntradaAviso {
@@ -114,40 +113,19 @@ export const historialDeAvisos = (): readonly EntradaAviso[] => historial;
 /** Cuenta GRUPOS (líneas), no eventos. */
 export const avisosNoLeidos = (): number => historial.filter((a) => !a.leido).length;
 export const hayPeligroSinLeer = (): boolean => historial.some((a) => !a.leido && a.clase === 'peligro');
-/** Marca como leído todo, solo lo urgente, o una categoría (sin los urgentes, que viven en su propia sección). */
-type Seccion = 'todos' | 'urgentes' | CategoriaAviso;
-const deSeccion = (a: EntradaAviso, que: Seccion): boolean => que === 'todos' || (que === 'urgentes' ? a.urgente : !a.urgente && a.categoria === que);
-export function marcarAvisosLeidos(que: Seccion = 'todos'): void {
-  const pendientes = historial.filter((a) => !a.leido && deSeccion(a, que));
-  if (pendientes.length === 0) return;
+const cambia = (): void => { guardar(); oyentes.forEach((cb) => cb()); };
+/** Da por vistos los avisos que digas. */
+export function marcarAvisosLeidos(cuales: (a: EntradaAviso) => boolean = () => true): void {
+  const pendientes = historial.filter((a) => !a.leido && cuales(a));
   pendientes.forEach((a) => { a.leido = true; });
-  guardar();
-  oyentes.forEach((cb) => cb());
+  if (pendientes.length) cambia();
 }
-
-/** Marca como leído un solo aviso (al pulsar su fila). */
-export function marcarAvisoLeido(i: number): void {
-  if (!historial[i] || historial[i]!.leido) return;
-  historial[i]!.leido = true;
-  guardar();
-  oyentes.forEach((cb) => cb());
-}
-
-/** Borra los avisos ya leídos de una sección (o todos). */
-export function borrarAvisosLeidos(que: Seccion): void {
-  const quedan = historial.filter((a) => !(a.leido && deSeccion(a, que)));
+/** Quita del historial los avisos que digas. */
+export function borrarAvisos(cuales: (a: EntradaAviso) => boolean): void {
+  const quedan = historial.filter((a) => !cuales(a));
   if (quedan.length === historial.length) return;
   historial = quedan;
-  guardar();
-  oyentes.forEach((cb) => cb());
-}
-
-/** Quita un aviso del historial (la × de su fila). */
-export function borrarAviso(i: number): void {
-  if (!historial[i]) return;
-  historial.splice(i, 1);
-  guardar();
-  oyentes.forEach((cb) => cb());
+  cambia();
 }
 
 function guardar(): void {
@@ -176,14 +154,14 @@ function cargar(gameId: string, heroeId: string): number | null {
   }
 }
 
-/** Un aviso flotante que vale en cualquier pantalla (`.aviso-global`). */
+/** Un aviso flotante que vale en cualquier pantalla (`.aviso-global`), bajo lo que corre prisa. */
 export function mostrar(texto: string, peligro = false): void {
   let el = document.querySelector<HTMLElement>('.aviso-global');
   if (!el) {
     el = document.createElement('div');
     el.className = 'aviso-global';
     el.setAttribute('role', 'status');
-    document.body.appendChild(el);
+    pilaDeAvisos().append(el);
   }
   el.classList.toggle('peligro', peligro);
   el.textContent = texto;
@@ -364,9 +342,6 @@ export function procesar(e: EventoDominio, heroeId: string, modo: Modo): void {
     const meToca = mio || p?.liderId === heroeId || (p?.heroesIds ?? []).includes(heroeId);
     let texto: string | null = null;
     switch (e.codigo) {
-      case 'convocatoria.union_pedida':
-        if (p?.liderId === heroeId && !mio && esPeticionNueva(p.heroeId ?? '', p.expiraEn ?? 0)) texto = `${quien} pide unirse a tu ejército en preparación: tienes ${textoEnTiempoReal((p.expiraEn ?? 0) - (proy?.instante ?? 0))} para contestar.`;
-        break;
       case 'convocatoria.unido': texto = mio ? 'Te has unido al ejército en preparación: esperad a que su Líder pulse «Salir con el ejército».' : meToca ? `${quien} se une al ejército en preparación.` : null; break;
       case 'convocatoria.seleccion_cambiada': texto = !mio && meToca ? `${quien} cambia su tropa en el ejército en preparación.` : null; break;
       case 'convocatoria.union_rechazada': texto = mio ? 'El Líder ha rechazado tu petición de unirte al ejército.' : null; break;
@@ -375,9 +350,7 @@ export function procesar(e: EventoDominio, heroeId: string, modo: Modo): void {
       case 'convocatoria.partio': texto = meToca ? 'El ejército sale: su Líder lo dirige con clics en el mapa.' : null; break;
     }
     if (!texto) return;
-    // Solo pedir unirse exige decisión; lo demás informa y se agrupa por tipo.
-    const urgente = e.codigo === 'convocatoria.union_pedida';
-    anotar({ ...base, texto, clase: 'mirada', titulo: 'Ejército en preparación', categoria: 'movimientos', urgente, clave: e.codigo }, modo, urgente);
+    anotar({ ...base, texto, clase: 'mirada', titulo: 'Ejército en preparación', categoria: 'movimientos', urgente: false, clave: e.codigo }, modo);
     return;
   }
   if (e.codigo === 'heroe.nivel_subio') {
@@ -442,14 +415,12 @@ export function procesar(e: EventoDominio, heroeId: string, modo: Modo): void {
     anotar({ ...base, texto, clase: 'mirada', titulo: 'Ejército en el campamento', categoria: 'movimientos', urgente: false, clave: e.codigo }, modo);
     return;
   }
-  if (e.codigo === 'columna.union_pedida' || e.codigo === 'columna.union_rechazada' || e.codigo === 'columna.union_en_campo') {
-    // Unirse en campo (backend 2026-10-08): al Líder le llega la petición (10 s para contestar) y al solicitante, la respuesta.
-    const p = e.payload as { heroeId?: string; liderId?: string; expiraEn?: number } | undefined;
+  if (e.codigo === 'columna.union_rechazada' || e.codigo === 'columna.union_en_campo') {
+    // Unirse en campo: la respuesta, al solicitante. La petición, al Líder, va con su reloj (`prisa.ts`).
+    const p = e.payload as { heroeId?: string } | undefined;
     const proy = estadoCliente.proyeccionUltima;
-    const quien = proy && p?.heroeId ? nombreDeHeroe(proy, p.heroeId) : 'Un héroe';
     let texto: string | null = null;
-    if (e.codigo === 'columna.union_pedida' && p?.liderId === heroeId && p.heroeId !== heroeId && esPeticionNueva(p.heroeId ?? '', p.expiraEn ?? 0)) texto = `${quien} pide unirse a tu ejército: tienes ${textoEnTiempoReal((p.expiraEn ?? 0) - (proy?.instante ?? 0))} para contestar, en Ejército.`;
-    else if (e.codigo === 'columna.union_rechazada' && p?.heroeId === heroeId) texto = 'El Líder ha rechazado tu petición de unirte al ejército.';
+    if (e.codigo === 'columna.union_rechazada' && p?.heroeId === heroeId) texto = 'El Líder ha rechazado tu petición de unirte al ejército.';
     else if (e.codigo === 'columna.union_en_campo' && p?.heroeId === heroeId) {
       const mia = proy?.ejercitos.find((c) => c.participantes.some((x) => x.heroeId === heroeId));
       texto = mia?.formacion
@@ -457,8 +428,7 @@ export function procesar(e: EventoDominio, heroeId: string, modo: Modo): void {
         : 'Te has unido al ejército: ahora sigues su destino.';
     }
     if (!texto) return;
-    const urgente = e.codigo === 'columna.union_pedida';
-    anotar({ ...base, texto, clase: 'mirada', titulo: 'Unirse en campo', categoria: 'movimientos', urgente, clave: e.codigo }, modo, e.codigo !== 'columna.union_en_campo');
+    anotar({ ...base, texto, clase: 'mirada', titulo: 'Unirse en campo', categoria: 'movimientos', urgente: false, clave: e.codigo }, modo);
     return;
   }
   if (e.codigo === 'bandidos.caravana_interceptada') {

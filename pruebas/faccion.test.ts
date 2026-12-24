@@ -218,24 +218,24 @@ describe('Tablón', () => {
   test('cada uno acepta las suyas; lo de todos lo cobra el Rey', async () => {
     elegirEnFaccion('tablon');
     const v = ventana(proy({ mia: { tablon } }));
-    await v.toca('data-fa-acepta', 'Sola');
-    await v.toca('data-fa-cobra', 'Juntos');
+    await v.toca('data-tablon-acepta', 'Sola');
+    await v.toca('data-tablon-cobra', 'Juntos');
     expect(v.ejecutar.mock.calls).toEqual([['aceptarMision', { duenoId: 'f-1', misionId: 'Sola' }], ['reclamarRecompensa', { duenoId: 'f-1', misionId: 'Juntos' }]]);
     const otro = ventana(proy({ mia: { ...comoOtro, tablon } }));
-    expect(otro.ve()).not.toContain('data-fa-cobra');
+    expect(otro.ve()).not.toContain('data-tablon-cobra');
     expect(otro.lee()).toContain('La cobra el Rey');
-    expect(otro.ve()).not.toContain('data-fa-elige');
+    expect(otro.ve()).not.toContain('data-tablon-elige');
   });
 
   test('el Rey elige las de la semana que viene a partir de las que iban a salir', async () => {
     elegirEnFaccion('tablon');
     const v = ventana(proy({ mia: { tablon } }));
-    await v.toca('data-fa-elige', 'si');
-    await v.toca('data-fa-marca', 'diaria:Juntos');
-    await v.toca('data-fa-marca', 'diaria:Sola');
-    await v.toca('data-fa-elige', 'guarda');
+    await v.toca('data-tablon-elige', 'si');
+    await v.toca('data-tablon-marca', 'diaria:Juntos');
+    await v.toca('data-tablon-marca', 'diaria:Sola');
+    await v.toca('data-tablon-elige', 'guarda');
     expect(v.ejecutar.mock.calls).toEqual([['elegirTablon', { duenoId: 'f-1', diariasIds: ['Juntos'], semanalesIds: [] }]]);
-    expect(v.ve()).toContain('data-fa-elige="si"');
+    expect(v.ve()).toContain('data-tablon-elige="si"');
   });
 });
 

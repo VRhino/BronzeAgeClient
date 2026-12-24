@@ -12,6 +12,7 @@
   .ciudad-screen:has(.jugador-panel:not([hidden]) > .bp) :is(.pz-salir, .pz-medidores) { visibility: hidden; }
   .ciudad-screen:has(.jugador-panel:not([hidden]) > .bp) .pz-barra { left: 350px; transform: none; }
   .ciudad-screen:has(.jugador-panel:not([hidden]) > .bp) .pz-riel { left: 16px; transform: none; }
+  body:has(.ciudad-screen .jugador-panel:not([hidden]) > .bp) .chat-raiz:not(.abierto) { --chat-izq: 16px; --chat-abajo: 140px; }
   .ciudad-screen:has(.jugador-panel:not([hidden]) > .bp) .pz-riel button { flex-basis: 64px; width: 64px; font-size: 11px; }
 }
 .bp-fantasma { position: fixed; z-index: 100; transform: translate(-50%, -50%); pointer-events: none; filter: drop-shadow(0 6px 6px #0009); }

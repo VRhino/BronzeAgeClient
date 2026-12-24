@@ -160,22 +160,3 @@ export function cablearPanelEjercito(raiz: ParentNode, p: ProyeccionJugador, eje
     if (mi) void enviar(b, 'responderPeticionDeUnion', { ejercitoId: mi.id, heroeId: p.heroeId, solicitanteId: b.dataset.peticion, aceptar: b.dataset.aceptar === 'si' });
   }));
 }
-
-/** Peticiones de unión a tu ejército ya avisadas (`heroeId@expiraEn`, el mismo `expiraEn` en la petición y en el evento `columna.union_pedida`): el aviso por
- * evento y el de sondeo no se duplican. */
-const peticionesAvisadas = new Set<string>();
-
-/** `true` la primera vez que se ve esa petición. */
-export function esPeticionNueva(heroeId: string, expiraEn: number): boolean {
-  const clave = `${heroeId}@${expiraEn}`;
-  if (peticionesAvisadas.has(clave)) return false;
-  peticionesAvisadas.add(clave);
-  return true;
-}
-
-/** Las peticiones vivas a tu ejército que aún no avisaste, por sondeo (por si el evento `columna.union_pedida` no llega a tiempo). */
-export function peticionesNuevas(p: ProyeccionJugador): { heroeId: string; expiraEn: number }[] {
-  const mi = miColumna(p);
-  if (!mi || mi.liderId !== p.heroeId) return [];
-  return peticionesVivas(mi, p.instante).filter((x) => esPeticionNueva(x.heroeId, x.expiraEn));
-}

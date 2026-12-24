@@ -1,28 +1,13 @@
-// MISIONES (motor f859ef5, `Docs/Mechanics/Misiones.md`; diseño en el doc «Interfaz de misiones del cliente de jugador», 2026-10-27).
-// Tres dueños: el héroe, la plaza donde estás dentro y tu Facción. No se aceptan: el motor activa cada una al cumplirse su previa, y las
-// siguientes son sorpresa (no se enseñan antes). Lo que el jugador «acepta» es SEGUIRLA: fijarla en el rastreador (3 como mucho), que se
-// guarda en este navegador por partida y héroe. Cumplir no da la recompensa: se pide con `reclamarRecompensa { duenoId, misionId }`.
-//   ventana   el botón «Misiones» de la barra: una ventana centrada como el diario de WoW, con los nombres a la izquierda (Mías · Mi plaza ·
-//             Mi Facción) y la misión abierta a la derecha, con sus botones abajo; la barra lleva una insignia de las que puedes reclamar
-//   plaza     la subpestaña «Misiones» del Centro urbano (`SUBPESTANA_MISIONES`, en `ganchos.ts`)
-//   Facción   la lista de la Facción al pie de su pestaña
-//   rastreador las seguidas, arriba a la derecha en el mundo y al principio de la columna izquierda en la plaza y el campamento
+// Las misiones, sin pintar (`Docs/Mechanics/Misiones.md`): las tuyas, las de la plaza donde estás dentro, las de tu Facción y las que has cogido de un tablón. Las primeras se activan solas al
+// cumplirse su previa. «Seguir» una la fija en pantalla (`misionesEnPantalla.ts`): se guarda en este navegador, por partida y héroe. La recompensa se pide con `reclamarRecompensa`.
 import { textosDeMisiones, type ProyeccionJugador } from '../apiCliente';
 import type { Mision } from '../tiposDominio';
-import { premiosDeMision, textoDePremios, type CobroMision } from './recompensasMision';
 import { estadoCliente } from './estadoCliente';
-import { ayuda } from './ayuda';
-import { cablearPlegables, plegable } from './plegable';
-import type { Ejecutar } from './panelCarro';
-import type { SubpestanaPlaza } from './ganchos';
-import { mostrar as mostrarAviso } from './avisos';
-import { columnaDeGuias } from './caminoPrimeraPlaza';
-
-type Escapar = (valor: string) => string;
-export type DuenoMision = 'heroe' | 'plaza' | 'faccion';
+import { premiosDeMision, type CobroMision, type Premio } from './recompensasMision';
+import { cobrablesDeTablon, laTuya, premiosDeTablon, quienCobra, tablonDeFaccion, tablonDePlaza } from './tablonLogica';
 
 /** Lo que se sigue como mucho a la vez (decisión de Víctor del 2026-10-27). */
-const MAX_SEGUIDAS = 3;
+export const MAX_SEGUIDAS = 3;
 
 /** Textos de reserva mientras el motor no publique su catálogo en `GET /v1/datos` (pedido el 2026-10-27; allí mandan los suyos). */
 const TEXTOS: Record<string, { titulo: string; texto: string }> = {
@@ -75,7 +60,7 @@ const CONTADOR: Record<string, string> = {
 
 /** Título y texto de una misión: los del motor (catálogo de `GET /v1/datos`) si ya los publica, si no los de reserva. */
 export function textoDeMision(id: string, propio?: { titulo?: string; texto?: string }): { titulo: string; texto: string; explicacion?: string } {
-  const delMotor = textosDeMisiones(() => estadoCliente.proyeccionUltima && alCambiar?.());
+  const delMotor = textosDeMisiones();
   const base = delMotor?.misiones[id] ?? TEXTOS[id] ?? { titulo: id, texto: '' };
   return { ...base, ...(propio?.titulo && { titulo: propio.titulo }), ...(propio?.texto && { texto: propio.texto }) };
 }
@@ -85,52 +70,61 @@ export function nombreDeContador(c: string): string {
   return textosDeMisiones()?.contadores[c] ?? CONTADOR[c] ?? c;
 }
 
-const PESTANAS: [DuenoMision, string][] = [['heroe', 'Mías'], ['plaza', 'Mi plaza'], ['faccion', 'Mi Facción']];
-let alCambiar: (() => void) | undefined;
+type DuenoCadena = 'heroe' | 'plaza' | 'faccion';
+export type DuenoMision = DuenoCadena | 'tablon';
+const DUENOS: readonly DuenoMision[] = ['heroe', 'plaza', 'faccion', 'tablon'];
 
-/** Las misiones visibles de un dueño, y su id de dueño para reclamar (`undefined` si ahora no se ve ese dueño). */
-function delDueno(p: ProyeccionJugador, d: DuenoMision): { misiones: Mision[]; duenoId?: string } {
-  const m = p.misiones;
-  if (d === 'heroe') return { misiones: m?.heroe ?? [], duenoId: p.heroeId };
-  if (d === 'plaza') return { misiones: m?.plaza ?? [], duenoId: m?.plazaId };
-  return { misiones: m?.faccion ?? [], duenoId: p.faccionId ?? undefined };
+/** Una misión como se enseña, venga de donde venga. */
+export interface MisionVista extends Pick<Mision, 'id' | 'estado' | 'condiciones'> {
+  /** La que la distingue de todas: «heroe:H7», «tablon:as-3:PS2». */
+  clave: string;
+  dueno: DuenoMision;
+  duenoId: string;
+  titulo: string;
+  texto: string;
+  explicacion?: string;
+  premios: Premio[];
+  /** Por qué no la cobras tú; vacío, si la cobras tú. */
+  quien: string;
 }
 
-/** Quién reclama (Misiones §4): las tuyas, tú; las de una plaza, su Gobernador o, sin Gobernador, un residente; las de la Facción, su Rey. */
-function quienReclama(p: ProyeccionJugador, d: DuenoMision): string | null {
-  if (d === 'heroe') return null;
-  if (d === 'faccion') return p.facciones.find((f) => f.id === p.faccionId)?.reyId === p.heroeId ? null : 'La reclama el Rey de tu Facción.';
-  const a = p.asentamientos.find((x) => x.id === p.misiones?.plazaId);
-  if (!a) return 'La reclama el Gobernador de la plaza.';
-  const gobernador = a.cargos?.gobernadorId;
-  if (gobernador) return gobernador === p.heroeId ? null : 'La reclama el Gobernador de la plaza.';
-  const reside = (a.casasCompradas ?? []).includes(p.heroeId);
-  return reside ? null : 'Sin Gobernador, la reclama un residente de la plaza.';
-}
+const COBRO: Record<DuenoCadena, CobroMision> = { heroe: 'personal', plaza: 'plaza', faccion: 'faccion' };
 
-/** Las cumplidas que tú puedes reclamar ya (la insignia del botón Misiones). */
-export function misionesPorReclamar(p: ProyeccionJugador): number {
-  return PESTANAS.reduce((n, [d]) => n + (quienReclama(p, d) ? 0 : delDueno(p, d).misiones.filter((m) => m.estado === 'cumplida').length), 0);
+/** Las misiones de un dueño que se ven ahora. */
+export function misionesDe(p: ProyeccionJugador, dueno: DuenoMision): MisionVista[] {
+  if (dueno === 'tablon') {
+    return [tablonDePlaza(p), tablonDeFaccion(p)].flatMap((t) => (t?.tablon.misiones ?? []).flatMap((m): MisionVista[] => {
+      const x = m.definicion, mia = x.tipo === 'individual' ? laTuya(p, m) : undefined;
+      return !mia || mia.estado === 'caducada' ? [] : [{
+        clave: `tablon:${t!.id}:${x.id}`, dueno, duenoId: t!.id, id: x.id, titulo: x.titulo || x.id, texto: x.texto, ...(x.explicacion ? { explicacion: x.explicacion } : {}),
+        estado: mia.estado === 'en_curso' ? 'activa' : mia.estado, condiciones: mia.condiciones, premios: premiosDeTablon(x, t!), quien: '',
+      }];
+    }));
+  }
+  const m = p.misiones, duenoId = dueno === 'heroe' ? p.heroeId : dueno === 'plaza' ? m?.plazaId : p.faccionId;
+  if (!duenoId) return [];
+  const quien = dueno === 'heroe' ? '' : quienCobra(p, dueno, duenoId);
+  return (m?.[dueno] ?? []).map((x) => ({
+    clave: `${dueno}:${x.id}`, dueno, duenoId, id: x.id, ...textoDeMision(x.id, x), estado: x.estado, condiciones: x.condiciones, quien,
+    premios: premiosDeMision({ participacion: x.participacion, xp: x.recompensaExperiencia }, x.recompensas, COBRO[dueno]),
+  }));
 }
+export const laMision = (p: ProyeccionJugador, clave: string): MisionVista | undefined => misionesDe(p, clave.split(':')[0] as DuenoMision).find((m) => m.clave === clave);
 
-const COBRO: Record<DuenoMision, CobroMision> = { heroe: 'personal', plaza: 'plaza', faccion: 'faccion' };
-/** La fija de su tipo (plaza → participación, Facción → XP) y la lista libre (recompensas flexibles, motor 168a3be). */
-const premios = (d: DuenoMision, m: Mision) => premiosDeMision({ participacion: m.participacion, xp: m.recompensaExperiencia }, m.recompensas, COBRO[d]);
-const recompensa = (d: DuenoMision, m: Mision): string => textoDePremios(premios(d, m));
+/** Las cumplidas de un dueño que puedes cobrar tú; las de la plaza, con las de su tablón. */
+export const porCobrar = (p: ProyeccionJugador, dueno: DuenoCadena): number =>
+  misionesDe(p, dueno).filter((m) => m.estado === 'cumplida' && !m.quien).length + (dueno === 'plaza' ? cobrablesDeTablon(p, tablonDePlaza(p)).length : 0);
+/** Lo que avisa el estandarte de Misiones. */
+export const misionesPorReclamar = (p: ProyeccionJugador): number => porCobrar(p, 'heroe') + porCobrar(p, 'plaza') + porCobrar(p, 'faccion');
 
-function barras(m: Mision, e: Escapar, fino = false): string {
-  return m.condiciones.map((c) => {
-    const k = c.umbral > 0 ? Math.min(1, c.avance / c.umbral) : 1;
-    return `<div class="mision-cond${fino ? ' fino' : ''}"><div class="mision-barra"><span style="width:${Math.round(k * 100)}%"></span></div>${fino ? '' : `<small>${Math.min(c.avance, c.umbral)} / ${c.umbral} ${e(nombreDeContador(c.contador))}</small>`}</div>`;
-  }).join('');
-}
+/** Lo hecho de una misión, de 0 a 1. */
+export const parteHecha = (m: Pick<MisionVista, 'condiciones'>): number => (m.condiciones.length ? m.condiciones.reduce((s, c) => s + Math.min(1, c.avance / Math.max(1, c.umbral)), 0) / m.condiciones.length : 1);
 
 // ---------------------------------------------------------------- seguir (en este navegador, por partida y héroe)
 
 interface Seguimiento { seguidas: string[]; conocidas: string[]; nuevas: string[]; plegado: boolean }
 let seguimiento: Seguimiento | null = null;
 let claveSeguimiento = '';
-const claveDe = (d: DuenoMision, id: string): string => `${d}:${id}`;
 
 function cargarSeguimiento(p: ProyeccionJugador): Seguimiento | null {
   const clave = `bac_misiones_${estadoCliente.gameIdActivo}_${p.heroeId}`;
@@ -149,275 +143,64 @@ function guardarSeguimiento(): void {
 }
 
 /**
- * Tras cada proyección: lo que aparece nuevo se avisa y se marca «nueva»; las tuyas entran solas en el rastreador mientras haya hueco. La
- * primera vez (héroe nuevo o navegador nuevo) no avisa de nada: sigue las tuyas que ya están en marcha (H1 y H13 al empezar).
+ * Tras cada proyección: lo que aparece nuevo se marca y se avisa; las tuyas y las que coges de un tablón entran solas en pantalla mientras haya hueco. La primera vez (héroe o navegador
+ * nuevos) no avisa de nada.
  */
 export function actualizarSeguimiento(p: ProyeccionJugador, avisar: (texto: string) => void): void {
-  const previo = cargarSeguimiento(p);
-  const vivas = PESTANAS.flatMap(([d]) => delDueno(p, d).misiones.filter((m) => m.estado !== 'reclamada').map((m) => ({ d, m })));
+  const previo = cargarSeguimiento(p), todas = DUENOS.flatMap((d) => misionesDe(p, d)), vivas = todas.filter((m) => m.estado !== 'reclamada');
   if (!previo) {
-    seguimiento = { seguidas: vivas.filter((x) => x.d === 'heroe').slice(0, MAX_SEGUIDAS).map((x) => claveDe(x.d, x.m.id)), conocidas: vivas.map((x) => claveDe(x.d, x.m.id)), nuevas: [], plegado: false };
+    seguimiento = { seguidas: vivas.filter((m) => m.dueno === 'heroe').slice(0, MAX_SEGUIDAS).map((m) => m.clave), conocidas: vivas.map((m) => m.clave), nuevas: [], plegado: false };
     guardarSeguimiento();
     return;
   }
-  let cambio = false;
-  for (const { d, m } of vivas) {
-    const k = claveDe(d, m.id);
-    if (previo.conocidas.includes(k)) continue;
-    previo.conocidas.push(k);
-    previo.nuevas.push(k);
-    if (d === 'heroe' && previo.seguidas.length < MAX_SEGUIDAS) previo.seguidas.push(k);
-    avisar(`Nueva misión: ${textoDeMision(m.id, m).titulo}`);
-    cambio = true;
+  const antes = JSON.stringify(previo);
+  for (const m of vivas) {
+    if (previo.conocidas.includes(m.clave)) continue;
+    previo.conocidas.push(m.clave);
+    if (m.dueno !== 'tablon') { previo.nuevas.push(m.clave); avisar(`Nueva misión: ${m.titulo}`); }
+    if ((m.dueno === 'heroe' || m.dueno === 'tablon') && previo.seguidas.length < MAX_SEGUIDAS) previo.seguidas.push(m.clave);
   }
-  // Las reclamadas salen del rastreador (las de una plaza que ya no se ve se quedan: siguen siendo tuyas).
-  const reclamadas = new Set(PESTANAS.flatMap(([d]) => delDueno(p, d).misiones.filter((m) => m.estado === 'reclamada').map((m) => claveDe(d, m.id))));
-  const antes = previo.seguidas.length;
-  previo.seguidas = previo.seguidas.filter((k) => !reclamadas.has(k));
-  if (cambio || previo.seguidas.length !== antes) guardarSeguimiento();
+  // se dejan las cobradas y las de un tablón a la vista que ya no están (las que no se ven ahora siguen siendo tuyas); una de tablón se puede volver a coger: se olvida
+  const viva = new Set(vivas.map((m) => m.clave)), vistos = new Set([tablonDePlaza(p)?.id, tablonDeFaccion(p)?.id]);
+  const fuera = (k: string): boolean => !viva.has(k) && (k.startsWith('tablon:') ? vistos.has(k.split(':')[1]) : todas.some((m) => m.clave === k));
+  previo.seguidas = previo.seguidas.filter((k) => !fuera(k));
+  previo.conocidas = previo.conocidas.filter((k) => !k.startsWith('tablon:') || !fuera(k));
+  if (JSON.stringify(previo) !== antes) guardarSeguimiento();
 }
+
+/** Las que sigues y se ven ahora. */
+export const seguidas = (p: ProyeccionJugador): MisionVista[] => (cargarSeguimiento(p)?.seguidas ?? []).flatMap((k) => { const m = laMision(p, k); return m && m.estado !== 'reclamada' ? [m] : []; });
 
 /** Si sigues en pantalla una misión, si ya no te caben más y si aún no la has visto. */
-export function seguimientoDe(p: ProyeccionJugador, d: DuenoMision, id: string): { seguida: boolean; lleno: boolean; nueva: boolean } {
-  const s = cargarSeguimiento(p), k = claveDe(d, id), seguida = s?.seguidas.includes(k) ?? false;
-  return { seguida, lleno: !seguida && (s?.seguidas.length ?? 0) >= MAX_SEGUIDAS, nueva: s?.nuevas.includes(k) ?? false };
+export function seguimientoDe(p: ProyeccionJugador, clave: string): { seguida: boolean; lleno: boolean; nueva: boolean } {
+  const s = cargarSeguimiento(p), seguida = s?.seguidas.includes(clave) ?? false;
+  return { seguida, lleno: !seguida && seguidas(p).length >= MAX_SEGUIDAS, nueva: s?.nuevas.includes(clave) ?? false };
 }
 
-// ---------------------------------------------------------------- tarjetas y listas
-
-/**
- * Una misión de la lista (la plaza y la Facción), con aire de juego (2026-11-02): sello de su estado (📜 en curso, 🏆 cumplida), sus objetivos en
- * barras, la recompensa en etiquetas con icono como en el diario, «🎁 Reclamar» que brilla cuando está cumplida y ◆ para seguirla.
- */
-function tarjeta(p: ProyeccionJugador, d: DuenoMision, m: Mision, e: Escapar): string {
-  const t = textoDeMision(m.id, m);
-  const k = claveDe(d, m.id);
+/** Sigue una misión o la deja. Si no caben, sale la primera que ahora no se ve. */
+export function alternarSeguida(p: ProyeccionJugador, clave: string): void {
   const s = cargarSeguimiento(p);
-  const seguida = s?.seguidas.includes(k) ?? false;
-  const nueva = s?.nuevas.includes(k) ?? false;
-  const otro = quienReclama(p, d);
-  const lleno = !seguida && (s?.seguidas.length ?? 0) >= MAX_SEGUIDAS;
-  const seguir = m.estado === 'reclamada' ? ''
-    : `<button class="mision-seguir${seguida ? ' activa' : ''}" type="button" data-mision-seguir="${e(k)}"${lleno ? ` disabled title="Ya sigues ${MAX_SEGUIDAS}: deja de seguir alguna"` : ` title="${seguida ? 'Dejar de seguirla' : 'Seguirla en pantalla'}"`} aria-pressed="${seguida}">${seguida ? '◆ Siguiendo' : '◇ Seguir'}</button>`;
-  const reclamar = m.estado !== 'cumplida' ? '' : otro
-    ? `<small class="mision-quien">${e(otro)}</small>`
-    : `<button class="mision-reclamar" type="button" data-mision-reclamar="${e(m.id)}" data-dueno="${d}">🎁 Reclamar</button>`;
-  return `<div class="mision mision-${m.estado}${nueva ? ' mision-sin-leer' : ''}" data-mision="${e(k)}">
-    <div class="mision-cab"><span class="mision-sello" aria-hidden="true">${m.estado === 'cumplida' ? '🏆' : '📜'}</span><strong>${e(t.titulo)}</strong>${nueva ? '<span class="mision-nueva">nueva</span>' : ''}${seguir}</div>
-    ${t.texto ? `<p class="mision-texto">${e(t.texto)}</p>` : ''}
-    ${t.explicacion ? `<details class="mision-explicacion"><summary>Más</summary><p>${e(t.explicacion)}</p></details>` : ''}
-    ${m.estado === 'activa' ? barras(m, e) : ''}
-    <div class="mision-pie"><div class="diario-premios">${htmlRecompensas(d, m, e)}</div>${reclamar}</div>
-  </div>`;
-}
-
-/** La lista de un dueño: primero las cumplidas por reclamar, luego las activas y, plegadas al final, las reclamadas. */
-function htmlListaMisiones(p: ProyeccionJugador, d: DuenoMision, e: Escapar): string {
-  const { misiones, duenoId } = delDueno(p, d);
-  if (!duenoId) return `<p class="mapa-lista-vacia">${d === 'plaza' ? 'Las misiones de una plaza solo se ven estando dentro de ella.' : 'Sin Facción no hay misiones de Facción.'}</p>`;
-  const de = (estado: Mision['estado']): Mision[] => misiones.filter((m) => m.estado === estado);
-  const hechas = de('reclamada');
-  const cumplidas = de('cumplida');
-  const vivas = [...cumplidas, ...de('activa')];
-  const cab = `<div class="obra-titulo"><span class="faction-kicker">${d === 'plaza' ? 'Misiones de la plaza' : d === 'faccion' ? 'Misiones de la Facción' : 'Tus misiones'}</span><span class="obra-chip" title="En marcha">📜 ${vivas.length - cumplidas.length}</span>${cumplidas.length ? `<span class="obra-chip activa" title="Cumplidas, por reclamar">🏆 ${cumplidas.length}</span>` : ''}${ayuda('plaza:misiones', `Se activan solas: cuando se cumple una, aparecen las que venían detrás. Sigue hasta ${MAX_SEGUIDAS} para verlas en pantalla. La recompensa no llega sola: pulsa Reclamar cuando esté cumplida.`)}</div>`;
-  return `${cab}${vivas.length ? `<div class="misiones-cartas">${vivas.map((m) => tarjeta(p, d, m, e)).join('')}</div>` : '<p class="mapa-lista-vacia">Ninguna en marcha ahora.</p>'}
-    ${hechas.length ? `<details class="misiones-hechas"><summary>✔ Hechas: ${hechas.length}</summary><div class="misiones-hechas-lista">${hechas.map((m) => `<span class="mision-hecha" title="${e(recompensa(d, m))}">✔ ${e(textoDeMision(m.id, m).titulo)}</span>`).join('')}</div></details>` : ''}`;
-}
-
-// ---------------------------------------------------------------- la ventana (como el diario de misiones de WoW)
-
-/** La misión abierta en la ventana (`dueño:id`); `null` = la primera que haya. Vive entre repintados. */
-let seleccionada: string | null = null;
-
-/** Las misiones de la ventana en el orden de su lista: por dueño, primero las cumplidas, luego las activas; las hechas, aparte. */
-function entradas(p: ProyeccionJugador): { d: DuenoMision; m: Mision }[] {
-  return PESTANAS.flatMap(([d]) => {
-    const ms = delDueno(p, d).misiones;
-    return [...ms.filter((m) => m.estado === 'cumplida'), ...ms.filter((m) => m.estado === 'activa'), ...ms.filter((m) => m.estado === 'reclamada')].map((m) => ({ d, m }));
-  });
-}
-
-function elegida(p: ProyeccionJugador): { d: DuenoMision; m: Mision } | undefined {
-  const todas = entradas(p);
-  return todas.find((x) => claveDe(x.d, x.m.id) === seleccionada) ?? todas.find((x) => x.m.estado !== 'reclamada') ?? todas[0];
-}
-
-/** Las recompensas en etiquetas, como la parte «Recompensas» del diario. */
-function htmlRecompensas(d: DuenoMision, m: Mision, e: Escapar): string {
-  const r = premios(d, m).map((x) => `<span class="diario-premio ${x.tipo}${x.fija ? ' fija' : ''}" title="${e(x.destino)}${x.fija ? ' · recompensa fija' : ''}"><span class="diario-premio-icono">${x.icono}</span><strong>${e(x.cifra)}</strong> ${e(x.nombre)}</span>`);
-  return r.join('') || '<span class="diario-premio">Sin recompensa</span>';
-}
-
-/** La columna de la izquierda: los nombres por grupo (Mías, Mi plaza, Mi Facción), con su estado; las hechas, plegadas al final de cada grupo. */
-function htmlIndice(p: ProyeccionJugador, abierta: string | undefined, e: Escapar): string {
-  const s = cargarSeguimiento(p);
-  const item = (d: DuenoMision, m: Mision): string => {
-    const k = claveDe(d, m.id);
-    const marcas = `${s?.seguidas.includes(k) ? '<i class="diario-seguida" title="La sigues">◆</i>' : ''}${s?.nuevas.includes(k) ? '<i class="diario-nueva" title="Nueva">nueva</i>' : ''}`;
-    const nueva = s?.nuevas.includes(k) && k !== abierta;
-    return `<button class="diario-item diario-${m.estado}${nueva ? ' diario-item-nueva' : ''}${k === abierta ? ' activo' : ''}" type="button" data-mision-abrir="${e(k)}"><span>${e(textoDeMision(m.id, m).titulo)}</span>${marcas}${m.estado === 'cumplida' ? '<i class="diario-lista">✓</i>' : ''}</button>`;
-  };
-  return PESTANAS.map(([d, nombre]) => {
-    const { misiones, duenoId } = delDueno(p, d);
-    const vivas = [...misiones.filter((m) => m.estado === 'cumplida'), ...misiones.filter((m) => m.estado === 'activa')];
-    const hechas = misiones.filter((m) => m.estado === 'reclamada');
-    const vacio = !duenoId ? (d === 'plaza' ? 'Solo dentro de una plaza.' : 'Sin Facción.') : vivas.length ? '' : 'Ninguna en marcha.';
-    const nuevas = s?.nuevas.filter((k) => k.startsWith(`${d}:`) && k !== abierta).length ?? 0;
-    const cab = `<span class="diario-grupo-nombre">${nombre}</span>${nuevas ? `<i class="diario-nueva" title="Sin leer">${nuevas}</i>` : ''}<small>${vivas.length}</small>`;
-    const cuerpo = `${vivas.map((m) => item(d, m)).join('')}${vacio ? `<p class="diario-vacio">${vacio}</p>` : ''}
-      ${hechas.length ? `<div class="diario-hechas">${plegable(`diario-hechas:${d}`, `Hechas (${hechas.length})`, hechas.map((m) => item(d, m)).join(''))}</div>` : ''}`;
-    // Cada grupo se pliega; recuerda cómo lo dejó el jugador mientras dura la sesión.
-    return `<div class="diario-grupo">${plegable(`diario:${d}`, cab, cuerpo, true)}</div>`;
-  }).join('');
-}
-
-/** La parte de la derecha: título, descripción, objetivos, detalles y recompensas; los botones, abajo. */
-function htmlDetalle(p: ProyeccionJugador, x: { d: DuenoMision; m: Mision } | undefined, e: Escapar): { cuerpo: string; pie: string } {
-  if (!x) return { cuerpo: '<p class="diario-vacio">No tienes misiones todavía. Se activan solas a medida que juegas.</p>', pie: '' };
-  const { d, m } = x;
-  const t = textoDeMision(m.id, m);
-  const k = claveDe(d, m.id);
-  const s = cargarSeguimiento(p);
-  const seguida = s?.seguidas.includes(k) ?? false;
-  const otro = quienReclama(p, d);
-  const estado = m.estado === 'cumplida' ? '¡Cumplida!' : m.estado === 'reclamada' ? 'Hecha' : 'En curso';
-  const de = PESTANAS.find(([q]) => q === d)?.[1] ?? '';
-  const cuerpo = `<div class="diario-titulo"><h2>${e(t.titulo)}</h2><span class="diario-estado diario-estado-${m.estado}">${estado}</span></div>
-    <p class="diario-de">${e(de)}</p>
-    ${t.texto ? `<p class="diario-texto">${e(t.texto)}</p>` : ''}
-    ${m.estado === 'activa' && m.condiciones.length ? `<h3 class="diario-seccion">Objetivos</h3>${barras(m, e)}` : ''}
-    ${t.explicacion ? `<h3 class="diario-seccion">Detalles</h3><p class="diario-texto">${e(t.explicacion)}</p>` : ''}
-    <h3 class="diario-seccion">Recompensas</h3><div class="diario-premios">${htmlRecompensas(d, m, e)}</div>
-    ${m.estado === 'cumplida' && otro ? `<p class="diario-nota">${e(otro)}</p>` : ''}`;
-  const seguir = m.estado === 'reclamada' ? ''
-    : `<button class="btn-secondary" type="button" data-mision-seguir="${e(k)}"${!seguida && (s?.seguidas.length ?? 0) >= MAX_SEGUIDAS ? ` disabled title="Ya sigues ${MAX_SEGUIDAS}: deja de seguir alguna"` : ''}>${seguida ? 'Dejar de seguir' : 'Seguir'}</button>`;
-  const reclamar = m.estado === 'cumplida' && !otro ? `<button class="btn-primary" type="button" data-mision-reclamar="${e(m.id)}" data-dueno="${d}">Reclamar</button>` : '';
-  return { cuerpo, pie: `${seguir}<span class="diario-pie-hueco"></span>${reclamar}` };
-}
-
-/** El tablón de la plaza donde estás, para la ventana de Misiones: su HTML ya pintado, el nombre de la plaza y si es lo que se está viendo. */
-export interface TablonEnMisiones { html: string; plaza: string; viendo: boolean }
-
-/**
- * La ventana del botón Misiones de la barra: centrada, con la lista a la izquierda y la misión abierta a la derecha. Dentro de una plaza con
- * tablón lleva arriba dos pestañas, «Misiones» y «Tablón de …» (Víctor, 2026-11-02: el tablón sale de la ventana de la plaza y va aquí, con las
- * misiones de la plaza, que ya estaban en el grupo «Mi plaza»). Las pestañas las cablea `main.ts` (`data-diario-vista`).
- */
-export function htmlPanelMisiones(p: ProyeccionJugador, e: Escapar, tablon?: TablonEnMisiones): string {
-  const x = elegida(p);
-  const abierta = x ? claveDe(x.d, x.m.id) : undefined;
-  const { cuerpo, pie } = htmlDetalle(p, x, e);
-  const s = cargarSeguimiento(p);
-  const vistas = tablon ? `<span class="diario-vistas" role="tablist">
-      <button type="button" role="tab" class="diario-vista${tablon.viendo ? '' : ' activo'}" aria-selected="${!tablon.viendo}" data-diario-vista="misiones">Misiones</button>
-      <button type="button" role="tab" class="diario-vista${tablon.viendo ? ' activo' : ''}" aria-selected="${tablon.viendo}" data-diario-vista="tablon">Tablón de ${e(tablon.plaza)}</button></span>` : '';
-  return `<div class="diario">
-    <header class="diario-cab"><span class="diario-cab-titulo">Misiones${ayuda('jugador:misiones', `Se activan solas: cuando cumples una, aparecen las que venían detrás. Sigue hasta ${MAX_SEGUIDAS} para verlas en pantalla. La recompensa no llega sola: pulsa Reclamar cuando esté cumplida.`)}</span>
-      ${vistas}<small>Sigues ${s?.seguidas.length ?? 0}/${MAX_SEGUIDAS}</small><button class="diario-cerrar" type="button" data-mision-cerrar aria-label="Cerrar">✕</button></header>
-    ${tablon?.viendo ? `<div class="diario-cuerpo diario-tablon">${tablon.html}</div>` : `<div class="diario-cuerpo">
-      <nav class="diario-indice">${htmlIndice(p, abierta, e)}</nav>
-      <section class="diario-detalle"><div class="diario-pagina">${cuerpo}</div><footer class="diario-pie">${pie}</footer></section>
-    </div>`}
-  </div>`;
-}
-
-/** Abre la ventana en un dueño (desde la Facción o el rastreador) o, con `id`, en esa misión. */
-export function elegirPestanaMisiones(d: DuenoMision, id?: string): void {
-  seleccionada = id ? claveDe(d, id) : null;
-  if (!id) {
-    const p = estadoCliente.proyeccionUltima;
-    const m = p ? delDueno(p, d).misiones.find((q) => q.estado !== 'reclamada') : undefined;
-    if (m) seleccionada = claveDe(d, m.id);
+  if (!s) return;
+  if (s.seguidas.includes(clave)) s.seguidas = s.seguidas.filter((k) => k !== clave);
+  else {
+    if (s.seguidas.length >= MAX_SEGUIDAS) { const i = s.seguidas.findIndex((k) => !laMision(p, k)); if (i < 0) return; s.seguidas.splice(i, 1); }
+    s.seguidas.push(clave);
   }
-}
-
-/** Al enseñar una lista, lo nuevo de ese dueño deja de ser «nuevo». */
-function verNuevas(p: ProyeccionJugador, d: DuenoMision): void {
-  const s = cargarSeguimiento(p);
-  if (!s || !s.nuevas.some((k) => k.startsWith(`${d}:`))) return;
-  s.nuevas = s.nuevas.filter((k) => !k.startsWith(`${d}:`));
   guardarSeguimiento();
 }
 
-/** Cablea Seguir, Reclamar y las pestañas en `raiz` (el panel, la subpestaña de la plaza o la pestaña Facción). */
-export function cablearMisiones(raiz: HTMLElement, p: ProyeccionJugador, ejecutar: Ejecutar, repintar: () => void): void {
-  alCambiar = repintar;
-  cablearPlegables(raiz);
-  // En la ventana, lo nuevo deja de serlo al abrir cada misión; en la plaza y la Facción, al cabo de un rato de ver la lista.
-  const vista = raiz.querySelector('.diario') ? undefined : (raiz.querySelector<HTMLElement>('[data-dueno]')?.dataset.dueno as DuenoMision | undefined);
-  if (vista) setTimeout(() => verNuevas(p, vista), 4000);
-  raiz.querySelectorAll<HTMLButtonElement>('[data-mision-abrir]').forEach((b) => b.addEventListener('click', () => {
-    seleccionada = b.dataset.misionAbrir!;
-    // Abrirla es verla: deja de ser «nueva».
-    const s = cargarSeguimiento(p);
-    if (s?.nuevas.includes(seleccionada)) { s.nuevas = s.nuevas.filter((k) => k !== seleccionada); guardarSeguimiento(); }
-    repintar();
-  }));
-  raiz.querySelectorAll<HTMLButtonElement>('[data-mision-seguir]').forEach((b) => b.addEventListener('click', () => {
-    const s = cargarSeguimiento(p);
-    const k = b.dataset.misionSeguir!;
-    if (!s) return;
-    s.seguidas = s.seguidas.includes(k) ? s.seguidas.filter((x) => x !== k) : [...s.seguidas, k].slice(0, MAX_SEGUIDAS);
-    guardarSeguimiento();
-    repintar();
-  }));
-  raiz.querySelectorAll<HTMLButtonElement>('[data-mision-reclamar]').forEach((b) => b.addEventListener('click', async () => {
-    const d = b.dataset.dueno as DuenoMision;
-    const duenoId = delDueno(p, d).duenoId;
-    if (!duenoId) return;
-    b.disabled = true;
-    const mensaje = await ejecutar('reclamarRecompensa', { duenoId, misionId: b.dataset.misionReclamar });
-    b.disabled = false;
-    if (mensaje) mostrarAviso(mensaje, true);
-  }));
+/** Lo nuevo de un dueño, ya visto. */
+export function verNuevas(p: ProyeccionJugador, dueno: DuenoMision): void {
+  const s = cargarSeguimiento(p);
+  if (!s?.nuevas.some((k) => k.startsWith(`${dueno}:`))) return;
+  s.nuevas = s.nuevas.filter((k) => !k.startsWith(`${dueno}:`));
+  guardarSeguimiento();
 }
 
-/** «Misiones» en el Centro urbano de la plaza: las de esa plaza. */
-export const SUBPESTANA_MISIONES: SubpestanaPlaza = {
-  id: 'misiones',
-  etiqueta: 'Misiones',
-  html: (c) => `<div data-dueno="plaza">${htmlListaMisiones(c.proyeccion, 'plaza', c.escapar)}</div>`,
-  cablear: (c) => cablearMisiones(c.cuerpo, c.proyeccion, c.ejecutar, c.refrescar),
-};
-
-// ---------------------------------------------------------------- rastreador
-
-/**
- * Las seguidas que se ven ahora, con su barra fina; las cumplidas, en dorado. En el mundo flota arriba a la derecha; en la plaza, al borde
- * derecho, encima de la ficha del edificio; en el campamento, al principio de su columna izquierda. Plegado, una línea.
- */
-export function pintarRastreador(p: ProyeccionJugador, abrir: (d: DuenoMision, id?: string) => void, e: Escapar): void {
-  // en la plaza va al borde derecho (`.asent-der`); en el campamento, al principio de su columna izquierda
-  // en el mundo va en la columna de guías de arriba a la derecha, debajo de la tarjeta «Tu primera plaza» (`ui/caminoPrimeraPlaza.ts`)
-  const izq = document.querySelector<HTMLElement>('.asent-der') ?? document.querySelector<HTMLElement>('.asent-izq');
-  const sitio = izq ?? columnaDeGuias();
-  let el = document.querySelector<HTMLElement>('.misiones-rastreador');
-  if (!sitio) { el?.remove(); return; }
+export const rolloPlegado = (p: ProyeccionJugador): boolean => cargarSeguimiento(p)?.plegado ?? false;
+export function plegarRollo(p: ProyeccionJugador): void {
   const s = cargarSeguimiento(p);
-  const seguidas = (s?.seguidas ?? []).flatMap((k) => {
-    const [d, id] = k.split(':') as [DuenoMision, string];
-    const m = delDueno(p, d).misiones.find((x) => x.id === id);
-    return m && m.estado !== 'reclamada' ? [{ d, m }] : [];
-  });
-  if (seguidas.length === 0) { el?.remove(); return; }
-  if (!el || el.parentElement !== sitio) {
-    el?.remove();
-    el = document.createElement('aside');
-    el.className = 'misiones-rastreador en-columna';
-    // en una columna, detrás de la tarjeta del camino si está
-    const camino = sitio.querySelector(':scope > .camino-plaza');
-    if (camino) camino.after(el); else sitio.prepend(el);
-  }
-  const html = `<button class="rastreador-cab" type="button" data-rastreador-plegar aria-expanded="${s?.plegado ? 'false' : 'true'}">Misiones ${seguidas.length}/${MAX_SEGUIDAS} <span>${s?.plegado ? '▸' : '▾'}</span></button>
-    ${s?.plegado ? '' : seguidas.map(({ d, m }) => `<button class="rastreador-item${m.estado === 'cumplida' ? ' cumplida' : ''}" type="button" data-rastreador-abrir="${d}" data-rastreador-mision="${e(m.id)}"><strong>${e(textoDeMision(m.id, m).titulo)}</strong>${m.estado === 'cumplida' ? '<small>¡Cumplida! Reclámala</small>' : barras(m, e, true)}</button>`).join('')}`;
-  if (el.dataset.pintado === html) return;
-  el.dataset.pintado = html;
-  el.innerHTML = html;
-  el.querySelector('[data-rastreador-plegar]')?.addEventListener('click', () => {
-    if (!s) return;
-    s.plegado = !s.plegado;
-    guardarSeguimiento();
-    pintarRastreador(p, abrir, e);
-  });
-  el.querySelectorAll<HTMLButtonElement>('[data-rastreador-abrir]').forEach((b) => b.addEventListener('click', () => abrir(b.dataset.rastreadorAbrir as DuenoMision, b.dataset.rastreadorMision)));
+  if (!s) return;
+  s.plegado = !s.plegado;
+  guardarSeguimiento();
 }

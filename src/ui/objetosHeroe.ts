@@ -220,6 +220,3 @@ export function textoDeObjetoUsado(payload: Record<string, unknown>, escuadras: 
   }
   return `Usas la ${objeto}.`;
 }
-
-/** Para las recompensas de misión de tipo `objeto`: su nombre y su icono. */
-export const premioDeObjeto = (id: string): { icono: string; nombre: string } => ({ icono: iconoDeObjeto(id), nombre: nombreDeObjeto(id) });

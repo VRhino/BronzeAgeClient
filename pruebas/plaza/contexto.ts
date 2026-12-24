@@ -8,7 +8,7 @@ import type { Pintado } from '../../src/ui/ventanaPlaza';
 export function contextoDe(a: Partial<Asentamiento>, p: Partial<ProyeccionJugador> = {}, x: Partial<ContextoPlaza> = {}): ContextoPlaza {
   const asentamiento = { id: 'as-1', nombre: 'Micenas', faccionId: 'f', posicion: { x: 0, y: 0 }, nivel: 3, edificios: [], almacen: {}, cargos: { gobernadorId: 'h' }, casasCompradas: ['h'], ...a } as Asentamiento;
   const proyeccion = {
-    heroeId: 'h', faccionId: 'f', instante: 0, facciones: [], pueblos: [], avanzadas: [], campamentosBandidos: [], heroesVisibles: [], asentamientosAvistados: [], asentamientos: [asentamiento], ejercitos: [], caravanas: [], batallas: [], mercenarios: [], nombresDeCompaneros: {}, asentamientosConocidos: [], relaciones: [], ordenes: [], acuerdos: [],
+    heroeId: 'h', faccionId: 'f', instante: 0, facciones: [], pueblos: [], avanzadas: [], campamentosBandidos: [], heroesVisibles: [], ejercitosAvistados: [], asentamientosAvistados: [], asentamientos: [asentamiento], ejercitos: [], caravanas: [], batallas: [], mercenarios: [], nombresDeCompaneros: {}, asentamientosConocidos: [], relaciones: [], ordenes: [], acuerdos: [],
     ...p, heroe: { displayName: 'Héctor', residenciaId: asentamiento.id, ubicacion: { tipo: 'asentamiento', asentamientoId: asentamiento.id }, escuadrones: [], carro: {}, ...p.heroe },
   } as unknown as ProyeccionJugador;
   return {

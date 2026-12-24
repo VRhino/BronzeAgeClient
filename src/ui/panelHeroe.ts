@@ -86,7 +86,7 @@ function donde({ proyeccion: p, irA }: ContextoBase): string {
 
 export const PESTANA_HEROE: PestanaDeBase = {
   pintar: (c) => {
-    const { proyeccion: p, repintar, irA, ajustes } = c, h = p.heroe, clase = clasesDeHeroe(repintar)?.find((c) => c.id === h.classDefinitionId), herido = minutosHerido(p), x = progresoDeNivel(h, repintar), faccion = p.facciones.find((f) => f.id === p.faccionId);
+    const { proyeccion: p, repintar, ajustes } = c, h = p.heroe, clase = clasesDeHeroe(repintar)?.find((c) => c.id === h.classDefinitionId), herido = minutosHerido(p), x = progresoDeNivel(h, repintar), faccion = p.facciones.find((f) => f.id === p.faccionId);
     return {
       html: `<div class="bp-yo"><div class="bp-podio${herido === null ? '' : ' bp-mal'}">${heroe(h.classDefinitionId, 160, 'y')}<span class="vp-medalla"${letrero(`Nivel ${h.nivel}`)}>${h.nivel}</span>${herido === null ? '' : `<span class="bp-herida">Herido, ${herido} min</span>`}</div>
           <div class="bp-quien"><h3>${escapar(h.displayName)}</h3><p>${escapar(nombreDeClase(h.classDefinitionId))}${clase ? `, armadura ${textoDeArmaduras(clase)}` : ''}${faccion ? `. ${escapar(faccion.nombre)}` : ''}</p>
@@ -95,7 +95,7 @@ export const PESTANA_HEROE: PestanaDeBase = {
             ${loQueViene(h)}</div></div>
         ${herido === null ? '' : `<div class="bp-avi r">${dibujoA('peligro', 34)}<p><b>Estás herido.</b> No atacas, no persigues y tus tropas no combaten hasta que te cures.</p></div>`}
         ${atributos(h)}${cargos(p)}${donde(c)}
-        <div class="bp-lin bp-pie"><button type="button" class="vp-liso" data-cronica>Crónica</button>${irA('informacion') ? '<button type="button" class="vp-liso" data-ir="informacion">Información</button>' : ''}<button type="button" class="vp-liso" data-ajustes>Ajustes</button><button type="button" class="vp-liso" data-cerrar-sesion>Cerrar sesión</button></div>`,
+        <div class="bp-lin bp-pie"><button type="button" class="vp-liso" data-cronica>Crónica</button><button type="button" class="vp-liso" data-ajustes>Ajustes</button><button type="button" class="vp-liso" data-cerrar-sesion>Cerrar sesión</button></div>`,
       pie: puestos() ? `<div class="losa-pie">${acto('Deshacer', 'data-atr-deshacer')}${acto(h.puntosDeAtributoSinGastar > puestos() ? `Confirmar, ${cuantos(puestos(), 'punto')}` : 'Confirmar', 'data-atr-confirmar', { clase: 'fuerte' })}</div>` : undefined,
       ficha: ajustando ? `<h4 class="bp-h4">Ajustes</h4><div class="bp-aju">${ajustes.map((a, i) => (a.encendido === undefined ? `<button type="button" class="vp-liso" data-ajuste="${i}">${escapar(a.nombre)}</button>` : `<div class="bp-int"><span>${escapar(a.nombre)}</span>${palanca(a.encendido, a.nombre, `data-ajuste="${i}"`)}</div>`)).join('')}</div>` : undefined,
     };

@@ -12,13 +12,12 @@ vi.stubGlobal('localStorage', { getItem: (k: string) => almacenamiento.get(k) ??
 const { catalogoDeCaravanas } = await import('../src/apiCliente');
 const { cablearCaravanas, htmlCaravanas } = await import('../src/ui/mercadoFlota');
 const { historialDeAvisos, procesar, textoDeCaravanaPerdida } = await import('../src/ui/avisos');
-const { htmlAvisos } = await import('../src/ui/panelAvisos');
+const { htmlAvisos } = await import('../src/ui/ventanaAvisos');
 
 beforeAll(async () => {
   await new Promise<void>((listo) => { if (catalogoDeCaravanas(listo)) listo(); });
 });
 
-const e = (s: string): string => s;
 const HORA = 3_600_000;
 const perdida = { caravanaId: 'car-9', nombre: 'La Gaviota', tipo: 'comercial', causa: 'sin_camino', posicion: { x: 40, y: 12 }, contenido: { trigo: 30, madera: 20 }, carros: 3, perdidaEn: 0 };
 const flota = (instante: number) => enUso(htmlCaravanas, cablearCaravanas, contextoDe({ caravanasPerdidas: [perdida] } as never, { instante }));
@@ -32,7 +31,7 @@ describe('aviso', () => {
     expect(aviso.texto).toBe('La Gaviota se ha perdido: la destruyeron en una batalla. Se pierden 2 carros.');
     expect(aviso.urgente).toBe(true);
     expect(aviso.punto).toEqual({ x: 40, y: 12 });
-    expect(htmlAvisos(historialDeAvisos(), e)).toContain('data-aviso-mapa="0"');
+    expect(texto(htmlAvisos(contextoDe({}).proyeccion))).toContain('Ver en el mapa');
   });
 
   test('carros perdidos: cuántos y que sigue con los demás', () => {

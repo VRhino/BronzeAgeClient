@@ -4,8 +4,7 @@ import { EDIFICIO_NOMBRE, RECURSO_ICONO } from '../paletas';
 import { edificioBajoCursor, type SeleccionEdificio } from '../render';
 import type { Asentamiento, Edificio } from '../tiposDominio';
 import { estadoCliente } from './estadoCliente';
-import type { ContextoPlaza, SubpestanaPlaza } from './ganchos';
-import { renderPestanaInformacion } from './pestanaInformacion';
+import type { ContextoPlaza } from './ganchos';
 import { pintar } from './repintado';
 import { cablearCarta, htmlCarta } from './cartaEdificio';
 import { dibujoA } from '../dibujos/dibujos';
@@ -101,5 +100,3 @@ export function recursosDelAlmacen(a: Asentamiento): [string, Existencia][] {
     .filter(([, x]) => x.cantidad >= 1 || (x.porMinuto ?? 0) !== 0 || (x.produccion ?? x.producido ?? 0) !== 0 || (x.consumido ?? 0) !== 0)
     .sort(([r1], [r2]) => pos(r1) - pos(r2) || r1.localeCompare(r2));
 }
-
-export const SUBPESTANA_INFORMACION: SubpestanaPlaza = { id: 'informacion', etiqueta: 'Información', html: () => renderPestanaInformacion() };

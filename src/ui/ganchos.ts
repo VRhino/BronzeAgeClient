@@ -1,12 +1,9 @@
 // GANCHOS de extensión de la interfaz: puntos donde un bloque de trabajo añade una pieza nueva SIN editar el resto de `main.ts`.
 // Cada bloque tiene su «hueco» (separado por líneas en blanco) para que dos ramas que añaden a la vez no se pisen al fusionar.
 // Para añadir una pieza: crea su módulo en `src/ui/`, impórtalo aquí y añade UNA entrada en TU hueco.
-import { SUBPESTANA_TABLON } from './tablon';
 import type { ProyeccionJugador } from '../apiCliente';
 import type { Asentamiento, CampamentoMercenarios } from '../tiposDominio';
 import type { Ejecutar } from './panelCarro';
-import { SUBPESTANA_INFORMACION } from './vistaCiudad';
-import { SUBPESTANA_MISIONES } from './misiones';
 import { FICHA_AVANZADA, FICHA_OBRA, FICHA_PUEBLO, pueblosYObrasBajoElClic } from './pueblos';
 import { ajenosBajoElClic } from './interaccionAjena';
 import { FICHA_COLUMNA_AJENA, FICHA_EJERCITO } from './fichaColumna';
@@ -21,9 +18,9 @@ type Escapar = (valor: string) => string;
 // ---------------------------------------------------------------- Plaza (columna derecha, por edificio)
 
 /** Las ventanas de la plaza y las del campamento de mercenarios (`fondo`, solo de él); solo hay una abierta. */
-export type VentanaPlaza = 'fondo' | 'cerco' | 'construccion' | 'gobierno' | 'defensa' | 'territorio' | 'reclutamiento' | 'taberna' | 'mercado' | 'armeria' | 'ejercito' | 'aedas' | 'mercenarios' | 'base' | 'ciudad' | 'informacion' | 'almacen' | 'comida' | 'mantenimiento' | 'orden';
+export type VentanaPlaza = 'fondo' | 'cerco' | 'construccion' | 'gobierno' | 'defensa' | 'territorio' | 'reclutamiento' | 'taberna' | 'mercado' | 'armeria' | 'ejercito' | 'aedas' | 'mercenarios' | 'base' | 'ciudad' | 'almacen' | 'comida' | 'mantenimiento' | 'orden';
 
-/** Lo que recibe una subpestaña de la plaza al pintarse y cablearse. `cuerpo` es el contenedor donde se pinta; los listeners se cablean sobre él. */
+/** Lo que recibe una ventana de la plaza al pintarse y cablearse. `cuerpo` es el contenedor donde se pinta; los listeners se cablean sobre él. */
 export interface ContextoPlaza {
   proyeccion: ProyeccionJugador;
   asentamiento: Asentamiento;
@@ -54,26 +51,6 @@ export interface ContextoCampamento extends ContextoPlaza {
   campamento: CampamentoMercenarios;
   ejecutarConDatos: ContextoFicha['ejecutarConDatos'];
 }
-
-/** Una subpestaña de «Centro urbano». El HTML se repinta con el sondeo solo si cambió (`ui/repintado.ts`): que sea determinista. */
-export interface SubpestanaPlaza {
-  id: string;
-  etiqueta: string;
-  html: (c: ContextoPlaza) => string;
-  cablear?: (c: ContextoPlaza) => void;
-  /** Si se enseña la pestaña en esta plaza (ausente = siempre). */
-  visible?: (c: ContextoPlaza) => boolean;
-}
-
-/** Ventanas que aún se pintan como las viejas subpestañas de Centro urbano. */
-export const SUBPESTANAS_CENTRO_EXTRA: SubpestanaPlaza[] = [
-  // --- hueco misiones (plaza › Centro urbano: las misiones de la plaza)
-  SUBPESTANA_MISIONES,
-  SUBPESTANA_TABLON,
-
-  // --- el glosario, siempre la última
-  SUBPESTANA_INFORMACION,
-];
 
 // ---------------------------------------------------------------- Mapa (panel de Selección)
 

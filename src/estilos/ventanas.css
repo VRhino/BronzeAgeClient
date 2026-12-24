@@ -750,7 +750,6 @@
 
 /* en la pantalla de la plaza */
 .vp.vp-carta { position: absolute; z-index: 4; top: 104px; right: 212px; max-height: calc(100% - 262px); }
-.ciudad-screen:has(> .asent-cuerpo > .vp-carta:not([hidden])) .misiones-rastreador { visibility: hidden; }
 @media (min-width: 1341px) {
   .ciudad-screen:has(.pz-losa.vp:not([hidden])) .pz-medidores { display: flex; }
   .ciudad-screen:has(.pz-losa.vp:not([hidden])) .pz-medidores > :not(.asent-pie-orden, .st-solo2) { display: none; }
@@ -765,7 +764,7 @@
   .vp.vp-carta.pz-base { right: auto; left: 346px; }
 }
 @media (min-width: 761px) and (min-height: 521px) {
-  body:has(.chat-raiz.abierto) .vp.vp-carta.pz-base { left: 456px; }
+  body:has(.chat-raiz.abierto) .vp.vp-carta.pz-base { left: 502px; }
 }
 @media (max-width: 760px) and (min-height: 521px) {
   .vp.vp-carta { left: 12px; right: 12px; width: auto; z-index: 6; }

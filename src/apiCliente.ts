@@ -711,9 +711,7 @@ export function radiosDeVisionDelServidor(): Promise<{ solo: number; ejercito: n
 export interface TextosDeMisiones { misiones: Record<string, { titulo: string; texto: string; explicacion?: string }>; contadores: Record<string, string> }
 let textosMisiones: TextosDeMisiones | null = null;
 let textosMisionesPedidos = false;
-const oyentesTextosMisiones = new Set<() => void>();
-export function textosDeMisiones(alCargar?: () => void): TextosDeMisiones | null {
-  if (!textosMisiones && alCargar) oyentesTextosMisiones.add(alCargar);
+export function textosDeMisiones(): TextosDeMisiones | null {
   if (!textosMisiones && !textosMisionesPedidos) {
     textosMisionesPedidos = true;
     void cargarDatosDeJuego().then((d) => {
@@ -724,8 +722,6 @@ export function textosDeMisiones(alCargar?: () => void): TextosDeMisiones | null
       const contadores: TextosDeMisiones['contadores'] = {};
       for (const [k, v] of Object.entries(bloque.contadores ?? {})) if (typeof v === 'string') contadores[k] = v;
       textosMisiones = { misiones, contadores };
-      for (const f of oyentesTextosMisiones) f();
-      oyentesTextosMisiones.clear();
     });
   }
   return textosMisiones;

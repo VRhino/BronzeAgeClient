@@ -147,33 +147,30 @@ remata cabeceras y paneles con la moldura clásica. `opacity: .5` para que sea s
 - **Avisos y elecciones, arriba al centro**: bajo la barra salen los avisos (`.aviso-global`) y, en el mundo y en el modo
   mapa, la lista de qué hay bajo un clic cuando son dos o más cosas (`.eleccion-clic`, 0.93.0): una losa de barro con una
   fila por cosa (su dibujo, qué es y un detalle). Mientras está abierta, el aviso que hubiera espera debajo.
-- **Avisos sociales, arriba al centro** (`.compania-avisos`, `ui/compania.ts`: `htmlAvisosSociales`, `cablearAvisosSociales`; Víctor, 2026-12-16): bajo la barra,
-  una placa de bronce (`.compania-aviso-placa`) por cada invitación a un grupo recibida y, solo para el líder, por cada solicitud de entrada, con un anillo que se
-  vacía en los 60 s que viven y «Aceptar» / «Rechazar»; un rechazo del servidor sale en la propia placa. Van por debajo de `.aviso-global` en la pila (z-index 48 frente a 50); con el
-  ratón encima no se repintan.
-- **Chat** (`.chat-raiz`, `ui/chat.ts`; lógica sin DOM en `ui/chatLogica.ts`; estilos en `src/estilos/chat.css`; Víctor, 2026-12-16): uno solo para todas las pantallas
-  (mundo, plaza, campamento, pueblo y batalla), abajo a la izquierda, montado por `ui/capaSocial.ts`. **Cerrado es solo un botón** (`.chat-boton`, un bocadillo de 42 px)
-  con un sello rojo (`.chat-sello`) de mensajes sin leer; se abre con él o con Intro y se cierra con ✕ o Esc, y bajo ~820 px (móvil apaisado) arranca cerrado. **En batalla** arranca cerrado: Intro lo abre
-  y deja todas las teclas a la escritura (la batalla, `vista.ts`, no atiende nada que venga del chat ni Intro, que ya no es «Quitar selección»: ahora Retroceso), e Intro
-  envía y lo cierra, devolviendo las teclas a la batalla. Abierto es una
-  tablilla (`.chat-tablilla`, 420 px) con pestañas por canal, el registro, una entrada de una línea de hasta 200 letras y las lentejas de la ráfaga (`.chat-rafaga`: cinco, y una sola en la región; las
-  dibuja el cubo de `chatLogica.ts` pero manda el servidor). Las pestañas son los canales que tienes ahora: Región en el mapa, la de dentro en una plaza (Plaza), un campamento de mercenarios (Campamento), un pueblo (Pueblo) o una avanzada (Avanzada), cada sitio con su canal, Batalla y Bando combatiendo,
-  Facción si tienes una, Grupo si estás en uno, y una por cada privado abierto. **Cada canal tiene su color**, en la pestaña y en el nombre de quien habla (región arena, plaza
-  terracota, Facción oro, grupo verde, privado violeta, batalla rojo, bando azul). Un clic en un nombre abre el menú (Susurrar, Invitar al grupo, Pedir entrar en su grupo, Pedir /
-  Quitar amistad y Bloquear, que pide un segundo clic) y Mayús+clic, la tarjeta del héroe (nivel y Facción, `pedirFichaDeHeroe`). Los bloqueados no se ven en ningún canal. El historial (100
-  mensajes por canal) se guarda en el navegador por héroe y se borra al cerrar sesión (`borrarHistorialDeChat`).
-- **Con una ventana abierta** (`.jugador-panel` o `.mapa-panel` sin `hidden`, a la izquierda como ellos) el chat y la tira del grupo no se ven, y vuelven
-  al cerrarla (Víctor, 2026-12-16; regla en `estilos/chat.css`).
-- **Tira del grupo** (`.tira-grupo-capa` > `.compania-tira`, `htmlTiraDelGrupo`): **solo se ve si estás en un grupo**. A la izquierda, a media altura, una ficha (`.compania-ficha`) por cada
-  integrante, tú incluido (Víctor, 2026-12-16): escudo de nivel, nombre con la corona del líder, «⚔ En batalla» solo si combate (ni plaza ni mapa) y una lámpara que se pone roja si combate; debajo, sangrados (`.compania-merc`), los mercenarios que manda,
-  con el escudo de su rango (`insigniaDeRango`), su nombre y su nivel. Una lengüeta (`.tira-grupo-lengueta`) la pliega fuera de la pantalla hacia la izquierda
-  y la vuelve a sacar (se recuerda en el navegador); en el móvil no sale.
-- **Ventana Compañía** (`ui/compania.ts`: `htmlCompania`, `cablearCompania`; `src/estilos/compania.css`): la abre el botón «Compañía» de la barra del jugador (`ui/barraJugador.ts`, entre
-  Misiones y Avisos), con una insignia (`.compania-badge`) con lo que espera respuesta: invitaciones, solicitudes de entrada al grupo (las del líder) y peticiones de amistad (`pendientesDeCompania`).
-  Sale dentro de `.jugador-panel`, centrada como el diario de Misiones, con tres pestañas (`.faccion-pestana`; un punto de color en cada una: Grupo azul si estás en uno, Amigos verde si hay alguno
-  conectado, Bloqueados rojo). **Grupo**: hasta cinco miembros con su sitio, el +10 % fijo de experiencia por estar en grupo, y para el líder «Piden entrar», invitar, pasar el mando (♛) y expulsar
-  (✕); sin grupo, invitar o pedir entrar por el nombre de un miembro. **Amigos**: los conectados primero, con Susurrar e Invitar al grupo, las peticiones recibidas y pedir amistad. **Bloqueados**: la lista
-  con «Desbloquear». Un rechazo del servidor sale en la línea `.compania-aviso` de la propia ventana, sin cerrarla.
+- **Lo que corre prisa** (`.av-placas`, `ui/prisa.ts`, 0.271.110): una placa de pergamino, con su reloj y sus botones, por cada cosa que no espera: tu batalla empieza, un ejército
+  convoca, alguien te persigue, te invitan a un grupo o te piden entrar en el tuyo. Van en la misma pila que `.aviso-global`, encima de él; se ve la primera y las demás se abren
+  con «Y N más». Con la ventana que ya las enseña abierta (Avisos, Compañía), no se repiten. Una nueva se añade en `placasDe`, no como otro cartel.
+- **Misiones** (`.losa.vp.ms`, `src/estilos/misiones.css`, clases `ms-…`; maqueta aprobada por Víctor, 2026-12-23): `ui/ventanaMisiones.ts`, con las tuyas, las de tu plaza y las de tu Facción. Las cumplidas van
+  delante y se cobran con «Recoger». El tablón de la plaza y el de la Facción son el mismo código (`tablon.ts`, con las reglas en `tablonLogica.ts`). Lo que siguen las misiones, sin pantalla, en `misiones.ts`.
+- **El rollo de misiones** (`.ms-rollo`, `ui/misionesEnPantalla.ts`): a la derecha, junto a los estandartes, hasta tres misiones que eliges con el banderín, también las que coges del tablón, y el camino a tu primera
+  plaza (`caminoPrimeraPlaza.ts`). Se enrolla con su lengüeta; en el móvil son aros.
+- **Avisos** (`.losa.vp.av`, `src/estilos/avisos.css`, clases `av-…` y `cr-…`; maqueta aprobada por Víctor, 2026-12-23): `ui/ventanaAvisos.ts`, con lo tuyo por clases (un sello por clase, con lo que no has leído) y **Crónica
+  del mundo** (`cronica.ts`), por días.
+- **Informe de combate** (`ui/informeCombate.ts` saca los datos y `ui/parteCombate.ts` lo pinta, dentro de Avisos): cada bando en su campo, el tuyo siempre azul y a la izquierda, el enemigo rojo y a la derecha mirando hacia
+  ti, con lo que queda de cada uno (Víctor, 2026-12-23). Vale para bandidos y para los combates entre jugadores, con lo que ganas o pierdes del carro. Del motor no llegan bajas por escuadra, así que no salen.
+- **Chat** (`.chat-raiz`, `ui/chat.ts`; lógica sin DOM en `ui/chatLogica.ts`; `src/estilos/chat.css`, clases `ch-…`; Víctor, 2026-12-16 y 2026-12-23): uno solo para todas las pantallas
+  (mundo, plaza, campamento, pueblo y batalla), abajo a la izquierda, montado por `ui/capaSocial.ts`. **Cerrado es solo un botón** (`.chat-boton`) con los mensajes sin leer; se abre con él o con Intro y
+  se cierra con ✕ o Esc, y en una pantalla chica arranca cerrado. **En batalla** arranca cerrado: Intro lo abre y deja todas las teclas a la escritura, y otro Intro envía y lo cierra.
+  Los canales van en una columna (en el móvil, arriba) y son los que tienes ahora: Región en el mapa, el sitio donde estás con su nombre, Batalla y Bando combatiendo,
+  Facción si tienes una, Grupo si estás en uno, y uno por cada privado abierto. **Cada canal tiene su color**, en su punto y en el nombre de quien habla (región arena, plaza
+  terracota, Facción oro, grupo verde, privado violeta, batalla rojo, bando azul). Tocar un nombre abre su tarjeta (`.ch-con`: Facción y nivel, susurrar, invitar, amistad y Bloquear, que pide un segundo toque). Solo baja
+  al último mensaje si ya estabas abajo. Los bloqueados no se ven en ningún canal. El historial (100 mensajes por canal) se guarda en el navegador por héroe y se borra al cerrar sesión (`borrarHistorialDeChat`).
+- **Con una ventana abierta** el chat y la tira del grupo se apartan o se esconden si no caben, y vuelven al cerrarla.
+- **Tira del grupo** (`.cp-tira`, `htmlTira`): **solo se ve si estás en un grupo**. A la izquierda, un renglón por integrante, tú incluido (Víctor, 2026-12-16): su figura, su nombre, la corona del Líder, espadas rojas
+  si combate y los muñecos de los mercenarios que manda. Tocar uno abre su ficha en Compañía. Una lengüeta la pliega y se recuerda en el navegador; en el móvil no sale.
+- **Compañía** (`.losa.vp.cp`, `ui/compania.ts`, `src/estilos/compania.css`, clases `cp-…`; maqueta aprobada por Víctor, 2026-12-23): la abre el estandarte «Compañía», con lo que espera respuesta (`pendientesDeCompania`).
+  **Grupo**: los cinco sitios con quien está en cada uno y sus mercenarios, el +10 % de experiencia y, para el Líder, quién pide entrar, invitar, dar el mando y echar; sin grupo, juntar uno o pedir entrar en otro.
+  **Amigos**: los conectados primero y las peticiones. **Bloqueados**: la lista con «Desbloquear». Tocar a alguien abre su ficha (`.bp-ficha`) con lo que puedes hacer.
 - **Vista de la plaza** (`.ciudad-screen.plaza-3d`, `src/estilos/plaza.css`; maqueta aprobada por Víctor, 2026-12-23): la plaza en 3D (`docs/Ciudad_3D.md`) a pantalla
   completa y, encima, por los bordes (piezas en `ui/hudPlaza.ts`):
   - arriba a la izquierda, en columna (`.asent-izq`): el blasón de barro (`.pz-blason`) con el escudo de la Facción dueña, el nivel en un sello que abre «Subir de nivel»
@@ -182,7 +179,7 @@ remata cabeceras y paneles con la moldura clásica. `opacity: .5` para que sea s
     Debajo, la subida en curso y las obras (`.pz-obras`), con su avance en una hilera de adobes, y la cola;
   - arriba al centro, la barra (`.pz-barra`): el almacén (cada recurso llena su hueco; en rojo, lleno), la columna del mantenimiento, el cuenco de la comida y la tira del
     Orden. Cada pieza abre su ventana, y otro toque la cierra. Debajo, las cintas rojas de peligro (`.asent-ocupacion`): ocupación, levantamiento o plaza tomada;
-  - a la derecha, el medallón del héroe con su nivel (abre Tu base), los estandartes del jugador (`.jugador-botones`), el rastreador de misiones y la carta del
+  - a la derecha, el medallón del héroe con su nivel (abre Tu base), los estandartes del jugador (`.jugador-botones`), el rollo de misiones y la carta del
     edificio elegido (`.vp-carta`, `ui/cartaEdificio.ts`): lo que hace, su obra, lo que añade el nivel siguiente con lo que pide, y «Entrar» si tiene ventana;
   - abajo, la puerta de salir (`.pz-salir`), la repisa de ventanas (`.pz-riel`; con candado lo que no se puede usar con la plaza tomada) y el minimapa redondo
     (`.asent-minimapa`);
@@ -212,7 +209,6 @@ remata cabeceras y paneles con la moldura clásica. `opacity: .5` para que sea s
     - **Salir al mundo** (`ventanaSalida.ts`; las reglas, en `salidaLogica.ts`): arriba, tu columna formada ante la puerta (`salidaFormacion.ts`), que cambia al tocar, con el Liderazgo, los hombres y el paso; debajo, **Tu tropa** (`salidaTropa.ts`),
       **La carga** (`salidaCarga.ts`: el carro, las caravanas que salen contigo y los víveres) y **Quién viene** (`salidaGente.ts`: tu Séquito, quién puede unirse, los ejércitos que se preparan o esperan a la puerta y, en el tuyo, quién va). Es la misma
       ventana en una plaza, un pueblo, una avanzada y un campamento, con lo que en cada sitio se puede;
-  - Información (`.asent-ventana`) sigue con las piezas de antes hasta su turno;
   - la carta de la aldea nueva (`htmlCartaDeAldea`, `ui/pueblos.ts`) sale en el mapa, junto al punto tocado: cómo es la tierra, lo que daría y lo que cuesta, o por qué no cabe;
   - de pie (hasta 760 px de ancho) la barra baja sobre la repisa, que pasa a dos filas, el minimapa no sale y las ventanas ocupan la pantalla; en el móvil apaisado la
     repisa y los estandartes se quedan en dibujos;
@@ -220,7 +216,7 @@ remata cabeceras y paneles con la moldura clásica. `opacity: .5` para que sea s
     **Mercado** (`campamentoMercado.ts`: el puesto en baldas; quien vive allí paga con su almacén o con su carro, y quien está de paso, con su carro), **Mercenarios**, **Taberna** (solo con Facción) y **Para fundar** (`campamentoFondo.ts`, si tu Facción no
     tiene plaza); **Tropa** y **Armería** son las de la plaza. Un clic en una pieza (taberna, mercado, barracón…) abre su ventana;
   - el pueblo (0.108.0, petición de Víctor del 2026-11-03) tiene un esqueleto parecido, aún con las piezas de antes (`.pueblo-screen.plaza-3d`; piezas en `ui/hudInterior.ts`): su vista 3D a pantalla completa; arriba a la izquierda un blasón
-    con el icono del sitio en vez del escudo, con su plaza madre y si es de tu Facción; al borde derecho, el rastreador de misiones; abajo, el pie y, debajo, el riel con una ventana
+    con el icono del sitio en vez del escudo, con su plaza madre y si es de tu Facción; al borde derecho, el rollo de misiones; abajo, el pie y, debajo, el riel con una ventana
     por parte: Resumen, Guarnición, Acarreo y Carga; su pie es el almacén del pueblo; la franja roja de batalla va arriba al centro (`.pueblo-aviso-batalla`). Esc o ✕
     cierra la ventana. El minimapa es la planta en SVG (`.pueblo-mini`); sin WebGL, el anillo de huecos del pueblo (`.pueblo-lienzo`) vuelve en grande al centro (`.sin-3d`). Salir de él es la ventana «Salir al mundo».
 - **Login**: tarjeta central (`.login-card`) sobre el fondo, como un menú de campaña.
@@ -234,14 +230,11 @@ remata cabeceras y paneles con la moldura clásica. `opacity: .5` para que sea s
   - **Saber** (`faccionSaber.ts`): cada saber es un medallón con el aro que ha llenado el mundo;
   - **Tablón** (`faccionTablon.ts`): las misiones de hoy y de la semana, las hazañas del reino y, para el Rey, elegir las de la semana que viene;
   - sin Facción (`faccionNueva.ts`): entrar en una, pidiéndolo en varias a la vez, o crear la tuya con su escudo pieza a pieza.
-- **Informe de combate** (`ui/informeCombate.ts`): la misma ventana para bandidos y, desde 0.202.0, para los combates entre jugadores
-  (columna contra columna, asedios, pueblos, avanzadas y caravanas), con victoria o derrota, contra quién, los poderes, las bajas y lo
-  que ganas o pierdes del carro. Del motor no llegan bajas por escuadra, así que esas tablas no salen.
 - **El mundo** (`.mundo-screen`, `src/estilos/mundo.css`; maqueta aprobada por Víctor, 2026-12-23): el mapa en 3D (`docs/Mundo_3D.md`) a pantalla completa y, por los bordes
   (`ui/hudMundo.ts`):
   - arriba a la izquierda, el blasón de tu columna: tu escudo, tu nivel, con cuántos vas, qué haces ahora (`ui/queHaces.ts`) y un muñeco por escuadra, o por héroe si vais varios;
   - arriba al centro, la barra: los víveres con «Llenar», el carro, el paso y la palanca de la marcha forzada. Debajo, la cinta roja de «Sin víveres»;
-  - a la derecha, lo mismo que en la plaza: el medallón del héroe, los estandartes y el rastreador de misiones;
+  - a la derecha, lo mismo que en la plaza: el medallón del héroe, los estandartes y el rollo de misiones;
   - abajo, la repisa (Lo que llevas, Ejército, Fundar, Volver a la base y Vista) y el minimapa redondo, que abre el modo mapa. Sin botones de zoom, salvo en pantalla táctil;
   - las ventanas (`.mapa-panel.losa`), a la izquierda y una a la vez: **Lo que llevas** (tropa, carro y caravanas; `ui/panelColumna.ts`, `ui/caravanasAdjuntas.ts`), **Ejército**
     (quién va con qué tropa, los mercenarios de cada uno debajo de él, y lo que te toca hacer; `ui/ejercitos.ts`), **Fundar** (`ui/ventanaFundar.ts`) y **Vista** (`ui/capasMapa.ts`);
@@ -294,7 +287,7 @@ remata cabeceras y paneles con la moldura clásica. `opacity: .5` para que sea s
 
 - **Tokens + bloque de rediseño**: `src/style.css` — `:root` y la sección final
   `/* REDISEÑO ESTILO ESTRATEGIA — "bronce y arcilla" */`.
-- **Interfaz nueva**: `src/estilos/piezas.css` (lo común), `src/estilos/plaza.css` (la plaza; lo que lleva `.hud-barro` vale también en el mundo), `src/estilos/ventanas.css` (las ventanas de la plaza), `src/estilos/reclutar.css` (Reclutar y la Armería), `src/estilos/base.css` (Tu base), `src/estilos/comercio.css` (el Mercado y las rutas), `src/estilos/faccion.css` (la Facción), `src/estilos/sitios.css` (Aedas, taberna, mercenarios, campamento y Salir al mundo), `src/estilos/mundo.css` (el mundo), `src/estilos/cerco.css` (el cerco) y `src/dibujos/`. Las demás pantallas pasan a ella una a una.
+- **Interfaz nueva**: `src/estilos/piezas.css` (lo común), `src/estilos/plaza.css` (la plaza; lo que lleva `.hud-barro` vale también en el mundo), `src/estilos/ventanas.css` (las ventanas de la plaza), `src/estilos/reclutar.css` (Reclutar y la Armería), `src/estilos/base.css` (Tu base), `src/estilos/comercio.css` (el Mercado y las rutas), `src/estilos/faccion.css` (la Facción), `src/estilos/sitios.css` (Aedas, taberna, mercenarios, campamento y Salir al mundo), `src/estilos/misiones.css` (Misiones y el rollo), `src/estilos/avisos.css` (Avisos, el informe, la Crónica y lo que corre prisa), `src/estilos/compania.css` (Compañía y la tira del grupo), `src/estilos/chat.css` (el chat), `src/estilos/mundo.css` (el mundo), `src/estilos/cerco.css` (el cerco) y `src/dibujos/`. Las demás pantallas pasan a ella una a una.
 - **Fuente**: `<link>` de Google Fonts en `index.html` (Cinzel + Inter).
 - **Escala de la vista de asentamiento**: `RADIO_MAPA_ASENTAMIENTO` + `proyeccionAsentamiento` en
   `src/render.ts` (fuente única para dibujo y hit-test).

@@ -18,6 +18,7 @@ type Escapar = (s: string) => string;
 const RANGO_MERCENARIO: Record<string, string> = { a_sueldo: 'A sueldo', lanza: 'Lanza', capitan: 'Capitán', veterano: 'Veterano', senor_de_la_guerra: 'Señor de la guerra' };
 export const rangoDe = (rangoId: string): string => RANGO_MERCENARIO[rangoId] ?? rangoId;
 const RANGO_POR_NUMERO = ['', 'a_sueldo', 'lanza', 'capitan', 'veterano', 'senor_de_la_guerra'];
+export const nombreDelRango = (numero: number): string => rangoDe(RANGO_POR_NUMERO[numero] ?? '');
 export const MEDALLA: Record<string, { nombre: string; dibujo: string; como: string }> = {
   palabra_cumplida: { nombre: 'Palabra cumplida', dibujo: 'contrato', como: 'contratos acabados por plazo' },
   cazador_de_bandidos: { nombre: 'Cazador de bandidos', dibujo: 'guarida2', como: 'campamentos de bandidos vencidos' },

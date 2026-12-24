@@ -139,7 +139,7 @@ describe('los premios de objeto', () => {
 
   test('una recompensa de tipo objeto, con su nombre y a dónde va', () => {
     const [premio] = premiosDeMision({}, [{ tipo: 'objeto', clave: 'medalla_tropa_grande', cantidad: 1 }], 'personal');
-    expect(premio).toMatchObject({ tipo: 'objeto', icono: '🎖️', nombre: 'Medalla de tropa grande' });
+    expect(premio).toMatchObject({ tipo: 'objeto', clave: 'medalla_tropa_grande', nombre: 'Medalla de tropa grande' });
     expect(premio!.destino).toContain('mochila');
   });
 });
