@@ -8,7 +8,7 @@ import { fotoDePlaza, heroe, MESAS } from './batalla/tickets';
 import { campoDelTicket } from '../src/batalla/campo/ticket';
 import { plazaEnCampo, PLAZA } from '../src/batalla/campo/plaza';
 import { sueloDe } from '../servidor-batalla/solidos';
-import { alSeco, crearBatalla, datosDe } from '../servidor-batalla/batalla';
+import { alSeco, crearBatalla, datosDe, objetivosDe } from '../servidor-batalla/batalla';
 import { ponerMuroDePlaza } from '../servidor-batalla/muro';
 import { ESCALA } from '../servidor-batalla/escalas';
 import { TORRE } from '../servidor-batalla/torres';
@@ -21,10 +21,10 @@ const lejos = (a: P, b: P) => Math.hypot(a.x - b.x, a.y - b.y);
 const tropas: [string, number][] = [['milicia_lanceros', 30], ['milicia_lanceros', 30]], ctx = MESAS.asedio!.contexto as { case: 'asedio'; value: object };
 
 /** El asedio de la plaza de nivel `nivel` (1..5) con `brechas` brechas, ya empezado y con las dos máquinas. */
-function asedio(nivel: number, brechas = 0, fase = FaseDeAsalto.UNICA): { b: Batalla; f: NonNullable<ReturnType<typeof plazaEnCampo>> } {
+function asedio(nivel: number, brechas = 0, fase = FaseDeAsalto.UNICA, puertaAbierta = false): { b: Batalla; f: NonNullable<ReturnType<typeof plazaEnCampo>> } {
   const t = create(BattleTicketSchema, { battleId: `plaza-${nivel}-${brechas}-${fase}`, ticketRevision: 1, reglas: { duracionMaximaSegundos: 1800 },
     atacante: { participantes: [heroe('a1', 'A1', 'lanza_escudo_redondo', tropas)] }, defensor: { participantes: [heroe('d1', 'D1', 'espada_escudo_mediano', tropas)] },
-    contextoEstrategico: { tipo: { ...ctx, value: { ...ctx.value, fase } } as never }, mapa: { case: 'mapaAsentamiento', value: fotoDePlaza(nivel, brechas) } });
+    contextoEstrategico: { tipo: { ...ctx, value: { ...ctx.value, fase, puertaAbierta } } as never }, mapa: { case: 'mapaAsentamiento', value: fotoDePlaza(nivel, brechas) } });
   const c = campoDelTicket(t), s = sueloDe(t, c), b = crearBatalla(t, datos, c.spawns!, c.jugable), f = plazaEnCampo(t, c.spawns!)!;
   b.noSePisa = s.noSePisa;
   b.solidos = s.solidos;
@@ -71,6 +71,22 @@ describe('el asalto a una plaza', { timeout: 600_000 }, () => {
     correr(b, 600, () => b.bloques.some((x) => x.lado === 'atacante' && x.soldados > 0 && f.dentro(x)));
     expect(b.bloques.some((x) => x.lado === 'atacante' && x.soldados > 0 && f.dentro(x))).toBe(true);
     expect(b.escalas!.every((e) => e.estado === 'suelo')).toBe(true);
+  });
+
+  test('empalizada con la puerta principal abierta y tomada: el atacante entra por ella sin tumbar ninguna estaca', () => {
+    // tomada, para que el defensor no la cierre (lo mismo que rota)
+    const { b, f } = asedio(2, 0, FaseDeAsalto.UNICA, true);
+    b.puertas![0]!.dueno = 'atacante';
+    correr(b, 400, () => b.bloques.some((x) => x.lado === 'atacante' && x.soldados > 0 && f.dentro(x)));
+    expect(b.bloques.some((x) => x.lado === 'atacante' && x.soldados > 0 && f.dentro(x))).toBe(true);
+    expect(b.estacas!.every((e) => e.vida > 0)).toBe(true);
+  });
+
+  test('el Tesoro de una plaza va al resultado como el objetivo `tesoro`, con quien tiene su bandera', () => {
+    const { b } = asedio(5);
+    expect(objetivosDe(b, [])).toEqual([{ id: 'tesoro', lado: 'defensor' }]);
+    b.banderas!.find((x) => x.id === 'tesoro')!.dueno = 'atacante';
+    expect(objetivosDe(b, [])).toEqual([{ id: 'tesoro', lado: 'atacante' }]);
   });
 
   test('con la única brecha al otro lado de la plaza, el atacante no da la vuelta: va con las escalas', () => {

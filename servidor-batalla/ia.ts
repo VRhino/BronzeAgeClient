@@ -6,7 +6,6 @@ import type { Lado } from './protocolo';
 import { arrimarTorre, cogerEscala, empujarTorre, escalarMuro, mandarPuerta, PUERTA, type Puerta } from './muro';
 import { cabezaDe, pieDe, pisaEn, sitioDeEscala, type Escala } from './escalas';
 import { fueraDe } from './torres';
-import { PLAZA } from '../src/batalla/campo/plaza';
 
 interface P {
   x: number;
@@ -145,13 +144,16 @@ function repartir(batalla: Batalla, lado: Lado, cuerpos: Bloque[]): Map<Bloque, 
   // en una plaza: los huecos del muro (las brechas y la empalizada tumbada) y la empalizada que golpean, cada uno con su normal hacia fuera
   const deEstacas = (e: NonNullable<Batalla['estacas']>[number]) => { const c = e.cajas[0]!; return { x: c.x, y: c.y, nx: -Math.sin(c.giro), ny: Math.cos(c.giro) }; };
   const huecos = [...(batalla.brechas ?? []), ...(batalla.estacas ?? []).filter((e) => e.vida <= 0).map(deEstacas)];
-  const golpeadas = (batalla.estacas ?? []).filter((e) => e.vida > 0 && e.vida < PLAZA.estacas).map(deEstacas);
+  // golpeadas: las que han perdido vida en los últimos 10 s (la vida no se recupera, y una que ya nadie toca no necesita guardia)
+  const golpeadas = (batalla.estacas ?? []).filter((e) => e.vida > 0 && batalla.t - (e.golpe ?? -Infinity) < 10).map(deEstacas);
   const aPie = () => libres.filter((x) => x.tropa.velocidad < VELOCIDAD_CABALLERIA);
   // los huecos por los que entra el atacante: los que no le quedan mucho más lejos que la puerta más cercana (una brecha al otro lado de la plaza
   // es una vuelta de medio kilómetro); con ninguno, al muro
   // shortcut: en línea recta desde el medio de sus escuadras y con 150 m a mano, no por el camino; medirlo por el camino si escoge mal jugando
-  const pie = lado === 'atacante' && huecos.length ? aPie() : [], medio = pie.length ? { x: pie.reduce((t, x) => t + x.x, 0) / pie.length, y: pie.reduce((t, x) => t + x.y, 0) / pie.length } : null, aPuerta = medio && fuera.length ? Math.min(...fuera.map((p) => mide(medio, p.hoja))) : Infinity;
-  const porHueco = medio ? huecos.filter((h) => mide(medio, h) <= aPuerta + 150) : [];
+  const pie = lado === 'atacante' && (huecos.length || batalla.dentroDePlaza) ? aPie() : [], medio = pie.length ? { x: pie.reduce((t, x) => t + x.x, 0) / pie.length, y: pie.reduce((t, x) => t + x.y, 0) / pie.length } : null, aPuerta = medio && fuera.length ? Math.min(...fuera.map((p) => mide(medio, p.hoja))) : Infinity;
+  // en una plaza, una puerta de fuera abierta o rota es un hueco más (en el fuerte, la toma `asaltar`)
+  const abiertas = batalla.dentroDePlaza ? fuera.filter((p) => p.abierta || p.rota).map((p) => { const q = dePuerta(p, 1); return { x: p.hoja.x, y: p.hoja.y, nx: q.x - p.hoja.x, ny: q.y - p.hoja.y }; }) : [];
+  const porHueco = medio ? [...huecos, ...abiertas].filter((h) => mide(medio, h) <= aPuerta + 150) : [];
   // el defensor: una escuadra en Guardia por dentro de cada hueco y de cada trozo de empalizada que golpean, antes que las puertas
   if (lado === 'defensor') for (const h of [...huecos, ...golpeadas]) {
     const sitio = { x: h.x - h.nx * IA.puerta, y: h.y - h.ny * IA.puerta }, b = mejorPor(aPie(), (x) => mide(x, sitio));

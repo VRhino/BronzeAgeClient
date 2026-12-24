@@ -89,6 +89,8 @@ export function ponerMuroDePlaza(batalla: Batalla, f: Plaza): void {
   // cada brecha, sus celdas seguidas en el anillo: su centro y su normal media
   const grupos: (typeof f.celdas)[] = [];
   f.celdas.forEach((q, i) => void (q.brecha && (f.celdas[i - 1]?.brecha ? grupos.at(-1)! : grupos[grupos.push([]) - 1]!).push(q)));
+  // la que pasa del final del anillo al principio, una sola
+  if (grupos.length > 1 && f.celdas[0]!.brecha && f.celdas.at(-1)!.brecha) grupos[0]!.unshift(...grupos.pop()!);
   batalla.brechas = grupos.map((g) => {
     const media = (v: (q: (typeof g)[number]) => number) => g.reduce((s, q) => s + v(q), 0) / g.length, nx = media((q) => q.n.x), ny = media((q) => q.n.y), l = Math.hypot(nx, ny) || 1;
     return { x: media((q) => q.x), y: media((q) => q.y), nx: nx / l, ny: ny / l };
@@ -243,6 +245,7 @@ function estaquear(batalla: Batalla, dt: number): boolean {
       if (!e.cajas.some((c) => Math.abs(c.x - b.x) + Math.abs(c.y - b.y) < 60)) continue;
       if (b.hombres!.some((h) => (h.piso ?? 1) & 1 && e.cajas.some((c) => cerca(c, h, PUERTA.alcance + 0.3)))) golpes += b.hombres!.length;
     }
+    if (golpes) e.golpe = batalla.t;
     if (golpes && (e.vida = Math.max(0, e.vida - golpes * dt)) === 0) cayo = true;
   }
   return cayo;

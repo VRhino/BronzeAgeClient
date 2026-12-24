@@ -478,6 +478,12 @@ export function salidasSinCastigo(t: BattleTicket, a: BattleServerAssignment, in
 const RAZON = { aniquilacion: RazonVictoria.ANIQUILACION, tiempo_agotado: RazonVictoria.TIEMPO_AGOTADO, rendicion: RazonVictoria.RENDICION, todos_asegurados: RazonVictoria.TODOS_ASEGURADOS, bandera_base: RazonVictoria.OBJETIVOS_CAPTURADOS };
 const LADO = { atacante: LadoId.ATACANTE, defensor: LadoId.DEFENSOR };
 
+/** Los objetivos del resultado: los carros y, en una plaza, la bandera del Tesoro como el objetivo `tesoro`, con quien la tiene (Batalla_Unity_Ciclo.md). */
+export function objetivosDe(batalla: Batalla, carros: { id: string; lado: Lado }[]): { id: string; lado: Lado }[] {
+  const tesoro = batalla.banderas?.find((f) => f.id === 'tesoro');
+  return tesoro?.dueno ? [...carros, { id: 'tesoro', lado: tesoro.dueno }] : carros;
+}
+
 /** El `BattleResult` que entiende el motor: todas las escuadras, todos los héroes que siguen dentro y, en una caravana, un objetivo por carro
  * con el bando que se lo queda. Sin `ganador`, empate: nadie sale derrotado. */
 export function resultadoDe(

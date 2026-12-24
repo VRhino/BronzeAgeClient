@@ -20,7 +20,7 @@ import { arrimarTorre, cogerEscala, empujarTorre, escalarMuro, mandarPuerta, pon
 import { plazaEnCampo } from '../src/batalla/campo/plaza';
 import { TORRE } from './torres';
 import { ESCALA } from './escalas';
-import { alSeco, bajasPorEscuadra, crearBatalla, escuadrasDeLaSalida, incorporar, participantesDe, type DatosDeBatalla, PREPARACION_S, resultadoDe, VERSION_SERVIDOR } from './batalla';
+import { alSeco, bajasPorEscuadra, crearBatalla, objetivosDe, escuadrasDeLaSalida, incorporar, participantesDe, type DatosDeBatalla, PREPARACION_S, resultadoDe, VERSION_SERVIDOR } from './batalla';
 import { EXPULSADO, PERDIDA, VERSION, type BloqueVisto, type CampoDeBatalla, type DelCliente, type DelServidor, type Fase, type Fin, type HeroeVisto, type Lado, type Paso, type Razon } from './protocolo';
 import { empacarDesvios } from '../src/batalla/soldados';
 import { sitiosDeMover } from '../src/batalla/trazo';
@@ -374,9 +374,7 @@ export async function arrancarServidor(puerto: number, secreto: string, registro
     const escuadras = bajasPorEscuadra(sala.ticket, sala.incorporaciones, sala.batalla, sala.salidos), carros = repartoDeCarros(sala.batalla, ganador);
     sala.fin = { ganador, razon, escuadras, carros };
     [sala.fase, sala.plazo] = ['acabada', null];
-    // la bandera del Tesoro de una plaza va como el objetivo `tesoro`, con quien la tiene (Batalla_Unity_Ciclo.md)
-    const tesoro = sala.batalla.banderas?.find((f) => f.id === 'tesoro'), objetivos = tesoro?.dueno ? [...carros, { id: 'tesoro', lado: tesoro.dueno }] : carros;
-    sala.resultado = resultadoDe(sala.ticket, sala.asignacion, sala.incorporaciones, ganador, razon, escuadras, sala.inicioMs, Date.now(), VERSION_SERVIDOR, objetivos, sala.salidos);
+    sala.resultado = resultadoDe(sala.ticket, sala.asignacion, sala.incorporaciones, ganador, razon, escuadras, sala.inicioMs, Date.now(), VERSION_SERVIDOR, objetivosDe(sala.batalla, carros), sala.salidos);
     registro(`${id}: acabada, ${ganador ? `gana el ${ganador}` : 'empate'} (${razon}, ${Math.round(sala.batalla.t)} s)`);
     for (const ws of sala.jugadores.values()) enviar(ws, { v: VERSION, fin: sala.fin });
     enviar(sala.rele, { resultado: b64(toBinary(BattleResultSchema, sala.resultado)) });

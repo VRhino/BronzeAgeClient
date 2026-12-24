@@ -133,7 +133,7 @@ function hacerPlano(m: Extract<BattleTicket['mapa'], { case: 'mapaAsentamiento' 
   // el recinto que defiende: el de más nivel (y, a igual nivel, el más grande)
   const r = [...m.recintos].sort((a, b) => b.nivel - a.nivel || b.celdas.length - a.celdas.length)[0];
   const nivel = Math.min(3, r?.nivel ?? 0), brecha = new Set<number>();
-  for (const b of r?.brechas ?? []) for (let i = b.desde; i < b.desde + b.celdas; i++) brecha.add(i);
+  for (const b of r?.brechas ?? []) for (let i = b.desde; i < b.desde + b.celdas; i++) brecha.add(i % r!.celdas.length);
   const crudas = (r?.celdas ?? []).map((q, i) => ({
     col: q.col, fila: q.fila, x: (q.col + 0.5) * CELDA, y: (q.fila + 0.5) * CELDA, brecha: brecha.has(i),
     clase: (q.clase === ClaseCelda.CELDA_PUERTA ? 'puerta' : q.clase === ClaseCelda.CELDA_TORRE ? 'torre' : 'muro') as Clase,
@@ -272,7 +272,7 @@ function hacerPlano(m: Extract<BattleTicket['mapa'], { case: 'mapaAsentamiento' 
 
   // la base, junto al centro urbano (o el palacio); el atacante, delante de la puerta principal, fuera de tiro (en el interior, dentro de ella)
   const fase = ctx.fase === FaseDeAsalto.INTERIOR ? 'interior' : ctx.fase === FaseDeAsalto.MURALLAS ? 'murallas' : 'unica';
-  const base = abierto(sum(centro, { x: 0, y: 0 }), 45);
+  const base = abierto(centro, 45);
   const principal = puertas[0];
   // sin muralla: por el lado con menos casas
   const lado = principal?.n ?? [0, 1, 2, 3, 4, 5, 6, 7].map((i) => ({ x: Math.cos((i * Math.PI) / 4), y: Math.sin((i * Math.PI) / 4) }))
