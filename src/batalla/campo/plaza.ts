@@ -302,18 +302,20 @@ function hacerPlano(m: Extract<BattleTicket['mapa'], { case: 'mapaAsentamiento' 
 
   // las subidas: por dentro, pegadas a la cara de dentro de una celda recta (con sus dos vecinas en línea), donde no pisen casa ni puerta
   const tapa = [...casas, ...pilares, ...torreones.map((t) => ({ ...t, fondo: t.fondo + 30 }))];
+  // (de miles de sitios, contra cientos de cajas: solo las que pueden tocarlo)
+  const junto = (cajas: Caja[], c: Caja) => { const r = Math.hypot(c.ancho, c.fondo) / 2 + 3; return cajas.filter((m) => lejos(m, c) < r + Math.hypot(m.ancho, m.fondo) / 2); };
   const sinNada = (c: Caja, margen: number) => {
-    const ux = Math.cos(c.giro), uy = Math.sin(c.giro);
+    const ux = Math.cos(c.giro), uy = Math.sin(c.giro), cerca = junto(tapa, c);
     for (let a = -c.ancho / 2 - margen; a <= c.ancho / 2 + margen; a += 2) for (let b = -c.fondo / 2 - margen; b <= c.fondo / 2 + margen; b += 2) {
       const q = { x: c.x + ux * a - uy * b, y: c.y + uy * a + ux * b };
-      if (tapa.some((x) => aCajaDePlaza(x, q) === 0) || (cerrado && enCelda(q) === 1)) return false;
+      if (cerca.some((x) => aCajaDePlaza(x, q) === 0) || (cerrado && enCelda(q) === 1)) return false;
     }
     return true;
   };
   // sin meterse en el muro (en un recodo, el tramo de al lado la taparía) y con todo su rellano contra él: por un lado o, de frente, por su final
   const alMuro = (c: Caja) => {
-    const ux = Math.cos(c.giro), uy = Math.sin(c.giro), A = c.ancho / 2, F = c.fondo / 2;
-    const enMuro = (a: number, b: number) => { const q = { x: c.x + ux * a - uy * b, y: c.y + uy * a + ux * b }; return lienzos.some((m) => aCajaDePlaza(m, q) === 0); };
+    const ux = Math.cos(c.giro), uy = Math.sin(c.giro), A = c.ancho / 2, F = c.fondo / 2, cerca = junto(lienzos, c);
+    const enMuro = (a: number, b: number) => { const q = { x: c.x + ux * a - uy * b, y: c.y + uy * a + ux * b }; return cerca.some((m) => aCajaDePlaza(m, q) === 0); };
     for (let a = -A; a < A; a += 1) if ([0.5 - F, 0, F - 0.5].some((b) => enMuro(a, b))) return false;
     return [1, -1].some((l) => [0.5, PLAZA.subida.tope / 2, PLAZA.subida.tope - 0.5].every((d) => enMuro(A - d, l * (F + 0.75)))) || [0.5 - F, 0, F - 0.5].every((b) => enMuro(A + 0.75, b));
   };
