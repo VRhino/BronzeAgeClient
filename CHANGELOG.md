@@ -3,6 +3,14 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.117] — 2026-12-24 · Las tierras, también en las rutas
+
+Novedades:
+- El mapa de las rutas y el de la taberna enseñan las tierras de cada Facción, con el suelo más claro para que resalten las ciudades y los caminos.
+- Un botón nuevo del mapa las enciende y las apaga, y se acuerda de cómo lo dejaste.
+
+- `mapaDeRutas.ts`: `pintarTierras` sobre un velo claro, y los caminos posibles con borde. El botón (`data-tierras`) guarda su estado en `localStorage` (`bronzeage.rutas.tierras`); apagado, el mapa es el de antes. Territorio no cambia.
+
 ## [0.271.116] — 2026-12-24 · La cara de los tuyos
 
 Novedades:

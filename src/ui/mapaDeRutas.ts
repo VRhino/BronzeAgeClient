@@ -1,9 +1,11 @@
 // El mapa que hay detrás de una ventana: las rutas del Mercado, mientras se miran o se trazan, y lo que se encarga en una taberna. Enseña el suelo, los caminos, las ciudades y las caravanas en marcha. Se arrastra, se acerca y se tocan las ciudades. Su CSS (clases `ru-`), en `estilos/comercio.css`.
 import type { ProyeccionJugador } from '../apiCliente';
-import { dibujoA, medidaDe } from '../dibujos/dibujos';
+import { dibujo, dibujoA, medidaDe } from '../dibujos/dibujos';
 import { relacionCon } from '../mundo/relacion';
 import { caminoSabido } from '../mundo/tiempoDeMarcha';
+import { colorEnElMapa } from '../mapa/cosas';
 import { pintarFondo } from '../mapa/pintar';
+import { pintarTierras } from '../mapa/tierras';
 import type { Caravana } from '../tiposDominio';
 import { estadoCliente } from './estadoCliente';
 import { datosCiudad } from './etiquetaCiudad';
@@ -76,6 +78,9 @@ const trazo = (l: Punto[], color: string, ancho: number, mas = ''): string => `<
 
 let mesa: { ventana: HTMLElement; capa: HTMLElement; pinta: (p: ProyeccionJugador, m: Mapa) => void } | null = null;
 
+const CLAVE_TIERRAS = 'bronzeage.rutas.tierras';
+/** Si el suelo va aclarado y con las tierras de cada Facción. Se recuerda en este navegador. */
+let conTierras = (() => { try { return localStorage.getItem(CLAVE_TIERRAS) !== 'no'; } catch { return true; } })();
 export function quitarMapa(): void {
   mesa?.capa.remove();
   mesa = null;
@@ -90,7 +95,7 @@ export function ponerMapa(ventana: HTMLElement, p: ProyeccionJugador, mapa: Mapa
 function montar(ventana: HTMLElement): NonNullable<typeof mesa> {
   const capa = document.createElement('div');
   capa.className = 'ru-mapa';
-  capa.innerHTML = '<canvas></canvas><svg aria-hidden="true"></svg><div class="ru-cosas"></div><p class="ru-pista" hidden></p><div class="ru-zoom"><button type="button" class="ru-zz" data-acerca="1.35" aria-label="Acercar">+</button><button type="button" class="ru-zz" data-acerca="0.74" aria-label="Alejar">−</button><button type="button" data-todo aria-label="Verlo todo"><i></i></button></div>';
+  capa.innerHTML = `<canvas></canvas><svg aria-hidden="true"></svg><div class="ru-cosas"></div><p class="ru-pista" hidden></p><div class="ru-zoom"><button type="button" data-tierras aria-label="Tierras de cada Facción"${letrero('Tierras de cada Facción')}>${dibujo('territorio')}</button><button type="button" class="ru-zz" data-acerca="1.35" aria-label="Acercar">+</button><button type="button" class="ru-zz" data-acerca="0.74" aria-label="Alejar">−</button><button type="button" data-todo aria-label="Verlo todo"><i></i></button></div>`;
   ventana.before(capa);
   const de = <T extends Element>(q: string): T => capa.querySelector<T>(q)!, suelo = de<HTMLCanvasElement>('canvas'), svg = de<SVGElement>('svg'), cosas = de<HTMLElement>('.ru-cosas'), pista = de<HTMLElement>('.ru-pista'), zoom = de<HTMLElement>('.ru-zoom');
   let p: ProyeccionJugador, m: Mapa, vista = '', marcas: Marca[] = [], tramos: Tramo[] = [], cam = { x: 0, y: 0, k: 1 }, vuelo = 0, espera = 0, buscando = 0;
@@ -106,7 +111,7 @@ function montar(ventana: HTMLElement): NonNullable<typeof mesa> {
   function medir(): void {
     const r = capa.getBoundingClientRect(), z = r.width / capa.offsetWidth || 1, en = (q: string): DOMRect | undefined => ventana.querySelector(q)?.getBoundingClientRect(), w = ventana.getBoundingClientRect();
     if (estrechoDePie()) {
-      const arriba = Math.max(en('.losa-lengua')?.bottom ?? 0, en('header')?.bottom ?? 0) + 4, abajo = ((en('.me-cab, .me-vuelve') ?? en('.bp-medio'))?.top ?? w.bottom) - 4;
+      const arriba = Math.max(en('.losa-lengua')?.bottom ?? 0, en('header')?.bottom ?? 0) + 4, abajo = ((en('.me-cab, .me-vuelve, .st-con') ?? en('.bp-medio'))?.top ?? w.bottom) - 4;
       L = { x0: 0, x1: capa.offsetWidth, y0: (arriba - r.top) / z, y1: Math.max(arriba + 40, abajo - r.top) / z };
     } else L = { x0: (w.right - r.left) / z + 8, x1: capa.offsetWidth, y0: 0, y1: capa.offsetHeight };
   }
@@ -239,7 +244,15 @@ function montar(ventana: HTMLElement): NonNullable<typeof mesa> {
     suelo.width = Math.round(w * 1.5);
     suelo.height = Math.round(h * 1.5);
     ctx.setTransform(1, 0, 0, 1, -x * cam.k, -y * cam.k);
-    const falta = pintarFondo(ctx, mapa, p, cam.k);
+    const falta = pintarFondo(ctx, mapa, p, cam.k, () => {
+      if (!conTierras) return;
+      ctx.save();
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.fillStyle = '#efe2bd62';
+      ctx.fillRect(0, 0, suelo.width, suelo.height);
+      ctx.restore();
+      pintarTierras(ctx, p, cam.k, colorEnElMapa(p, false), () => true);
+    });
     pintado = { x, y, k: cam.k, niebla };
     situarSuelo();
     if (falta) requestAnimationFrame(() => { pintado = null; pintarSuelo(); });
@@ -265,7 +278,8 @@ function montar(ventana: HTMLElement): NonNullable<typeof mesa> {
 
     const enPantalla = tramos.map((t) => ({ t, l: t.posible ? t.linea.map(aPx) : correr(t.linea.map(aPx), 4.2 * an) }));
     svg.innerHTML = (m.circulos ?? []).map((c) => { const q = aPx(c.donde); return `<circle class="${c.clase}" cx="${q.x.toFixed(1)}" cy="${q.y.toFixed(1)}" r="${(c.radio * cam.k).toFixed(1)}"/>`; }).join('') + enPantalla.map(({ t, l }) => {
-      if (t.posible) return trazo(l, '#fff3cc', 2.6 * an, ' stroke-dasharray="1 8" stroke-linecap="round" opacity=".75"');
+      if (t.posible && !conTierras) return trazo(l, '#fff3cc', 2.6 * an, ' stroke-dasharray="1 8" stroke-linecap="round" opacity=".75"');
+      if (t.posible) return trazo(l, '#1a1008', 6.4 * an, ' stroke-dasharray="1 10" stroke-linecap="round"') + trazo(l, '#ffe08a', 3.6 * an, ' stroke-dasharray="1 10" stroke-linecap="round"');
       const ancho = (t.elegida ? 5 : 3.4) * an;
       let flechas = '', d = 0;
       if (t.elegida) for (let i = 1; i < l.length; i++) {
@@ -369,6 +383,15 @@ function montar(ventana: HTMLElement): NonNullable<typeof mesa> {
   });
   zoom.querySelectorAll<HTMLElement>('[data-acerca]').forEach((b) => b.addEventListener('click', () => acercar(Number(b.dataset.acerca))));
   zoom.querySelector('[data-todo]')!.addEventListener('click', todo);
+  const tierras = de<HTMLElement>('[data-tierras]'), marcarTierras = (): void => { tierras.setAttribute('aria-pressed', String(conTierras)); capa.classList.toggle('claro', conTierras); };
+  marcarTierras();
+  tierras.addEventListener('click', () => {
+    conTierras = !conTierras;
+    try { localStorage.setItem(CLAVE_TIERRAS, conTierras ? 'si' : 'no'); } catch { /* sin almacenamiento: vale para esta sesión */ }
+    marcarTierras();
+    pintado = null;
+    colocar();
+  });
   new ResizeObserver(() => { if (vista && capa.isConnected) colocar(); }).observe(capa);
   return { ventana, capa, pinta };
 }
