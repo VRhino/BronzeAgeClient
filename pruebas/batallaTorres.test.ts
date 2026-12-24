@@ -179,6 +179,14 @@ describe('las torres de asedio', { timeout: 300_000 }, () => {
     expect(t.vida).toBeLessThan(TORRE.vida * 0.9);
   });
 
+  test('con la torre aún parada, los arqueros del defensor de la IA ya la esperan en lo alto del muro de su sitio más cercano', () => {
+    const b = fuerte([['milicia_lanceros', 20]], [['arqueros', 20]], true), s = b.pisos!.obra.asedio[0]!, x = de(b, 'defensor');
+    correr(b, 180);
+    expect(b.torres![0]!.estado).toBe('parada');
+    expect(x.piso).toBe(2);
+    expect(lejos(x, s)).toBeLessThan(35);
+  });
+
   test('el defensor de la IA tira a los que la empujan y manda una escuadra a lo alto del muro de su sitio', () => {
     const b = fuerte([['milicia_lanceros', 20], ['milicia_lanceros', 20]], [['arqueros', 20], ['milicia_lanceros', 20], ['milicia_lanceros', 20]], true), a = de(b, 'atacante');
     const s = b.pisos!.obra.asedio[0]!;

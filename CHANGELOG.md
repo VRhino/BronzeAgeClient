@@ -11,7 +11,7 @@ Novedades:
 - Solo se arrima en los sitios marcados en el suelo, que ven los dos bandos; al tocar el muro baja el puente y se pasa de cinco en cinco, listo para pelear.
 - Las flechas y los golpes la rompen: con una escuadra de arqueros tirándole llega, con dos cae antes de llegar; si cae con gente dentro, muere la mitad.
 - Si la escuadra que la empuja huye, la torre se queda donde está y otra la puede coger.
-- La defensa sube sus arqueros al muro por donde llega una torre, se apoya una escala o golpean una puerta, tira a los que empujan y manda gente a lo alto del muro donde se va a arrimar.
+- La defensa espera cada torre desde el principio en lo alto del muro por donde llegará, sube allí sus arqueros (y donde se apoya una escala o golpean una puerta), tira a los que empujan y manda gente a donde se va a arrimar.
 
 Servidor y cliente: `servidor-batalla/torres.ts` (cifras y geometría), `muro.ts` (`empujarTorre`, `arrimarTorre`, `torrear`, `danarTorre`; arrimada, su subida es `CLASE.puente` con el mismo `apoyar` de las escalas), los sitios `asedio` de los planos del fuerte y la ciudadela, órdenes `coger.torre` y `arrimar`, `Paso.torres`. Docs en `docs/Batallas_Por_Individuos.md` §10; pruebas en `pruebas/batallaTorres.test.ts`.
 
