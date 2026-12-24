@@ -228,19 +228,20 @@ function mandarPuertas(batalla: Batalla, lado: Lado): void {
   }
 }
 
-/** Los tiradores del defensor del fuerte, tras el pretil: cada uno en su trozo de muro junto a las puertas de fuera, de cara al campo, y desde
- * allí tiran a quien alcancen (con lo que da la altura); devuelve si lo hace. Sin munición, como los demás (`reponer`). */
 /** Lo que el atacante amenaza del muro: el sitio adonde va o donde está arrimada cada torre, la cabeza de cada escala que apoya o tiene apoyada
  * y la hoja de cada puerta de fuera que golpean. */
 function amenazas(batalla: Batalla): P[] {
   const asedio = batalla.pisos?.obra.asedio ?? [];
   return [
-    ...(batalla.torres ?? []).flatMap((t) => (t.sitio !== undefined && t.estado !== 'rota' && t.estado !== 'parada' ? [asedio[t.sitio]!] : [])),
+    // la que empujan sin sitio aún, al más cercano: la defensa lo ve venir
+    ...(batalla.torres ?? []).flatMap((t) => (t.estado === 'arrimada' || t.estado === 'empujada' ? [t.sitio !== undefined ? asedio[t.sitio]! : mejorPor(asedio, (s) => mide(s, t))!] : [])),
     ...(batalla.escalas ?? []).flatMap((e) => ((e.estado === 'apoyando' || e.estado === 'puesta') && e.lado !== 'defensor' && e.sitio ? [cabezaDe(e.sitio)] : [])),
     ...(batalla.puertas ?? []).flatMap((p) => (p.fuera && !p.rota && p.vida < PUERTA.vida ? [p.hoja] : [])),
   ];
 }
 
+/** Los tiradores del defensor del fuerte, tras el pretil: cada uno en su trozo de muro junto a lo amenazado o a las puertas de fuera, de cara al campo, y desde
+ * allí tiran a quien alcancen (con lo que da la altura); devuelve si lo hace. Sin munición, como los demás (`reponer`). */
 function enElPretil(batalla: Batalla, b: Bloque, mios: Bloque[], enemigos: Bloque[]): boolean {
   const fuera = batalla.puertas!.filter((p) => p.fuera), muros = batalla.pisos?.muros.filter((m) => m.fuera);
   if (!fuera.length || !muros?.length || (b.tiros ?? b.tropa.combate.municion!) <= 0) return false;
