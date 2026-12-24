@@ -18,13 +18,13 @@ import { Calzada, montarGuardacantones } from '../ciudad3d/calzada';
 import { ciudadDeAldea, esDeArbol, LLANO } from './campo/aldea';
 import { arbol, montarAdornos, montarEdificio, montarFuerte } from '../ciudad3d/modelos';
 import { ciudadDeFuerte } from '../ciudad3d/avanzada';
-import { montarMurallas } from '../ciudad3d/murallas';
+import { idDeCeldaDeMuro, montarMurallas } from '../ciudad3d/murallas';
 import { pintarBandidos } from './vistaBandidos';
 import { coloresDeRelieve } from '../ciudad3d/relieve';
 import { CIUDAD3D, COLOR } from '../ciudad3d/config';
-import { ciudadEnVista, hash3, type CiudadEnVista } from '../ciudad3d/estado';
+import { hash3, type CiudadEnVista } from '../ciudad3d/estado';
+import { ciudadDePlaza, dePlano as deCampo } from './campo/plaza';
 import { mezclar } from '../ciudad3d/piezas';
-import type { RectanguloLocal } from '../tiposDominio';
 
 const COLOR_ZONA: Record<number, number> = {
   [ZONA.llano]: 0x7d9450, [ZONA.colina]: 0x8e8a5a, [ZONA.bosqueClaro]: 0x5f7d3e, [ZONA.bosqueCerrado]: 0x3f5e2c, [ZONA.arena]: 0xd9c79a,
@@ -270,7 +270,7 @@ export class Vista3D {
       const q = deCampo(f, f.celdas[i]!);
       for (let j = 0; j < 6; j++) p.caja(mezclar(COLOR.madera, COLOR.maderaOscura, hash3(i, j, 7)), q.x / k + (hash3(i, j, 8) - 0.5) * 2.4, q.y / k + (hash3(i, j, 9) - 0.5) * 2.4, 1.7, 0.17, 0.17, hash3(i, j, 10) * 6);
     }
-    const o = new MallasDePiezas(p.lista, new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true })).grupo;
+    const o = new MallasDePiezas(alzarPiezas(p.lista, ciudad, alturaEnPlaza(this.campo, f)), new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true })).grupo;
     o.scale.setScalar(k);
     o.rotation.y = -f.giro;
     o.position.set(f.centro.x, alturaDelCampo(this.campo, f.centro.x, f.centro.y), f.centro.y);
@@ -421,11 +421,18 @@ export class Vista3D {
   }
 }
 
-/** La plaza del asalto `f` (`campo/plaza.ts`), con lo de su visita (`ciudad3d`): el suelo y las calles (las celdas libres junto a sus casas y,
- * desde cada puerta, el camino de fuera), los edificios (el dañado, dañado) y, aparte, su muralla (`muralla`); en ul, a `metrosPorUl` m, girada
- * y con el origen de su plano en `centro`, sobre el llano. `base`: el color del campo en el centro. */
+/** La altura del campo `c` bajo el punto (x, z) del plano de la plaza `f` (ul), desde la de su centro (ul): para asentar en él lo que se dibuja
+ * de la plaza (`alzarPiezas`, `alzarMalla`), como en la visita. */
+function alturaEnPlaza(c: Campo, f: NonNullable<Trazado['plaza']>): (x: number, z: number) => number {
+  const k = CIUDAD3D.metrosPorUl, h0 = alturaDelCampo(c, f.centro.x, f.centro.y), cg = Math.cos(f.giro), sg = Math.sin(f.giro);
+  return (x, z) => (alturaDelCampo(c, f.centro.x + (x * cg - z * sg) * k, f.centro.y + (x * sg + z * cg) * k) - h0) / k;
+}
+
+/** La plaza del asalto `f` (`campo/plaza.ts`), con lo de su visita (`ciudad3d`, `ciudadDePlaza`): el suelo y las calles, los edificios (el
+ * dañado, dañado) y, aparte, su muralla (`muralla`); en ul, a `metrosPorUl` m, girada y con el origen de su plano en `centro`, asentado en el
+ * terreno como en la visita. `base`: el color del campo en el centro. */
 function pintarPlaza(c: Campo, f: NonNullable<Trazado['plaza']>, base: number): THREE.Group {
-  const ciudad = ciudadDePlaza(f), grupo = new THREE.Group(), k = CIUDAD3D.metrosPorUl, h0 = alturaDelCampo(c, f.centro.x, f.centro.y);
+  const ciudad = ciudadDePlaza(f), grupo = new THREE.Group(), k = CIUDAD3D.metrosPorUl, h0 = alturaDelCampo(c, f.centro.x, f.centro.y), altura = alturaEnPlaza(c, f);
   const poner = (o: THREE.Object3D) => {
     o.scale.setScalar(k);
     o.rotation.y = -f.giro;
@@ -436,6 +443,8 @@ function pintarPlaza(c: Campo, f: NonNullable<Trazado['plaza']>, base: number): 
   plano.actualizar(ciudad, base);
   difuminar(plano.malla.material as THREE.MeshLambertMaterial, plano.medio, radio, radio + 30);
   calzada.actualizar(ciudad);
+  alzarMalla(plano.malla, 'plaza', altura);
+  alzarMalla(calzada.malla, 'plaza', altura);
   const llano = new THREE.Group();
   llano.add(plano.malla, calzada.malla);
   llano.position.y = 0.03;
@@ -460,51 +469,42 @@ function pintarPlaza(c: Campo, f: NonNullable<Trazado['plaza']>, base: number): 
       p.caja(mezclar(COLOR.piedra, COLOR.piedraOscura, hash3(i, j, 4)), u.x / k + a * 2.6, u.y / k + b * 2.6, t * 1.4, t, t * 0.7, hash3(i, j, 5) * 3);
     }
   });
-  poner(new MallasDePiezas(p.lista, new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true })).grupo);
+  poner(new MallasDePiezas(alzarPiezas(p.lista, ciudad, altura), new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true })).grupo);
   return grupo;
 }
 
-/** El punto `q` del campo en el plano de la plaza `f` (m). */
-function deCampo(f: NonNullable<Trazado['plaza']>, q: P): P {
-  const dx = q.x - f.centro.x, dy = q.y - f.centro.y, c = Math.cos(f.giro), s = Math.sin(f.giro);
-  return { x: dx * c + dy * s, y: -dx * s + dy * c };
+/** Lleva al terreno una malla del suelo de una ciudad (la pintada, las calzadas), vértice a vértice, con `alturaEn` (x, z en ul de la ciudad):
+ * los caminos de fuera siguen sus cuestas. Una vez por `clave` (la del terreno). En la visita (`ciudad3d/vista.ts`) y en la plaza de un asalto. */
+export function alzarMalla(m: THREE.Mesh, clave: string, alturaEn: (x: number, z: number) => number): void {
+  const g = m.geometry;
+  if (g.userData.alzada === clave) return;
+  const p = g.getAttribute('position') as THREE.BufferAttribute, llano = (g.userData.llano ??= Float32Array.from(p.array as Float32Array)) as Float32Array;
+  m.updateMatrix();
+  const M = m.matrix, I = M.clone().invert(), v = new THREE.Vector3();
+  for (let i = 0; i < p.count; i++) {
+    v.fromArray(llano, i * 3).applyMatrix4(M);
+    v.y += alturaEn(v.x, v.z);
+    v.applyMatrix4(I);
+    p.setXYZ(i, v.x, v.y, v.z);
+  }
+  p.needsUpdate = true;
+  g.computeBoundingSphere();
+  g.userData.alzada = clave;
 }
 
-/** La plaza `f` en la vista de la visita (`ciudadEnVista`), en ul de su plano: sus edificios y su recinto (sin las celdas en brecha ni las
- * `caidas`), y sus calles y caminos: los del ticket (`f.calles`, `f.caminos`) o, si no los trae, las celdas libres junto a una casa y, de cada
- * puerta hacia fuera, su camino. */
-// shortcut: sin las calles en el ticket, se sacan de las huellas y no salen como en la visita; quitar lo deducido cuando el motor las mande siempre
-function ciudadDePlaza(f: NonNullable<Trazado['plaza']>, caidas: ReadonlySet<number> = new Set()): CiudadEnVista {
-  const ocupada = new Set<string>(), clave = (c: number, r: number) => `${c},${r}`;
-  const huellas: Record<string, RectanguloLocal> = {};
-  for (const e of f.edificios) {
-    const x = e.u - (e.ancho * 3) / 2, y = e.v - (e.alto * 3) / 2;
-    huellas[e.id] = { x, y, ancho: e.ancho * 3, alto: e.alto * 3 };
-    for (let i = 0; i < e.ancho; i++) for (let j = 0; j < e.alto; j++) ocupada.add(clave(Math.round(x / 3) + i, Math.round(y / 3) + j));
-  }
-  const k = CIUDAD3D.metrosPorUl, celdas = f.celdas.map((q) => { const u = deCampo(f, q); return { col: Math.floor(u.x / k / 3), row: Math.floor(u.y / k / 3), clase: q.clase }; });
-  for (const q of celdas) ocupada.add(clave(q.col, q.row));
-  // las del ticket, tal cual; sin ellas, las celdas libres junto a cada casa
-  const calles: RectanguloLocal[] = f.calles ? [...f.calles] : [], vistas = new Set<string>();
-  if (!f.calles) for (const e of f.edificios) {
-    const c0 = Math.round((e.u - (e.ancho * 3) / 2) / 3), r0 = Math.round((e.v - (e.alto * 3) / 2) / 3);
-    for (let i = -1; i <= e.ancho; i++) for (let j = -1; j <= e.alto; j++) {
-      const cl = clave(c0 + i, r0 + j);
-      if (ocupada.has(cl) || vistas.has(cl)) continue;
-      vistas.add(cl);
-      calles.push({ x: (c0 + i) * 3, y: (r0 + j) * 3, ancho: 3, alto: 3 });
-    }
-  }
-  // los del ticket; sin ellos, uno recto de 8 celdas desde cada puerta
-  const caminos: RectanguloLocal[] = f.caminos ? [...f.caminos] : [];
-  if (!f.caminos) for (const p of f.puertas) {
-    const m = deCampo(f, p.centro), n = { x: Math.cos(-f.giro) * p.n.x - Math.sin(-f.giro) * p.n.y, y: Math.sin(-f.giro) * p.n.x + Math.cos(-f.giro) * p.n.y };
-    for (let d = 1; d <= 8; d++) caminos.push({ x: Math.floor((m.x / k + n.x * d * 3) / 3) * 3, y: Math.floor((m.y / k + n.y * d * 3) / 3) * 3, ancho: 3, alto: 3 });
-  }
-  const recintos = f.nivel ? [{ id: 'recinto', nivel: f.nivel, avance: celdas.length - 1, celdas: celdas.filter((_, i) => !f.celdas[i]!.brecha && !caidas.has(i)) }] : [];
-  const edificios = f.edificios.map((e) => ({ id: e.id, tipo: e.tipo, estado: e.enObra ? 'en_construccion' as const : 'activo' as const, posicion: { x: e.u, y: e.v }, nivelInterno: e.nivel, ...(e.danado && { danado: true }) }));
-  // shortcut: el ticket no dice el nivel de la plaza; el de su recinto más uno (sin muralla, el 1)
-  return ciudadEnVista({ id: f.id, nivel: f.nivel + 1, ascenso: undefined, edificios, recintos }, { celda: 3, huellas, calles, caminos, murallas: [] }, { instante: 0 })!;
+/** Sobre el relieve, las cajas que arrancan del suelo bajan ZOCALO ul más (`alzarPiezas`). */
+const ZOCALO = 2;
+
+/** Las piezas de la ciudad `c` a la altura del terreno (`alturaEn`, en ul de la ciudad): las de un edificio, todas a la de su centro (en su
+ * llano); las de una celda de muralla, a la de la celda; las demás, a la de su sitio. En la visita y en la plaza de un asalto. */
+export function alzarPiezas(lista: readonly Pieza[], c: CiudadEnVista, alturaEn: (x: number, z: number) => number): Pieza[] {
+  const centros = new Map(c.edificios.map((e) => [e.id, alturaEn(e.x + e.ancho / 2, e.y + e.alto / 2)]));
+  for (const r of c.recintos) r.celdas.forEach((q, k) => centros.set(idDeCeldaDeMuro(r.id, k), alturaEn(q.x, q.y)));
+  return lista.map((p) => {
+    const h = (p.de ? centros.get(p.de) : undefined) ?? alturaEn(p.x, p.z);
+    // el zócalo: las cajas de un edificio o de la muralla que arrancan del suelo bajan ZOCALO más, por si al lado el suelo está más bajo
+    return p.de && p.forma === 'caja' && p.y === 0 ? { ...p, y: h - ZOCALO, alto: p.alto + ZOCALO } : { ...p, y: p.y + h };
+  });
 }
 
 /** ¿Cae (x, z) del campo en el pueblo `t` (el círculo de su planta o, sin ella, hasta su casa o cerca más lejana del centro, y 5 m más) o

@@ -6,13 +6,17 @@
 //   Nivel del recinto 1, empalizada: no se pisa ni se escala; una escuadra la tumba celda a celda a golpes. 2 (piedra) y 3 (adarve): el muro de
 // 12,6 m de paso, sus torres hacia fuera, un torreón sobre cada puerta, una subida de 6 m por dentro junto a cada puerta y otra cada 80–100 m.
 // Cada brecha, un hueco de 4 celdas con escombros, que se cruza a pie y corta el paso de arriba.
-import { FaseDeAsalto, type BattleTicket, type ContextoAsedio } from '../../contrato/gen/bronzeage/v1/battle_pb';
-import { ClaseCelda, EstadoEdificio } from '../../contrato/gen/bronzeage/v1/entities_pb';
+import { FaseDeAsalto, type AscensoEnBatalla, type BattleTicket, type ContextoAsedio, type RecintoEnBatalla } from '../../contrato/gen/bronzeage/v1/battle_pb';
+import type { Sigilo } from '../../contrato/gen/bronzeage/v1/common_pb';
+import { ClaseCelda, type CeldaMuro, type EstadoEdificio, type EstiloEpoca, type RectLocal } from '../../contrato/gen/bronzeage/v1/entities_pb';
 import { CIUDAD3D } from '../../ciudad3d/config';
 import { ALTO_DE_ADARVE, GRUESO, vecinasDeMuro } from '../../ciudad3d/murallas';
 import type { P, Spawns } from './generador';
 import type { Caja, Trazado } from './pueblo';
 import type { SitioDeTorre } from '../../../servidor-batalla/torres';
+import { ciudadEnVista, type CiudadEnVista } from '../../ciudad3d/estado';
+import { CLASE_CELDA, ESTADO_EDIFICIO, estiloEpoca, sigilo } from '../../motor/proyeccion';
+import type { RectanguloLocal } from '../../tiposDominio';
 
 const k = CIUDAD3D.metrosPorUl, CELDA = 3 * k;
 
@@ -51,8 +55,11 @@ export interface EdificioDePlaza {
   ancho: number;
   alto: number;
   nivel: number;
-  enObra: boolean;
+  estado: EstadoEdificio;
   danado: boolean;
+  receta?: string;
+  buey: boolean;
+  mejorando: boolean;
 }
 /** La plaza, en m: del plano (`planoDePlaza`) o ya en el campo (`plazaEnCampo`). */
 export interface Plaza {
@@ -62,10 +69,10 @@ export interface Plaza {
   fase: 'unica' | 'murallas' | 'interior';
   puertaAbierta: boolean;
   edificios: EdificioDePlaza[];
-  /** Las calles y los caminos del trazado de la visita (ul del plano, tiras de una celda), si el ticket los trae: la vista los pinta tal cual; sin
-   * ellos, los deduce de las casas y las puertas (`vistaCampo.ts`, `ciudadDePlaza`). */
-  calles?: Rect[];
-  caminos?: Rect[];
+  /** Lo que la visita pinta y la batalla no usa (contrato 0.84.0), tal cual llega en la foto, para pintar la plaza como la visita
+   * (`vistaCampo.ts`, `ciudadDePlaza`): el nivel de la plaza, su época y su ascenso, el trazado (ul del plano), los recintos que no defiende,
+   * las celdas de muralla sin levantar y el sigilo de su dueño. Sin ello (un motor de antes), las calles y los caminos se deducen. */
+  visita?: { recinto?: string; nivel: number; epoca?: EstiloEpoca; ascenso?: AscensoEnBatalla; radio: number; calles: RectLocal[]; caminos: RectLocal[]; otros: RecintoEnBatalla[]; porLevantar: CeldaMuro[]; sigilo?: Sigilo };
   /** Las huellas de los edificios. */
   casas: Caja[];
   celdas: CeldaDePlaza[];
@@ -105,7 +112,7 @@ export function planoDePlaza(t: BattleTicket): Plaza | null {
   const c = asedioDe(t);
   if (!c || t.mapa.case !== 'mapaAsentamiento') return null;
   let p = PLANOS.get(t);
-  if (!p) PLANOS.set(t, (p = hacerPlano(t.mapa.value, c)));
+  if (!p) PLANOS.set(t, (p = hacerPlano(t.mapa.value, c, t.defensor?.sigilo)));
   return p;
 }
 
@@ -125,19 +132,11 @@ export function aCajaDePlaza(c: Caja, p: P): number {
 /** La caja `c` con +v hacia fuera (`fuera`: ¿mira hacia fuera la normal `n`?). */
 const haciaFuera = (c: Caja, fuera: (q: P, n: P) => boolean): Caja => (fuera(c, { x: -Math.sin(c.giro), y: Math.cos(c.giro) }) ? c : { ...c, giro: c.giro + Math.PI });
 
-type Rect = { x: number; y: number; ancho: number; alto: number };
-/** Las calles y los caminos que trae la foto de la plaza, si los trae: aún no están en el contrato (los manda el motor cuando lleguen), y por eso se
- * leen sin su tipo. */
-function trazadoDelTicket(m: object): { calles?: Rect[]; caminos?: Rect[] } {
-  const t = m as { calles?: Rect[]; caminos?: Rect[] }, copia = (rs: Rect[]) => rs.map((r) => ({ x: r.x, y: r.y, ancho: r.ancho, alto: r.alto }));
-  return { ...(t.calles?.length && { calles: copia(t.calles) }), ...(t.caminos?.length && { caminos: copia(t.caminos) }) };
-}
-
-function hacerPlano(m: Extract<BattleTicket['mapa'], { case: 'mapaAsentamiento' }>['value'], ctx: ContextoAsedio): Plaza {
+function hacerPlano(m: Extract<BattleTicket['mapa'], { case: 'mapaAsentamiento' }>['value'], ctx: ContextoAsedio, sigilo: Sigilo | undefined): Plaza {
   const ul = (v: bigint | undefined) => Number(v ?? 0n) / 1000;
   const edificios: EdificioDePlaza[] = m.edificios.map((e) => ({
     id: e.edificioId, tipo: e.tipo, u: ul(e.posicion?.x), v: ul(e.posicion?.y), ancho: e.ancho, alto: e.alto, nivel: e.nivelInterno ?? 1,
-    enObra: e.estado !== EstadoEdificio.EDIFICIO_ACTIVO, danado: e.danado,
+    estado: e.estado, danado: e.danado, receta: e.receta, buey: e.buey, mejorando: e.mejorando,
   }));
   // las huellas, medio metro por dentro de sus celdas: entre dos casas pegadas no se cuela nadie, y por la calle de una celda se pasa
   const casas: Caja[] = edificios.map((e) => ({ x: e.u * k, y: e.v * k, ancho: e.ancho * CELDA - 1, fondo: e.alto * CELDA - 1, giro: 0 }));
@@ -145,7 +144,7 @@ function hacerPlano(m: Extract<BattleTicket['mapa'], { case: 'mapaAsentamiento' 
   const centro: P = gobierno ? { x: gobierno.u * k, y: gobierno.v * k } : { x: 0, y: 0 };
 
   // el recinto que defiende: el de más nivel (y, a igual nivel, el más grande)
-  const r = [...m.recintos].sort((a, b) => b.nivel - a.nivel || b.celdas.length - a.celdas.length)[0];
+  const r = [...m.recintos].sort((a, b) => b.nivel - a.nivel || b.celdas.length - a.celdas.length)[0], tz = m.trazado;
   const nivel = Math.min(3, r?.nivel ?? 0), brecha = new Set<number>();
   for (const b of r?.brechas ?? []) for (let i = b.desde; i < b.desde + b.celdas; i++) brecha.add(i % r!.celdas.length);
   const crudas = (r?.celdas ?? []).map((q, i) => ({
@@ -306,14 +305,78 @@ function hacerPlano(m: Extract<BattleTicket['mapa'], { case: 'mapaAsentamiento' 
   const b = abierto(haciaB, 90, true, [base, a], 50, lejosDelAtacante);
   const tesoro = edificios.find((e) => e.tipo === 'tesoro');
   const plano: Plaza = {
-    id: m.settlementId, nivel, fase, puertaAbierta: ctx.puertaAbierta, edificios, ...trazadoDelTicket(m), casas, celdas, lienzos, muros, estacas, torreones, pilares, torres, subidas,
+    id: m.settlementId, nivel, fase, puertaAbierta: ctx.puertaAbierta, edificios, casas, celdas, lienzos, muros, estacas, torreones, pilares, torres, subidas,
     tope: PLAZA.subida.tope, puertas, asedio, arriba: (ALTO_DE_ADARVE[nivel] ?? 0) * k,
     banderas: { base, a, b, atacante, ...(tesoro && { tesoro: abierto({ x: tesoro.u * k, y: tesoro.v * k }, 40, true, [base, a, b], 25) }) },
     suministros: { base: abierto(base, 40, true, [base], 15), a: abierto(a, 40, true, [a, base], 15), b: abierto(b, 40, true, [b, base, a], 15), atacante: abierto(atacante, 40, fase === 'interior', [atacante], 15) },
     placas: { atacante, defensor: base },
     dentro,
+    ...(tz && { visita: {
+      recinto: r?.recintoId, nivel: m.nivel, epoca: m.estiloEpoca, ascenso: m.ascenso, radio: tz.radioUl, calles: tz.calles, caminos: tz.caminos, otros: m.recintos.filter((x) => x !== r),
+      porLevantar: m.porLevantar, sigilo,
+    } }),
   };
   return plano;
+}
+
+/** La plaza `f` en la vista de la visita (`ciudadEnVista`), en ul de su plano, con lo mismo que le da la visita (`main.ts`, `plazaDeContrato`)
+ * si la foto lo trae (`f.visita`): sus edificios, el recinto que defiende (sin las celdas en brecha ni las `caidas`) y los demás, las celdas sin
+ * levantar, el trazado, el nivel, la época, el ascenso y el sigilo del dueño. Sin ello, sus calles son las celdas libres junto a una casa y, de
+ * cada puerta hacia fuera, su camino. */
+// shortcut: sin `f.visita` (un motor de antes de 0.84.0) las calles se deducen y no salen como en la visita; quitarlo cuando no quede ese motor
+export function ciudadDePlaza(f: Plaza & { centro: P; giro: number }, caidas: ReadonlySet<number> = new Set()): CiudadEnVista {
+  const ocupada = new Set<string>(), clave = (c: number, r: number) => `${c},${r}`;
+  const huellas: Record<string, RectanguloLocal> = {};
+  for (const e of f.edificios) {
+    const x = e.u - (e.ancho * 3) / 2, y = e.v - (e.alto * 3) / 2;
+    huellas[e.id] = { x, y, ancho: e.ancho * 3, alto: e.alto * 3 };
+    for (let i = 0; i < e.ancho; i++) for (let j = 0; j < e.alto; j++) ocupada.add(clave(Math.round(x / 3) + i, Math.round(y / 3) + j));
+  }
+  const k = CIUDAD3D.metrosPorUl, celdas = f.celdas.map((q) => { const u = dePlano(f, q); return { col: Math.floor(u.x / k / 3), row: Math.floor(u.y / k / 3), clase: q.clase }; });
+  for (const q of celdas) ocupada.add(clave(q.col, q.row));
+  // las del ticket, tal cual; sin ellas, las celdas libres junto a cada casa
+  const v = f.visita, rect = (r: RectanguloLocal) => ({ x: r.x, y: r.y, ancho: r.ancho, alto: r.alto });
+  const calles: RectanguloLocal[] = v ? v.calles.map(rect) : [], vistas = new Set<string>();
+  if (!v) for (const e of f.edificios) {
+    const c0 = Math.round((e.u - (e.ancho * 3) / 2) / 3), r0 = Math.round((e.v - (e.alto * 3) / 2) / 3);
+    for (let i = -1; i <= e.ancho; i++) for (let j = -1; j <= e.alto; j++) {
+      const cl = clave(c0 + i, r0 + j);
+      if (ocupada.has(cl) || vistas.has(cl)) continue;
+      vistas.add(cl);
+      calles.push({ x: (c0 + i) * 3, y: (r0 + j) * 3, ancho: 3, alto: 3 });
+    }
+  }
+  // los del ticket; sin ellos, uno recto de 8 celdas desde cada puerta
+  const caminos: RectanguloLocal[] = v ? v.caminos.map(rect) : [];
+  if (!v) for (const p of f.puertas) {
+    const m = dePlano(f, p.centro), n = { x: Math.cos(-f.giro) * p.n.x - Math.sin(-f.giro) * p.n.y, y: Math.sin(-f.giro) * p.n.x + Math.cos(-f.giro) * p.n.y };
+    for (let d = 1; d <= 8; d++) caminos.push({ x: Math.floor((m.x / k + n.x * d * 3) / 3) * 3, y: Math.floor((m.y / k + n.y * d * 3) / 3) * 3, ancho: 3, alto: 3 });
+  }
+  // el que defiende, en pie (sin brechas ni lo caído); los demás, como llegan; y lo sin levantar, aparte, con avance 0: se dibuja y no para a nadie
+  // shortcut: la foto no dice de qué recinto es cada celda sin levantar; van juntas en uno, que no se une con lo levantado de su recinto
+  const enPie = celdas.filter((_, i) => !f.celdas[i]!.brecha && !caidas.has(i));
+  const deFoto = (c: { col: number; fila: number; clase: number }) => ({ col: c.col, row: c.fila, clase: CLASE_CELDA[c.clase] ?? 'muro' as const });
+  const recintos = [
+    ...(f.nivel ? [{ id: v?.recinto ?? 'recinto', nivel: f.nivel, avance: enPie.length, celdas: enPie }] : []),
+    ...(v?.otros ?? []).map((r) => ({ id: r.recintoId, nivel: r.nivel, avance: r.celdas.length, celdas: r.celdas.map(deFoto) })),
+    ...(v?.porLevantar.length ? [{ id: 'por-levantar', nivel: Math.max(1, f.nivel), avance: 0, celdas: v.porLevantar.map(deFoto) }] : []),
+  ];
+  const edificios = f.edificios.map((e) => ({
+    id: e.id, tipo: e.tipo, estado: ESTADO_EDIFICIO[e.estado] ?? 'activo', posicion: { x: e.u, y: e.v }, nivelInterno: e.nivel, ...(e.danado && { danado: true }),
+    // shortcut: la foto no dice a qué nivel va la mejora ni cuándo acaba (ni la obra): en obra, a medias
+    ...(e.mejorando && { mejora: { nivelObjetivo: e.nivel + 1, completaEn: Number.NaN } }), ...(e.buey && { buey: true }), ...(e.receta !== undefined && { receta: e.receta }),
+  }));
+  // el ascenso, en milésimas: de 0 a 1000, con el instante en lo que lleva
+  const ascenso = v?.ascenso && { nivelObjetivo: v.ascenso.nivelObjetivo, iniciadoEn: 0, completaEn: 1000 };
+  // shortcut: sin `f.visita`, el nivel de la plaza, el de su recinto más uno (sin muralla, el 1)
+  return ciudadEnVista({ id: f.id, nivel: v?.nivel ?? f.nivel + 1, ascenso, edificios, recintos }, { celda: 3, huellas, calles, caminos, murallas: [], ...(v?.radio && { radio: v.radio }) },
+    { instante: v?.ascenso?.avance ?? 0, epoca: estiloEpoca(v?.epoca), ...(v?.sigilo && { sigilo: sigilo(v.sigilo) }) })!;
+}
+
+/** El punto `q` del campo en el plano de la plaza `f` (m). */
+export function dePlano(f: { centro: P; giro: number }, q: P): P {
+  const dx = q.x - f.centro.x, dy = q.y - f.centro.y, c = Math.cos(f.giro), s = Math.sin(f.giro);
+  return { x: dx * c + dy * s, y: -dx * s + dy * c };
 }
 
 /** ¿Pisa la casa `c` el carril `carril`? (sus esquinas, los medios de sus lados largos y su centro). */

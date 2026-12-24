@@ -127,9 +127,9 @@ function hex(b: Uint8Array): string {
 
 // ─────────────────────────── entidades ───────────────────────────
 
-const ESTADO_EDIFICIO: Record<number, d.Edificio['estado']> = { 1: 'en_cola', 2: 'en_construccion', 3: 'activo' };
+export const ESTADO_EDIFICIO: Record<number, d.Edificio['estado']> = { 1: 'en_cola', 2: 'en_construccion', 3: 'activo' };
 const GRUPO_PUERTA: Record<number, d.GrupoPuerta> = { 1: 'neutrales', 2: 'aliados', 3: 'enemigos', 4: 'aedas' };
-const CLASE_CELDA: Record<number, d.CeldaMuro['clase']> = { 1: 'muro', 2: 'puerta', 3: 'torre' };
+export const CLASE_CELDA: Record<number, d.CeldaMuro['clase']> = { 1: 'muro', 2: 'puerta', 3: 'torre' };
 const TIPO_RELACION: Record<number, string> = { 1: 'vasallaje', 2: 'alianza', 3: 'guerra' };
 const POLITICA_UNION: Record<number, 'rechazar' | 'aceptar' | 'preguntar'> = { 1: 'rechazar', 2: 'aceptar', 3: 'preguntar' };
 const ESTADO_CARAVANA: Record<number, NonNullable<d.Caravana['estado']>> = { 1: 'disponible', 2: 'preparando', 3: 'adjunta', 4: 'aparcada', 5: 'en_transito', 6: 'retornando', 7: 'esperando', 8: 'en_taller' };
@@ -142,7 +142,7 @@ const ORIGEN_CAMPAMENTO: Record<number, d.CampamentoBandido['origen']> = { [pb.O
 const ESTADO_TRUEQUE: Record<number, d.AcuerdoTrueque['estado']> = { 1: 'propuesto', 2: 'activo', 3: 'rechazado', 4: 'cumplido', 5: 'expirado', 6: 'retirado' };
 const ESTADO_ORDEN: Record<number, d.OrdenMercado['estado']> = { 1: 'activa', 2: 'cumplida', 3: 'expirada', 4: 'cancelada' };
 
-function sigilo(s: pb.Faccion['sigilo']): d.Sigilo {
+export function sigilo(s: pb.Faccion['sigilo']): d.Sigilo {
   return {
     formaId: s?.formaId ?? '', campoId: s?.campoId ?? '', emblemaId: s?.emblemaId ?? '', colorPrimarioId: s?.colorPrimarioId ?? '',
     colorSecundarioId: s?.colorSecundarioId ?? '', colorEmblemaId: s?.colorEmblemaId ?? '', orlaId: s?.orlaId ?? '', colorOrlaId: s?.colorOrlaId ?? '',
@@ -751,7 +751,7 @@ export function escenaPueblo(x: pb.Pueblo): d.EscenaPueblo | undefined {
 }
 
 /** El estilo de época (motor 810cbf1): la Era (1 a 5) y su punto (1 a 3); `undefined` si no viene o viene vacío (se dibuja la Era I). */
-function estiloEpoca(x: pb.EstiloEpoca | undefined): d.EstiloEpoca | undefined {
+export function estiloEpoca(x: pb.EstiloEpoca | undefined): d.EstiloEpoca | undefined {
   return x && x.era >= 1 ? { era: x.era, grado: Math.max(1, Math.min(3, x.grado || 3)) } : undefined;
 }
 

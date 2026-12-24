@@ -20,8 +20,8 @@ import { MallasDePiezas, mezclar, Piezas, type Pieza } from './piezas';
 import { Suelo, tierraDe } from './suelo';
 import { alturaDelCampo, PARAMETROS, type Campo, type Mundo, type P } from '../batalla/campo/generador';
 import type { FuenteDelMundo } from '../batalla/campo/mundo';
-import { colorEn, fundirSuelo, rehacerFilasDelSuelo, terrenoDelCampo } from '../batalla/vistaCampo';
-import { enSerie, type PedidoDeCampo, type RespuestaDeCampo } from './aplanado';
+import { alzarMalla, alzarPiezas, colorEn, fundirSuelo, rehacerFilasDelSuelo, terrenoDelCampo } from '../batalla/vistaCampo';
+import { enMetros, enSerie, gruposDeCiudad, huellasDe, MARGEN, TALUD, type PedidoDeCampo, type RespuestaDeCampo } from './aplanado';
 
 type Punto = { x: number; y: number };
 
@@ -294,8 +294,7 @@ export class VistaCiudad3D {
     const relieve = this.o.sobreElRelieve ?? SOBRE_EL_RELIEVE, huellas = huellasDe(c);
     const clave = `${m.posicion.x},${m.posicion.y},${huellas.map((q) => `${q.x},${q.y},${q.ancho},${q.alto}`).join(';')}`;
     if (clave === this.terreno?.clave || clave === this.terrenoPedido) return;
-    const grupos = rellanos(huellas, 2 * (MARGEN + TALUD) * c.celda);
-    if (relieve && grupos[0]) grupos[0] = grupos[0].filter((q) => !c.calles.includes(q as never));
+    const grupos = gruposDeCiudad(c, relieve);
     this.terrenoPedido = clave;
     this.aplanar({ clave, w, posicion: m.posicion, grupos, relieve });
   }
@@ -307,7 +306,7 @@ export class VistaCiudad3D {
     await new Promise((listo) => setTimeout(listo, 0));
     const c = this.ciudad;
     if (this.destruida || !c || e.clave === this.terreno?.clave) return;
-    const k = CIUDAD3D.metrosPorUl, cajas = e.grupos.map((g) => g.map((q) => ({ x0: q.x * k, y0: q.y * k, x1: (q.x + q.ancho) * k, y1: (q.y + q.alto) * k })));
+    const k = CIUDAD3D.metrosPorUl, cajas = enMetros(e.grupos, k);
     let R = 0;
     for (const q of cajas.flat()) R = Math.max(R, Math.hypot(Math.max(-q.x0, q.x1), Math.max(-q.y0, q.y1)));
     const margen = MARGEN * c.celda * k, r = await this.terrenoFuera({
@@ -419,32 +418,13 @@ export class VistaCiudad3D {
 
   /** Lleva al terreno de alrededor una malla del suelo (la pintada, las calzadas), vértice a vértice: los caminos de fuera siguen sus cuestas. */
   private alzar(m: THREE.Mesh): void {
-    const g = m.geometry, clave = `${this.terreno?.clave}:${m.scale.x}`;
-    if (g.userData.alzada === clave) return;
-    const p = g.getAttribute('position') as THREE.BufferAttribute, llano = (g.userData.llano ??= Float32Array.from(p.array as Float32Array)) as Float32Array;
-    m.updateMatrix();
-    const M = m.matrix, I = M.clone().invert(), v = new THREE.Vector3();
-    for (let i = 0; i < p.count; i++) {
-      v.fromArray(llano, i * 3).applyMatrix4(M);
-      v.y += this.alturaEn(v.x, v.z);
-      v.applyMatrix4(I);
-      p.setXYZ(i, v.x, v.y, v.z);
-    }
-    p.needsUpdate = true;
-    g.computeBoundingSphere();
-    g.userData.alzada = clave;
+    alzarMalla(m, `${this.terreno?.clave}:${m.scale.x}`, (x, z) => this.alturaEn(x, z));
   }
 
   /** Las piezas a la altura del terreno de alrededor: las de un edificio, todas a la de su centro (en su llano); las demás, a la de su sitio. */
   private alzadas(lista: readonly Pieza[]): readonly Pieza[] {
     if (!this.terreno || !this.ciudad) return lista;
-    const c = this.ciudad, centros = new Map(c.edificios.map((e) => [e.id, this.alturaEn(e.x + e.ancho / 2, e.y + e.alto / 2)]));
-    for (const r of c.recintos) r.celdas.forEach((q, k) => centros.set(idDeCeldaDeMuro(r.id, k), this.alturaEn(q.x, q.y)));
-    return lista.map((p) => {
-      const h = (p.de ? centros.get(p.de) : undefined) ?? this.alturaEn(p.x, p.z);
-      // el zócalo: las cajas de un edificio o de la muralla que arrancan del suelo bajan ZOCALO más, por si al lado el suelo está más bajo
-      return p.de && p.forma === 'caja' && p.y === 0 ? { ...p, y: h - ZOCALO, alto: p.alto + ZOCALO } : { ...p, y: p.y + h };
-    });
+    return alzarPiezas(lista, this.ciudad, (x, z) => this.alturaEn(x, z));
   }
 
   /** Corta el suelo (el pintado, el llano lejano y las calzadas) y las piezas (edificios, muralla, árboles) donde acaba el mundo; más allá, el color
@@ -746,8 +726,6 @@ export class VistaCiudad3D {
   }
 }
 
-/** Lo que se aplana bajo lo construido, en celdas: una de margen alrededor de cada huella y cuatro de talud de vuelta al relieve. */
-const MARGEN = 1, TALUD = 4;
 
 /** Sobre el relieve, junto a lo construido (las terrazas del núcleo, el talud de una granja) las cuestas van del color de la tierra pisada
  * (`base`, la de las calles), no de roca: tanto más cuanto más cerca de las `cajas` (m del campo; se apaga suave en dos `margen` m, sin forma
@@ -782,32 +760,8 @@ function tierraBajo(campo: Campo, colores: Float32Array, base: number, cajas: re
   };
 }
 
-/** Sobre el relieve, las cajas que arrancan del suelo bajan ZOCALO ul más (`alzadas`). Al construir, el terreno se rehace a trozos de FILAS
- * filas de sus alturas (`rehacerTerreno`). */
-const ZOCALO = 2, FILAS = 32;
-
-type Caja = { x: number; y: number; ancho: number; alto: number };
-
-/** Lo construido, en ul: edificios, calles y celdas de muralla, sin los caminos que salen al campo. */
-function huellasDe(c: CiudadEnVista): Caja[] {
-  const T = c.celda;
-  return [
-    ...c.edificios, ...c.calles,
-    ...c.recintos.flatMap((q) => q.celdas.map((e) => ({ x: e.x - T / 2, y: e.y - T / 2, ancho: T, alto: T }))),
-  ];
-}
-
-/** Las huellas en grupos que comparten rellano: juntas si las separan menos de `junto` ul. El más grande (el núcleo), el primero. */
-function rellanos(cajas: readonly Caja[], junto: number): Caja[][] {
-  const padre = cajas.map((_, i) => i), raiz = (i: number): number => (padre[i] === i ? i : (padre[i] = raiz(padre[i]!)));
-  for (let i = 0; i < cajas.length; i++) for (let j = i + 1; j < cajas.length; j++) {
-    const a = cajas[i]!, b = cajas[j]!;
-    if (Math.max(a.x - b.x - b.ancho, b.x - a.x - a.ancho, a.y - b.y - b.alto, b.y - a.y - a.alto) < junto) padre[raiz(i)] = raiz(j);
-  }
-  const grupos = new Map<number, Caja[]>();
-  cajas.forEach((q, i) => { const r = raiz(i); grupos.set(r, [...(grupos.get(r) ?? []), q]); });
-  return [...grupos.values()].sort((a, b) => b.length - a.length);
-}
+/** Al construir, el terreno se rehace a trozos de FILAS filas de sus alturas (`rehacerTerreno`). */
+const FILAS = 32;
 
 /** La niebla de un material del terreno de alrededor: además de la de la distancia a la cámara, la que se espesa en los últimos `BRUMA` ul
  * hacia donde acaba lo que se ve (`borde`: x0, x1, y0, y1), y lo tapa en el borde: desde arriba, las cortinas de bruma no lo tapan. */
@@ -837,7 +791,7 @@ function liberar(g: THREE.Object3D): void {
 /** El mundo de las batallas y de lo que sale (`mundoDesde`), para rehacerlo en el worker. */
 type MundoConFuente = Mundo & { readonly fuente: FuenteDelMundo };
 /** Lo que pide `ponerTerreno`: su clave, el mundo y dónde, los grupos de huellas (ul) y si va sobre el relieve. */
-type PedidoDeTerreno = { clave: string; w: MundoConFuente; posicion: Punto; grupos: Caja[][]; relieve: boolean };
+type PedidoDeTerreno = { clave: string; w: MundoConFuente; posicion: Punto; grupos: ReturnType<typeof gruposDeCiudad>; relieve: boolean };
 
 /** Los árboles de las filas `desde`..`hasta` de las alturas tras cambiar lo construido: a la altura nueva y, los que caen `encima`, fuera. */
 // shortcut: los que se quitan no vuelven si lo construido se va (al derribar); vuelven al volver a entrar

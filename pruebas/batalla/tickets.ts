@@ -3,10 +3,11 @@
 // `pruebas/plaza/datos.json`). El héroe que llevas es siempre `yo`; los demás los lleva la IA del servidor de batallas.
 // shortcut: todos en campo llano (sin recorte del mundo); con un recorte de muestra del mundo real (como la mesa `campo3d`), el relieve de verdad
 import { create, type MessageInitShape } from '@bufbuild/protobuf';
-import { BattleTicketSchema, ClaseCaravana, FaseDeAsalto, LadoId, ModalidadCaravana, SettlementBattleSnapshotSchema, TipoEstructuraOcupable, type BattleTicket, type SettlementBattleSnapshot } from '../../src/contrato/gen/bronzeage/v1/battle_pb';
-import { ClaseCelda, EstadoEdificio } from '../../src/contrato/gen/bronzeage/v1/entities_pb';
+import { BattleTicketSchema, ClaseCaravana, RecorteDelLugarSchema, FaseDeAsalto, LadoId, ModalidadCaravana, SettlementBattleSnapshotSchema, TipoEstructuraOcupable, type BattleTicket, type SettlementBattleSnapshot } from '../../src/contrato/gen/bronzeage/v1/battle_pb';
+import { AmbitoEdificio, ClaseCelda, EstadoEdificio, type Asentamiento } from '../../src/contrato/gen/bronzeage/v1/entities_pb';
 import plazas from './plazas.json';
 import { trazadoDeMina } from '../../src/batalla/campo/mina';
+import type { TicketDelLugar } from '../../src/batalla/campo/generador';
 
 type Init = MessageInitShape<typeof BattleTicketSchema>;
 type Bando = NonNullable<Init['atacante']>;
@@ -280,6 +281,42 @@ export function fotoDePlaza(nivel: number, brechas = 0): SettlementBattleSnapsho
     settlementId: 'plaza-mesa', layoutVersion: 1, unidadesPorCelda: 3,
     edificios: p.edificios.map(([tipo, u, v, ancho, alto], i) => ({ edificioId: `edificio-${i}`, tipo, posicion: { x: mil(u), y: mil(v) }, ancho, alto, nivelInterno: 1, estado: EstadoEdificio.EDIFICIO_ACTIVO, danado: i % 11 === 5 })),
     recintos: p.nivelRecinto ? [{ recintoId: 'recinto-mesa', nivel: p.nivelRecinto, celdas, brechas: tramos }] : [],
+  });
+}
+
+/** La foto de la plaza `a` (la proyección de su interior, `pb.Asentamiento`) como la hace el motor (`mapa_de_plaza`, contrato 0.84.0): sus
+ * edificios en celdas, lo levantado de cada recinto, lo que falta por levantar, su trazado, su nivel, su época y su ascenso (`avance`, en
+ * milésimas, el que le dé el motor al abrir). Sin brechas ni recorte. */
+export function fotoDeAsentamiento(a: Asentamiento, avance = 0): SettlementBattleSnapshot {
+  const T = a.trazado?.unidadesPorCelda || 3;
+  return create(SettlementBattleSnapshotSchema, {
+    settlementId: a.id, layoutVersion: a.trazado?.layoutVersion ?? 1, unidadesPorCelda: T,
+    edificios: a.edificios.filter((e) => e.ancho && e.alto && e.ambito !== AmbitoEdificio.MAPA).map((e) => ({
+      edificioId: e.id, tipo: e.tipo, posicion: e.posicion, ancho: e.ancho / T, alto: e.alto / T, nivelInterno: e.nivelInterno, estado: e.estado, danado: e.danado,
+      receta: e.receta, buey: e.buey, mejorando: !!e.mejora,
+    })),
+    recintos: a.recintos.filter((r) => r.avance > 0).map((r) => ({ recintoId: r.id, nivel: r.nivel, celdas: r.celdas.slice(0, r.avance) })),
+    trazado: a.trazado, nivel: a.nivel, estiloEpoca: a.estiloEpoca, porLevantar: a.recintos.flatMap((r) => r.celdas.slice(r.avance)),
+    ...(a.ascenso && { ascenso: { nivelObjetivo: a.ascenso.nivelObjetivo, avance } }),
+  });
+}
+
+/** El recorte del JSON de la mesa (`crearTicket`) como lo manda el motor en el protobuf del ticket (`RecorteDelLugar`, en milésimas). */
+export function recorteDelLugar(t: TicketDelLugar): NonNullable<SettlementBattleSnapshot['recorte']> {
+  const r = t.recorte, a = r.alturas, mil = (v: number) => BigInt(Math.round(v * 1000)), punto = (q: { x: number; y: number }) => ({ x: mil(q.x), y: mil(q.y) });
+  const alturas = new Uint8Array(a.valores.length * 2);
+  a.valores.forEach((v, k) => alturas.set([v & 0xff, v >> 8], 2 * k));
+  const agua = new Uint8Array(Math.ceil(r.agua.length / 4));
+  [...r.agua].forEach((c, k) => (agua[k >> 2]! |= Number(c) << (2 * (k & 3))));
+  const rejilla = (g: TicketDelLugar['recorte']['bosque']) => ({ origen: punto(g.origen), paso: Math.round(g.paso * 1000), columnas: g.columnas, filas: g.filas, valores: Uint8Array.from(g.valores) });
+  return create(RecorteDelLugarSchema, {
+    lado: Math.round(r.lado_recorte * 1000),
+    relieve: { origen: punto(a.origen), paso: Math.round(a.paso * 1000), columnas: a.columnas, filas: a.filas, alturas, agua },
+    bosque: rejilla(r.bosque),
+    fertilidad: rejilla(r.fertilidad),
+    rios: r.rios.map((rio) => ({ puntos: rio.puntos.map(punto), vados: rio.vados.map(punto), navegable: rio.navegable, anchos: [] })),
+    procedenciaAtacante: { punto: punto(r.procedencia_atacante.punto), quieto: r.procedencia_atacante.quieto },
+    procedenciaDefensor: { punto: punto(r.procedencia_defensor.punto), quieto: r.procedencia_defensor.quieto },
   });
 }
 

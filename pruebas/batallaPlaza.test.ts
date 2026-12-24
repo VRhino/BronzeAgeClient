@@ -6,7 +6,7 @@ import { create } from '@bufbuild/protobuf';
 import { BattleTicketSchema, FaseDeAsalto } from '../src/contrato/gen/bronzeage/v1/battle_pb';
 import { fotoDePlaza, heroe, MESAS } from './batalla/tickets';
 import { campoDelTicket } from '../src/batalla/campo/ticket';
-import { planoDePlaza, plazaEnCampo, PLAZA } from '../src/batalla/campo/plaza';
+import { plazaEnCampo, PLAZA } from '../src/batalla/campo/plaza';
 import { sueloDe } from '../servidor-batalla/solidos';
 import { alSeco, crearBatalla, datosDe, objetivosDe } from '../servidor-batalla/batalla';
 import { ponerMuroDePlaza } from '../servidor-batalla/muro';
@@ -80,13 +80,6 @@ describe('el asalto a una plaza', { timeout: 600_000 }, () => {
     correr(b, 400, () => b.bloques.some((x) => x.lado === 'atacante' && x.soldados > 0 && f.dentro(x)));
     expect(b.bloques.some((x) => x.lado === 'atacante' && x.soldados > 0 && f.dentro(x))).toBe(true);
     expect(b.estacas!.every((e) => e.vida > 0)).toBe(true);
-  });
-
-  test('las calles y los caminos del ticket llegan a la plaza tal cual; sin ellos, ninguno (la vista los deduce)', () => {
-    const ticket = (foto: object) => create(BattleTicketSchema, { contextoEstrategico: { tipo: ctx as never }, mapa: { case: 'mapaAsentamiento', value: foto as never } });
-    expect(planoDePlaza(ticket(fotoDePlaza(3, 0)))!.calles).toBeUndefined();
-    const calles = [{ x: 3, y: 6, ancho: 3, alto: 3 }], caminos = [{ x: -30, y: 0, ancho: 9, alto: 3 }], p = planoDePlaza(ticket(Object.assign(fotoDePlaza(3, 0), { calles, caminos })))!;
-    expect([p.calles, p.caminos]).toEqual([calles, caminos]);
   });
 
   test('el Tesoro de una plaza va al resultado como el objetivo `tesoro`, con quien tiene su bandera', () => {

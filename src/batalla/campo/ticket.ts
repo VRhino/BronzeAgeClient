@@ -6,7 +6,9 @@ import type { Punto } from '../../contrato/gen/bronzeage/v1/common_pb';
 import { aplanar, distanciaDeArranque } from './aldea';
 import { alzarFuerte, distanciaDePlano, etapaDePlano } from './fuerte';
 import { alzarBandidos, DISTANCIA_BANDIDOS, esBandidos1, sirveParaBandidos } from './bandidos';
-import { distanciaDePlaza, planoDePlaza } from './plaza';
+import { ciudadDePlaza, distanciaDePlaza, planoDePlaza, plazaEnCampo, type Plaza } from './plaza';
+import { aplanarGrupos, enMetros, gruposDeCiudad, MARGEN, TALUD } from '../../ciudad3d/aplanado';
+import { CIUDAD3D } from '../../ciudad3d/config';
 import { generarCampo, leerTicket, medidasDe, PARAMETROS, type Campo, type P, type Procedencias, type Recorte, type RejillaDelTicket, type TicketDelLugar } from './generador';
 
 /** Las cifras de la mesa con los spawns más cerca (§3.1): a 275 m del centro hay 6 min de marcha hasta el contacto; a 100 (150 en la grande), uno. */
@@ -29,9 +31,10 @@ function puntoDelContexto(t: BattleTicket): P | null {
   return punto(c.value.punto);
 }
 
-/** El recorte del ticket real (protobuf) en el JSON de la mesa; null si el ticket no lo trae (pueblo, avanzada, asedio o un motor sin relieve). */
+/** El recorte del ticket real (protobuf) en el JSON de la mesa, el de campo abierto o el de la foto de una plaza (contrato 0.84.0); null si el
+ * ticket no lo trae (pueblo, avanzada, una plaza de un motor de antes o un motor sin relieve). */
 export function recorteDelTicket(t: BattleTicket): { recorte: Recorte; procedencias: Procedencias } | null {
-  const mapa = t.mapa.case === 'mapaReferencia' ? t.mapa.value : undefined;
+  const mapa = t.mapa.case === 'mapaReferencia' || t.mapa.case === 'mapaAsentamiento' ? t.mapa.value : undefined;
   const r = mapa?.recorte, rel = r?.relieve;
   if (!mapa || !r || !rel || !r.bosque) return null;
   const n = rel.columnas * rel.filas;
@@ -54,8 +57,8 @@ export function recorteDelTicket(t: BattleTicket): { recorte: Recorte; procedenc
   const defensor = procedencia(r.procedenciaDefensor);
   const json: TicketDelLugar = {
     version: 1,
-    mapa_id: mapa.mapaId,
-    punto: puntoDelContexto(t) ?? defensor.punto,
+    mapa_id: 'mapaId' in mapa ? mapa.mapaId : '',
+    punto: puntoDelContexto(t) ?? (t.mapa.case === 'mapaAsentamiento' ? punto(mapa.centro) : defensor.punto),
     centro: punto(mapa.centro),
     contexto: { tipo: 'campo_abierto', solitarios: r.lado < LADO_GRANDE },
     recorte: {
@@ -105,20 +108,37 @@ function recorteLlano(centro: P, grande = false): { recorte: Recorte; procedenci
   return leerTicket(json, PARAMETROS_BATALLA);
 }
 
+/** El recorte `r` de la plaza `p` con su centro entre sus dos placas y los bandos llegando por ellas: el campo sale con el eje del plano y sin
+ * girar (si las placas caen en seco), y la plaza, con su centro donde está en el mundo. */
+function alSitioDeLaPlaza(r: { recorte: Recorte; procedencias: Procedencias }, p: Plaza): { recorte: Recorte; procedencias: Procedencias } {
+  const e = PARAMETROS_BATALLA.escala_campo, c = r.recorte.centro, { atacante: A, defensor: D } = p.placas;
+  const mundo = (q: P): P => ({ x: c.x + q.x / e, y: c.y + q.y / e });
+  return { recorte: { ...r.recorte, centro: mundo({ x: (A.x + D.x) / 2, y: (A.y + D.y) / 2 }) }, procedencias: { atacante: mundo(A), defensor: mundo(D) } };
+}
+
+/** Bajo la plaza del ticket `t`, en su sitio, el terreno como en la visita (`ciudad3d/vista.ts`, `ponerTerreno`): un rellano por grupo de lo
+ * construido y el núcleo sobre el relieve suavizado (`aplanarGrupos`). */
+function asentarPlaza(campo: Campo, t: BattleTicket): void {
+  const f = plazaEnCampo(t, campo.spawns!)!, ciudad = ciudadDePlaza(f), k = CIUDAD3D.metrosPorUl;
+  aplanarGrupos({ ...campo, sitio: f.centro, grupos: enMetros(gruposDeCiudad(ciudad, true), k), margen: MARGEN * ciudad.celda * k, talud: TALUD * ciudad.celda * k, relieve: true });
+}
+
 /** Las batallas contra un lugar del mundo (pueblos y aldeas, sus rebeliones, avanzadas y plazas) van en el campo grande, 1000 m jugables
  * (Víctor, 2026-12-15): el motor no les manda recorte y el llano de siempre era el pequeño. */
 const CAMPO_GRANDE = new Set(['saqueoPueblo', 'intentoOcupacion', 'contraRebeldes', 'levantamiento', 'retoma', 'avanzada', 'asedio']);
 
 /** El campo de la batalla: el del recorte del ticket o, sin él, el llano. Lo mismo en el servidor y en el cliente. */
 export function campoDelTicket(t: BattleTicket): Campo {
-  const c = t.contextoEstrategico?.tipo;
-  const r = recorteDelTicket(t) ?? recorteLlano(puntoDelContexto(t) ?? { x: 0, y: 0 }, CAMPO_GRANDE.has(c?.case ?? ''));
+  const c = t.contextoEstrategico?.tipo, real = recorteDelTicket(t), plaza = planoDePlaza(t);
+  // la plaza con su foto entera (`visita`) y su recorte, en su sitio del mundo y con su norte, como en la visita
+  const enSuSitio = !!(plaza?.visita && real);
+  let r = real ? (enSuSitio ? alSitioDeLaPlaza(real, plaza!) : real) : recorteLlano(puntoDelContexto(t) ?? { x: 0, y: 0 }, CAMPO_GRANDE.has(c?.case ?? ''));
   const pueblo = c?.value && 'pueblo' in c.value ? c.value.pueblo : undefined, id = c?.value && 'puebloId' in c.value ? (c.value.puebloId ?? '') : '';
   // en una aldea con su planta, las placas fuera de ella, con holgura, y el campo llano debajo (`aldea.ts`)
   // en una avanzada y en el campamento de bandidos de nivel 1, las placas, las de su plano, y el campo, el suyo (`fuerte.ts`, con su cerro;
   // `bandidos.ts`, con agua honda o acantilado bajo el plano, sobre el llano)
-  // en el asalto a una plaza, las placas, las de su plano (`plaza.ts`), sobre el llano
-  const etapa = etapaDePlano(t), bandidos = esBandidos1(t), plaza = planoDePlaza(t);
+  // en el asalto a una plaza, las placas, las de su plano (`plaza.ts`), sobre su terreno (`asentarPlaza`) o, sin él, el llano
+  const etapa = etapaDePlano(t), bandidos = esBandidos1(t);
   const d = etapa ? distanciaDePlano(etapa) : bandidos ? DISTANCIA_BANDIDOS : plaza ? distanciaDePlaza(plaza) : pueblo ? distanciaDeArranque(pueblo, id) : null;
   const parametros = c?.case === 'caravana' ? PARAMETROS_CARAVANA : d ? { ...PARAMETROS_BATALLA, distancia_pequena: d, distancia_grande: d } : PARAMETROS_BATALLA;
   let campo = generarCampo(r.recorte, r.procedencias, parametros);
@@ -126,6 +146,12 @@ export function campoDelTicket(t: BattleTicket): Campo {
     const llano = recorteLlano(puntoDelContexto(t) ?? { x: 0, y: 0 });
     campo = generarCampo(llano.recorte, llano.procedencias, parametros);
   }
+  // shortcut: si las placas de la plaza caen en agua o acantilado, el campo gira y la plaza no queda en su sitio: al llano, como sin recorte;
+  // mover las placas del plano si pasa en plazas de verdad
+  if (enSuSitio && campo.spawns?.giro !== 0) {
+    r = recorteLlano(puntoDelContexto(t) ?? { x: 0, y: 0 }, true);
+    campo = generarCampo(r.recorte, r.procedencias, parametros);
+  } else if (enSuSitio) asentarPlaza(campo, t);
   if (etapa) alzarFuerte(campo, etapa);
   else if (bandidos) alzarBandidos(campo);
   else if (d && pueblo) aplanar(campo, pueblo, id);

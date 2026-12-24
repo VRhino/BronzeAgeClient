@@ -4,6 +4,44 @@
 import { aplanarHuellas, HOLGURA } from '../batalla/campo/aldea';
 import { generarCampo, PARAMETROS, recortar, type Campo, type Mundo, type P } from '../batalla/campo/generador';
 import type { FuenteDelMundo } from '../batalla/campo/mundo';
+import type { CiudadEnVista } from './estado';
+
+/** Lo que se aplana bajo lo construido, en celdas: una de margen alrededor de cada huella y cuatro de talud de vuelta al relieve. */
+export const MARGEN = 1, TALUD = 4;
+
+type Caja = { x: number; y: number; ancho: number; alto: number };
+
+/** Lo construido, en ul: edificios, calles y celdas de muralla, sin los caminos que salen al campo. */
+export function huellasDe(c: CiudadEnVista): Caja[] {
+  const T = c.celda;
+  return [
+    ...c.edificios, ...c.calles,
+    ...c.recintos.flatMap((q) => q.celdas.map((e) => ({ x: e.x - T / 2, y: e.y - T / 2, ancho: T, alto: T }))),
+  ];
+}
+
+/** Las huellas en grupos que comparten rellano: juntas si las separan menos de `junto` ul. El más grande (el núcleo), el primero. */
+export function rellanos(cajas: readonly Caja[], junto: number): Caja[][] {
+  const padre = cajas.map((_, i) => i), raiz = (i: number): number => (padre[i] === i ? i : (padre[i] = raiz(padre[i]!)));
+  for (let i = 0; i < cajas.length; i++) for (let j = i + 1; j < cajas.length; j++) {
+    const a = cajas[i]!, b = cajas[j]!;
+    if (Math.max(a.x - b.x - b.ancho, b.x - a.x - a.ancho, a.y - b.y - b.alto, b.y - a.y - a.alto) < junto) padre[raiz(i)] = raiz(j);
+  }
+  const grupos = new Map<number, Caja[]>();
+  cajas.forEach((q, i) => { const r = raiz(i); grupos.set(r, [...(grupos.get(r) ?? []), q]); });
+  return [...grupos.values()].sort((a, b) => b.length - a.length);
+}
+
+/** Lo construido de `c` en los grupos que comparten rellano (`rellanos`), en ul; sobre el relieve (`relieve`), el núcleo sin sus calles, que
+ * siguen el relieve suavizado. Lo que aplanan la vista (`vista.ts`, `ponerTerreno`) y la batalla de una plaza (`batalla/campo/ticket.ts`). */
+export function gruposDeCiudad(c: CiudadEnVista, relieve: boolean): Caja[][] {
+  const grupos = rellanos(huellasDe(c), 2 * (MARGEN + TALUD) * c.celda);
+  if (relieve && grupos[0]) grupos[0] = grupos[0].filter((q) => !c.calles.includes(q as never));
+  return grupos;
+}
+
+/** Los grupos (`gruposDeCiudad`) en m desde el centro de la ciudad, a `k` m por ul. */
+export const enMetros = (grupos: readonly Caja[][], k: number): CajaEnM[][] => grupos.map((g) => g.map((q) => ({ x0: q.x * k, y0: q.y * k, x1: (q.x + q.ancho) * k, y1: (q.y + q.alto) * k })));
 
 /** Una caja en m del campo, desde el asentamiento. */
 export type CajaEnM = { x0: number; y0: number; x1: number; y1: number };
