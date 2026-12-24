@@ -147,6 +147,9 @@ function mandarA(batalla: Batalla, heroe: string | null, id: string, o: OrdenDeB
   return null;
 }
 
+/** La orden `o` sin carrera: con la escala a cuestas o empujando la torre no se corre. */
+const sinCorrer = (o: OrdenDeBloque): OrdenDeBloque => ('correr' in o ? { ...o, correr: false } : o);
+
 /** ¿Hay alguien de pie en la boca de `p`? */
 const enBoca = (batalla: Batalla, p: Puerta) => batalla.bloques.some((b) => b.hombres?.some((h) => (h.piso ?? 1) & 1 && cerca(p.hoja, h, PUERTA.boca)));
 /** ¿Está `h` a `d` m o menos de la caja `c`? Sin la trigonometría de `aCaja` para los que están lejos. */
@@ -205,14 +208,14 @@ const bloque = (batalla: Batalla, id: string) => batalla.bloques.find((b) => b.i
 /** ¿Trepa `h` (está en una escala, aún sin pisar el muro)? */
 export const trepa = (batalla: Batalla, h: P & { piso?: number }): boolean => h.piso === 3 && !!batalla.escalas?.some((e) => e.estado === 'puesta' && aCaja(e.sitio!, h) === 0 && subidoEn(e.sitio!, h) < 1);
 
-/** Ir a por el juego `escala` y cogerlo al llegar: solo el atacante, a pie, sin otro a cuestas. */
-export function cogerEscala(batalla: Batalla, heroe: string | null, id: string, escala: string): RechazoDeOrden | null {
+/** Ir a por el juego `escala` (a la carrera, con `correr`) y cogerlo al llegar: solo el atacante, a pie, sin otro a cuestas. */
+export function cogerEscala(batalla: Batalla, heroe: string | null, id: string, escala: string, correr = false): RechazoDeOrden | null {
   const b = bloque(batalla, id), e = batalla.escalas?.find((x) => x.id === escala);
   if (!b || !e) return 'no_existe';
   if (b.lado !== 'atacante' || e.estado === 'rota') return 'sin_escala';
   if (b.tropa.velocidad >= VELOCIDAD_CABALLERIA) return 'no_a_pie';
   if (e.estado !== 'suelo' || escalaDe(batalla, id)) return 'escala_ocupada';
-  const r = mandarA(batalla, heroe, id, { mover: { x: e.x, y: e.y } });
+  const r = mandarA(batalla, heroe, id, { mover: { x: e.x, y: e.y }, ...(correr && { correr }) });
   if (!r) e.cogiendo = id;
   return r;
 }
@@ -262,7 +265,7 @@ export function escalear(batalla: Batalla, dt: number): void {
   for (const e of batalla.escalas ?? []) {
     const c = e.cogiendo && bloque(batalla, e.cogiendo);
     if (e.cogiendo && (!c || !activo(c) || e.estado !== 'suelo')) e.cogiendo = undefined;
-    else if (c && Math.hypot(c.x - e.x, c.y - e.y) <= 4) [e.estado, e.lleva, e.cogiendo] = ['llevada', c.id, undefined];
+    else if (c && Math.hypot(c.x - e.x, c.y - e.y) <= 4) [e.estado, e.lleva, e.cogiendo, c.orden] = ['llevada', c.id, undefined, sinCorrer(c.orden)];
     const b = e.lleva ? bloque(batalla, e.lleva) : undefined;
     if (e.estado === 'llevada' || e.estado === 'apoyando') {
       if (!b || !activo(b)) {
@@ -327,14 +330,15 @@ export function velocidadDeTorre(b: Bloque): number {
 /** A cuántos m del centro de su escuadra va la torre, delante. */
 const delante = (b: Bloque) => fondo(b) / 2 + TORRE.lado / 2 + 1;
 
-/** Ir a por la torre `torre` y empujarla al llegar: solo el atacante, a pie, la que no empuja otra ni está arrimada o rota. */
-export function empujarTorre(batalla: Batalla, heroe: string | null, id: string, torre: string): RechazoDeOrden | null {
+/** Ir a por la torre `torre` (a la carrera, con `correr`) y empujarla al llegar: solo el atacante, a pie, la que no empuja otra ni está
+ * arrimada o rota. */
+export function empujarTorre(batalla: Batalla, heroe: string | null, id: string, torre: string, correr = false): RechazoDeOrden | null {
   const b = bloque(batalla, id), t = batalla.torres?.find((x) => x.id === torre);
   if (!b || !t) return 'no_existe';
   if (b.lado !== 'atacante' || t.estado === 'rota' || t.estado === 'arrimada') return 'sin_torre';
   if (b.tropa.velocidad >= VELOCIDAD_CABALLERIA) return 'no_a_pie';
   if (t.estado === 'empujada' || torreDe(batalla, id) || escalaDe(batalla, id)) return 'torre_ocupada';
-  const r = mandarA(batalla, heroe, id, { mover: { x: t.x, y: t.y } });
+  const r = mandarA(batalla, heroe, id, { mover: { x: t.x, y: t.y }, ...(correr && { correr }) });
   if (!r) t.cogiendo = id;
   return r;
 }
@@ -395,7 +399,7 @@ export function torrear(batalla: Batalla, dt: number): void {
     if (t.estado === 'rota') continue;
     const c = t.cogiendo ? bloque(batalla, t.cogiendo) : undefined;
     if (t.cogiendo && (!c || !activo(c) || t.estado !== 'parada')) t.cogiendo = undefined;
-    else if (c && Math.hypot(c.x - t.x, c.y - t.y) <= delante(c) + 3) [t.estado, t.lleva, t.cogiendo] = ['empujada', c.id, undefined];
+    else if (c && Math.hypot(c.x - t.x, c.y - t.y) <= delante(c) + 3) [t.estado, t.lleva, t.cogiendo, c.orden] = ['empujada', c.id, undefined, sinCorrer(c.orden)];
     const b = t.estado === 'empujada' && t.lleva ? bloque(batalla, t.lleva) : undefined;
     if (t.estado === 'empujada' && (!b || !activo(b))) Object.assign(t, { estado: 'parada', lleva: undefined, sitio: undefined, carril: false });
     else if (b) {

@@ -7,7 +7,7 @@ commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend
 
 Novedades:
 - El asaltante tiene una torre de asedio en el fuerte y dos en la ciudadela, cada una a unos 150 m de la muralla, frente a su sitio.
-- Una escuadra de a pie la empuja con clic derecho: con 20 hombres va al paso, con menos más despacio, y los que empujan van tapados por delante.
+- Una escuadra de a pie la empuja con clic derecho: con 20 hombres va al paso, con menos más despacio, y los que empujan van tapados por delante. Con doble clic va a por ella a la carrera (y a por un juego de escalas), aunque empujando o con la escala a cuestas no se corre: así, en el fuerte, la torre llega al muro en algo más de 5 minutos.
 - Solo se arrima en los sitios marcados en el suelo, que ven los dos bandos; al tocar el muro baja el puente y se pasa de cinco en cinco, listo para pelear.
 - Las flechas y los golpes la rompen: con una escuadra de arqueros tirándole llega, con dos cae antes de llegar; si cae con gente dentro, muere la mitad.
 - Si la escuadra que la empuja huye, la torre se queda donde está y otra la puede coger.
