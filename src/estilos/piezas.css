@@ -67,7 +67,7 @@
 .nota-tx > b { display: block; font: 700 16px/1.2 var(--fuente-titulo); overflow-wrap: break-word; }
 .nota-tx > span { display: block; }
 .losa .nota.grave { background: #b8352a22; }
-.losa .nota.grave b { color: #8f2413; }
+.losa .nota.grave b:not(.lacrado *) { color: #8f2413; }
 .losa .datos { display: flex; gap: 8px; }
 .losa .dato { flex: 1; min-width: 0; padding: 8px 5px; text-align: center; background: var(--barro-claro); border: solid var(--barniz); border-width: 3px 0; border-style: double; }
 .losa .dato b { display: block; font: 700 17px/1.2 var(--fuente-titulo); }

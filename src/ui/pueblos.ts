@@ -9,18 +9,17 @@
 // Cantera y las minas (niveles 1 a 3, cada uno con la madre en ese nivel). Aquí no se decide ninguna regla: las
 // cifras salen de `GET /v1/datos` y el motor valida; su rechazo se enseña tal cual.
 //   plaza      la ventana Territorio (`panelTerritorio.ts` y `fichaTerritorio.ts`), con lo que se cuenta aquí (`fueraDe`, `cupo`, `nodosLibres`…)
-//   mapa       los pueblos y las obras se pintan (`dibujarPueblosYObras`) y se seleccionan (`pueblosYObrasBajoElClic`, fichas `FICHA_PUEBLO`/`FICHA_OBRA`)
+//   mapa       los pueblos y las obras se pintan (`mapa/cosas.ts`) y se seleccionan (`pueblosYObrasBajoElClic`, fichas `FICHA_PUEBLO`/`FICHA_OBRA`)
 //   ascenso    la subida de nivel de la plaza (el nivel 2 pide un pueblo activo, aldea o extractor) se pinta en `panelCentro.ts`
 //   dentro     se entra en un pueblo activo como de visita, con la columna entera (`entrarEnPueblo` / `salirDePueblo`); dentro se gestiona con esa
 //              columna (`lugarDeFuera.ts`): guarnición, carga, escolta del carro de acarreo y mejora del pueblo. La escolta también se cede desde la plaza.
 import { bloqueDeDatos, catalogoDeCaravanas, catalogoDeTecnologia, techosDeZona, type ProyeccionJugador } from '../apiCliente';
 import { estadoCliente, textoEnTiempoReal } from './estadoCliente';
-import { EDIFICIO_NOMBRE, RECURSO_NOMBRE, faccionColor } from '../paletas';
+import { EDIFICIO_NOMBRE, RECURSO_NOMBRE } from '../paletas';
 import type { Asentamiento, AvanzadaDeMapa, Caravana, ObraDeMapa, Point, PuebloDeMapa } from '../tiposDominio';
 import { motivoSinRecuperar, ocupada } from './incidentes';
 import { agarre } from './agarre';
 import { columnaALaPuerta, miColumna } from './ejercitos';
-import { dibujarIconoMapa } from '../mundo/iconosMapa';
 import { dentro } from '../mundo/fronteras';
 import { capaDe, capaDeCultivo, esCultivo, sitioDeAldea, sitiosDeAldea, type Cultivo, type MotivoDeSitio, type OrillaDeAldea, type SitiosDeAldea } from '../mundo/fertilidad';
 import { colorDeFertilidad } from '../mundo/capasDelMapa';
@@ -469,64 +468,7 @@ export function htmlCartaDeAldea(p: ProyeccionJugador, a: Asentamiento, cultivoI
     <div class="losa-pie">${motivo ? '' : acto('Marcar aquí', 'data-aldea-colocar', { id: 'o-aldea', clase: 'fuerte' })}${acto('Otro punto', 'data-aldea-otro')}</div>`;
 }
 
-// ---------------------------------------------------------------- mapa: pintar, seleccionar y fichas
-
-const COLOR_AJENO = '#9a927f';
-
-const COLOR_REBELDES = '#15110e';
-/** El anillo y la llama de un incidente sobre su icono del mapa: naranja en resistencia, rojo en ocupación. */
-function marcaDeIncidente(ctx: CanvasRenderingContext2D, x: number, y: number, tam: number, tipo: 'resistencia' | 'ocupacion'): void {
-  const r = tam * 0.62;
-  ctx.save();
-  ctx.lineWidth = Math.max(2, tam * 0.14);
-  ctx.strokeStyle = tipo === 'ocupacion' ? '#c9402f' : '#df8530';
-  ctx.beginPath();
-  ctx.arc(x, y, r, 0, 2 * Math.PI);
-  ctx.stroke();
-  // la llama, arriba a la derecha
-  const fx = x + r * 0.9, fy = y - r * 0.9, f = tam * 0.42;
-  ctx.fillStyle = '#f0a040';
-  ctx.strokeStyle = '#1a120c';
-  ctx.lineWidth = 1;
-  ctx.beginPath();
-  ctx.moveTo(fx, fy - f);
-  ctx.bezierCurveTo(fx + f * 0.9, fy - f * 0.3, fx + f * 0.7, fy + f * 0.8, fx, fy + f * 0.8);
-  ctx.bezierCurveTo(fx - f * 0.7, fy + f * 0.8, fx - f * 0.8, fy - f * 0.1, fx, fy - f);
-  ctx.fill();
-  ctx.stroke();
-  ctx.restore();
-}
-
-/** Pinta pueblos (casa; granero si es aldea) y obras (martillo, más tenue). Los propios en el color de tu Facción. */
-export function dibujarPueblosYObras(ctx: CanvasRenderingContext2D, p: ProyeccionJugador, escala: number, k: number): void {
-  const color = (madreId: string, propio: boolean): string => {
-    if (!propio) {
-      const f = p.asentamientosAvistados?.find((a) => a.id === madreId)?.faccionId;
-      return f ? faccionColor(f, p.facciones) : COLOR_AJENO;
-    }
-    return faccionColor(p.faccionId ?? '', p.facciones);
-  };
-  // ocupado: de la bandera rebelde (negra); en resistencia: el suyo, con su anillo de brasa (`marcaDeIncidente`)
-  const deIncidente = (x: PuebloDeMapa | AvanzadaDeMapa, propio: string): string => (ocupada(x) ? COLOR_REBELDES : propio);
-  for (const x of p.pueblos ?? []) {
-    dibujarIconoMapa(ctx, esAldea(x) ? 'aldea' : 'pueblo', x.posicion.x * escala, x.posicion.y * escala, 14 * k, deIncidente(x, color(x.madreId, x.propio)));
-    if (x.incidente) marcaDeIncidente(ctx, x.posicion.x * escala, x.posicion.y * escala, 14 * k, x.incidente.tipo);
-  }
-  for (const x of p.avanzadas ?? []) {
-    ctx.save();
-    if (x.enRuinas) ctx.globalAlpha = 0.5;
-    dibujarIconoMapa(ctx, 'avanzada', x.posicion.x * escala, x.posicion.y * escala, (11 + 2 * x.etapa) * k, deIncidente(x, color(x.madreId, x.propia)));
-    if (x.incidente) marcaDeIncidente(ctx, x.posicion.x * escala, x.posicion.y * escala, (11 + 2 * x.etapa) * k, x.incidente.tipo);
-    ctx.restore();
-  }
-  ctx.save();
-  for (const o of p.obrasDeMapa ?? []) {
-    if (o.tipo === 'mejoraAldea') continue; // la aldea ya se pinta; su mejora se ve en su ficha
-    ctx.globalAlpha = o.terminaEn !== undefined ? 0.9 : 0.6;
-    dibujarIconoMapa(ctx, 'obra', o.posicion.x * escala, o.posicion.y * escala, 13 * k, color(o.madreId, o.propia));
-  }
-  ctx.restore();
-}
+// ---------------------------------------------------------------- mapa: seleccionar y fichas
 
 /** Los pueblos, avanzadas y obras bajo el clic, del más cercano al más lejano. Con columna, el clic además la lleva hacia el pueblo, la avanzada o
  * la obra propia sin terminar. */

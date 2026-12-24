@@ -23,3 +23,9 @@ export function dentroDePlaza(p: ProyeccionJugador, a: Asentamiento): boolean {
   const u = p.heroe.ubicacion;
   return u.tipo === 'asentamiento' && u.asentamientoId === a.id;
 }
+
+/** ¿Manda algo en su Facción? El Rey, el Embajador o quien tenga una silla en alguna de sus plazas. */
+export function tieneCargo(p: ProyeccionJugador): boolean {
+  const f = p.facciones.find((x) => x.id === p.faccionId);
+  return f?.reyId === p.heroeId || f?.embajadorId === p.heroeId || (p.plazasPropias ?? []).some((a) => (['gobernador', 'maestroObras', 'tesorero', 'maestroCaravanas', 'general'] as const).some((c) => tieneCargoEnPlaza(p, a, c)));
+}

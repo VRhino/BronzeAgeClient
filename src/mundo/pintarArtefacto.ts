@@ -60,7 +60,7 @@ export function esDeCerca(mapa: MapaGenerado, escala: number): boolean {
 // ─────────────────────────── muestreo ───────────────────────────
 
 /** Bilineal sobre un raster, en unidades de mundo (centro de celda en `(c + 0,5) · celda`). */
-function bilineal(r: { columnas: number; filas: number; celda: number; datos: ArrayLike<number> }, x: number, y: number): number {
+export function bilineal(r: { columnas: number; filas: number; celda: number; datos: ArrayLike<number> }, x: number, y: number): number {
   const fx = Math.min(r.columnas - 1, Math.max(0, x / r.celda - 0.5));
   const fy = Math.min(r.filas - 1, Math.max(0, y / r.celda - 0.5));
   const c0 = fx | 0;
@@ -75,14 +75,14 @@ function bilineal(r: { columnas: number; filas: number; celda: number; datos: Ar
   return arriba * (1 - ty) + abajo * ty;
 }
 
-function celdaDe(r: RasterU8, x: number, y: number): number {
+export function celdaDe(r: RasterU8, x: number, y: number): number {
   const c = Math.min(r.columnas - 1, Math.max(0, Math.floor(x / r.celda)));
   const f = Math.min(r.filas - 1, Math.max(0, Math.floor(y / r.celda)));
   return r.datos[f * r.columnas + c]!;
 }
 
 /** Hash entero → [0, 1). Determinista: el mismo sitio sale igual en cada repintado y en cada máquina. */
-function hash2(x: number, y: number, semilla: number): number {
+export function hash2(x: number, y: number, semilla: number): number {
   let h = Math.imul(x | 0, 374761393) ^ Math.imul(y | 0, 668265263) ^ Math.imul(semilla, 1274126177);
   h = Math.imul(h ^ (h >>> 13), 1103515245);
   h ^= h >>> 16;
@@ -90,7 +90,7 @@ function hash2(x: number, y: number, semilla: number): number {
 }
 
 /** Ruido de valor en [-1, 1] con interpolación suave, de periodo 1 en las coordenadas que recibe. */
-function ruidoValor(x: number, y: number, semilla: number): number {
+export function ruidoValor(x: number, y: number, semilla: number): number {
   const xi = Math.floor(x);
   const yi = Math.floor(y);
   const tx = x - xi;

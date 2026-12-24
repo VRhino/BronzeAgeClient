@@ -60,20 +60,22 @@ import { elegirEscuadra } from './ui/baseTropas';
 import { ambitoBase, cablearBasePersonal, elegirPestanaBase, htmlBasePersonal } from './ui/basePersonal';
 import { htmlBarraJugador, type PanelJugador } from './ui/barraJugador';
 import { cargarDibujos, dibujo } from './dibujos/dibujos';
-import { edificioBajoCursor, pintarAsentamiento, pintarMiradas, pintarPrevisualizacionFundacion, pintarTerreno, trazarContorno, type CapasTematicas } from './render';
-import { capasDelMapa, colorDeFertilidad, distanciaDeCarga, fijarCultivoDeLaCapa, type CapasDelMapa } from './mundo/capasDelMapa';
-import { cablearCapas, cablearVista, cultivoVisible, htmlCapas, htmlVista } from './ui/capasMapa';
+import { edificioBajoCursor, pintarAsentamiento, pintarPrevisualizacionFundacion, trazarContorno } from './render';
+import { capasDelMapa, colorDeFertilidad, distanciaDeCarga } from './mundo/capasDelMapa';
+import { cablearVista, cultivoVisible, htmlVista } from './ui/capasMapa';
+import { capasPuestas, cultivoPuesto } from './mapa/capas';
+import { rutasDe, type Ruta } from './mapa/rutas';
+import { abrirPaneles, bajoElPunto, cablearDeCargo, cablearLetrero, cablearMapaGrande, cerrarPanelDelMapa, dibujarMapa, htmlDeCargo, htmlMapaGrande, margenesDelMapa, pintarPaneles, sitioDe, tocarElSuelo, type MandosDelMapa } from './ui/mapaGrande';
 import { tenirEstandarte } from './dibujos/estandarte';
 import { EDIFICIO_NOMBRE, RECURSO_NOMBRE, faccionColor } from './paletas';
 import type { Alijo, Asentamiento, AsentamientoAvistado, CampamentoBandido, CampamentoMercenarios, CampamentoParaElegir, Edificio, Faccion, ParamsCrearHeroe, Point } from './tiposDominio';
 import { svgSigilo } from './sigilo/sigilo';
-import { alCargarSigilos } from './sigilo/lienzo';
 import { campamentoActual, htmlBarraCampamento, htmlBlasonCampamento, plazaDeCampamento, ventanasDeCampamento, vivesEn } from './ui/campamento';
 import { nombreDePiezaCampamento, svgPlanoCampamento } from './ui/planoCampamento';
 import { nombreDePiezaPueblo, svgPlanoPueblo } from './ui/planoPueblo';
 import type { MapaGenerado } from './terreno';
 import { estadoCliente, medirRitmoDeMundo, textoEnTiempoReal } from './ui/estadoCliente';
-import { clasificadorDeParcelas, parcelasAlFundar, sitiosDeAldeaAlFundar } from './ui/pestanaAsentamientos';
+import { parcelasAlFundar, sitiosDeAldeaAlFundar } from './ui/pestanaAsentamientos';
 import { ambitoFaccion, cablearFaccion, elegirEnFaccion, htmlFaccion } from './ui/faccion';
 import type { ContextoFaccion } from './ui/faccionComun';
 import { avisarDeTuBatalla, cablearPrisa, pintarPrisa } from './ui/prisa';
@@ -98,7 +100,7 @@ import { dejarDeSeguir } from './ui/seguir';
 import { avanzadaActual, faccionAmiga, nombreConArticulo } from './ui/avanzadas';
 import { htmlAtaque, htmlBarraDeFuera, htmlBlasonDeFuera, lugarActual, plazaDe, ventanaDePieza, ventanasDeFuera } from './ui/lugarDeFuera';
 import { plegar } from './ui/fichaTerritorio';
-import { tieneCargoEnPlaza } from './ui/cargosPlaza';
+import { tieneCargo, tieneCargoEnPlaza } from './ui/cargosPlaza';
 import { ciudadEnVista, type CiudadEnVista } from './ciudad3d/estado';
 import { encuadreDeSvg, Minimapa } from './ciudad3d/minimapa';
 import { VistaCiudad3D, type MurallaElegida } from './ciudad3d/vista';
@@ -120,7 +122,7 @@ import { VistaMundo3D } from './mundo3d/vista';
 import { navegacionDesdeGrafo, type Navegacion } from './mundo3d/rejilla';
 import { guardarVistaMapa, leerVistaMapa } from './ui/vistaMapaGuardada';
 import { reiniciarCronica } from './ui/cronica';
-import { actualizarCapaSocial, cambiarLugarDelChat, quitarCapaSocial, susurrarA } from './ui/capaSocial';
+import { actualizarCapaSocial, cambiarLugarDelChat, cerrarChat, quitarCapaSocial, susurrarA } from './ui/capaSocial';
 import { ambitoCompania, cablearCompania, elegirEnCompania, htmlCompania, pendientesDeCompania } from './ui/compania';
 import { alCambiarAvisos, alLlegarInforme, avisarDeEventos, avisosNoLeidos, hayPeligroSinLeer, mostrar as mostrarAviso, reiniciarAvisos } from './ui/avisos';
 import { ambitoAvisos, cablearAvisos, elegirEnAvisos, htmlAvisos, type ContextoAvisos } from './ui/ventanaAvisos';
@@ -156,7 +158,8 @@ import { pintarFinal, reiniciarFinal } from './ui/cercoFinal';
 import { alPieDe, htmlBarraCerco, htmlBlasonCerco, htmlCercosDeCiudad, htmlCintaDeCerco, htmlHambreEnElCerco, htmlRepisaCerco, laCercais } from './ui/cercoMundo';
 import { asaltoDe, cercable, cercoActual, cercosDe, ciudadDe, reglasCerco, type ReglasCerco } from './ui/cercoReglas';
 import { htmlBarraMundo, htmlBlasonMundo, htmlRepisaMundo, htmlSinViveres, viveresDe, type PanelMundo } from './ui/hudMundo';
-import { pintarMinimapa } from './ui/minimapaMundo';
+import { pintarMinimapa } from './mapa/minimapa';
+import { pintarMapa } from './mapa/pintar';
 import { comoSeLlama, queHaces } from './ui/queHaces';
 import { aLaPuerta as estaALaPuerta, distanciaAlBorde } from './ui/puerta';
 import { confirmar } from './ui/dialogo';
@@ -624,17 +627,21 @@ function renderSeleccionMapa(): void {
   ofrecerVentanas(claveSeleccion(), {});
   renderSeleccionMapaCuerpo();
   pintarVentanaPuerta(document.querySelector<HTMLElement>('.mapa-screen > .puerta-losa'), () => renderSeleccionMapa());
-  const cont = document.querySelector<HTMLElement>('.mu-carta');
+  const cont = cartaDeSeleccion();
   if (errorSeleccion && errorSeleccion.clave !== claveSeleccion()) errorSeleccion = null;
   const error = cont?.querySelector<HTMLElement>('#mapa-seleccion-error');
   if (error && errorSeleccion) error.textContent = errorSeleccion.texto;
+  renderPanelesDelMapa();
 }
+/** La carta de lo elegido: con el mapa abierto, la de su tablilla. */
+const cartaDeSeleccion = (): HTMLElement | null => document.querySelector<HTMLElement>('.mapa-interior .mu-carta') ?? document.querySelector<HTMLElement>('.mu-carta');
 
 function renderSeleccionMapaCuerpo(): void {
-  const cont = document.querySelector<HTMLElement>('.mu-carta'), p = estadoCliente.proyeccionUltima, seleccion = seleccionMapa;
+  const cont = cartaDeSeleccion(), p = estadoCliente.proyeccionUltima, seleccion = seleccionMapa, enElMapa = Boolean(cont?.closest('.mapa-interior'));
   if (!cont) return;
   const ficha = seleccion && [...FICHAS_MAPA_EXTRA, FICHA_PLAZA, FICHA_BANDIDOS, FICHA_MERCENARIOS, FICHA_ALIJO].find((f) => f.tipo === seleccion.tipo);
-  const objeto = p && ficha ? ficha.buscar(p, seleccion.id) : undefined;
+  // una caravana con ruta se mira en el mapa también mientras está dentro de una plaza
+  const objeto = p && ficha ? ficha.buscar(p, seleccion.id) ?? (enElMapa && ficha.tipo === 'caravana' ? p.caravanas.find((c) => c.id === seleccion.id && c.encargo) : undefined) : undefined;
   if (!p || !ficha || !objeto) {
     seleccionMapa = anclaDeFicha = null;
     cont.hidden = true;
@@ -649,11 +656,12 @@ function renderSeleccionMapaCuerpo(): void {
   };
   if (ficha.ventanas) ofrecerVentanas(claveSeleccion(), ficha.ventanas(p, objeto as never, ctx));
   cont.hidden = false;
-  const nuevo = pintar(cont, ficha.html(p, objeto as never, ctx), undefined, claveSeleccion());
+  const nuevo = pintar(cont, `${ficha.html(p, objeto as never, ctx)}${enElMapa ? htmlDeCargo(p, seleccion, rutasDelMapa(p)) : ''}`, undefined, claveSeleccion());
   const { posicionActual, posicion, punto } = objeto as { posicionActual?: Point; posicion?: Point; punto?: Point };
   const donde = (posicionActual ?? posicion ?? punto)!;
-  colocarFicha(cont, donde);
+  if (!enElMapa) colocarFicha(cont, donde);
   if (!nuevo) return;
+  if (enElMapa) cablearDeCargo(cont, p, seleccion, ctx);
   cont.querySelector('[data-puerta="marchar"]')?.addEventListener('click', () => void marcharAObjetivo(seleccion.tipo === 'asentamiento' ? { tipo: 'asentamiento', id: seleccion.id } : { tipo: 'punto', punto: donde }, comoSeLlama(p, seleccion)));
   cablearBotonesDeVentana(cont, claveSeleccion(), renderSeleccionMapa);
   ficha.cablear?.(cont, p, objeto as never, ctx);
@@ -1093,12 +1101,9 @@ let vistaMapaAbierta = false;
 let controlVistaMapa: ControlMapa | null = null;
 /** Elegir un punto en el modo mapa (la aldea agrícola, `ui/pueblos.ts`): el clic lo manda en vez de solo mirar; con `carta`, el clic elige el
  * `punto` y sale la carta junto a él, que lo manda con «Colocar aquí». Se olvida al cerrar el mapa. */
-let eleccionEnMapa: { texto: string; zona?: { x: number; y: number }[][]; alElegir: (q: { x: number; y: number }) => Promise<string | null>; sitios?: SitiosDeAldea | null; carta?: (q: { x: number; y: number }) => string; punto?: { x: number; y: number } } | null = null;
+let eleccionEnMapa: { texto: string; cultivo?: Cultivo; zona?: { x: number; y: number }[][]; alElegir: (q: { x: number; y: number }) => Promise<string | null>; sitios?: SitiosDeAldea | null; carta?: (q: { x: number; y: number }) => string; punto?: { x: number; y: number } } | null = null;
 selectorDePunto.abrir = (texto, centro, zona, alElegir, sitios, cultivo, carta) => {
-  eleccionEnMapa = { texto, zona, alElegir, sitios, carta };
-  // eligiendo el sitio de una aldea con la capa de fertilidad puesta, la capa pasa a su cultivo: lo que se ve debajo de los cuadritos verdes es
-  // la tierra de ese cultivo y no la de otro (0.194.0, Víctor 2026-11-10)
-  if (cultivo && capasDelMapa().fertilidad && cultivosDeLasCapas().includes(cultivo)) { fijarCultivoDeLaCapa(cultivo); aplicarCapas(); }
+  eleccionEnMapa = { texto, cultivo, zona, alElegir, sitios, carta };
   alternarVistaMapa(true, centro);
 };
 
@@ -1260,7 +1265,7 @@ document.addEventListener('keydown', (ev) => {
   // con una ventana de la puerta abierta, Esc la cierra
   else if (ev.key === 'Escape' && ventanaPuertaAbierta() && !vistaMapaAbierta && panelJugador === null) { ev.stopImmediatePropagation(); cerrarVentanaPuerta(); renderSeleccionMapa(); }
   // con el modo mapa abierto (y nada encima), Esc lo cierra como la ✕ de su esquina
-  else if (ev.key === 'Escape' && vistaMapaAbierta && panelJugador === null && !document.querySelector('.eleccion-clic, .mapa-capas-lista:not([hidden])')) { ev.stopImmediatePropagation(); alternarVistaMapa(false); }
+  else if (ev.key === 'Escape' && vistaMapaAbierta && panelJugador === null && !document.querySelector('.eleccion-clic')) { ev.stopImmediatePropagation(); if (eleccionEnMapa || !cerrarPanelDelMapa(seleccionMapa, mandosDelMapa)) alternarVistaMapa(false); }
 }, true);
 
 /** Dónde está el héroe en el mundo, para centrar el mapa: su columna, o el campamento o la plaza donde está. */
@@ -1287,8 +1292,8 @@ function seguirLoQueSeMira(): Promise<void> | null {
 /** El modo mapa se abrió desde dentro (con el mapa en pausa) y su pantalla de carga espera a lo que cambió mientras estaba cerrado. */
 let cargaDelMapa = false;
 
-/** Abre o cierra el MODO MAPA (botón Mapa de la barra, en cualquier pantalla): el mapa del mundo con la visión de ahora y zoom libre. En el
- * mundo, un clic sobre un elemento marcha hacia él (como en el modo mundo); en el suelo, nada. Se abre centrado en el héroe, o en `centro` («Mis cosas», el panel de ejército). */
+/** Abre o cierra el mapa grande (botón Mapa de la barra, en cualquier pantalla). Un clic sobre algo lo elige y saca su carta, con lo que se puede
+ * mandar desde ahí; en el suelo, lo suelta. Se abre centrado en el héroe, o en `centro` («Ver en el mapa»). */
 function alternarVistaMapa(abrir: boolean = !vistaMapaAbierta, centro?: { x: number; y: number }): void {
   const pantalla = document.querySelector<HTMLElement>('.asent-screen') ?? document.querySelector<HTMLElement>('.mapa-screen:not(.mapa-interior)');
   const proyeccion = estadoCliente.proyeccionUltima;
@@ -1301,60 +1306,76 @@ function alternarVistaMapa(abrir: boolean = !vistaMapaAbierta, centro?: { x: num
   cargaDelMapa = abrir && pantallaMontada !== 'mapa';
   if (cargaDelMapa) cargar('mundo', 'Abriendo el mapa');
   if (abrir) {
+    cerrarChat();
     pantalla.insertAdjacentHTML('beforeend', `<div class="mapa-screen mapa-interior">
       <div class="mapa-lienzo"><canvas id="mapa-interior"></canvas></div>
-      ${htmlCapas(reglasDeAldea().fertilidadMinima, cultivosDeLasCapas())}
-      <div class="mapa-zoom"><button type="button" data-zoom="in" aria-label="Acercar">+</button><button type="button" data-zoom="out" aria-label="Alejar">−</button></div>
-      <button class="asent-ventana-cerrar mapa-interior-cerrar" type="button" title="Cerrar el mapa (Esc)" aria-label="Cerrar el mapa">✕</button>
-      ${eleccionEnMapa ? `<div class="mapa-eleccion" role="status"><span>${escaparHtml(eleccionEnMapa.texto)}</span><p class="faction-error" data-eleccion-error role="alert"></p></div>` : ''}
+      ${eleccionEnMapa ? `<div class="mapa-eleccion losa" role="status">${cabecera('Elige el sitio', 'data-mg-cerrar')}<p>${escaparHtml(eleccionEnMapa.texto)}</p><p class="faction-error" data-eleccion-error role="alert"></p></div>` : htmlMapaGrande(enModoMundo ? 'Volver al mundo' : 'Volver dentro')}
     </div>`);
     const interior = pantalla.querySelector<HTMLElement>('.mapa-interior')!;
-    cablearCapas(interior, aplicarCapas, cultivosDeLasCapas);
+    abrirPaneles();
+    cablearMapaGrande(interior, mandosDelMapa);
+    // lo que abre algo del mundo de debajo cierra el mapa y sigue allí, con su carta
+    interior.addEventListener('click', (ev) => { if ((ev.target as Element).closest('[data-puerta-ventana], [data-puerta="cercar"], [data-puerta="caravanas"]')) { alternarVistaMapa(false); renderSeleccionMapa(); } }, true);
     // Eligiendo un punto, el clic lo manda; si el motor lo rechaza se dice por qué y se puede probar otro sitio.
     const alClicar = (evento: PointerEvent): void => {
       const eleccion = eleccionEnMapa;
       if (!controlVistaMapa) return;
-      // Sin elegir sitio, en el mundo: un clic sobre un elemento (plaza, campamento, pueblo, avanzada…) lo selecciona y marcha hacia él, como en
-      // el modo mundo; se vuelve al mundo para verlo. Un clic en el suelo no mueve a nadie, y desde dentro de una plaza el mapa sigue siendo para mirar.
       if (!eleccion) {
-        // lo que anda, donde está ahora (como se pinta): la última proyección lo tiene donde lo dejó el servidor, a veces minutos atrás
-        const p = proyeccionAlInstante() ?? estadoCliente.proyeccionUltima;
-        if (!p || !enModoMundo) return;
+        const p = estadoCliente.proyeccionUltima;
+        if (!p) return;
         // con la lista de qué hay bajo el clic abierta, otro clic en el mapa solo la cierra
         if (eleccionClicAbierta()) { cerrarEleccionClic(); return; }
-        resolverClic(p, objetosBajoElClic(p, controlVistaMapa.aMundo(evento)), (bajo) => {
-          seleccionMapa = bajo.seleccion;
-          alternarVistaMapa(false);
-          renderSeleccionMapa();
-          if (bajo.ir) void marcharAObjetivo(bajo.ir);
-        }, () => {});
+        resolverClic(p, bajoElPunto(controlVistaMapa.aMundo(evento)).map((seleccion) => ({ seleccion })), (bajo) => mandosDelMapa.elegir(bajo.seleccion), () => tocarElSuelo(seleccionMapa, mandosDelMapa));
         return;
       }
       const q = controlVistaMapa.aMundo(evento);
       if (eleccion.carta) { eleccion.punto = q; pintarCartaDeEleccion(interior); void pintarVistaMapa(); return; }
       enviarEleccion(interior, eleccion, q);
     };
-    // Arranca a un cuarto de la escala de visión (cuatro veces lo que ves de radio); de ahí, hasta el mundo entero o hasta la visión.
-    const control = instalarZoomPan(interior, interior.querySelector<HTMLElement>('.mapa-lienzo')!, { alCambiar: () => void pintarVistaMapa(), factorInicial: eleccionEnMapa ? 1 : 0.25, alClicar });
+    const lienzo = interior.querySelector<HTMLElement>('.mapa-lienzo')!, control = instalarZoomPan(interior, lienzo, { alCambiar: repintarMapa, alClicar });
     controlVistaMapa = control;
     void radioDeVision().then((r) => control.fijarRadioVision(r));
-    interior.querySelectorAll<HTMLButtonElement>('[data-zoom]').forEach((b) => b.addEventListener('click', () => control.zoomHacia(b.dataset.zoom === 'in' ? 1 : -1)));
-    interior.querySelector('.mapa-interior-cerrar')?.addEventListener('click', () => alternarVistaMapa(false));
+    if (!eleccionEnMapa) cablearLetrero(interior, lienzo, () => estadoCliente.proyeccionUltima, control.aMundo);
+    renderSeleccionMapa();
     void pintarVistaMapa(centro ?? true);
   } else {
     // De vuelta al modo mundo: la vista 3D vuelve a pintar sola, y a poner la escala de agarre de sus clics.
     eleccionEnMapa = null;
+    cerrarEleccionClic();
     seguirLoQueSeMira();
   }
   renderPanelJugador();
 }
+
+const repintarMapa = (): void => void pintarVistaMapa();
+/** Las rutas de la Facción, para quien tiene cargo. */
+const rutasDelMapa = (p: ProyeccionJugador): Ruta[] => (tieneCargo(p) ? rutasDe(p, () => { renderSeleccionMapa(); repintarMapa(); }) : []);
+
+/** Los paneles del mapa grande, con lo de ahora. */
+function renderPanelesDelMapa(): void {
+  const interior = document.querySelector<HTMLElement>('.mapa-interior:has(.mg-tablilla)'), p = estadoCliente.proyeccionUltima, carta = interior?.querySelector<HTMLElement>('.mu-carta');
+  if (interior && carta && p) pintarPaneles(interior, p, carta.hidden ? null : carta.querySelector('h2')!.textContent, cultivosDeLasCapas(), rutasDelMapa(p));
+}
+
+const mandosDelMapa: MandosDelMapa = {
+  elegir: (sel, llevar = false) => {
+    seleccionMapa = sel;
+    renderSeleccionMapa();
+    const p = proyeccionAlInstante() ?? estadoCliente.proyeccionUltima, interior = document.querySelector<HTMLElement>('.mapa-interior'), sitio = llevar && sel && p ? sitioDe(p, sel, rutasDelMapa(p)) : [];
+    if (sitio.length && interior) controlVistaMapa?.encuadrar(sitio, margenesDelMapa(interior), ESCALA_DEL_MAPA);
+    repintarMapa();
+  },
+  alCambiar: () => { renderPanelesDelMapa(); repintarMapa(); },
+  zoom: (direccion) => controlVistaMapa?.zoomHacia(direccion),
+  cerrar: () => { seleccionMapa = null; alternarVistaMapa(false); renderSeleccionMapa(); },
+};
 
 /** Manda el punto elegido; si el motor lo rechaza se dice por qué (en el letrero de arriba) y se puede probar otro sitio. */
 function enviarEleccion(interior: HTMLElement, eleccion: NonNullable<typeof eleccionEnMapa>, q: { x: number; y: number }): void {
   const error = interior.querySelector<HTMLElement>('[data-eleccion-error]');
   if (error) error.textContent = 'Enviando…';
   void eleccion.alElegir(q).then((mensaje) => {
-    if (mensaje) { if (error) error.textContent = mensaje; return; }
+    if (mensaje) { if (error) error.textContent = mensaje; eleccion.punto = undefined; void pintarVistaMapa(); return; }
     eleccionEnMapa = null;
     alternarVistaMapa(false);
   });
@@ -1385,38 +1406,13 @@ function pintarCartaDeEleccion(interior: HTMLElement): void {
 /** Los cultivos con capa de fertilidad en la lista: los que tu Facción ya desbloqueó (0.192.0, Víctor 2026-11-10). */
 const cultivosDeLasCapas = (): Cultivo[] => cultivosDesbloqueados(estadoCliente.proyeccionUltima);
 
-/** Las capas puestas o quitadas (botón de capas, en el modo mundo o en el mapa): las casillas de las dos pantallas dicen lo mismo, la vista 3D
- * pone o quita los nombres de los nodos y toma la distancia de carga, y el modo mapa se repinta. */
+/** Lo puesto en «Vista»: los nombres de los nodos, la fertilidad y la distancia de carga del mundo en 3D. */
 function aplicarCapas(): void {
-  const c = capasDelMapa();
-  document.querySelectorAll<HTMLInputElement>('.mapa-capas [data-capa]').forEach((casilla) => {
-    const capa = casilla.dataset.capa as keyof CapasDelMapa;
-    casilla.checked = c[capa];
-    const leyenda = casilla.closest('.mapa-capas-lista')?.querySelector<HTMLElement>(`[data-leyenda="${capa}"]`);
-    if (leyenda) leyenda.hidden = !c[capa];
-  });
-  const cultivo = cultivoVisible(cultivosDeLasCapas());
-  document.querySelectorAll<HTMLInputElement>('.mapa-capas [data-capa-fertilidad]').forEach((r) => { r.checked = c.fertilidad && r.dataset.capaFertilidad === cultivo; });
-  document.querySelectorAll<HTMLElement>('.mapa-capas [data-leyenda="fertilidad"]').forEach((l) => { l.hidden = !c.fertilidad; });
+  const c = capasDelMapa(), cultivo = cultivoVisible(cultivosDeLasCapas());
   vista3dActiva?.fijarNombresDeNodos(c.nombresDeNodos);
   vista3dActiva?.fijarFertilidad(c.fertilidad, reglasDeAldea().fertilidadMinima, cultivo);
   vista3dActiva?.fijarDistanciaDeCarga(distanciaDeCarga());
   if (panelMapaAbierto === 'vista') renderPanelRiel();
-  if (vistaMapaAbierta) void pintarVistaMapa();
-}
-
-/** Qué se sabe de cada parcela de bosque, para la capa del modo mapa: se rehace cuando llega otra proyección (no con la del instante). */
-let parcelasConocidas: { de: ProyeccionJugador; estadoDe: NonNullable<CapasTematicas['parcelas']>['estadoDe'] } | null = null;
-
-/** Lo que el modo mapa pinta según las capas puestas. */
-function capasTematicas(): CapasTematicas {
-  const c = capasDelMapa(), base = estadoCliente.proyeccionUltima;
-  if (c.parcelas && base && parcelasConocidas?.de !== base) parcelasConocidas = { de: base, estadoDe: clasificadorDeParcelas(base) };
-  return {
-    sinNombres: !c.nombresDeNodos,
-    ...(c.fertilidad ? { fertilidad: { minimaAldea: reglasDeAldea().fertilidadMinima, cultivo: cultivoVisible(cultivosDeLasCapas()) } } : {}),
-    ...(c.parcelas && parcelasConocidas ? { parcelas: { estadoDe: parcelasConocidas.estadoDe } } : {}),
-  };
 }
 
 /** Da al lienzo del mapa la proporción del mundo (el del motor no es cuadrado); cambiar el alto borra el lienzo, así que solo si hace falta. */
@@ -1424,6 +1420,9 @@ function ajustarLienzo(canvas: HTMLCanvasElement, ancho: number, alto: number): 
   const h = Math.round((canvas.width * alto) / ancho);
   if (canvas.height !== h) canvas.height = h;
 }
+
+/** A cuántos píxeles por unidad se abre el mapa y se acerca a lo que se busca en él. */
+const ESCALA_DEL_MAPA = 3;
 
 /** Un pintado del modo mapa pedido para el próximo fotograma: arrastrar o hacer zoom pide muchos por fotograma y basta con uno. */
 let pintadoMapaPedido = false;
@@ -1439,26 +1438,8 @@ function pintarVistaMapa(centrar: boolean | { x: number; y: number } = false): P
   return Promise.resolve();
 }
 
-async function pintarVistaMapaYa(centrar: boolean | { x: number; y: number }): Promise<void> {
-  const p = proyeccionAlInstante() ?? estadoCliente.proyeccionUltima;
-  const canvas = document.querySelector<HTMLCanvasElement>('#mapa-interior');
-  const ctx = canvas?.getContext('2d');
-  if (!p || !canvas || !ctx) return;
-  const mapa = await sincronizarMapa(p.mapaId);
-  if (document.querySelector('#mapa-interior') !== canvas) return; // se cerró mientras llegaba el mapa
-  const donde = typeof centrar === 'object' ? centrar : centrar ? posicionDelHeroe(p) : null;
-  if (donde) controlVistaMapa?.centrar(donde, mapa.config.ancho, mapa.config.alto);
-  controlVistaMapa?.fijarMundo(mapa.config.ancho, mapa.config.alto);
-  if (!controlVistaMapa) return;
-  const alDia = seguirLoQueSeMira();
-  if (cargaDelMapa && controlVistaMapa.zonaVisible()) {
-    cargaDelMapa = false;
-    void (alDia ?? Promise.resolve()).then(cerrarCarga);
-  }
-  const escala = controlVistaMapa.transformar(ctx);
-  pintarTerreno(ctx, mapa, p, escala, true, capasTematicas());
-  pintarMiradas(ctx, p.miradasIntel ?? [], p.instante, escala);
-  // Eligiendo el sitio de una aldea: la zona de la plaza, que es donde cabe.
+/** Eligiendo el sitio de una aldea: la zona de la plaza, que es donde cabe, y lo buena que es su tierra. */
+function pintarSitiosDeLaEleccion(ctx: CanvasRenderingContext2D, escala: number): void {
   const zona = eleccionEnMapa?.zona;
   if (zona) {
     ctx.beginPath();
@@ -1478,9 +1459,31 @@ async function pintarVistaMapaYa(centrar: boolean | { x: number; y: number }): P
     pintarSitiosDeAldea(ctx, eleccionEnMapa.sitios, escala, (f) => { const [r, g, b] = colorDeFertilidad(f, minima); return `rgba(${r}, ${g}, ${b}, 0.9)`; });
     pintarArosDeAldea(ctx, eleccionEnMapa.sitios, escala);
   }
+}
+
+async function pintarVistaMapaYa(centrar: boolean | { x: number; y: number }): Promise<void> {
+  const p = proyeccionAlInstante() ?? estadoCliente.proyeccionUltima;
+  const canvas = document.querySelector<HTMLCanvasElement>('#mapa-interior');
+  const ctx = canvas?.getContext('2d');
+  if (!p || !canvas || !ctx) return;
+  const mapa = await sincronizarMapa(p.mapaId);
+  if (document.querySelector('#mapa-interior') !== canvas) return; // se cerró mientras llegaba el mapa
+  const donde = typeof centrar === 'object' ? centrar : centrar ? posicionDelHeroe(p) : null;
+  const interior = canvas.closest<HTMLElement>('.mapa-interior')!;
+  // eligiendo un sitio, la zona entera donde cabe
+  if (donde) controlVistaMapa?.encuadrar([donde, ...(eleccionEnMapa?.zona ?? []).flat()], margenesDelMapa(interior), ESCALA_DEL_MAPA);
+  controlVistaMapa?.fijarMundo(mapa.config.ancho, mapa.config.alto);
+  if (!controlVistaMapa) return;
+  const alDia = seguirLoQueSeMira();
+  if (cargaDelMapa && controlVistaMapa.zonaVisible()) {
+    cargaDelMapa = false;
+    void (alDia ?? Promise.resolve()).then(cerrarCarga);
+  }
+  const escala = controlVistaMapa.transformar(ctx), cultivo = cultivoPuesto(cultivosDeLasCapas());
+  const falta = dibujarMapa(ctx, mapa, p, escala, { capas: capasPuestas(tieneCargo(p)), cultivo: cultivo && (eleccionEnMapa?.cultivo ?? cultivo), minima: reglasDeAldea().fertilidadMinima, rutas: rutasDelMapa(p), elegida: seleccionMapa, alLlegar: repintarMapa, enElSuelo: () => pintarSitiosDeLaEleccion(ctx, escala) });
+  if (falta) repintarMapa();
   // el sitio tocado, con lo que mide la aldea: claro si cabe, rojo si la carta dice que no; y su carta, junto a él
-  const interior = canvas.closest<HTMLElement>('.mapa-interior');
-  if (eleccionEnMapa?.punto && interior) {
+  if (eleccionEnMapa?.punto) {
     const q = eleccionEnMapa.punto, noCabe = Boolean(interior.querySelector('.eleccion-carta .lacrado'));
     const color = noCabe ? '#e2675a' : '#fff2c0';
     ctx.beginPath();
@@ -1495,7 +1498,7 @@ async function pintarVistaMapaYa(centrar: boolean | { x: number; y: number }): P
     ctx.fillStyle = color;
     ctx.fill();
   }
-  if (interior) pintarCartaDeEleccion(interior);
+  pintarCartaDeEleccion(interior);
   // con la Caravana de Fundación (o el panel ⌂ abierto), dónde se fundaría y dónde no: a esta escala se ven los círculos de los campamentos
   const pos = estadoCliente.modoFundacionActivo ? estadoCliente.posicionFundacion : null;
   if (pos) {
@@ -2362,8 +2365,7 @@ async function dibujarPantallaSegunModo(proyeccion: ProyeccionJugador): Promise<
     const mapa = await sincronizarMapa(proyeccion.mapaId);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     escalaMundo = canvas.width / mapa.config.ancho;
-    pintarTerreno(ctx, mapa, proyeccion, escalaMundo);
-    pintarMiradas(ctx, proyeccion.miradasIntel ?? [], proyeccion.instante, escalaMundo);
+    pintarMapa(ctx, mapa, proyeccion, escalaMundo, { capas: capasPuestas(tieneCargo(proyeccion)), minima: 1, rutas: [], elegida: null, alLlegar: repintarMapa });
   } else {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     if (titulo) titulo.textContent = 'Vista de Asentamiento (Geometría Urbana T2a)';
@@ -2534,7 +2536,7 @@ function refrescarPantalla(pantalla: Pantalla): void {
   if (pantalla === 'mapa' || pantalla === 'campamento' || pantalla === 'asentamiento' || pantalla === 'pueblo' || pantalla === 'avanzada') {
     renderPanelJugador();
     pintarMisionesEnPantalla(proyeccion);
-    if (vistaMapaAbierta) void pintarVistaMapa();
+    if (vistaMapaAbierta) { void pintarVistaMapa(); if (pantalla !== 'mapa') renderSeleccionMapa(); }
   }
   if (pantalla === 'mapa') { renderSeleccionMapa(); renderPanelRiel(); return; }
   if (pantalla === 'campamento' || pantalla === 'pueblo' || pantalla === 'avanzada' || pantalla === 'asentamiento') renderVentanaSalida();
@@ -2717,7 +2719,6 @@ function arrancar(): void {
   if (import.meta.env.DEV) void import('./ui/panelAdmin').then(({ montarPanelAdmin }) => montarPanelAdmin({ entrar: entrarComoAdmin, datos: datosParaAdmin }));
   window.addEventListener('hashchange', enrutar);
   const repintarTodo = (): void => { const p = estadoCliente.proyeccionUltima; if (p) void dibujarPantallaSegunModo(p); };
-  alCargarSigilos(repintarTodo);
   repintarConDatos(repintarTodo);
   alEventoTiempoReal(alEventoDelServidor);
   alTickDeMundo(alEventoDelServidor); // el tick del reloj de mundo avisa de que hay que pedir la proyección (backend 4e037c4)

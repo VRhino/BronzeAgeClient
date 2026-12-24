@@ -20,7 +20,7 @@ const AVISO_MS = 6000;
 const hora = (ms: number): string => new Date(ms).toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' });
 const cuenta = (n: number): string => (n > 0 ? `<u>${n > 9 ? '9+' : n}</u>` : '');
 
-export function montarChat(raiz: HTMLElement, op: Opciones): { actualizar(): void; susurrarA(id: string, nombre: string): void; destruir(): void } {
+export function montarChat(raiz: HTMLElement, op: Opciones): { actualizar(): void; susurrarA(id: string, nombre: string): void; cerrar(): void; destruir(): void } {
   raiz.classList.add('chat-raiz');
   raiz.innerHTML = `
     <button type="button" class="chat-boton"></button>
@@ -263,6 +263,7 @@ export function montarChat(raiz: HTMLElement, op: Opciones): { actualizar(): voi
       if (firma() !== antes) pintar();
     },
     susurrarA,
+    cerrar,
     destruir(): void {
       quitarEscucha();
       document.removeEventListener('keydown', teclas);

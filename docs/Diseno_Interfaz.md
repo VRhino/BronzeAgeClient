@@ -132,9 +132,6 @@ remata cabeceras y paneles con la moldura clásica. `opacity: .5` para que sea s
   cursor (`::after` con `data-nombre` + `data-detalle`, dos líneas). Oro por defecto, terracota al
   90 %+. Icono y nombre salen de `RECURSO_ICONO` / `RECURSO_NOMBRE` (`src/paletas.ts`).
 - **Medallón del héroe** (`.mapa-avatar`) — el yelmo del color de tu Facción con tu nivel. Abre Tu base por el héroe; los ajustes, la Crónica y «Cerrar sesión» están ahí.
-- **Botón de capas** (`.mapa-capas`, 0.109.0) — solo en el modo mapa (en el mundo es la ventana «Vista»): cuadrado de bronce de 40 px con el icono de tres hojas
-  apiladas, encima del zoom. Abre a su lado una placa con el kicker «Capas» y una casilla por capa (`accent-color: --oro`); la que tiene leyenda la enseña
-  debajo mientras está marcada (rampa con su corte, o muestras redondas de color). Se cierra con Esc o con un clic fuera.
 - **Lienzo del mapa** (`.mapa-lienzo`, `.asent-lienzo`) — marco `--placa` + `inset` oscuro (viñeta),
   esquinas casi rectas. El canvas lo llena al 100 %.
 
@@ -142,8 +139,7 @@ remata cabeceras y paneles con la moldura clásica. `opacity: .5` para que sea s
 
 - **Fondo**: siempre `position: fixed; inset: 0`, warm-dark con viñeta radial. El mapa, a pantalla
   completa y en 3D (mundo, plaza, campamento, pueblos y avanzadas).
-- **Chrome flotante**: el medallón del héroe arriba-derecha y paneles que se despliegan junto a su disparador. En el modo mapa, el zoom abajo-derecha con el botón de
-  capas encima.
+- **Chrome flotante**: el medallón del héroe arriba-derecha y paneles que se despliegan junto a su disparador.
 - **Avisos y elecciones, arriba al centro**: bajo la barra salen los avisos (`.aviso-global`) y, en el mundo y en el modo
   mapa, la lista de qué hay bajo un clic cuando son dos o más cosas (`.eleccion-clic`, 0.93.0): una losa de barro con una
   fila por cosa (su dibujo, qué es y un detalle). Mientras está abierta, el aviso que hubiera espera debajo.
@@ -253,6 +249,18 @@ remata cabeceras y paneles con la moldura clásica. `opacity: .5` para que sea s
   - la carta de lo que tocas (`.mu-carta`), a la derecha: todas pasan por `htmlFicha` (`ui/fichaMundo.ts`): su dibujo con el color de su Facción, el lacre de lo que es para ti, lo que
     se sabe y lo que puedes hacer. Si es un sitio y tu columna está lejos, la primera acción es «Marchar»;
   - de pie (hasta 760 px) la barra baja sobre la repisa y las cartas y ventanas van a lo ancho; hasta 960 px la barra baja también, y en el móvil apaisado la repisa se queda en dibujos.
+- **El mapa grande** (`.mapa-interior`, `src/estilos/mapa.css`, clases `mg-…`; pasado de la maqueta el 2026-12-24): el mundo en 2D, dibujado, para leerlo de un vistazo y mandar desde él.
+  Lo pinta `src/mapa/` y las piezas de alrededor son de `ui/mapaGrande.ts`:
+  - el suelo es el terreno real (`suelo.ts`: montes, bosques, ríos y mar), con la niebla encima (`niebla.ts`) y la tierra de cada Facción con su borde (`tierras.ts`);
+  - cada cosa es una miniatura en el color de su Facción (`cosas.ts` dice qué hay y dónde; `pintar.ts` lo pinta). Un fuego, un cuenco vacío o unas espadas al lado cuentan lo que le pasa. De
+    lejos lo menudo es un punto y de cerca cada cosa dice su nombre; un rótulo que no cabe se calla;
+  - a la izquierda, los sellos: cada uno abre su bandeja de capas, que se encienden y se apagan (`capas.ts`; se recuerda en el navegador, `bronzeage.mapa.capas`). Abajo, las vistas: con un toque, solo
+    lo de la guerra, el comercio o las plazas;
+  - a la derecha, los estandartes (Noticias, Rutas, Plazas y Ejércitos) y su tablilla. Al tocar algo en el mapa, la tablilla es su ficha, con lo que puedes ordenar según tu cargo;
+  - lo que solo ven los cargos (rutas de la Facción, tramos con peligro y orden de las plazas) no sale a los demás ni en las capas ni en los estandartes;
+  - en el móvil de pie los sellos son uno solo, «Capas», y la tablilla sube desde abajo;
+  - al elegir el sitio de una aldea o de una avanzada no hay paneles: la zona de la plaza entera y la carta del punto que se toca;
+  - el minimapa redondo (`mapa/minimapa.ts`) es el mismo suelo con marcas sencillas, y en el aro, tus plazas que quedan lejos.
 - **Tu base** (`.losa.vp.bp`, `src/estilos/base.css`, clases `bp-…`; maqueta aprobada por Víctor, 2026-12-23): todo lo tuyo en una ventana, en cualquier pantalla. Se abre con el
   medallón, el estandarte «Base» o la tecla B. `ui/basePersonal.ts` tiene la ventana y la lista de pestañas; cada una dice qué pinta, cómo se cablea y qué olvida al dejarla:
   - **Héroe** (`panelHeroe.ts`): tu figura, los atributos con sus puntos, tus cargos, dónde estás y dónde vives, y al pie la Crónica y los ajustes;
@@ -299,7 +307,7 @@ remata cabeceras y paneles con la moldura clásica. `opacity: .5` para que sea s
 
 - **Tokens + bloque de rediseño**: `src/style.css` — `:root` y la sección final
   `/* REDISEÑO ESTILO ESTRATEGIA — "bronce y arcilla" */`.
-- **Interfaz nueva**: `src/estilos/piezas.css` (lo común), `src/estilos/plaza.css` (la plaza; lo que lleva `.hud-barro` vale también en el mundo), `src/estilos/ventanas.css` (las ventanas de la plaza), `src/estilos/reclutar.css` (Reclutar y la Armería), `src/estilos/base.css` (Tu base), `src/estilos/comercio.css` (el Mercado y las rutas), `src/estilos/faccion.css` (la Facción), `src/estilos/sitios.css` (Aedas, taberna, mercenarios, campamento, pueblos y avanzadas por dentro, Salir al mundo y la ventana de un héroe ajeno), `src/estilos/misiones.css` (Misiones y el rollo), `src/estilos/avisos.css` (Avisos, el informe, la Crónica y lo que corre prisa), `src/estilos/compania.css` (Compañía y la tira del grupo), `src/estilos/chat.css` (el chat), `src/estilos/mundo.css` (el mundo), `src/estilos/cerco.css` (el cerco), `src/estilos/batalla.css` y `batallaTab.css` (la batalla), `src/estilos/entrada.css` y `nacer.css` (la entrada) y `src/dibujos/`. Queda con el estilo anterior el mapa grande.
+- **Interfaz nueva**: `src/estilos/piezas.css` (lo común), `src/estilos/plaza.css` (la plaza; lo que lleva `.hud-barro` vale también en el mundo), `src/estilos/ventanas.css` (las ventanas de la plaza), `src/estilos/reclutar.css` (Reclutar y la Armería), `src/estilos/base.css` (Tu base), `src/estilos/comercio.css` (el Mercado y las rutas), `src/estilos/faccion.css` (la Facción), `src/estilos/sitios.css` (Aedas, taberna, mercenarios, campamento, pueblos y avanzadas por dentro, Salir al mundo y la ventana de un héroe ajeno), `src/estilos/misiones.css` (Misiones y el rollo), `src/estilos/avisos.css` (Avisos, el informe, la Crónica y lo que corre prisa), `src/estilos/compania.css` (Compañía y la tira del grupo), `src/estilos/chat.css` (el chat), `src/estilos/mundo.css` (el mundo), `src/estilos/cerco.css` (el cerco), `src/estilos/mapa.css` (el mapa grande), `src/estilos/batalla.css` y `batallaTab.css` (la batalla), `src/estilos/entrada.css` y `nacer.css` (la entrada) y `src/dibujos/`.
 - **Fuente**: `<link>` de Google Fonts en `index.html` (Cinzel + Inter).
 - **Escala de la vista de asentamiento**: `RADIO_MAPA_ASENTAMIENTO` + `proyeccionAsentamiento` en
   `src/render.ts` (fuente única para dibujo y hit-test).
@@ -322,6 +330,7 @@ queremos:
 | **Salir al mundo** | `ui/salidaFormacion.ts` (2026-12-23) | Tu columna se forma ante la puerta según eliges: tú en tu peana, tu tropa, cada mercenario con la suya, el carro y las caravanas detrás. |
 | **La gente** | `ui/panelGente.ts`, en La ciudad (2026-12-23) | Cerámica micénica (como el Vaso de los Guerreros): arcilla clara, figuras de barniz marrón rojizo de perfil, una por cada tantos, en procesión; sitio libre en sombra y lo que falta en perfil rojo a trazos. Un solo panel con una banda de espiral corrida arriba y otra abajo, y separaciones sutiles dentro. |
 | **El mundo** | `ui/hudMundo.ts`, `ui/fichaMundo.ts`, `mundo3d/carteles.ts`, `estilos/mundo.css` (2026-12-23) | Cada cosa del mapa es un medallón con su dibujo y el aro dice qué es para ti; la tropa son muñecos y no una lista; lo que tocas sale en una carta de barro con su lacre. |
+| **El mapa grande** | `ui/mapaGrande.ts`, `src/mapa/`, `estilos/mapa.css` (2026-12-24) | Es un mapa dibujado con miniaturas, no un plano con iconos: lo que pasa en una plaza se ve en la propia plaza, y las capas son sellos que se encienden. |
 | **La plaza** | `ui/hudPlaza.ts`, `estilos/plaza.css` (2026-12-23) | El blasón es una tablilla de barro, el almacén se llena por dentro de cada hueco, el mantenimiento es una columna que se agrieta, la comida un cuenco que se vacía y las obras una hilera de adobes. Es el estilo al que pasa toda la interfaz. Sustituye a la maqueta `docs/maquetas/barra-de-la-plaza.html`. |
 
 Lo que tienen en común, y lo que se pide a cualquier interfaz nueva:

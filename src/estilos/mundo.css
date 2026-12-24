@@ -49,8 +49,7 @@ button.mu-saco:hover { filter: brightness(1.15); }
 .mundo-screen .pz-riel { left: 50%; max-width: calc(100% - 420px); padding: 5px 8px 4px; }
 .mundo-screen .pz-riel button { flex-basis: 98px; width: 98px; }
 .mundo-screen .asent-minimapa { position: absolute; z-index: 3; right: 22px; bottom: 22px; width: var(--minimapa); height: var(--minimapa); padding: 0; border: 0; border-radius: 50%; overflow: visible; background: #0d0704; box-shadow: 0 0 0 2px #1a1008, 0 0 0 9px #8a5f2e, 0 0 0 11px #d8b878, 0 0 0 13px #1a1008, 0 8px 20px #000b; cursor: var(--cursor-pulsar); }
-.mundo-screen .asent-minimapa canvas { display: block; width: 100%; height: 100%; border-radius: 50%; filter: saturate(0.6) sepia(0.2); }
-.mundo-screen .asent-minimapa::after { content: ""; position: absolute; left: 50%; top: 50%; width: 9px; height: 9px; transform: translate(-50%, -50%) rotate(45deg); background: #ffd23f; box-shadow: 0 0 0 1.5px #1a1008; }
+.mundo-screen .asent-minimapa canvas { display: block; width: 100%; height: 100%; border-radius: 50%; }
 .mundo-screen .asent-minimapa:hover { filter: brightness(1.15); }
 .mapa-zoom-movil { display: none; }
 body:has(.mundo-screen) .chat-raiz { --chat-izq: 16px; --chat-abajo: 24px; }

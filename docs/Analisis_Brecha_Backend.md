@@ -64,7 +64,7 @@ autorizado en el servidor**, esperando interfaz.
 | Campos de la proyección | `src/session/proyecciones/jugador.ts`, interfaz `ProyeccionJugador` |
 
 Y en este repositorio: `src/apiCliente.ts` (qué se llama), `src/main.ts` y `src/ui/*` (qué se cablea),
-`src/render.ts` (qué se pinta).
+`src/mapa/` y `src/mundo3d/` (qué se pinta).
 
 **Criterio para marcar `[x]`**: existe una interacción de la interfaz que construye la llamada, la invoca y
 gestiona su respuesta o su error. Tener el wrapper en `apiCliente.ts`, o el tipo en `tiposDominio.ts`, no

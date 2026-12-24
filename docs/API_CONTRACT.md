@@ -187,8 +187,7 @@ Héroe; en cuanto se crea el héroe, la proyección vuelve a ser la normal.
 `instante` es **la única referencia temporal del contrato** desde que cerró la Fase D: milisegundos desde la
 época Unix, el "ahora" del mundo. Con él el cliente pinta cuentas atrás localmente (`completaEn - instante`).
 El `tick` interno del motor **no viaja**; versiones anteriores de este documento lo listaban, y el cliente
-llegó a imprimir `Tick: undefined` por ello — sigue habiendo un acceso muerto a `proyeccion.tick` en
-`src/render.ts`, pendiente de limpiar.
+llegó a imprimir `Tick: undefined` por ello.
 
 El campo `mapa` tampoco viaja: solo `mapaId`, para localizar el asset del mapa.
 

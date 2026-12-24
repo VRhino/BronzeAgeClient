@@ -35,6 +35,8 @@ function dentroDe(p: ProyeccionJugador): string | undefined {
   return pueblo ? nombreSinNivel(pueblo) : 'Pueblo';
 }
 
+/** Recoge el chat en su botón. */
+export const cerrarChat = (): void => chat?.cerrar();
 /** Abre el chat en un privado con alguien. */
 export const susurrarA = (id: string, nombre: string): void => chat?.susurrarA(id, nombre);
 

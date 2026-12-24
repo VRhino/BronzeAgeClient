@@ -4,7 +4,9 @@
 // (`territorio::zona::poligono`): un disco que toca el de otra Facción se corta por una recta perpendicular a la que une los centros, a
 // d · r_yo / (r_yo + r_otro) de su centro. Las de la misma Facción no se recortan (se funden al pintar). Los discos son los que se conocen:
 // los que se ven (su radio, el de su silueta) y los recordados (el suyo).
+import type { ProyeccionJugador } from '../apiCliente';
 import type { AsentamientoAvistado, AsentamientoConocido, Point } from '../tiposDominio';
+import type { ZonaDeFaccion } from './fronteras';
 
 interface Disco { centro: Point; radio: number; faccionId: string }
 
@@ -66,4 +68,13 @@ export function zonasDeLoRecordado(avistados: readonly AsentamientoAvistado[] | 
     if (pol.length >= 3) out.set(c.asentamientoId, pol);
   }
   return out;
+}
+
+/** Las zonas de influencia que se conocen: la silueta de lo que se ve y la recortada de lo que se recuerda. Una plaza sin Facción es de la suya propia. */
+export function zonasConocidas(p: Pick<ProyeccionJugador, 'asentamientosAvistados' | 'asentamientosConocidos' | 'asentamientos' | 'plazasPropias'>): ZonaDeFaccion[] {
+  const recordadas = zonasDeLoRecordado(p.asentamientosAvistados, p.asentamientosConocidos, [...(p.asentamientos ?? []), ...(p.plazasPropias ?? [])]);
+  return [
+    ...(p.asentamientosAvistados ?? []).filter((a) => a.zona?.length).map((a) => ({ faccionId: a.faccionId || `sin-${a.id}`, contornos: a.zona })),
+    ...(p.asentamientosConocidos ?? []).flatMap((c) => { const zona = recordadas.get(c.asentamientoId); return zona ? [{ faccionId: c.faccionId || `sin-${c.asentamientoId}`, contornos: [zona] }] : []; }),
+  ];
 }

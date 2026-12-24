@@ -3,6 +3,20 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.115] — 2026-12-24 · El mapa grande
+
+Novedades:
+- El mapa es nuevo: un mundo dibujado, con sus montes, bosques y ríos, donde cada ciudad, ejército, caravana o campamento es una miniatura del color de su Facción.
+- Lo que pasa se ve en el sitio: el fuego de un levantamiento, el cuenco vacío del hambre, el asedio o el Aeda que está en la plaza.
+- A la izquierda enciendes y apagas lo que quieres ver, y abajo tienes vistas ya hechas: Guerra, Comercio, Plazas y Limpio.
+- A la derecha, las noticias, tus plazas y los ejércitos de tu Facción. Tocas uno y el mapa te lleva hasta él.
+- Al tocar algo en el mapa sale su ficha con lo que puedes hacer, y puedes marchar hacia allí sin salir del mapa.
+- Si tienes un cargo, ves las rutas de la Facción, dónde corren peligro y el orden de cada plaza, y puedes mandar volver a las caravanas de tu plaza.
+- El minimapa es nuevo: las ciudades de tu Facción que quedan lejos salen en su borde.
+- Al elegir el sitio de una aldea ves de entrada toda la tierra donde cabe.
+
+Cliente: el mapa lo pinta `src/mapa/` y sus paneles son de `ui/mapaGrande.ts` (`estilos/mapa.css`). Las capas del mapa van aparte de las del mundo (`bronzeage.mapa.capas`). Fuera, el pintor anterior: marcas, capas temáticas y rótulos de `render.ts`, `iconosMapa`, `sigilo/lienzo`, `minimapaMundo` y el botón de capas. Mismo motor.
+
 ## [0.271.114] — 2026-12-24 · Arreglos pequeños
 
 Novedades:
