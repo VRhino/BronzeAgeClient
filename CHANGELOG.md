@@ -20,7 +20,7 @@ Novedades:
 - Servidor: `vigia` (`ia.ts`) con alarma, escondidos (`oculto`, fuera del paso del otro bando), `oye`, `patrulla`, `ruta`, `sale`, `sigue` y `puesto`; carros con `huye`, `casa` del robado, `caudillo`, `hogueras` y `oleada`. Razones nuevas `carros_tomados`, `caudillo` y `hogueras` (al motor, OBJETIVOS_CAPTURADOS) y `carros_escapados` (TIEMPO_AGOTADO). `docs/Analisis_Batallas_Bandidos.md` §3.15.
 - El terreno del campamento sigue el relieve de su sitio (12 % como mucho); un río o un acantilado ya no lo dejan en el campo llano. Las escuadras del despliegue que caen en una roca retroceden hasta donde se pisa.
 - Decorados por código en `src/batalla/decorados.ts` (una malla de color por vértice por escena), montados en `vistaBandidos.ts`. `batallaDecorados.test.ts` fija el tope: 120 000 triángulos y 25 mallas. El carro de bueyes nuevo sale también en las batallas de caravana.
-- En la interfaz: las hogueras y los carros escapados en `htmlMetas`, el objetivo en la preparación, los avisos «¡Emboscada!» y «Les llegan refuerzos.», los finales nuevos en `textoDelFin` y los círculos de llegada en el minimapa. Los carros de un campamento no llevan carta: van solos.
+- En la interfaz: las hogueras y los carros escapados en `htmlMetas`, el objetivo en la preparación, los avisos «¡Emboscada!» y «Les llegan refuerzos.», los finales nuevos en `textoDelFin` y los círculos de llegada en el minimapa. Un suministro que empieza sin dueño (campamentos y afueras de las aldeas) ya no se llama «tu suministro». Los carros de un campamento no llevan carta: van solos.
 
 ## [0.271.130] — 2026-12-24 · Elige casa
 

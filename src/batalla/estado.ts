@@ -23,8 +23,8 @@ export function entre(antes: Toma | null, ahora: Toma, t: number): BloqueVisto[]
   });
 }
 
-/** Cómo llama el jugador de `lado` a un suministro: el de su bando o el del enemigo. */
-export const nombreDelSuministro = (s: SuministroVisto, lado: Lado) => (s.de === lado ? 'tu suministro' : 'el suministro enemigo');
+/** Cómo llama el jugador de `lado` a un suministro: el de su bando, el del enemigo o uno que empieza sin dueño (los de un campamento y las afueras de una aldea). */
+export const nombreDelSuministro = (s: SuministroVisto, lado: Lado) => (/^(carro|afueras)-/.test(s.id) ? 'un suministro' : s.de === lado ? 'tu suministro' : 'el suministro enemigo');
 
 /** Cómo llama el jugador de `lado` a una bandera: la base de uno de los dos bandos, la del centro de un pueblo o la bandera con su letra. */
 export const nombreDeLaBandera = (b: BanderaVisto, lado: Lado) => (b.hoguera ? 'una hoguera' : b.base ? (b.de === lado ? 'tu base' : 'la base enemiga') : b.centro ? 'la bandera del centro' : `la bandera ${b.id.slice(-1)}`);
@@ -51,7 +51,7 @@ export function avisosDeBanderas(antes: BanderaVisto[], ahora: BanderaVisto[], l
   const encendidas = ahora.filter((b) => b.hoguera && b.dueno === b.de).length;
   for (const b of ahora) {
     const p = previo.get(b.id);
-    if (b.hoguera && p && b.dueno !== p.dueno) avisos.push(`${b.dueno === lado ? 'Has apagado' : 'El enemigo ha apagado'} una hoguera. ${encendidas ? `Quedan ${encendidas}.` : 'No queda ninguna.'}`);
+    if (b.hoguera && p && b.dueno !== p.dueno) avisos.push(`${b.dueno === lado ? 'Has apagado' : 'El enemigo ha apagado'} una hoguera. ${['No queda ninguna.', 'Queda una.'][encendidas] ?? `Quedan ${encendidas}.`}`);
     if (p && b.bloqueada !== p.bloqueada) avisos.push(`${b.de === lado ? 'Tu base' : 'La base enemiga'} ${b.bloqueada ? 'vuelve a estar bloqueada' : 'ya se puede tomar'}.`);
   }
   return avisos;

@@ -561,7 +561,7 @@ describe('el nivel 5', () => {
 
   test('los avisos: cada hoguera apagada, con las que quedan; y cada oleada, como refuerzos', () => {
     const h = (id: string, dueno: 'atacante' | 'defensor') => ({ id, x: 0, y: 0, radio: 20, de: 'defensor', base: false, bloqueada: false, hoguera: true, dueno, progreso: 0, tomando: null, disputado: false }) as const;
-    expect(avisosDeBanderas([h('hoguera-1', 'defensor'), h('hoguera-2', 'defensor')], [h('hoguera-1', 'atacante'), h('hoguera-2', 'defensor')], 'atacante')).toEqual(['Has apagado una hoguera. Quedan 1.']);
+    expect(avisosDeBanderas([h('hoguera-1', 'defensor'), h('hoguera-2', 'defensor')], [h('hoguera-1', 'atacante'), h('hoguera-2', 'defensor')], 'atacante')).toEqual(['Has apagado una hoguera. Queda una.']);
     const v = (id: string, lado: 'atacante' | 'defensor') => ({ id, lado, x: 0, y: 0, estado: 'firme' }) as BloqueVisto;
     expect(avisosDe([v('yo-1', 'atacante'), v('bandidos-1', 'defensor')], [v('yo-1', 'atacante'), v('bandidos-1', 'defensor'), v('bandidos-8', 'defensor')], 'atacante', 'Les llegan refuerzos.')).toEqual(['Les llegan refuerzos.']);
   });

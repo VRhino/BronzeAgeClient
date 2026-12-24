@@ -1,5 +1,5 @@
 // Los campamentos de bandidos con escena (Víctor, 2026-12-23): el de nivel 1, «Los merodeadores», el tutorial de combate de un héroe que va
-// solo, y las tres del nivel 2; cada uno en su plano (`bandidos-*.json`, en m: x a la derecha e y hacia abajo, como el campo). El plano se gira
+// solo, y los nueve de los niveles 2 a 5; cada uno en su plano (`bandidos-*.json`, en m: x a la derecha e y hacia abajo, como el campo). El plano se gira
 // para que su placa caiga en la del atacante; nunca se refleja. Lo mismo en el servidor (lo que no se pisa, los grupos, el suministro, la
 // bandera y los carros) y en el navegador (lo que se pinta).
 import type { BattleTicket } from '../../contrato/gen/bronzeage/v1/battle_pb';
