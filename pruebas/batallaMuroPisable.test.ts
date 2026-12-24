@@ -209,6 +209,32 @@ describe('los caminos y la huida', { timeout: 120_000 }, () => {
     }
   });
 
+  test('acorralada en la subida misma, no llega a huir; y el héroe que huye resta una sola vez por huida', () => {
+    const b = fuerte([['milicia_lanceros', 25]], [['milicia_lanceros', 25], ['milicia_lanceros', 25]]), a = de(b, 'atacante'), s = b.pisos!.subidas[0]!;
+    const [d, otra] = b.bloques.filter((x) => x.lado === 'defensor' && x.soldados > 0) as [Bloque, Bloque];
+    expect(d.heroe).toBeDefined();
+    const arriba = { x: s.x + Math.cos(s.giro) * (s.ancho / 2 - 3), y: s.y + Math.sin(s.giro) * (s.ancho / 2 - 3) }, lejos = { x: -b.jugable / 2 + 15, y: -b.jugable / 2 + 15 };
+    poner(otra, rincon(b), 1, 0);
+    /** Un paso con `d` en lo alto de su subida (`piso`) y el atacante en ella o lejos. */
+    const conBajada = (cortada: boolean, piso: number) => {
+      poner(d, arriba, piso, s.giro, 6);
+      poner(a, cortada ? s : lejos, cortada ? 3 : 1, s.giro + Math.PI, 6);
+      [d.moral, d.estado] = [0, d.estado === 'desbandada' ? 'desbandada' : 'vacilante'];
+      paso(b, REGLAS.paso);
+    };
+    const antes = otra.moral;
+    conBajada(true, 3);
+    expect([d.estado, otra.moral]).toEqual(['vacilante', antes]);
+    conBajada(false, 2);
+    const trasHuir = otra.moral;
+    expect(d.estado).toBe('desbandada');
+    expect(trasHuir).toBeLessThan(antes);
+    conBajada(true, 2); // se la cortan otra vez
+    expect(d.estado).toBe('vacilante');
+    conBajada(false, 2); // y se le abre: la misma huida, que ya restó
+    expect([d.estado, otra.moral]).toEqual(['desbandada', trasHuir]);
+  });
+
   test('la que huye por una puerta que se le cierra delante sale por otra', () => {
     const b = fuerte([['milicia_lanceros', 25]], [['milicia_lanceros', 25]]), a = de(b, 'atacante'), d = de(b, 'defensor');
     for (const p of b.puertas!) expect(mandarPuerta(b, 'defensor', p.id, true)).toBeNull();

@@ -3,6 +3,14 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.113] — 2026-12-24 · Acorralada, se queda y pelea
+
+Novedades:
+- Una escuadra sin bajada en la muralla se queda y pelea de verdad: ya no amaga con huir una y otra vez.
+- La huida de tu héroe desanima a los suyos una sola vez, aunque le corten el paso y vuelva a intentarlo.
+
+Servidor: `servidor-batalla/reglas.ts`. `acorralada` cuenta también a la que está en la subida misma (piso 3): antes huía y volvía cada 2 s, y si era la del héroe restaba moral a todo su bando cada vez. Con `heroeRestado`, el héroe resta una vez por huida (hasta rehacerse). Prueba en `pruebas/batallaMuroPisable.test.ts`.
+
 ## [0.271.112] — 2026-12-24 · La escuadra que se quedaba al pie de su escala
 
 Novedades:
