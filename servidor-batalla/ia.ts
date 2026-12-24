@@ -383,6 +383,8 @@ function asaltar(batalla: Batalla, libres: Bloque[], tareas: Map<Bloque, Tarea>)
   // las escalas: la que lleva, a su tramo (y, al llegar defendido, a otro mejor cerca, una vez); la tirada, la escuadra de a pie más cercana
   for (const e of batalla.escalas ?? []) {
     if (e.estado === 'rota' || e.estado === 'puesta') continue;
+    // la que va a por un juego tirado desde lo alto del muro no llega a él: lo deja para otra
+    if (e.estado === 'suelo' && libre(e.cogiendo) && pisoDe(libre(e.cogiendo)!) === 2) e.cogiendo = undefined;
     const b = libre(e.estado === 'suelo' ? e.cogiendo : e.lleva);
     if (b) {
       tomar(b);
@@ -397,8 +399,8 @@ function asaltar(batalla: Batalla, libres: Bloque[], tareas: Map<Bloque, Tarea>)
         if (p && defensores(batalla, p) * 2 <= defensores(batalla, plan.p) && !escalarMuro(batalla, null, b.id, p)) plan.p = p;
       }
     } else if (e.estado === 'suelo' && !(e.cogiendo && !deIa(batalla, e.cogiendo)) && aPie().length > 1) {
-      const c = mejorPor(aPie(), (x) => mide(x, e))!;
-      if (!cogerEscala(batalla, null, c.id, e.id, tranquila(c))) tomar(c);
+      const c = mejorPor(aPie().filter((x) => pisoDe(x) !== 2), (x) => mide(x, e));
+      if (c && !cogerEscala(batalla, null, c.id, e.id, tranquila(c))) tomar(c);
     }
   }
   // arriba: con defensores cerca, a por ellos; si no, al torreón de la puerta de fuera más cercana que no es suya
