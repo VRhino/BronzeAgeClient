@@ -291,7 +291,7 @@ export function campoDelTicket(t: BattleTicket): Campo {
     const llano = recorteLlano(puntoDelContexto(t) ?? { x: 0, y: 0 });
     campo = generarCampo(llano.recorte, llano.procedencias, parametros);
   }
-  // la plaza, en su sitio y sin girar (Víctor, 2026-12-24: «la ciudad junto al agua no puede irse al llano»), asentada; y, sobre ese terreno, el
+  // la plaza, en su sitio y sin girar, asentada; y, sobre ese terreno, el
   // atacante delante de la puerta que caiga en tierra (`frenteDePlaza`): si no es la principal, el campo otra vez, centrado entre sus placas
   if (enSuSitio) {
     asentarPlaza(campo, t);
