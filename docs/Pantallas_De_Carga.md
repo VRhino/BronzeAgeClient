@@ -5,18 +5,19 @@ sale una pantalla de carga con una imagen y un consejo del juego. **Es todo del 
 
 ## Cómo se ve
 
+Maqueta aprobada por Víctor (2026-12-23):
+
 - La **imagen** del consejo, a pantalla completa, con un acercamiento lento (sin él si el sistema pide menos movimiento).
-- El **consejo**, centrado en el cuarto inferior de la pantalla, sobre un fondo opaco en el centro que se aclara hacia las orillas. Encima, «Consejo».
-- La **barra de carga**, abajo del todo, con lo que se está haciendo encima («Entrando en Pesinunte», «Saliendo al mundo», «Entrando en el
-  campamento», «Cargando la partida»).
+- Abajo, **adónde vas** («Entrando en Pesinunte», «Saliendo al mundo», «Entrando en la atalaya», «Cargando la partida») y el **consejo** en un rollo.
+- Al pie, la **barra de carga** es un camino: tu héroe lo recorre hasta un dibujo del sitio al que vas.
 - Dura lo que tarde la vista nueva en pintarse (el mundo en 3D baja el relieve y arma el terreno), y **como poco 2,2 s**, para que dé tiempo a
-  leer el consejo. Como mucho 15 s, por si una vista no avisa. La barra avanza sola hacia el 90 % mientras espera y se llena al terminar.
+  leer el consejo. Como mucho 15 s, por si una vista no avisa. El héroe avanza solo hacia el 90 % mientras espera y llega al terminar.
 - Al **entrar en una batalla**, en el sitio de la imagen van los dos bandos frente a frente (`batalla/entrar.ts`, tercer dato de `abrirCarga`), con el mismo consejo debajo.
 - No repite el mismo consejo dos veces seguidas, tampoco al recargar la página.
 
 Código: `src/ui/pantallaCarga.ts`. La abre y la cierra el router de pantallas (`enrutar` en `src/main.ts`) al cambiar entre `mapa`,
-`asentamiento`, `campamento` y `pueblo`, y al entrar desde la lista de partidas o la espera de «cargando». Estilos: `.pantalla-carga` en
-`src/style.css`.
+`asentamiento`, `campamento`, `pueblo` y `avanzada`, y al entrar desde la lista de partidas, la espera de «cargando» o al nacer. Estilos: `.pantalla-carga` en
+`src/estilos/entrada.css`.
 
 ## El archivo de consejos
 
@@ -48,15 +49,15 @@ llega o no vale, la pantalla sale igual, con la barra y sin consejo.
 ```
 
 Las vistas son **adónde se entra**: `mundo` al salir de una plaza, un campamento o un pueblo (y al entrar en la partida en el mundo),
-`asentamiento` al entrar en una plaza, `campamento` en un campamento de mercenarios y `pueblo` en un pueblo o una aldea. Al entrar en la partida
-sale cualquiera.
+`asentamiento` al entrar en una plaza, `campamento` en un campamento de mercenarios y `pueblo` en un pueblo, una aldea o una avanzada. Al entrar en
+la partida sale cualquiera.
 
 ## Las imágenes de ahora
 
-Doce, cada una elegida para su consejo. Seis son de la **mesa de escalas 3D** del motor (`Consideraciones/artefactos/mesa_escalas_3d/`, a
-pantalla completa, sin mandos, rótulos, rejilla ni niebla): `mesa-ciudad`, `mesa-columna`, `mesa-llano`, `mesa-plazas`, `mesa-campamento` y
-`mesa-cala`. Otras seis son de la **vista 3D de la plaza** con ciudades reales del motor (`pruebas/ciudad3d/`): `plaza-ciudad`,
-`plaza-muralla`, `plaza-centro`, `plaza-pueblo`, `plaza-campamento` y `plaza-aldea`.
+Doce, cada una elegida para su consejo. Seis son del **mundo en 3D del cliente** (el mundo acordado, sin niebla ni interfaz; 2026-12-24):
+`mundo-ciudad`, `mundo-columna`, `mundo-llano`, `mundo-pueblos`, `mundo-campamento` y `mundo-cala`. Otras seis son de la **vista 3D de la plaza**
+con ciudades reales del motor (`pruebas/ciudad3d/`): `plaza-ciudad`, `plaza-muralla`, `plaza-centro`, `plaza-pueblo`, `plaza-campamento` y
+`plaza-aldea`.
 
 ## Editarlos desde el cliente de administración
 

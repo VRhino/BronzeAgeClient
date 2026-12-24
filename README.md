@@ -96,10 +96,9 @@ npm install
 npm run dev        # http://127.0.0.1:5174
 ```
 
-El login es con **cuenta** del servicio de acceso del motor (nick + contraseña). La primera vez se marca "No tengo cuenta — crear una"; si
+El login es con **cuenta** del servicio de acceso del motor (nick + contraseña). La primera vez se abre «Crear cuenta»; si
 el servidor arrancó con `CODIGO_REGISTRO`, hay que poner ese código. El token se guarda en `localStorage`; cuando caduca (12 h) la UI vuelve
-al login. El motor tiene **una sola partida** por servidor: la pantalla de partidas enseña solo «Mundo». La primera vez hay que crear el héroe
-(el motor aún le pone «Héroe N»).
+al login. El motor tiene **una sola partida** por servidor: la pantalla de partidas enseña solo «Mundo». La primera vez hay que crear el héroe.
 
 El servidor sirve en un solo puerto el HTTP de acceso, el artefacto de mundo y el WebSocket, con el CORS abierto: por defecto el cliente lo
 busca en el mismo host, puerto 7878; `VITE_API_BASE=http://<host>:<puerto>` lo apunta a otro (también para `npm run build`).

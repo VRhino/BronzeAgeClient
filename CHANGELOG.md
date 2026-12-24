@@ -3,6 +3,18 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.112] — 2026-12-24 · La entrada
+
+Novedades:
+- El juego se abre ante la puerta de una ciudad. Entras o creas tu cuenta en la misma tablilla, y lo que esté mal se dice junto a su campo, sin borrarte nada.
+- Cada partida es un nicho con tu héroe dentro. Si aún no tienes, ves su sombra y el botón te lleva a crearlo.
+- Crear tu héroe va en dos pasos: primero quién eres, con las clases de pie en un friso, su arma, su tropa y tu nombre; y después dónde naces, sobre el mapa.
+- Al elegir dónde naces ves qué minerales y animales tiene cerca cada campamento, qué tropas se contratan en él y qué campamento le queda al lado. Puedes poner dos frente a frente.
+- La pantalla de carga enseña el mundo de ahora, con tu héroe andando hacia el sitio al que vas, y sus consejos están al día.
+- En el móvil ya no hay que girarlo: todo el juego se juega también de pie.
+
+Cliente: pantallas nuevas en `ui/{pantallaAcceso,pantallaPartidas,novedades}` y `ui/nacer{,Quien,Donde,Mapa}` (clases `ent-…`, en `estilos/entrada.css` y `nacer.css`), que sustituyen a `eleccionCampamento` y al selector de clase; `PartidaListada.heroe` trae la clase. `abrirCarga` recibe la clase y el color de tu héroe, y hay vista de carga `avanzada`. Los avisos que tapan el juego son una estela (`ponerEstela`). Sale `pide-horizontal` y lo que quedó sin uso en `style.css`. Las imágenes `mesa-*` de la carga pasan a ser `mundo-*`, del mundo en 3D, y siete consejos dejan de decir reglas o botones que ya no existen. Las versiones sin `Novedades:` se saltan en la pantalla de acceso. Mismo motor.
+
 ## [0.271.111] — 2026-12-24 · La batalla
 
 Novedades:

@@ -176,6 +176,14 @@ remata cabeceras y paneles con la moldura clásica. `opacity: .5` para que sea s
 - **Compañía** (`.losa.vp.cp`, `ui/compania.ts`, `src/estilos/compania.css`, clases `cp-…`; maqueta aprobada por Víctor, 2026-12-23): la abre el estandarte «Compañía», con lo que espera respuesta (`pendientesDeCompania`).
   **Grupo**: los cinco sitios con quien está en cada uno y sus mercenarios, el +10 % de experiencia y, para el Líder, quién pide entrar, invitar, dar el mando y echar; sin grupo, juntar uno o pedir entrar en otro.
   **Amigos**: los conectados primero y las peticiones. **Bloqueados**: la lista con «Desbloquear». Tocar a alguien abre su ficha (`.bp-ficha`) con lo que puedes hacer.
+- **La entrada** (`src/estilos/entrada.css` y `nacer.css`, clases `ent-…`; maqueta aprobada por Víctor, 2026-12-23), todo lo de antes de jugar:
+  - **Acceso** (`ui/pantallaAcceso.ts`): la puerta de una ciudad, con «Entrar» y «Crear cuenta» en la hoja, la Guía y las tres últimas Novedades (`ui/novedades.ts`; una versión sin nada para el jugador se salta).
+    Lo que falla se dice junto a su campo y no se borra nada de lo escrito.
+  - **Partidas** (`ui/pantallaPartidas.ts`): un nicho por partida, con tu héroe dentro o su sombra si aún no tienes. El botón dice lo que va a pasar («Entrar con Ajax», «Unirme y crear mi héroe»).
+  - **Crear el héroe** (`ui/nacer.ts`), en dos pasos: **quién eres** (`nacerQuien.ts`: el friso de las clases, su arma, su tropa y el nombre) y **dónde naces** (`nacerDonde.ts` y el mapa, `nacerMapa.ts`). De un campamento cerrado
+    no se elige nada: solo se mira. «Compararlo» pone dos frente a frente y marca en verde lo que gana, solo si se ve distinto.
+  - **La carga** (`ui/pantallaCarga.ts`): `docs/Pantallas_De_Carga.md`.
+  - **Los avisos que paran el juego** (`ponerEstela`, `main.ts`): otra pestaña con tu cuenta o el servidor en mantenimiento, grabados en una estela de piedra.
 - **Vista de la plaza** (`.ciudad-screen.plaza-3d`, `src/estilos/plaza.css`; maqueta aprobada por Víctor, 2026-12-23): la plaza en 3D (`docs/Ciudad_3D.md`) a pantalla
   completa y, encima, por los bordes (piezas en `ui/hudPlaza.ts`):
   - arriba a la izquierda, en columna (`.asent-izq`): el blasón de barro (`.pz-blason`) con el escudo de la Facción dueña, el nivel en un sello que abre «Subir de nivel»
@@ -292,7 +300,7 @@ remata cabeceras y paneles con la moldura clásica. `opacity: .5` para que sea s
 
 - **Tokens + bloque de rediseño**: `src/style.css` — `:root` y la sección final
   `/* REDISEÑO ESTILO ESTRATEGIA — "bronce y arcilla" */`.
-- **Interfaz nueva**: `src/estilos/piezas.css` (lo común), `src/estilos/plaza.css` (la plaza; lo que lleva `.hud-barro` vale también en el mundo), `src/estilos/ventanas.css` (las ventanas de la plaza), `src/estilos/reclutar.css` (Reclutar y la Armería), `src/estilos/base.css` (Tu base), `src/estilos/comercio.css` (el Mercado y las rutas), `src/estilos/faccion.css` (la Facción), `src/estilos/sitios.css` (Aedas, taberna, mercenarios, campamento y Salir al mundo), `src/estilos/misiones.css` (Misiones y el rollo), `src/estilos/avisos.css` (Avisos, el informe, la Crónica y lo que corre prisa), `src/estilos/compania.css` (Compañía y la tira del grupo), `src/estilos/chat.css` (el chat), `src/estilos/mundo.css` (el mundo), `src/estilos/cerco.css` (el cerco) y `src/dibujos/`. Las demás pantallas pasan a ella una a una.
+- **Interfaz nueva**: `src/estilos/piezas.css` (lo común), `src/estilos/plaza.css` (la plaza; lo que lleva `.hud-barro` vale también en el mundo), `src/estilos/ventanas.css` (las ventanas de la plaza), `src/estilos/reclutar.css` (Reclutar y la Armería), `src/estilos/base.css` (Tu base), `src/estilos/comercio.css` (el Mercado y las rutas), `src/estilos/faccion.css` (la Facción), `src/estilos/sitios.css` (Aedas, taberna, mercenarios, campamento y Salir al mundo), `src/estilos/misiones.css` (Misiones y el rollo), `src/estilos/avisos.css` (Avisos, el informe, la Crónica y lo que corre prisa), `src/estilos/compania.css` (Compañía y la tira del grupo), `src/estilos/chat.css` (el chat), `src/estilos/mundo.css` (el mundo), `src/estilos/cerco.css` (el cerco), `src/estilos/batalla.css` y `batallaTab.css` (la batalla), `src/estilos/entrada.css` y `nacer.css` (la entrada) y `src/dibujos/`. Quedan con el estilo anterior los pueblos y las avanzadas por dentro y el mapa grande.
 - **Fuente**: `<link>` de Google Fonts en `index.html` (Cinzel + Inter).
 - **Escala de la vista de asentamiento**: `RADIO_MAPA_ASENTAMIENTO` + `proyeccionAsentamiento` en
   `src/render.ts` (fuente única para dibujo y hit-test).
