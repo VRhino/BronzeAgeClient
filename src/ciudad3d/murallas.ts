@@ -24,6 +24,8 @@ import { hash3, type CeldaDeMuro, type RecintoEnVista } from './estado';
 import { mezclar, oscurecer, type Piezas } from './piezas';
 import { colorHex } from '../sigilo/sigilo';
 import type { Sigilo } from '../tiposDominio';
+import type { CiudadEnVista } from './estado';
+import type { MuroParaAplanar } from '../batalla/campo/aldea';
 
 type V = { x: number; y: number };
 
@@ -55,7 +57,7 @@ const LADOS = [[1, 0], [0, 1], [-1, 0], [0, -1]] as const;
 const DIAGONALES = [[1, 1], [-1, 1], [-1, -1], [1, -1]] as const;
 
 /** El lado de una celda: el del recinto o, si no lo trae, el menor paso entre dos celdas. */
-function ladoDe(r: RecintoEnVista): number {
+export function ladoDe(r: RecintoEnVista): number {
   if (r.lado) return r.lado;
   let l = Infinity;
   for (const a of r.celdas) for (const b of r.celdas) {
@@ -87,6 +89,37 @@ export function vecinasDeMuro(celdas: readonly { x: number; y: number }[], lado:
     }
     return v;
   });
+}
+
+/** La altura del paso del muro en `q`, de la celda `i` de las `centros` (con sus `alturas` y sus `vecinas` en el anillo): la de su celda y, en la
+ * mitad que da a una vecina más alta (la vecina hacia la que cae `q`), en rampa hasta la de ella en el borde entre las dos (lo que se sube de una
+ * terraza a la siguiente, que `limitarMuro` deja en un escalón como mucho). La misma en la visita (el dibujo) y en la batalla (por dónde se anda). */
+export function enRampa(centros: readonly V[], alturas: readonly number[], vecinas: readonly number[][], i: number, q: V): number {
+  const a = centros[i]!, h = alturas[i]!, qx = q.x - a.x, qy = q.y - a.y, lq = Math.hypot(qx, qy);
+  let mejor = -2, sube = 0;
+  for (const j of vecinas[i]!) {
+    const b = centros[j]!, dx = b.x - a.x, dy = b.y - a.y, l = Math.hypot(dx, dy) || 1, cos = lq ? (qx * dx + qy * dy) / (lq * l) : 0;
+    if (cos <= mejor) continue;
+    mejor = cos;
+    sube = Math.max(0, alturas[j]! - h) * Math.min(1, Math.max(0, (2 * (qx * dx + qy * dy)) / (l * l)));
+  }
+  return h + sube;
+}
+
+/** La muralla de la ciudad `c` para aplanar el terreno bajo ella (`aplanarHuellas`), en m desde su centro (`k` m por ul): las celdas de todos sus
+ * recintos, como las huellas de `huellasDe`; llanas las puertas y las torres; y sus vecinas en el anillo. */
+export function muroParaAplanar(c: CiudadEnVista, k: number): MuroParaAplanar {
+  const T = c.celda, m: MuroParaAplanar = { cajas: [], plana: [], vecinas: [] };
+  for (const r of c.recintos) {
+    const desde = m.cajas.length;
+    for (const e of r.celdas) {
+      const q = { x: e.x - T / 2, y: e.y - T / 2 };
+      m.cajas.push({ x0: q.x * k, y0: q.y * k, x1: (q.x + T) * k, y1: (q.y + T) * k });
+      m.plana.push(e.clase !== 'muro');
+    }
+    for (const vs of vecinasDeMuro(r.celdas, T)) m.vecinas.push(vs.map((j) => desde + j));
+  }
+  return m;
 }
 
 const lejos = (a: V, b: V): number => Math.hypot(a.x - b.x, a.y - b.y);

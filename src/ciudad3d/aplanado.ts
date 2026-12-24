@@ -1,7 +1,7 @@
 // El terreno de alrededor de un asentamiento (`vista.ts`, `ponerTerreno`), en dos partes, las dos fuera del hilo principal (`aplanado.worker.ts`):
 // el campo natural, caro (recorte y `generarCampo`, 1-2,5 s), una vez por sitio; y el aplanado de lo construido, que se rehace al construir.
 
-import { aplanarHuellas, HOLGURA } from '../batalla/campo/aldea';
+import { aplanarHuellas, HOLGURA, type MuroParaAplanar } from '../batalla/campo/aldea';
 import { generarCampo, PARAMETROS, recortar, type Campo, type Mundo, type P } from '../batalla/campo/generador';
 import type { FuenteDelMundo } from '../batalla/campo/mundo';
 import type { CiudadEnVista } from './estado';
@@ -79,6 +79,8 @@ export interface Encargo {
   margen: number;
   talud: number;
   relieve: boolean;
+  /** La muralla (`muroParaAplanar`), en m desde el asentamiento: sobre el relieve, sin saltos de más entre sus celdas. */
+  muro?: MuroParaAplanar;
 }
 
 /** Lo que se pide al worker: el mundo (la primera vez y cuando cambia), dónde está el asentamiento y cuánto abarca lo construido, y sus grupos. */
@@ -93,7 +95,8 @@ export function aplanarGrupos(e: Encargo): { alturas: Float32Array; cota: number
   const c = e as unknown as Campo, s = e.sitio, hechos = new Float32Array(e.nAlturas * e.nAlturas).fill(Infinity);
   const cotas = e.grupos.map((g, i) => {
     const cajas = g.map((q) => ({ x0: s.x + q.x0, y0: s.y + q.y0, x1: s.x + q.x1, y1: s.y + q.y1 }));
-    return aplanarHuellas(c, cajas, e.margen, e.talud, e.relieve && i === 0 ? { centro: s, suave: SUAVE * e.margen, pendiente: PENDIENTE } : undefined, hechos);
+    const muro = i === 0 && e.muro ? { ...e.muro, cajas: e.muro.cajas.map((q) => ({ x0: s.x + q.x0, y0: s.y + q.y0, x1: s.x + q.x1, y1: s.y + q.y1 })) } : undefined;
+    return aplanarHuellas(c, cajas, e.margen, e.talud, e.relieve && i === 0 ? { centro: s, suave: SUAVE * e.margen, pendiente: PENDIENTE } : undefined, hechos, muro);
   });
   return { alturas: e.alturas, cota: cotas[0] ?? NaN };
 }

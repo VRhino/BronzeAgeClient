@@ -273,6 +273,37 @@ export function aplanarEn(c: Campo, centro: P, r: number): void {
   }
 }
 
+/** La muralla para `aplanarHuellas`: sus celdas (las mismas cajas que entre las huellas, en m del campo), si son llanas (puerta o torre) y las
+ * vecinas de cada una en su anillo (`vecinasDeMuro`). */
+export interface MuroParaAplanar {
+  cajas: { x0: number; y0: number; x1: number; y1: number }[];
+  plana: boolean[];
+  vecinas: number[][];
+}
+
+/** Las terrazas de la muralla `muro` entre las `cotas` de las `huellas` (`cota` más escalones de `Q` m): entre dos celdas vecinas, un escalón
+ * como mucho (por el adarve se sube en rampa de una a otra), y ninguno junto a una llana (puerta o torre). Lo justo, rebajando y rellenando a
+ * partes iguales: la media de lo más alta que puede quedar cada celda sin rellenar ninguna (la envolvente de abajo de las cotas, a un escalón
+ * por vecina) y lo más baja sin rebajar ninguna (la de arriba), por escalones enteros. Las casas no se tocan. */
+function limitarMuro(cotas: number[], huellas: readonly { x0: number; y0: number }[], muro: MuroParaAplanar, cota: number, Q: number): void {
+  const llave = (h: { x0: number; y0: number }) => `${Math.round(h.x0 * 100)},${Math.round(h.y0 * 100)}`, deHuella = new Map(huellas.map((h, w) => [llave(h), w]));
+  const w = muro.cajas.map((c) => deHuella.get(llave(c)));
+  const n = w.map((x) => (x === undefined ? NaN : Math.round((cotas[x]! - cota) / Q))), techo = [...n], suelo = [...n];
+  // Bellman-Ford: como mucho una vuelta por celda
+  for (let vuelta = 0, cambio = true; cambio && vuelta <= n.length; vuelta++) {
+    cambio = false;
+    muro.vecinas.forEach((vs, a) => {
+      for (const b of vs) {
+        if (Number.isNaN(n[a]!) || Number.isNaN(n[b]!)) continue;
+        const e = muro.plana[a] || muro.plana[b] ? 0 : 1;
+        if (techo[b]! + e < techo[a]!) { techo[a] = techo[b]! + e; cambio = true; }
+        if (suelo[b]! - e > suelo[a]!) { suelo[a] = suelo[b]! - e; cambio = true; }
+      }
+    });
+  }
+  w.forEach((x, a) => { if (x !== undefined) cotas[x] = cota + Math.floor((techo[a]! + suelo[a]!) / 2) * Q; });
+}
+
 /** La pendiente más fuerte del talud de `aplanarHuellas` (m/m): unos 31°. */
 const TALUD_MAXIMO = 0.6;
 
@@ -283,8 +314,9 @@ const TALUD_MAXIMO = 0.6;
  *
  * Con `relieve`, la ciudad sobre el relieve (prueba de Víctor, 2026-12-19): bajo lo construido, el relieve suavizado (la media en `suave` m,
  * sin los baches del detalle) y, si sube o baja más de `pendiente` m/m desde `centro`, recortado a esa pendiente; cada huella, en una
- * terracita a la altura de ese relieve en su centro, que baja a él en otros `margen` m. Devuelve la altura del relieve suavizado en `centro`. */
-export function aplanarHuellas(c: Campo, huellas: readonly { x0: number; y0: number; x1: number; y1: number }[], margen: number, talud: number, relieve?: { centro: P; suave: number; pendiente: number }, hechos?: Float32Array): number {
+ * terracita a la altura de ese relieve en su centro, que baja a él en otros `margen` m. Devuelve la altura del relieve suavizado en `centro`.
+ * Las celdas de la muralla (`muro`, huellas de la lista), sin saltos de más entre vecinas (`limitarMuro`). */
+export function aplanarHuellas(c: Campo, huellas: readonly { x0: number; y0: number; x1: number; y1: number }[], margen: number, talud: number, relieve?: { centro: P; suave: number; pendiente: number }, hechos?: Float32Array, muro?: MuroParaAplanar): number {
   const n = c.nAlturas, p = c.pasoAlturas, L = c.lado / 2, d = new Float32Array(n * n).fill(Infinity), seco = (k: number) => Number.isNaN(c.lamina[k]!);
   const i = (x: number) => Math.min(n - 1, Math.max(0, x));
   // el relieve de debajo: sin `relieve`, una cota para todo (la media bajo las huellas); con él, el suavizado y recortado (`base`)
@@ -323,11 +355,15 @@ export function aplanarHuellas(c: Campo, huellas: readonly { x0: number; y0: num
     base = () => cota;
   }
   // bajo cada huella, su cota (`terraza`): la de todo o la del relieve en su centro
-  const terraza = new Float32Array(n * n);
-  for (const h of huellas) {
-    // con `relieve`, a escalones de un cuarto de margen: las casas vecinas de cota parecida comparten terraza
-    const b = base(i(Math.round(((h.y0 + h.y1) / 2 + L) / p)) * n + i(Math.round(((h.x0 + h.x1) / 2 + L) / p))), Q = margen / 4;
-    const t = relieve ? cota + Math.round((b - cota) / Q) * Q : b;
+  const terraza = new Float32Array(n * n), Q = margen / 4;
+  // con `relieve`, a escalones de un cuarto de margen: las casas vecinas de cota parecida comparten terraza
+  const cotas = huellas.map((h) => {
+    const b = base(i(Math.round(((h.y0 + h.y1) / 2 + L) / p)) * n + i(Math.round(((h.x0 + h.x1) / 2 + L) / p)));
+    return relieve ? cota + Math.round((b - cota) / Q) * Q : b;
+  });
+  if (relieve && muro) limitarMuro(cotas, huellas, muro, cota, Q);
+  for (const [w, h] of huellas.entries()) {
+    const t = cotas[w]!;
     for (let j = i(Math.ceil((h.y0 + L) / p)); j <= i(Math.floor((h.y1 + L) / p)); j++) {
       for (let q = i(Math.ceil((h.x0 + L) / p)); q <= i(Math.floor((h.x1 + L) / p)); q++) {
         const k = j * n + q;

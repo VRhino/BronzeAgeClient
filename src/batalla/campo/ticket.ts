@@ -9,6 +9,7 @@ import { alzarBandidos, DISTANCIA_BANDIDOS, esBandidos1, sirveParaBandidos } fro
 import { ciudadDePlaza, distanciaDePlaza, planoDePlaza, plazaEnCampo, type Plaza } from './plaza';
 import { aplanarGrupos, enMetros, gruposDeCiudad, MARGEN, TALUD } from '../../ciudad3d/aplanado';
 import { CIUDAD3D } from '../../ciudad3d/config';
+import { muroParaAplanar } from '../../ciudad3d/murallas';
 import { generarCampo, leerTicket, medidasDe, PARAMETROS, type Campo, type P, type Procedencias, type Recorte, type RejillaDelTicket, type TicketDelLugar } from './generador';
 
 /** Las cifras de la mesa con los spawns más cerca (§3.1): a 275 m del centro hay 6 min de marcha hasta el contacto; a 100 (150 en la grande), uno. */
@@ -31,7 +32,7 @@ function puntoDelContexto(t: BattleTicket): P | null {
   return punto(c.value.punto);
 }
 
-/** El recorte del ticket real (protobuf) en el JSON de la mesa, el de campo abierto o el de la foto de una plaza (contrato 0.84.0); null si el
+/** El recorte del ticket real (protobuf) en el JSON de la mesa, el de campo abierto o el de la foto de una plaza (contrato 0.85.0); null si el
  * ticket no lo trae (pueblo, avanzada, una plaza de un motor de antes o un motor sin relieve). */
 export function recorteDelTicket(t: BattleTicket): { recorte: Recorte; procedencias: Procedencias } | null {
   const mapa = t.mapa.case === 'mapaReferencia' || t.mapa.case === 'mapaAsentamiento' ? t.mapa.value : undefined;
@@ -120,7 +121,7 @@ function alSitioDeLaPlaza(r: { recorte: Recorte; procedencias: Procedencias }, p
  * construido y el núcleo sobre el relieve suavizado (`aplanarGrupos`). */
 function asentarPlaza(campo: Campo, t: BattleTicket): void {
   const f = plazaEnCampo(t, campo.spawns!)!, ciudad = ciudadDePlaza(f), k = CIUDAD3D.metrosPorUl;
-  aplanarGrupos({ ...campo, sitio: f.centro, grupos: enMetros(gruposDeCiudad(ciudad, true), k), margen: MARGEN * ciudad.celda * k, talud: TALUD * ciudad.celda * k, relieve: true });
+  aplanarGrupos({ ...campo, sitio: f.centro, grupos: enMetros(gruposDeCiudad(ciudad, true), k), margen: MARGEN * ciudad.celda * k, talud: TALUD * ciudad.celda * k, relieve: true, muro: muroParaAplanar(ciudad, k) });
 }
 
 /** Las batallas contra un lugar del mundo (pueblos y aldeas, sus rebeliones, avanzadas y plazas) van en el campo grande, 1000 m jugables
@@ -146,8 +147,8 @@ export function campoDelTicket(t: BattleTicket): Campo {
     const llano = recorteLlano(puntoDelContexto(t) ?? { x: 0, y: 0 });
     campo = generarCampo(llano.recorte, llano.procedencias, parametros);
   }
-  // shortcut: si las placas de la plaza caen en agua o acantilado, el campo gira y la plaza no queda en su sitio: al llano, como sin recorte;
-  // mover las placas del plano si pasa en plazas de verdad
+  // shortcut: si las placas de la plaza caen en agua o acantilado, el campo gira y la plaza no queda en su sitio: al llano, como sin recorte (se
+  // ve la ciudad en un llano, no la de su sitio del mundo); mover las placas del plano si pasa en plazas de verdad
   if (enSuSitio && campo.spawns?.giro !== 0) {
     r = recorteLlano(puntoDelContexto(t) ?? { x: 0, y: 0 }, true);
     campo = generarCampo(r.recorte, r.procedencias, parametros);

@@ -17,7 +17,8 @@ import {
 import { hiloDeCampos } from './campoAparte';
 import { etapaDePlano } from '../src/batalla/campo/fuerte';
 import { arrimarTorre, cogerEscala, empujarTorre, escalarMuro, mandarPuerta, ponerMuro, ponerMuroDePlaza, PUERTA } from './muro';
-import { plazaEnCampo } from '../src/batalla/campo/plaza';
+import { plazaEnCampo, plazaSobreRelieve } from '../src/batalla/campo/plaza';
+import { alturaDelCampo, type Campo } from '../src/batalla/campo/generador';
 import { TORRE } from './torres';
 import { ESCALA } from './escalas';
 import { alSeco, bajasPorEscuadra, crearBatalla, objetivosDe, escuadrasDeLaSalida, incorporar, participantesDe, type DatosDeBatalla, PREPARACION_S, resultadoDe, VERSION_SERVIDOR } from './batalla';
@@ -185,7 +186,7 @@ export async function arrancarServidor(puerto: number, secreto: string, registro
     // y el de la plaza de un asedio, con su empalizada o su muro (`campo/plaza.ts`)
     const plaza = plazaEnCampo(ticket, campo.spawns);
     if (etapa === 2 || etapa === 3) ponerMuro(sala.batalla, campo.spawns, etapa);
-    else if (plaza?.nivel) ponerMuroDePlaza(sala.batalla, plaza);
+    else if (plaza?.nivel) ponerMuroDePlaza(sala.batalla, campo.relieve ? plazaSobreRelieve(plaza, (x, y) => alturaDelCampo(campo.relieve as Campo, x, y)) : plaza);
     registro(`${id}: abierta (${campo.tipo}, ${sala.batalla.bloques.length} bloques, ${sala.tokens.size} humanos)`);
     return sala;
   }

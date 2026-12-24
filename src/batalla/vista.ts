@@ -19,7 +19,7 @@ import { campoDelTicket } from './campo/ticket';
 import { alturaDelCampo, type Campo } from './campo/generador';
 import { trazadoDelTicket } from './campo/pueblo';
 import { arribaDelFuerte, obraDeFuerte } from './campo/fuerte';
-import { arribaDePlaza } from './campo/plaza';
+import { arribaDePlaza, plazaSobreRelieve } from './campo/plaza';
 import { COLOR } from '../ciudad3d/config';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { ESCALA, pisaEn, sitioDeEscala } from '../../servidor-batalla/escalas';
@@ -207,10 +207,10 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
   vista.pintar(campo, trazado);
   // el fuerte (docs/Batallas_Por_Individuos.md, «El muro»): la altura de lo alto de su muro en (x, y), o null; sus puertas, cerradas, abiertas o rotas
   // y el de la plaza de un asedio (`campo/plaza.ts`), sobre el llano
-  const plaza = trazado?.plaza?.nivel ? trazado.plaza : null, fuerte = trazado?.fuerte ?? plaza;
+  const plaza = trazado?.plaza?.nivel ? plazaSobreRelieve(trazado.plaza, (x, y) => alturaDelCampo(campo, x, y)) : null, fuerte = trazado?.fuerte ?? plaza;
   const obra = trazado?.fuerte && trazado.fuerte.etapa !== 1 && campo.spawns ? obraDeFuerte(campo.spawns, trazado.fuerte.etapa) : plaza, bocas = obra?.puertas ?? [];
   const baseFuerte = trazado?.fuerte ? alturaDelCampo(campo, trazado.fuerte.centro.x, trazado.fuerte.centro.y) - trazado.fuerte.relieve.altura(0, 0) * trazado.fuerte.metrosPorUl : plaza ? alturaDelCampo(campo, plaza.centro.x, plaza.centro.y) : 0;
-  const alturaArriba = (x: number, y: number) => { const a = trazado?.fuerte ? arribaDelFuerte(trazado.fuerte, x, y) : plaza ? arribaDePlaza(plaza, x, y) : null; return a === null ? null : baseFuerte + a; };
+  const alturaArriba = (x: number, y: number) => { if (plaza) return arribaDePlaza(plaza, x, y, (a, b) => alturaDelCampo(campo, a, b)); const a = trazado?.fuerte ? arribaDelFuerte(trazado.fuerte, x, y) : null; return a === null ? null : baseFuerte + a; };
   vista.activa(true);
 
   let info: CampoDeBatalla | null = null, paso: Paso | null = null, ordenes = 0;

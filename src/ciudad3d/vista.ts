@@ -13,7 +13,7 @@ import { instalarEntrada, type EntradaDeCiudad } from './entrada';
 import { edificioEn, type CiudadEnVista, type ClaseCelda, type EdificioEnVista, type RelieveDeAldea } from './estado';
 import { mallaDeRelieve } from './relieve';
 import { montarAdornos, montarEdificio, montarFuerte } from './modelos';
-import { idDeCeldaDeMuro, montarMurallas, type Blason } from './murallas';
+import { idDeCeldaDeMuro, montarMurallas, muroParaAplanar, type Blason } from './murallas';
 import { svgSigilo } from '../sigilo/sigilo';
 import type { Sigilo } from '../tiposDominio';
 import { MallasDePiezas, mezclar, Piezas, type Pieza } from './piezas';
@@ -311,7 +311,7 @@ export class VistaCiudad3D {
     for (const q of cajas.flat()) R = Math.max(R, Math.hypot(Math.max(-q.x0, q.x1), Math.max(-q.y0, q.y1)));
     const margen = MARGEN * c.celda * k, r = await this.terrenoFuera({
       mundo: e.w === this.mundoMandado ? undefined : e.w.fuente, punto: e.posicion, radio: R, grupos: cajas, margen,
-      talud: TALUD * c.celda * k, relieve: e.relieve,
+      talud: TALUD * c.celda * k, relieve: e.relieve, muro: muroParaAplanar(c, k),
     });
     this.mundoMandado = e.w;
     if (this.destruida) return;

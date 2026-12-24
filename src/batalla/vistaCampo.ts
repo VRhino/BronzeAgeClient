@@ -18,7 +18,7 @@ import { Calzada, montarGuardacantones } from '../ciudad3d/calzada';
 import { ciudadDeAldea, esDeArbol, LLANO } from './campo/aldea';
 import { arbol, montarAdornos, montarEdificio, montarFuerte } from '../ciudad3d/modelos';
 import { ciudadDeFuerte } from '../ciudad3d/avanzada';
-import { idDeCeldaDeMuro, montarMurallas } from '../ciudad3d/murallas';
+import { enRampa, idDeCeldaDeMuro, ladoDe, montarMurallas, vecinasDeMuro } from '../ciudad3d/murallas';
 import { pintarBandidos } from './vistaBandidos';
 import { coloresDeRelieve } from '../ciudad3d/relieve';
 import { CIUDAD3D, COLOR } from '../ciudad3d/config';
@@ -496,12 +496,16 @@ export function alzarMalla(m: THREE.Mesh, clave: string, alturaEn: (x: number, z
 const ZOCALO = 2;
 
 /** Las piezas de la ciudad `c` a la altura del terreno (`alturaEn`, en ul de la ciudad): las de un edificio, todas a la de su centro (en su
- * llano); las de una celda de muralla, a la de la celda; las demás, a la de su sitio. En la visita y en la plaza de un asalto. */
+ * llano); las de una celda de muralla, a la de la celda y, hacia una vecina más alta, en rampa (`enRampa`: sus hiladas y sus almenas suben en
+ * gradas); las demás, a la de su sitio. En la visita y en la plaza de un asalto. */
 export function alzarPiezas(lista: readonly Pieza[], c: CiudadEnVista, alturaEn: (x: number, z: number) => number): Pieza[] {
-  const centros = new Map(c.edificios.map((e) => [e.id, alturaEn(e.x + e.ancho / 2, e.y + e.alto / 2)]));
-  for (const r of c.recintos) r.celdas.forEach((q, k) => centros.set(idDeCeldaDeMuro(r.id, k), alturaEn(q.x, q.y)));
+  const centros = new Map<string, (x: number, z: number) => number>(c.edificios.map((e) => { const h = alturaEn(e.x + e.ancho / 2, e.y + e.alto / 2); return [e.id, () => h]; }));
+  for (const r of c.recintos) {
+    const alturas = r.celdas.map((q) => alturaEn(q.x, q.y)), vecinas = vecinasDeMuro(r.celdas, ladoDe(r));
+    r.celdas.forEach((_, k) => centros.set(idDeCeldaDeMuro(r.id, k), (x, z) => enRampa(r.celdas, alturas, vecinas, k, { x, y: z })));
+  }
   return lista.map((p) => {
-    const h = (p.de ? centros.get(p.de) : undefined) ?? alturaEn(p.x, p.z);
+    const h = (p.de ? centros.get(p.de)?.(p.x, p.z) : undefined) ?? alturaEn(p.x, p.z);
     // el zócalo: las cajas de un edificio o de la muralla que arrancan del suelo bajan ZOCALO más, por si al lado el suelo está más bajo
     return p.de && p.forma === 'caja' && p.y === 0 ? { ...p, y: h - ZOCALO, alto: p.alto + ZOCALO } : { ...p, y: p.y + h };
   });

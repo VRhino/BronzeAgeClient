@@ -3,6 +3,17 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.121] — 2026-12-24 · La plaza de la batalla, la de la visita
+
+Novedades:
+- La plaza de la batalla es la misma que ves al visitarla: las mismas calles y caminos, los mismos edificios con sus obras, sus mejoras y sus bueyes, la misma época, el mismo estandarte y la muralla que aún está por levantar.
+- La plaza está en su sitio del mundo, con su norte y sobre su terreno: entre lomas, cada casa en su rellano, como en la visita.
+- En cuesta, la muralla baja y sube a escalones suaves de una torre a otra, y por lo alto se anda en rampa. Las escalas miden lo que haga falta, y donde el suelo queda demasiado bajo no se pueden poner; la torre de asedio solo va donde su puente casa con el muro.
+- La retoma se juega en la ciudad: los rebeldes la defienden tras su muralla y los que vienen a recuperarla llevan escalas y torres.
+- El levantamiento también: los rebeldes se alzan dentro de la ciudad, en el barrio más lejos de la base, sin escalas ni torres.
+
+Cliente: contrato 0.85.0 (`003feaa`), regenerado. `src/batalla/campo/plaza.ts`: `Plaza.visita` (nivel, época, ascenso, trazado, recintos, celdas por levantar y sigilo, del bando dueño), `ciudadDePlaza` y `dePlano` (de `vistaCampo.ts`), `contextoDePlaza` (asedio, retoma y levantamiento), `arribaDePlaza` sobre el relieve y `plazaSobreRelieve` (escalas que llegan y torres que casan, de `masAsedio`). `campo/ticket.ts`: el recorte de la foto, el campo centrado entre las placas de la plaza (`alSitioDeLaPlaza`) y aplanado como en la visita (`asentarPlaza`). El aplanado, compartido con la visita en `ciudad3d/aplanado.ts` (`gruposDeCiudad`, `huellasDe`, `rellanos`, `MARGEN`, `TALUD`); la muralla, a un escalón como mucho entre celdas (`limitarMuro` en `campo/aldea.ts`, `muroParaAplanar` y `enRampa` en `ciudad3d/murallas.ts`), en la visita y en la batalla; `alzarPiezas` y `alzarMalla`, en `vistaCampo.ts`. El servidor recibe el relieve de la plaza del hilo de campos (`campoAparte.ts`). Pruebas: `pruebas/batallaPlazaComoLaVisita.test.ts`, `batallaPlazaMuroEnCuesta.test.ts` y `batallaPlazaRetomaYLevantamiento.test.ts`; `fotoDeAsentamiento` y `recorteDelLugar` en `pruebas/batalla/tickets.ts`.
+
 ## [0.271.120] — 2026-12-24 · Las plazas
 
 Novedades:

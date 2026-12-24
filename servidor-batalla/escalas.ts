@@ -37,6 +37,8 @@ export interface ObraDeEscalas {
   muros: (Caja & { fuera: boolean })[];
   torreones: Caja[];
   torres: Caja[];
+  /** Si una escala en el sitio `c` llega del suelo al borde (`plazaSobreRelieve`); sin ello, en todas. */
+  llega?: (c: Caja) => boolean;
 }
 
 /** Dónde iría la escala si se pincha `p` en el muro: la caja de la subida (de su pie, fuera, a su cabeza, sobre el paso: su `giro`, de abajo
@@ -52,7 +54,7 @@ export function sitioDeEscala(o: ObraDeEscalas, dentro: P, pisa: (p: P) => boole
   const c: Caja = { x: m.x + ux * t + nx * s, y: m.y + uy * t + ny * s, ancho: ESCALA.fuera + ESCALA.dentro, fondo: ESCALA.ancho, giro: Math.atan2(-ny, -nx) };
   const no = { c, vale: false };
   if (h < 0 || o.torreones.some((x) => aCaja(x, p) <= 1) || [...o.torreones, ...o.torres].some((x) => aCaja(x, c) < ESCALA.ancho / 2 + 1)) return no;
-  if (puestas.some((q) => Math.hypot(q.x - c.x, q.y - c.y) < ESCALA.ancho + 1)) return no;
+  if (puestas.some((q) => Math.hypot(q.x - c.x, q.y - c.y) < ESCALA.ancho + 1) || (o.llega && !o.llega(c))) return no;
   // delante, de junto a la cara del muro (su primer medio metro, en la rejilla, es muro) hasta 2 m más allá del pie
   for (let a = 1.5; a <= ESCALA.fuera + 2; a += 1) for (let b = -ESCALA.ancho / 2; b <= ESCALA.ancho / 2; b += 1) {
     const q = { x: m.x + ux * (t + b) + nx * (m.fondo / 2 + a), y: m.y + uy * (t + b) + ny * (m.fondo / 2 + a) };

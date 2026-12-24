@@ -352,8 +352,16 @@ El motor no se toca. Todo sale de `src/batalla/campo/plaza.ts` (`planoDePlaza`, 
 fuerte) y lo usan igual el servidor y el cliente. Las medidas, en `PLAZA`, por ajustar jugando.
 
 - **La plaza en el campo.** Los edificios son sólidos (su huella, medio metro por dentro de sus celdas), y lo de entre ellos se pisa. La vista
-  pinta los modelos de la visita (`ciudad3d`); el dañado, dañado. El ticket no trae las calles: se sacan de las huellas (las celdas libres junto a
-  una casa y el camino de fuera de cada puerta). Para que salgan iguales que en la visita, el motor tendría que mandarlas.
+  pinta la ciudad de la visita (`ciudadDePlaza` da lo mismo que `ciudadEnVista`, `pruebas/batallaPlazaComoLaVisita.test.ts`): desde el contrato
+  0.85.0 la foto trae el trazado (calles y caminos), el nivel, la época, el ascenso, la receta, el buey y la mejora de cada edificio, los recintos
+  que no defiende y las celdas por levantar; el sigilo, el del bando dueño. Sin ello (un motor de antes), las calles se sacan de las huellas.
+- **Sobre su terreno.** Con el recorte de la foto, el campo se centra entre las dos placas de la plaza (`alSitioDeLaPlaza`): la plaza queda en su
+  sitio del mundo y con su norte, y se aplana como en la visita (`asentarPlaza`, con el mismo `aplanarGrupos`). Si sus placas caen en agua o
+  acantilado, el campo giraría: entonces, el llano de antes (atajo). Bajo la muralla, cada celda en su terraza, a escalones de un cuarto de celda
+  (3,4 m), y entre dos vecinas un escalón como mucho (ninguno junto a una puerta o una torre: `limitarMuro`); por lo alto se sube en rampa por la
+  mitad de la celda más baja (`enRampa`), y así lo pintan la visita (las hiladas y las almenas, en gradas) y la batalla. Las escalas miden lo que
+  haga falta; no se ponen donde lo que suben pasa del muro más un escalón, ni las torres donde su pie queda a más de medio metro del pie del muro
+  (`plazaSobreRelieve`): se busca otro tramo, de hasta 12 sitios.
 - **La muralla, por nivel del recinto.**
   - Sin recinto: nada.
   - 1, empalizada (3 m): no se pisa ni lleva escalas. Cada celda tiene `PLAZA.estacas` de vida (hombres × s, `estaquear`): una escuadra de 40 que la
@@ -373,8 +381,10 @@ fuerte) y lo usan igual el servidor y el cliente. Las medidas, en `PLAZA`, por a
 - **Las dos fases del nivel 5.** Murallas, la batalla de siempre. Interior: el muro es del atacante, con sus puertas abiertas, sin escalas ni torres,
   y el atacante nace por dentro de la puerta principal. Para que haya calle de por medio, A y B quedan a `PLAZA.calle` (170 m) o más de él, el
   defensor nace a 170 m o más y el atacante no pasa de su placa hacia la base.
-- **Retoma y levantamiento.** Igual, cuando el ticket traiga la plaza. Hoy solo la trae el asedio (`MapaAsentamiento`): la retoma y el
-  levantamiento llevan `MapaReferencia` y se juegan como hasta ahora.
+- **Retoma y levantamiento.** Desde el contrato 0.85.0 llegan con la plaza (`MapaAsentamiento`; `contextoDePlaza`). En la retoma, la de
+  siempre: los rebeldes defienden tras la muralla y el dueño ataca de fuera, con escalas y torres. En el levantamiento, como el interior: los
+  rebeldes atacan desde dentro, junto a la celda de muralla más lejana de la base (sin muralla, la casa), sin escalas ni torres, y nacen dentro.
+  Con `MapaReferencia` (un motor de antes), como hasta ahora.
 - **La máquina** (`ia.ts`, `repartir`).
   - El defensor pone una escuadra en Guardia por dentro de cada hueco (brecha o empalizada tumbada) y de cada trozo de empalizada golpeado en
     los últimos 10 s.
