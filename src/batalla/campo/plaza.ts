@@ -416,27 +416,36 @@ function hacerPlano(m: Extract<BattleTicket['mapa'], { case: 'mapaAsentamiento' 
 /** El ancho del tablero de un puente (m): dos celdas. */
 export const ANCHO_DE_PUENTE = 27;
 
-/** Los puentes de las calles `calles` (ul del plano): cada grupo de las que caen en el `agua`, por su eje (el de sus esquinas), alargado hasta
+/** Los puentes de las calles `calles` (ul del plano): cada grupo de sus celdas que caen en el `agua`, a lo largo de su calle, alargado hasta
  * pisar tierra firme a cada lado y unos metros más. */
 function puentesDe(calles: RectLocal[], agua: (q: P) => boolean): Caja[] {
-  const mojadas = calles.map((r) => ({ x0: r.x * k, y0: r.y * k, x1: (r.x + r.ancho) * k, y1: (r.y + r.alto) * k })).filter((r) => agua({ x: (r.x0 + r.x1) / 2, y: (r.y0 + r.y1) / 2 }));
-  const grupo = mojadas.map((_, i) => i), raiz = (i: number): number => (grupo[i] === i ? i : (grupo[i] = raiz(grupo[i]!)));
-  for (let i = 0; i < mojadas.length; i++) for (let j = i + 1; j < mojadas.length; j++) {
-    const a = mojadas[i]!, b = mojadas[j]!;
-    if (Math.max(a.x0 - b.x1, b.x0 - a.x1, a.y0 - b.y1, b.y0 - a.y1) < 1) grupo[raiz(i)] = raiz(j);
+  const deCalle = new Set<string>(), mojadas: { i: number; j: number }[] = [];
+  for (const r of calles) for (let x = r.x * k; x < (r.x + r.ancho) * k - 1; x += CELDA) for (let y = r.y * k; y < (r.y + r.alto) * k - 1; y += CELDA) {
+    const i = Math.round(x / CELDA), j = Math.round(y / CELDA);
+    if (deCalle.has(`${i},${j}`)) continue;
+    deCalle.add(`${i},${j}`);
+    if (agua({ x: (i + 0.5) * CELDA, y: (j + 0.5) * CELDA })) mojadas.push({ i, j });
   }
-  const grupos = new Map<number, P[]>();
-  mojadas.forEach((r, i) => grupos.set(raiz(i), [...(grupos.get(raiz(i)) ?? []), { x: r.x0, y: r.y0 }, { x: r.x1, y: r.y0 }, { x: r.x0, y: r.y1 }, { x: r.x1, y: r.y1 }]));
-  // un puente cruza: en su medio, agua a los dos lados (una calle de la orilla que cae en el agua, no)
-  return [...grupos.values()].flatMap((qs) => {
-    const c = qs.reduce((s, q) => sum(s, q, 1 / qs.length), { x: 0, y: 0 });
-    let xx = 0, yy = 0, xy = 0;
-    for (const q of qs) { xx += (q.x - c.x) ** 2; yy += (q.y - c.y) ** 2; xy += (q.x - c.x) * (q.y - c.y); }
-    const g = 0.5 * Math.atan2(2 * xy, xx - yy), u = { x: Math.cos(g), y: Math.sin(g) }, s = qs.map((q) => (q.x - c.x) * u.x + (q.y - c.y) * u.y);
-    // de cada punta, hacia fuera hasta la tierra firme (y 4 m más sin agua), y 7 m de apoyo
-    const orilla = (d: number, v: number) => { while (Math.abs(d) < 400 && (agua(sum(c, u, d)) || agua(sum(c, u, d + 4 * v)))) d += v; return d + 7 * v; };
-    const a = orilla(Math.min(...s), -1), b = orilla(Math.max(...s), 1), m = sum(c, u, (a + b) / 2), n = { x: -u.y, y: u.x };
-    return agua(sum(m, n, ANCHO_DE_PUENTE)) && agua(sum(m, n, -ANCHO_DE_PUENTE)) ? [{ ...m, ancho: b - a, fondo: ANCHO_DE_PUENTE, giro: g }] : [];
+  const grupos: { i: number; j: number }[][] = [];
+  for (const q of mojadas) {
+    const juntos = grupos.filter((g) => g.some((o) => Math.abs(o.i - q.i) <= 1 && Math.abs(o.j - q.j) <= 1));
+    for (const g of juntos) grupos.splice(grupos.indexOf(g), 1);
+    grupos.push([q, ...juntos.flat()]);
+  }
+  return grupos.flatMap((g) => {
+    const is = g.map((q) => q.i), js = g.map((q) => q.j), i0 = Math.min(...is), i1 = Math.max(...is) + 1, j0 = Math.min(...js), j1 = Math.max(...js) + 1;
+    const c = { x: ((i0 + i1) / 2) * CELDA, y: ((j0 + j1) / 2) * CELDA };
+    // el eje, el de su calle: hacia donde sigue más lejos desde el grupo
+    const sigue = (di: number, dj: number) => { let n = 0; while (g.some((q) => deCalle.has(`${q.i + di * (n + 1)},${q.j + dj * (n + 1)}`)) && n < 40) n++; return n; };
+    const alLargo = Math.min(sigue(1, 0), sigue(-1, 0)) >= Math.min(sigue(0, 1), sigue(0, -1));
+    const u = alLargo ? { x: 1, y: 0 } : { x: 0, y: 1 }, n = { x: -u.y, y: u.x }, medio = ((alLargo ? i1 - i0 : j1 - j0) / 2) * CELDA;
+    // de cada punta, hasta la tierra firme (y 4 m más sin agua), y 7 m de apoyo; si a dos celdas de la calle aún hay agua, no cruza
+    const orilla = (v: number) => { let d = medio; while (d < medio + 2 * CELDA && (agua(sum(c, u, d * v)) || agua(sum(c, u, (d + 4) * v)))) d++; return d < medio + 2 * CELDA ? (d + 7) * v : null; };
+    const a = orilla(-1), b = orilla(1);
+    if (a === null || b === null) return [];
+    // un puente cruza: en su medio, agua a los dos lados (una calle de la orilla que cae en el agua, no)
+    const m = sum(c, u, (a + b) / 2);
+    return agua(sum(m, n, ANCHO_DE_PUENTE)) && agua(sum(m, n, -ANCHO_DE_PUENTE)) ? [{ ...m, ancho: b - a, fondo: ANCHO_DE_PUENTE, giro: Math.atan2(u.y, u.x) }] : [];
   });
 }
 
