@@ -3,6 +3,21 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.111] — 2026-12-24 · La batalla
+
+Novedades:
+- La batalla tiene la misma cara que el resto del juego. Tus tropas son cartas con su figura, juntas por su dueño, y debajo están las acciones que puedes hacer con las que eliges.
+- El color dice de quién es cada tropa: lo tuyo en amarillo, tus mercenarios en verde, los aliados en azul y el enemigo en rojo. Toca el nombre de un dueño para elegir todas las suyas.
+- Al entrar ves a los tuyos frente al enemigo, que va en sombra: no sabes qué trae hasta que empieza.
+- Arriba están los dos bandos con lo que les queda y, bajo el reloj, lo que se disputa: suministros, banderas o carros, con lo que lleva tomado cada uno.
+- La tablilla de la tropa elegida enseña sus hombres, su moral, su munición y su escudo, y dentro lleva su ficha de combate.
+- Con Tab ves los dos bandos frente a frente, héroe por héroe, con el mapa en medio.
+- Al acabar ves cómo ha ido, lo que le queda a cada tropa tuya y a cuántos ha abatido cada bando.
+- La batalla se juega también en el móvil, con el dedo: toca una tropa para elegirla y toca el suelo o al enemigo para mandarla. Un dedo mueve la cámara y dos la giran y la acercan.
+- Pedir la rendición en una caravana ahora pregunta antes.
+
+Cliente: el HTML de la batalla se rehace entero en `batalla/{hud,tab,entrar,final,panelTeclas}` (clases `bt-…`, `bc-…`, `bd-…`, `bn-…`, `bf-…`, `bk-…` y `be-…`), con 24 dibujos nuevos; el toque del dedo, en `batalla/tacto`. El minimapa es redondo y pinta el campo que ve la cámara. `abrirCarga` admite una escena en el sitio de la imagen. La tabla de daño de Reclutar y la de la batalla son la misma (`cifrasDeCombate`); sale `htmlFichaCombate`. Los avisos de batalla, los rótulos de las tropas y el servidor de batallas no cambian. El mismo motor, sin partida nueva.
+
 ## [0.271.110] — 2026-12-24 · Misiones, avisos, compañía y chat
 
 Novedades:

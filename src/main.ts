@@ -78,7 +78,7 @@ import { ambitoFaccion, cablearFaccion, elegirEnFaccion, htmlFaccion } from './u
 import type { ContextoFaccion } from './ui/faccionComun';
 import { avisarDeTuBatalla, cablearPrisa, pintarPrisa } from './ui/prisa';
 import { formacionesVisibles } from './ui/panelBatalla';
-import { cablearOrden, dibujoDeBandidos, htmlFicha, lejania, nombreDeBandidos, rasgo, rasgos, selloDe } from './ui/fichaMundo';
+import { cablearOrden, dibujoDeBandidos, escudoDe, htmlFicha, lejania, nombreDeBandidos, rasgo, rasgos, selloDe } from './ui/fichaMundo';
 import { cablearPanelEjercito, columnaALaPuerta, ejercitosDeLaFaccion, htmlPanelEjercito } from './ui/ejercitos';
 import { invalidar, olvidarEdicion, pintar, vaciar } from './ui/repintado';
 import { cablearGuarnicion, htmlGuarnicion } from './ui/panelGuarnicion';
@@ -160,6 +160,7 @@ import { aLaPuerta as estaALaPuerta, distanciaAlBorde } from './ui/puerta';
 import { confirmar } from './ui/dialogo';
 import { instalarMenuJugadorMovil } from './ui/menuJugadorMovil';
 import { alrededor, type Zona } from './mundo/zonaMirada';
+import { htmlEntrar } from './batalla/entrar';
 import { abrirCarga, cargaAbierta, cargarCatalogoDeCarga, cerrarCarga, type VistaDeCarga } from './ui/pantallaCarga';
 
 const app = document.querySelector<HTMLDivElement>('#app')!;
@@ -3049,7 +3050,8 @@ let enBatalla = false;
 function abrirLaBatalla(b: Batalla): void {
   if (enBatalla || !b.ticket) return;
   enBatalla = true;
-  abrirCarga(null, 'Entrando en la batalla');
+  const nombreFaccion = (id: string | null) => (id && estadoCliente.proyeccionUltima?.facciones.find((f) => f.id === id)?.nombre) || '';
+  abrirCarga(null, 'Entrando en la batalla', htmlEntrar(b.ticket, estadoCliente.proyeccionUltima?.heroeId ?? '', nombreFaccion));
   desmontarPantalla();
   app.innerHTML = '';
   pantallaMontada = null;
@@ -3058,7 +3060,8 @@ function abrirLaBatalla(b: Batalla): void {
   cambiarLugarDelChat();
   void import('./batalla/vista').then(({ abrirBatalla }) => abrirBatalla(caja, {
     url: import.meta.env.VITE_BATALLAS ?? `ws://${location.hostname}:8790`, battleId: b.id, token: b.asignacionPropia!.token, ticket: b.ticket!,
-    nombreFaccion: (id) => (id && estadoCliente.proyeccionUltima?.facciones.find((f) => f.id === id)?.nombre) || '',
+    nombreFaccion,
+    escudo: (id) => { const p = estadoCliente.proyeccionUltima; return p ? escudoDe(p, id, 32) : ''; },
     alListo: cerrarCarga,
     alSalir: () => {
       caja.remove();

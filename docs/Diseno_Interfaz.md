@@ -158,6 +158,11 @@ remata cabeceras y paneles con la moldura clásica. `opacity: .5` para que sea s
   del mundo** (`cronica.ts`), por días.
 - **Informe de combate** (`ui/informeCombate.ts` saca los datos y `ui/parteCombate.ts` lo pinta, dentro de Avisos): cada bando en su campo, el tuyo siempre azul y a la izquierda, el enemigo rojo y a la derecha mirando hacia
   ti, con lo que queda de cada uno (Víctor, 2026-12-23). Vale para bandidos y para los combates entre jugadores, con lo que ganas o pierdes del carro. Del motor no llegan bajas por escuadra, así que no salen.
+- **La batalla** (`src/batalla/`, `src/estilos/batalla.css` y `batallaTab.css`; clases `bt-…`, `bc-…` las cartas, `bd-…` la tablilla, `bn-…` los dos bandos, `bf-…` el final, `bk-…` las teclas y `be-…` la entrada; maqueta aprobada
+  por Víctor, 2026-12-23). Abajo, las cartas **sueltas, sin cuadro que las encierre, con la barra de órdenes debajo**, juntas por su dueño, cuyo nombre las elige todas. El color de la carta y de la túnica dice de quién es:
+  lo tuyo amarillo, tus mercenarios verde, aliados azul y enemigo rojo; la rareza va en la tira de debajo de la moral. Una orden sale solo si las elegidas pueden usarla. Arriba, los dos bandos con el reloj en medio y, colgando,
+  lo que se disputa. **Antes de empezar no se enseña nada del enemigo**, ni su número: al entrar va en sombra y siempre con las mismas figuras.
+  Se juega también **con el dedo**: tocar lo tuyo elige, tocar el suelo o al enemigo con algo elegido manda allí, un dedo mueve la cámara y dos la giran y la acercan. En pantallas chicas la tablilla sale plegada.
 - **Chat** (`.chat-raiz`, `ui/chat.ts`; lógica sin DOM en `ui/chatLogica.ts`; `src/estilos/chat.css`, clases `ch-…`; Víctor, 2026-12-16 y 2026-12-23): uno solo para todas las pantallas
   (mundo, plaza, campamento, pueblo y batalla), abajo a la izquierda, montado por `ui/capaSocial.ts`. **Cerrado es solo un botón** (`.chat-boton`) con los mensajes sin leer; se abre con él o con Intro y
   se cierra con ✕ o Esc, y en una pantalla chica arranca cerrado. **En batalla** arranca cerrado: Intro lo abre y deja todas las teclas a la escritura, y otro Intro envía y lo cierra.

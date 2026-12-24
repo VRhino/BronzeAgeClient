@@ -35,7 +35,7 @@ describe('la batalla en el cliente', () => {
   test('los avisos: los tuyos que vacilan, huyen, se rehacen o caen, y el enemigo que huye', () => {
     const antes = [b('a'), b('h', { heroe: true }), b('c', { estado: 'desbandada' }), b('m', { estado: 'vacilante' }), b('e', { lado: 'defensor', nombre: 'Bandidos' })];
     const ahora = [b('a', { estado: 'vacilante' }), b('h', { heroe: true, estado: 'desbandada' }), b('c', { estado: 'vacilante' }), b('m', { estado: 'muerto' }), b('e', { lado: 'defensor', nombre: 'Bandidos', estado: 'desbandada' })];
-    expect(avisosDe(antes, ahora, 'atacante')).toEqual(['Milicia vacila.', '¡★ Milicia huye!', 'Milicia se rehace.', 'Milicia ha caído.', '¡El enemigo huye! (Bandidos)']);
+    expect(avisosDe(antes, ahora, 'atacante')).toEqual(['Milicia vacila.', '¡Milicia huye!', 'Milicia se rehace.', 'Milicia ha caído.', '¡El enemigo huye! (Bandidos)']);
     expect(avisosDe(ahora, ahora, 'atacante')).toEqual([]);
   });
 });

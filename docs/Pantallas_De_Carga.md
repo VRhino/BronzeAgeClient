@@ -11,6 +11,7 @@ sale una pantalla de carga con una imagen y un consejo del juego. **Es todo del 
   campamento», «Cargando la partida»).
 - Dura lo que tarde la vista nueva en pintarse (el mundo en 3D baja el relieve y arma el terreno), y **como poco 2,2 s**, para que dé tiempo a
   leer el consejo. Como mucho 15 s, por si una vista no avisa. La barra avanza sola hacia el 90 % mientras espera y se llena al terminar.
+- Al **entrar en una batalla**, en el sitio de la imagen van los dos bandos frente a frente (`batalla/entrar.ts`, tercer dato de `abrirCarga`), con el mismo consejo debajo.
 - No repite el mismo consejo dos veces seguidas, tampoco al recargar la página.
 
 Código: `src/ui/pantallaCarga.ts`. La abre y la cierra el router de pantallas (`enrutar` en `src/main.ts`) al cambiar entre `mapa`,

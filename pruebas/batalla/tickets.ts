@@ -190,6 +190,12 @@ export const MESAS: Record<string, Mesa> = {
     atacante: () => ({ participantes: [tu(), heroe('aliado', 'Aliado', 'hacha_dos_manos', [['espadachines_bronce', 30], ['hacheros_armados', 20]], { esBot: false })] }),
     defensor: () => ({ participantes: [rival()] }),
   },
+  mercenarios: {
+    nombre: 'Saqueo de pueblo con mercenarios y un aliado (muchas cartas)',
+    contexto: { case: 'saqueoPueblo', value: { puebloId: 'pueblo-mesa', punto, pueblo: { tipo: TipoEstructuraOcupable.ESTRUCTURA_EXTRACTOR, nivel: 2, recurso: 'cobre' } } },
+    atacante: () => ({ participantes: [heroe(YO, 'Tu héroe', 'lanza_escudo_redondo', INICIALES), ...[['Zakar', 'hacha_dos_manos'], ['Ibal', 'dagas'], ['Hazi', 'arco_lanza']].map(([n, c]) => heroe(n!.toLowerCase(), n!, c!, [['shardana', 20], ['hacheros_armados', 20], ['escaramuzadores_jabalina', 20]], { comandanteId: YO })), heroe('aqhat', 'Aqhat', 'espada_escudo_mediano', [['lanceros_mimbre', 25], ['jinetes_asirios', 15]])] }),
+    defensor: () => ({ participantes: [rival(), heroe('rival-2', 'Muwatalli', 'hacha_dos_manos', [['hacheros_ligeros', 30], ['arqueros_compuesto', 20], ['carros_guerra', 6]])], escuadrasSinHeroe: guarnicion() }),
+  },
   asedio: {
     nombre: 'Asedio (sin murallas aún)',
     contexto: { case: 'asedio', value: { asentamientoId: 'plaza-mesa' } },

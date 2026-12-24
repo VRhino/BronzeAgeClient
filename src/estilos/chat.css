@@ -68,5 +68,17 @@
   .ch-tabla nav { flex-basis: 128px; }
   .chat-raiz .chat-boton { width: 42px; height: 42px; }
 }
-/* en batalla, por encima de su pantalla (`#batalla`, z-index 900); lo demás del mundo queda oculto (style.css) */
+/* en batalla, por encima de su pantalla (`#batalla`, z-index 900), el primero de sus sellos; lo demás del mundo queda oculto (style.css) */
 body:has(> #batalla) .chat-raiz.chat-raiz { z-index: 901; }
+body:has(> #batalla) .chat-raiz:not(.abierto) { left: 18px; top: 16px; bottom: auto; }
+body:has(> #batalla) .chat-raiz .chat-boton { width: 50px; height: 50px; }
+@media (min-width: 761px) and (min-height: 521px) { body:has(> #batalla) .chat-raiz.abierto { left: 14px; top: 82px; bottom: auto; } }
+@media (max-width: 1190px) {
+  body:has(> #batalla) .chat-raiz:not(.abierto) { left: 12px; }
+  body:has(> #batalla) .chat-raiz .chat-boton { width: 42px; height: 42px; }
+}
+@media (max-width: 760px) { body:has(> #batalla) .chat-raiz:not(.abierto) { left: 10px; top: 164px; } }
+@media (max-height: 520px) {
+  body:has(> #batalla) .chat-raiz:not(.abierto) { left: 10px; top: 9px; }
+  body:has(> #batalla) .chat-raiz .chat-boton { width: 36px; height: 36px; }
+}
