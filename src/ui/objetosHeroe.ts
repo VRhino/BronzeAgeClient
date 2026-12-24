@@ -6,10 +6,11 @@
 //    ajena), un pueblo o un campamento y sin ninguna escuadra en batalla (D2); `guardarObjeto` y `sacarObjeto { casilla, cantidad }` solo dentro de
 //    la residencia (D22). Regla de interfaz: cada acción sale solo donde se puede, y con la mochila llena no se ofrece nada que mande una pieza a ella.
 // Las cifras de cada pieza salen de su ficha (`OBJETOS`) o, si es forjada, de sus `estadisticas`, ya por su calidad. Aquí no se copia ninguna cifra.
-import type { ProyeccionJugador } from '../apiCliente';
+import { bloqueDeDatos, type ProyeccionJugador } from '../apiCliente';
 import type { Escuadron, HeroeProyectado, ItemInstancia, SlotEquipo } from '../tiposDominio';
 import { catalogoDeObjetos, clasesDeHeroe, fichaDeObjeto, type AtributoDeClase, type CombateDeObjeto, type FichaObjeto, type PorTipoDeGolpe } from './clasesHeroe';
 import { claveDeRareza } from './fichaCombate';
+import { cuantos } from './piezas';
 
 export type DondeObjeto = 'mochila' | 'almacen';
 
@@ -41,11 +42,17 @@ export function cifrasDe(item: Pick<ItemInstancia, 'itemDefinitionId' | 'estadis
   };
 }
 
+export const minutosDeMedalla = (): number => bloqueDeDatos<{ medallaMinutos: number }>('HEROE')?.medallaMinutos ?? 120;
+export const horasDeMedalla = (): string => cuantos(minutosDeMedalla() / 60, 'hora');
+/** Las medallas del héroe de la mochila, de la que menos da a la que más, cada una en su casilla. */
+export const medallasDeHeroe = (h: HeroeProyectado): { item: ItemInstancia; pct: number }[] =>
+  h.inventario.flatMap((item) => { const pct = fichaDeObjeto(item.itemDefinitionId)?.efecto?.experienciaHeroePct; return pct ? [{ item, pct }] : []; }).sort((a, b) => a.pct - b.pct);
+
 /** Lo que hace un consumible, en una línea. */
 export function textoDeEfecto(f: FichaObjeto): string {
   const x = f.efecto;
   if (x?.experienciaTropa) return `Da ${x.experienciaTropa} de experiencia a una escuadra tuya que no esté en el nivel 10.`;
-  if (x?.experienciaHeroePct) return `Da a tu héroe el ${x.experienciaHeroePct}\u00a0% de lo que pide su nivel para subir.`;
+  if (x?.experienciaHeroePct) return `Un ${x.experienciaHeroePct}\u00a0% más de experiencia en cada batalla, durante ${horasDeMedalla()} de juego. Solo puedes llevar una.`;
   if (x?.monturaDe?.length) return `Una montura: ${x.monturaDe.map((m) => `${nombreDeObjeto(m.objeto)} (${Math.round(m.probabilidad * 100)}\u00a0%)`).join(', ')}. Va a la mochila; si no cabe, al almacén de objetos.`;
   return '';
 }
@@ -119,7 +126,7 @@ export function accionesDe(p: ProyeccionJugador, donde: DondeObjeto | 'equipo', 
     }
     if (lugar && f.tipo === 'consumible') {
       if (f.efecto?.experienciaTropa) { const escuadras = escuadrasParaMedalla(h); if (escuadras.length) r.push({ accion: 'usar', casilla: item.casillaInventario, escuadras }); }
-      else r.push({ accion: 'usar', casilla: item.casillaInventario });
+      else if (!f.efecto?.experienciaHeroePct || !h.medalla) r.push({ accion: 'usar', casilla: item.casillaInventario });
     }
     const cabe = libresEn(h, 'almacen') >= 1 || (f.apilable && (h.almacenObjetos ?? []).some((x) => x.itemDefinitionId === item.itemDefinitionId));
     if (residencia && cabe) r.push({ accion: 'guardar', casilla: item.casillaInventario, cantidad: item.cantidad });
@@ -159,7 +166,8 @@ export function textoDeBotinDeObjetos(payload: Record<string, unknown>): string 
 
 /** El aviso de `heroe.objeto_usado { objeto, escuadra?, montura?, destino? }`. */
 export function textoDeObjetoUsado(payload: Record<string, unknown>, escuadras: readonly Escuadron[]): string {
-  const objeto = nombreDeObjeto(String(payload.objeto ?? ''));
+  const objeto = nombreDeObjeto(String(payload.objeto ?? '')), pct = fichaDeObjeto(String(payload.objeto))?.efecto?.experienciaHeroePct;
+  if (pct) return `Llevas una medalla: un ${pct}\u00a0% más de experiencia en cada batalla, durante ${horasDeMedalla()} de juego.`;
   if (payload.montura) {
     const destino = payload.destino === 'almacen' ? 'va a tu almacén de objetos (la mochila estaba llena)' : payload.destino === 'perdido' ? 'se pierde: no cabía en la mochila ni en el almacén' : 'va a tu mochila';
     return `Abres el ${objeto}: sale un ${nombreDeObjeto(String(payload.montura))}, que ${destino}.`;

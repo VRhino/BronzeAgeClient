@@ -17,7 +17,7 @@ const { plazaDeContrato } = await import('../src/motor/proyeccion');
 const { traducirOrden } = await import('../src/motor/ordenes');
 const { htmlCuenco, lineasDeEstado, ordenPoliticas } = await import('../src/ui/raciones');
 const { cablearRaciones, htmlMesa, htmlRaciones } = await import('../src/ui/panelComida');
-const { estadosActivos } = await import('../src/ui/estados');
+const { efectosDePlaza } = await import('../src/ui/hudPlaza');
 const { procesar, historialDeAvisos } = await import('../src/ui/avisos');
 const { estadoCliente } = await import('../src/ui/estadoCliente');
 
@@ -143,12 +143,11 @@ describe('la mesa', () => {
   });
 });
 
-describe('chips, avisos y rechazos', () => {
-  test('los chips salen del estado, la mortalidad y la recuperación del motor', () => {
+describe('efectos, avisos y rechazos', () => {
+  test('los efectos salen del estado, la mortalidad y la recuperación del motor', () => {
     const a = plaza({ estado: 'hambruna', coberturaMedia: 0.2, crecimiento: 0, mortalidad: true, enRecuperacion: true }, { nutricionPoblacion: 0 });
-    const chips = estadosActivos(proy(a)).map((x) => x.nombre);
-    expect(chips).toEqual(['Hambruna', 'Mueren de hambre', 'Recuperándose (0/40)']);
-    expect(estadosActivos(proy(plaza()))).toEqual([]);
+    expect(efectosDePlaza(a).map((x) => x.nombre)).toEqual(['Hambruna', 'Mueren de hambre', 'Recuperándose (0/40)']);
+    expect(efectosDePlaza(plaza())).toEqual([]);
   });
 
   test('cambian las raciones y muere gente: dos avisos', () => {

@@ -55,6 +55,7 @@ export function htmlParte(p: ProyeccionJugador, i: InformeDeCombate): string {
   const gana = i.resultado === 'victoria', herido = i.quedasHerido || (i.tipo === 'bandidos' && !gana && !i.jugada), otros = Math.max(0, (i.heridos ?? 0) - (herido ? 1 : 0));
   return `<div class="av-lid${gana ? '' : ' av-pierde'}"><div>${gente(p, i, i.propio, true)}</div><span>${gana ? dibujoA('laurel', 84) : ''}<b>${gana ? 'Victoria' : 'Derrota'}</b></span><div class="av-ene">${gente(p, i, i.rival, false)}</div></div>
     ${i.momento ? `<p class="av-donde">${cuando(fechaReal(Date.parse(i.momento), p.instante))}${i.jugada ? '. Batalla jugada' : ''}</p>` : ''}
+    ${i.experiencia ? `<p class="av-xp">${dibujoA('casco', 24)}<b>+${cifra(i.experiencia.ganada)}</b> de experiencia${i.experiencia.medalla ? `<span>${dibujoA('ob-medalla_heroe_pequena', 24)}${cifra(i.experiencia.medalla)} por tu medalla</span>` : ''}</p>` : ''}
     ${herido || otros ? `<div class="bp-avi r">${dibujoA('peligro', 34)}<p>${herido ? '<b>Quedas herido.</b> No atacas ni persigues hasta que te cures.' : ''}${otros ? ` ${herido ? 'También cae herida más gente' : 'Hay heridos'}: ${cuantos(otros, 'héroe')}.` : ''}</p></div>` : ''}
     <div class="av-lados">${bando(p, i, i.propio, true)}<i class="av-choque">${dibujoA('batalla', 34)}</i>${bando(p, i, i.rival, false)}</div>
     ${botin(i)}${pierdes(i)}`;

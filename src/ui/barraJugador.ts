@@ -28,7 +28,6 @@ const estandarte = (id: PanelJugador | 'mapa', p: ProyeccionJugador): string =>
  */
 export function htmlBarraJugador(p: ProyeccionJugador): string {
   return `<header class="jugador-barra">
-    <div class="jugador-estados" aria-label="Estados activos"></div>
     <nav class="jugador-botones" aria-label="Menús del jugador">
       ${BOTONES.map(([id, nombre]) => `<button type="button" data-panel-jugador="${id}" title="${id === 'base' ? 'Base personal (B)' : nombre}" aria-label="${nombre}">${estandarte(id, p)}<span class="jugador-nombre">${nombre}</span>${id === 'avisos' ? '<b class="jugador-badge" hidden></b>' : id === 'compania' ? '<b class="jugador-badge compania-badge" hidden title="Invitaciones y peticiones pendientes"></b>' : id === 'misiones' ? '<b class="jugador-badge misiones-badge" hidden title="Misiones cumplidas por reclamar"></b>' : ''}</button>`).join('')}
       <button type="button" data-ver-mapa title="Mapa: la visión que tienes, con zoom libre (solo para mirar)" aria-label="Mapa">${estandarte('mapa', p)}<span class="jugador-nombre">Mapa</span></button>

@@ -31,7 +31,7 @@ import { nombreDePueblo } from './pueblos';
 import type { ProyeccionJugador } from '../apiCliente';
 import { NOMBRE_POLITICA, ordenPoliticas } from './raciones';
 import { textoDeNivelSubido } from './progresionHeroe';
-import { textoDeBotinDeObjetos, textoDeObjetoUsado } from './objetosHeroe';
+import { medallasDeHeroe, motivoDeLugar, textoDeBotinDeObjetos, textoDeObjetoUsado } from './objetosHeroe';
 import { textoDeHechoArmeria } from './armeria';
 import { anotarCalidadDeForja } from './armeriaForja';
 import { avisoDeCerco } from './cercoAvisos';
@@ -113,6 +113,10 @@ let temporizador: ReturnType<typeof setTimeout> | undefined;
 /** Toast de aviso en pantalla: el último texto y cuántos urgentes más llegaron mientras tanto (se funden en uno en vez de pisarse). */
 let toastActual: { texto: string; extra: number } | null = null;
 const oyentes = new Set<() => void>();
+/** La medalla del héroe que llevabas la última vez que se miró. */
+let medallaPuesta: ProyeccionJugador['heroe']['medalla'];
+/** La experiencia de la última batalla: su hecho llega junto al del combate, antes o después. */
+let experienciaDe: { momento?: string; gana: NonNullable<InformeDeCombate['experiencia']> } | null = null;
 /** Quien quiera enseñar un briefing nada más llegar (lo pone `main.ts`). */
 let alInforme: ((informe: InformeDeCombate) => void) | null = null;
 
@@ -194,6 +198,7 @@ export function reiniciarAvisos(): void {
   ultimaVersion = null;
   historial = [];
   clave = '';
+  medallaPuesta = undefined;
   oyentes.forEach((cb) => cb());
 }
 
@@ -386,6 +391,14 @@ export function procesar(e: EventoDominio, heroeId: string, modo: Modo): void {
   if (e.codigo === 'heroe.objeto_usado') {
     const payload = (e.payload ?? {}) as Record<string, unknown>;
     anotar({ ...base, texto: textoDeObjetoUsado(payload, estadoCliente.proyeccionUltima?.heroe.escuadrones ?? []), clase: 'mirada', titulo: 'Objeto', categoria: 'economia', urgente: Boolean(payload.montura), clave: `${e.codigo}|${e.version}` }, modo);
+    return;
+  }
+  if (e.codigo === 'heroe.experiencia_de_batalla') {
+    const d = (e.payload ?? {}) as { ganada?: number; medalla?: number }, gana = { ganada: Number(d.ganada ?? 0) / 1000, medalla: Number(d.medalla ?? 0) / 1000 };
+    if (gana.ganada <= 0) return;
+    experienciaDe = { momento: e.momento, gana };
+    const informe = historial.find((a) => a.informe && a.momento === e.momento)?.informe;
+    if (informe) informe.experiencia = gana;
     return;
   }
   // El equipo nuevo ya se ve en la Base: el hecho no necesita aviso.
@@ -673,8 +686,20 @@ export function procesar(e: EventoDominio, heroeId: string, modo: Modo): void {
   }
   const informe = informeDeEvento(e, heroeId, estadoCliente.proyeccionUltima);
   if (!informe) return;
+  if (experienciaDe?.momento === e.momento) informe.experiencia = experienciaDe?.gana;
   anotar({ ...base, texto: informe.resumen, clase: informe.teAtacaron ? 'peligro' : 'combate', categoria: 'combate', urgente: true, informe }, modo, informe.teAtacaron);
   if (!silencioso) alInforme?.(informe);
+}
+
+/** Se acabó la medalla que llevabas: el motor no lo cuenta, solo deja de mandarla. */
+export function avisarDeMedalla(p: ProyeccionJugador): void {
+  const antes = medallaPuesta, quedan = medallasDeHeroe(p.heroe).reduce((t, x) => t + x.item.cantidad, 0);
+  medallaPuesta = p.heroe.medalla;
+  if (!antes || medallaPuesta || antes.hasta > p.instante) return;
+  const texto = !quedan ? 'No te quedan más.' : `Tienes ${quedan} más.${motivoDeLugar(p) ? ' Se usan dentro de una plaza, un pueblo o un campamento.' : ''}`;
+  anotar({ version: ultimaVersion ?? 0, momento: new Date(antes.hasta).toISOString(), texto, clase: 'mirada', titulo: 'Se acabó tu medalla', categoria: 'economia', urgente: false, clave: 'medalla' }, 'vivo');
+  mostrar(`Se acabó tu medalla. ${texto}`);
+  cambia();
 }
 
 const LUGAR_CEDIDA = ['', 'la plaza', 'el pueblo', 'la avanzada', 'la caravana'];

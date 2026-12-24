@@ -57,6 +57,8 @@ export interface InformeDeCombate {
   quedasHerido?: boolean;
   /** Un asedio que cayó sin combate: no había defensores con soldados. */
   sinCombate?: boolean;
+  /** La que gana tu héroe (`heroe.experiencia_de_batalla`) y cuánta de ella es por su medalla. */
+  experiencia?: { ganada: number; medalla: number };
   /** Una batalla jugada (en el navegador): el motor no da poderes, solo lo que le cambió a tu héroe (`heroe.cierre_batalla`). */
   jugada?: boolean;
 }

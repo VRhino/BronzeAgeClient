@@ -51,6 +51,19 @@
 .vp .bp-h4 { margin: 9px 14px 6px; font: 700 14.5px var(--fuente-titulo); color: #4a1c0e; }
 .vp .bp-avi { display: flex; align-items: center; gap: 11px; margin: 10px 14px; padding: 8px 12px; background: #e9c98c; box-shadow: inset 0 0 0 2px #a8602c; }
 .vp .bp-avi.r { background: #efc0a4; box-shadow: inset 0 0 0 2px #b3361f; }
+.vp .bp-afe > .bp-avi p { flex: 1; min-width: 0; }
+.vp .bp-que { margin: 0 3px 0 6px; font: 700 17px/1 var(--fuente-titulo); color: #8f2413; white-space: nowrap; }
+.vp .bp-mdl { display: flex; align-items: center; gap: 13px; margin: 12px 14px 0; padding: 8px 13px; background: linear-gradient(100deg, #f0dcaa, #fbf1d2 30% 80%, #ecd6a0); box-shadow: 0 0 0 2px #c99a35, 0 3px 6px #3d1a0c44; }
+.vp .bp-mdl > span:first-of-type { flex: 1; min-width: 0; }
+.vp .bp-mdl b { display: block; font: 700 16px/1.2 var(--fuente-titulo); color: #4a1c0e; }
+.vp .bp-mdl small { display: block; font-size: 13px; line-height: 1.35; }
+.vp .bp-mdl .bp-bar { margin: 5px 0 4px; }
+.vp .bp-mdt { background: #f3e2ba; box-shadow: inset 0 0 0 1px #8a5a34; }
+.vp .bp-mds { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 7px; }
+.vp .bp-mds button { position: relative; display: flex; flex-direction: column; align-items: center; gap: 1px; min-width: 62px; padding: 5px 7px 4px; border-radius: 5px; background: #fff3d0; box-shadow: 0 0 0 1.5px #8a5a34; }
+.vp .bp-mds button:hover { box-shadow: 0 0 0 3px #c99a35; }
+.vp .bp-mds b { font-size: 13.5px; }
+.vp .bp-mds i { position: absolute; right: -6px; top: -7px; min-width: 21px; height: 21px; padding: 0 4px; border-radius: 11px; font: 700 12px/21px Inter, sans-serif; text-align: center; color: #fff0cc; background: #5a2412; box-shadow: 0 0 0 1.5px #1a1008; }
 
 /* pestañas */
 .vp .bp-pes { gap: 3px; padding: 8px 9px 0; }
@@ -385,6 +398,8 @@
 }
 @media (max-width: 760px) and (min-height: 521px) {
   .jugador-panel:has(> .bp) { inset: 8px; width: auto; }
+  .vp .bp-mdt { flex-direction: column; align-items: stretch; }
+  .vp .bp-mds { justify-content: flex-start; }
   .vp .bp-cif { gap: 6px 5px; padding: 6px 6px; }
   .vp .bp-cif > span { gap: 4px; padding: 4px 6px 4px 4px; font-size: 12.5px; }
   .vp .bp-pes { gap: 2px; padding: 7px 5px 0; }

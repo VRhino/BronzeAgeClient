@@ -127,7 +127,7 @@ import { guardarVistaMapa, leerVistaMapa } from './ui/vistaMapaGuardada';
 import { reiniciarCronica } from './ui/cronica';
 import { actualizarCapaSocial, cambiarLugarDelChat, cerrarChat, quitarCapaSocial, susurrarA } from './ui/capaSocial';
 import { ambitoCompania, cablearCompania, elegirEnCompania, htmlCompania, pendientesDeCompania } from './ui/compania';
-import { alCambiarAvisos, alLlegarInforme, avisarDeEventos, avisosNoLeidos, hayPeligroSinLeer, mostrar as mostrarAviso, reiniciarAvisos } from './ui/avisos';
+import { alCambiarAvisos, alLlegarInforme, avisarDeEventos, avisarDeMedalla, avisosNoLeidos, hayPeligroSinLeer, mostrar as mostrarAviso, reiniciarAvisos } from './ui/avisos';
 import { ambitoAvisos, cablearAvisos, elegirEnAvisos, htmlAvisos, type ContextoAvisos } from './ui/ventanaAvisos';
 import { cablearColumna, htmlColumna } from './ui/panelColumna';
 import { sitioDePlaza, sitioPersonal } from './ui/almacenPuerta';
@@ -139,7 +139,7 @@ import { caravanasALaPuerta } from './ui/caravanasAdjuntas';
 import { catalogoDeObjetos, clasesDeHeroe } from './ui/clasesHeroe';
 import { explicarError } from './ui/erroresServidor';
 import { nombreDeHeroe } from './ui/nombres';
-import { htmlEstados } from './ui/estados';
+import { pintarEfectos } from './ui/efectosHeroe';
 import { rasgoDeProteccion } from './ui/proteccionPlaza';
 import { cultivosDesbloqueados, hayTerritorioQueVer, nombreSinNivel, obraSobre, puebloActual, reglasDeAldea, repintarConDatos, tierraEnPeligro } from './ui/pueblos';
 import { selectorDePunto, type Eleccion } from './ui/elegirSitio';
@@ -1066,9 +1066,14 @@ function abrirPanelRiel(panel: PanelMundo, lengua?: number): void {
 
 const htmlMedallon = (): string => {
   const p = estadoCliente.proyeccionUltima;
-  return `<button class="mapa-avatar" type="button" aria-label="Tu héroe">${dibujo('casco', faccionColor(p?.faccionId ?? '', p?.facciones ?? []))}<i>${p?.heroe.nivel ?? ''}</i></button>`;
+  return `<button class="mapa-avatar" type="button" aria-label="Tu héroe">${dibujo('casco', faccionColor(p?.faccionId ?? '', p?.facciones ?? []))}<i>${p?.heroe.nivel ?? ''}</i></button><div class="mapa-efectos"></div>`;
 };
-const cablearMedallon = (contenedor: HTMLElement): void => contenedor.querySelector('.mapa-avatar')?.addEventListener('click', () => { elegirPestanaBase('heroe'); alternarBase(true); });
+const abrirHeroe = (): void => { elegirPestanaBase('heroe'); alternarBase(true); };
+const abrirEfectos = (): void => { abrirHeroe(); document.querySelector('.bp-afe')?.scrollIntoView({ block: 'center' }); };
+const cablearMedallon = (contenedor: HTMLElement): void => {
+  contenedor.querySelector('.mapa-avatar')?.addEventListener('click', abrirHeroe);
+  contenedor.querySelector('.mapa-efectos')?.addEventListener('click', abrirEfectos);
+};
 
 /** La rejilla de movimiento del servidor sobre el 3D (Tu base › Ajustes); se recuerda en este navegador. */
 let rejillaVisible = (() => { try { return localStorage.getItem('bronzeage.rejilla') === '1'; } catch { return false; } })();
@@ -1144,7 +1149,7 @@ function renderPanelJugador(forzar = false): void {
     const cerrar = (): void => { panelJugador = null; renderPanelJugador(true); };
     const contexto: ContextoAvisos = {
       proyeccion, cuerpo: panel, repintar: () => renderPanelJugador(), cerrar, verEnMapa: (punto) => { cerrar(); alternarVistaMapa(true, punto); }, verMision: abrirMision,
-      verPropuestas: () => { elegirEnFaccion('diplomacia'); panelJugador = 'faccion'; renderPanelJugador(true); },
+      verPropuestas: () => { elegirEnFaccion('diplomacia'); panelJugador = 'faccion'; renderPanelJugador(true); }, verMedallas: abrirEfectos,
     };
     panel.style.setProperty('--faccion', faccionColor(proyeccion.faccionId ?? '', proyeccion.facciones));
     pintar(panel, htmlAvisos(proyeccion), () => cablearAvisos(contexto), ambitoAvisos());
@@ -1189,10 +1194,7 @@ function renderPanelJugador(forzar = false): void {
 
 /** Los indicadores de peligro de la barra: quién te persigue ahora (`teSigue` de los ejércitos avistados) y los avisos sin leer (rojo si alguno es un ataque). */
 function pintarAlertas(barra: HTMLElement, p: ProyeccionJugador): void {
-  const estados = barra.querySelector<HTMLElement>('.jugador-estados');
-  // en la plaza, lo que le pasa a ella va en su blasón (`renderPanelEdificios`)
-  const htmlDeEstados = htmlEstados(p, escaparHtml, !vistaMapaAbierta && Boolean(document.querySelector('.plaza-3d')));
-  if (estados && estados.dataset.pintado !== htmlDeEstados) { estados.innerHTML = htmlDeEstados; estados.dataset.pintado = htmlDeEstados; }
+  pintarEfectos();
   const misiones = barra.querySelector<HTMLElement>('.misiones-badge');
   if (misiones) {
     const n = misionesPorReclamar(p);
@@ -2395,6 +2397,7 @@ async function refrescarDatosJuego(): Promise<void> {
     tenirEstandarte(colorMio(respuesta));
     abrirPresencia(estadoCliente.gameIdActivo);
     actualizarSeguimiento(respuesta, (texto) => mostrarAviso(texto));
+    avisarDeMedalla(respuesta);
     pintarPrisa();
     repostarAlEntrar(respuesta);
     fijarCanalesTiempoReal(canalesDe(respuesta));
