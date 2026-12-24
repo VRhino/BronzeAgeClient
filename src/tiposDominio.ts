@@ -415,6 +415,10 @@ export interface Asentamiento {
   cupoGuarnicion?: number;
   brechas?: Brecha[];
   descansoDeAsalto?: DescansoDeAsalto;
+  /** La arrasaron: hasta entonces no la asalta nadie. */
+  arrasadaHasta?: number;
+  /** Quién la perdió, y hasta cuándo puede reconquistarla con ventaja. */
+  reconquista?: Reconquista;
 }
 
 export type GrupoPuerta = 'neutrales' | 'aliados' | 'enemigos' | 'aedas';
@@ -736,6 +740,10 @@ export interface AsentamientoAvistado {
   levantamiento?: LevantamientoConvocado;
   brechas?: Brecha[];
   descansoDeAsalto?: DescansoDeAsalto;
+  /** La arrasaron: hasta entonces no la asalta nadie. */
+  arrasadaHasta?: number;
+  /** Quién la perdió, y hasta cuándo puede reconquistarla con ventaja. */
+  reconquista?: Reconquista;
 }
 
 /** Lo que dio `inspeccionar` (backend 2026-10-09): composición de una columna, carga de una caravana o defensa de una plaza. */
@@ -989,6 +997,8 @@ export interface CercoDeMapa {
   pesoDeTurno: number;
   /** Rompió hace poco una alianza o un vasallaje con el defensor: va detrás de todos. */
   lazoRoto: boolean;
+  /** Lo plantó quien había perdido la ciudad: va delante de todos. */
+  reconquista: boolean;
   /** Hasta cuándo elige el vencedor qué hacer con la ciudad. */
   eleccionHasta?: number;
   sinSalidasHasta?: number;
@@ -1020,6 +1030,11 @@ export interface Brecha {
 export interface DescansoDeAsalto {
   hasta: number;
   peso: number;
+}
+
+export interface Reconquista {
+  faccionId: string;
+  hasta: number;
 }
 
 /** Una avanzada en el mapa (atalaya, fuerte o ciudadela de una plaza madre). `propia` = de tu Facción. */

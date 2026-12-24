@@ -61,6 +61,20 @@ describe('la carta de una columna ajena', () => {
     expect(carta(proy({ x: 0.5, y: 0 }, true))).toContain('Solo lleva héroes heridos');
     expect(carta(proy({ x: 0.5, y: 0 }, false))).not.toContain('heridos');
   });
+  test('sin guerra: atacarle cuesta reputación; si lleva caravanas, la declara, y un Recluta no puede', () => {
+    const p = { ...proy({ x: 1, y: 0 }, false), relaciones: [] }, con = (x: object, q = p): string => FICHA_COLUMNA_AJENA.html(q, { ...columna, ...x } as never, ctx);
+    expect(con({})).toContain('Atacarle cuesta 2 de reputación');
+    expect(con({})).not.toContain('data-peligro');
+    for (const x of [{ caravanasAdjuntasIds: ['cv-1'] }, { caravanaFundacionId: 'cv-2' }]) {
+      expect(con(x)).toContain('data-peligro="Hatti"');
+      expect(con(x)).not.toContain('de reputación');
+    }
+    const recluta = { ...p, facciones: [{ id: 'f-1', nombre: 'Casa de Príamo', miembros: [{ heroeId: 'h', rango: 'recluta', cargos: [] }] }] } as never;
+    expect(con({ caravanaFundacionId: 'cv-2' }, recluta)).toContain('un Recluta no puede');
+    expect(con({}, recluta)).not.toContain('un Recluta no puede');
+    expect(carta(proy({ x: 1, y: 0 }, false))).not.toContain('de reputación');
+    expect(con({ tipo: 'ejercito' })).not.toContain('de reputación');
+  });
   test('el ojo abre la ventana de ese héroe', () => {
     const v = FICHA_COLUMNA_AJENA.ventanas!(proy({ x: 1, y: 0 }, false), columna as never, ctx);
     expect(Object.keys(v)).toEqual(['heroe:h-2']);

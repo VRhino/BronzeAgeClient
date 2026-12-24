@@ -1,13 +1,13 @@
 // Las marcas del mundo (maqueta aprobada por Víctor): un medallón con el dibujo de cada cosa y una placa con su nombre. El aro dice qué es para ti: un sol amarillo, tú; azul,
 // los tuyos y tus aliados; de púas rojas, un enemigo; de bronce, los demás. Aquí, qué marca lleva cada cosa; las pinta `etiquetas.ts`.
 import type { ProyeccionJugador } from '../apiCliente';
-import { dibujoDeNodo } from '../dibujos/dibujos';
+import { ciudadDeNivel, dibujoDeNodo } from '../dibujos/dibujos';
 import { nombreDeAeda } from '../mundo/aedas';
 import { sitioDeCerco } from '../mundo/cercos';
 import { relacionCon, type Relacion } from '../mundo/relacion';
 import { RECURSO_NOMBRE, faccionColor } from '../paletas';
 import { svgSigilo } from '../sigilo/sigilo';
-import { cuandoCorto } from '../ui/cercoReglas';
+import { arrasadaAun, cuandoCorto, reconquistaHasta } from '../ui/cercoReglas';
 import { tropaDe } from '../ui/ejercitos';
 import type { CaravanaEnVista, ColumnaEnVista, FundacionEnVista, MiradaEnVista } from './estado';
 
@@ -61,15 +61,15 @@ export function etiquetasDesdeProyeccion(p: ProyeccionJugador, columnas: readonl
 
   // Un Aeda parado en una plaza y la Armería activa salen en la marca de la plaza: ahí se le oye, y ahí se compra y se forja.
   const conAeda = new Set((p.aedasAvistados ?? []).map((a) => a.enAsentamientoId).filter(Boolean));
-  const plaza = (id: string, posicion: Punto, nombre: string, faccionId: string, nivel: number): EtiquetaEnVista => {
+  const plaza = (id: string, posicion: Punto, nombre: string, faccionId: string, nivel: number, arrasada = false): EtiquetaEnVista => {
     const { faccion, relacion, ...suyo } = de(faccionId);
-    return { id: `plaza:${id}`, posicion, tipo: 'plaza', dibujo: `ciudad${Math.max(1, Math.min(5, nivel))}`, ...suyo, texto: nombre, subtexto: junta(`Nivel ${nivel}`, relacion !== 'tuya' && faccion) };
+    return { id: `plaza:${id}`, posicion, tipo: 'plaza', dibujo: ciudadDeNivel(nivel, arrasada), ...suyo, texto: nombre, subtexto: junta(`Nivel ${nivel}`, relacion !== 'tuya' && faccion) };
   };
   const cercadas = new Set((p.cercos ?? []).map((c) => c.asentamientoId));
   for (const a of p.asentamientosAvistados ?? []) {
-    const cercada = cercadas.has(a.id), hay = [...(cercada ? ['cerco'] : []), ...(a.armeriaActiva ? ['armeria'] : []), ...(conAeda.has(a.id) ? ['aedaCanta'] : [])];
-    const pasa = a.tomada ? 'Tomada por los rebeldes' : a.levantamiento ? 'Levantamiento convocado' : '';
-    out.push({ ...plaza(a.id, a.posicion, a.nombre || a.id, a.faccionId, a.nivel), ...(hay.length ? { hay } : {}), ...(cercada ? { subtexto: 'Cercada' } : {}), ...(pasa ? { subtexto: pasa, trato: 'enemigo' as const } : {}) });
+    const cercada = cercadas.has(a.id), arrasada = arrasadaAun(p, a) !== undefined, hay = [...(cercada ? ['cerco'] : []), ...(a.armeriaActiva ? ['armeria'] : []), ...(conAeda.has(a.id) ? ['aedaCanta'] : [])];
+    const pasa = a.tomada ? 'Tomada por los rebeldes' : a.levantamiento ? 'Levantamiento convocado' : '', cerco = cercada ? 'Cercada' : arrasada ? 'Arrasada' : reconquistaHasta(p, a) !== undefined ? 'Era vuestra' : '';
+    out.push({ ...plaza(a.id, a.posicion, a.nombre || a.id, a.faccionId, a.nivel, arrasada), ...(hay.length ? { hay } : {}), ...(cerco ? { subtexto: cerco } : {}), ...(pasa ? { subtexto: pasa, trato: 'enemigo' as const } : {}) });
   }
   for (const c of p.asentamientosConocidos ?? []) out.push({ ...plaza(c.asentamientoId, c.posicion, c.nombre || c.asentamientoId, c.faccionId, c.nivel), tenue: true });
 

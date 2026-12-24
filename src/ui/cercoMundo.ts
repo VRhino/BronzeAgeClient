@@ -4,12 +4,12 @@ import { dibujo } from '../dibujos/dibujos';
 import { sitioDeCerco } from '../mundo/cercos';
 import { relacionCon } from '../mundo/relacion';
 import { faccionColor } from '../paletas';
-import type { CercoDeMapa } from '../tiposDominio';
+import type { CercoDeMapa, Reconquista } from '../tiposDominio';
 import type { AccionPuerta } from './accionesPuerta';
 import { agarre } from './agarre';
 import { faccionAmiga } from './avanzadas';
 import { partesDelCampamento } from './cerco';
-import { cabenEnElAsalto, cercable, cercosDe, ciudadDe, columnasDentro, cuando, cuandoToca, esNuestro, mandaEn, minutosDeComida, reglasCerco, textoDeComida, topeDelAlmacen, type ReglasCerco } from './cercoReglas';
+import { arrasadaAun, cabenEnElAsalto, cercable, cercosDe, ciudadDe, columnasDentro, cuando, cuandoToca, diaDe, esNuestro, mandaEn, minutosDeComida, reconquistaHasta, reglasCerco, textoDeComida, topeDelAlmacen, type ReglasCerco } from './cercoReglas';
 import { confirmar } from './dialogo';
 import { miColumna } from './ejercitos';
 import { soyRecluta } from './faccionLogica';
@@ -22,7 +22,7 @@ import { nombreDeHeroe } from './nombres';
 import { acto, escapar, heroe, hueco, letrero } from './piezas';
 import { aLaPuerta, distanciaAlBorde } from './puerta';
 
-const linea = (d: string, texto: string): string => `<p class="cerco-linea">${dibujo(d)}<span>${texto}</span></p>`;
+const linea = (d: string, texto: string, faccion = ''): string => `<p class="cerco-linea">${dibujo(d, faccion)}<span>${texto}</span></p>`;
 
 export const laCercais = (p: ProyeccionJugador, plazaId: string): boolean => cercosDe(p, plazaId).some((c) => c.atacanteId === p.faccionId);
 
@@ -32,10 +32,17 @@ export const alPieDe = (p: ProyeccionJugador): string | undefined => {
   return col && !col.dentroDe ? p.asentamientosAvistados.find((a) => cercable(p, a.faccionId) && !laCercais(p, a.id) && distanciaAlBorde(p, col.posicionActual, a.posicion) <= radioDeEncuentro() + 1e-9)?.id : undefined;
 };
 
+/** Lo que dice la carta de una ciudad arrasada, o de una que su dueño de antes puede reconquistar. */
+function htmlTrasElCerco(p: ProyeccionJugador, a: { faccionId: string; arrasadaHasta?: number; reconquista?: Reconquista }): string {
+  const arrasada = arrasadaAun(p, a), re = reconquistaHasta(p, a), quien = a.reconquista?.faccionId;
+  return `${arrasada === undefined ? '' : linea('ruinas', `<b>Nadie puede asaltarla hasta ${diaDe(arrasada)}</b><br>La arrasaron y se está rehaciendo.`)}${re !== undefined ? linea('territorio', `<b>Podéis reconquistarla</b><br>Hasta ${diaDe(re)}, cercarla cuesta la mitad y vais primeros en el turno.`, faccionColor(p.faccionId!, p.facciones))
+    : quien && a.faccionId === p.faccionId && a.reconquista!.hasta > p.instante ? linea('territorio', `<b>${escapar(nombreDeFaccion(p, quien))} puede reconquistarla</b><br>Con ventaja, hasta ${diaDe(a.reconquista!.hasta)}.`, faccionColor(quien, p.facciones)) : ''}`;
+}
+
 /** Lo que dice de los cercos la carta de una ciudad: quién la cerca y a qué hora se la asalta. */
-export function htmlCercosDeCiudad(p: ProyeccionJugador, a: { id: string; faccionId: string }): string {
+export function htmlCercosDeCiudad(p: ProyeccionJugador, a: { id: string; faccionId: string; arrasadaHasta?: number; reconquista?: Reconquista }): string {
   const cercos = cercosDe(p, a.id), hora = [...p.facciones, ...(p.directorioFacciones ?? [])].find((f) => f.id === a.faccionId && f.horaDeAsalto)?.horaDeAsalto?.hora;
-  return `${cercos.map((c) => linea('cerco', `La cerca <b>${c.atacanteId === p.faccionId ? 'tu Facción' : escapar(nombreDeFaccion(p, c.atacanteId))}</b>${c.cita ? `: asalta ${cuando(c.cita.en)}` : ''}`)).join('')}${hora !== undefined && (cercos.length || cercable(p, a.faccionId)) ? linea('avisos', `Se la asalta a las <b>${hora}:00</b>`) : ''}`;
+  return `${htmlTrasElCerco(p, a)}${cercos.map((c) => linea('cerco', `La cerca <b>${c.atacanteId === p.faccionId ? 'tu Facción' : escapar(nombreDeFaccion(p, c.atacanteId))}</b>${c.cita ? `: asalta ${cuando(c.cita.en)}` : ''}`)).join('')}${hora !== undefined && (cercos.length || cercable(p, a.faccionId)) ? linea('avisos', `Se la asalta a las <b>${hora}:00</b>`) : ''}`;
 }
 
 /** La cinta roja de tu ciudad cercada. */

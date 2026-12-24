@@ -14,7 +14,7 @@ import type { MapaGenerado } from '../terreno';
 import type { Caravana, Ejercito } from '../tiposDominio';
 import { degradadoFertilidad, NOMBRE_DE_CULTIVO } from './capasMapa';
 import { resideEnPlaza, tieneCargo } from './cargosPlaza';
-import { cuandoCorto } from './cercoReglas';
+import { cuandoCorto, diaDe, quedan, reconquistaHasta } from './cercoReglas';
 import { confirmar } from './dialogo';
 import { rotuloDe } from './eleccionClic';
 import { miColumna, tropaDe } from './ejercitos';
@@ -162,6 +162,8 @@ function noticias(p: ProyeccionJugador): string[] {
   for (const a of vistas) {
     if (a.pasa.tomada) l.push(fila('asentamiento', a.sel.id, dibujoEn('tomada', 52), `${a.nombre}, en manos rebeldes`, 'Hay que retomarla luchando.', '', a.faccionId === p.faccionId));
     else if (a.pasa.levantamiento) l.push(fila('asentamiento', a.sel.id, dibujoEn('levanta', 52), `${a.nombre} se levanta`, 'Los rebeldes salen a la calle si no la calman antes.', lacre(cuentaAtras(a.pasa.levantamiento.batallaEn) || 'Ya', 'r'), a.faccionId === p.faccionId));
+    const re = reconquistaHasta(p, a.pasa);
+    if (re !== undefined) l.push(fila('asentamiento', a.sel.id, dibujoEn(a.dibujo, 52, a.color), `${a.nombre} era vuestra`, `Podéis reconquistarla hasta ${diaDe(re)}.`, lacre(quedan(re), 'v')));
   }
   for (const e of p.ejercitosAvistados ?? []) if (e.teSigue || relacionCon(p, e.faccionId) === 'guerra') l.push(fila(e.enFormacion ? 'formacion' : 'ejercitoAjeno', e.id, dibujoEn('ejercitoEn', 54, color(e.faccionId)), e.teSigue ? `${quien(e.faccionId)} te persigue` : `Tropas de ${quien(e.faccionId)}`, `${cuantos(e.participantes, 'héroe')} ${e.enMarcha ? 'en marcha' : 'a la vista'}.`, '', Boolean(e.teSigue)));
   const nuestra = (madreId: string): boolean => (p.plazasPropias ?? []).some((a) => a.id === madreId), ocupada = 'Ocupada: no trabaja hasta que la liberéis.', resiste = 'Hay resistencia: rinde menos.';

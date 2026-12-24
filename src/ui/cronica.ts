@@ -86,8 +86,15 @@ const FIN_DE_CERCO: Record<number, (atacante: string, defensor: string, plaza: s
   [MOTIVO.perdido]: (a, _b, plaza) => `${plaza} aguanta el asalto de ${a}.`,
   [MOTIVO.noPresentado]: (a, _b, plaza) => `Nadie de ${a} se presenta al asalto de ${plaza}.`,
   [MOTIVO.quedarsela]: (a, _b, plaza) => `${a} se queda con ${plaza}.`,
-  [MOTIVO.saquearla]: (a, _b, plaza) => `${a} saquea ${plaza} y se marcha.`,
   [MOTIVO.vasalla]: (a, b) => `${b} se rinde y es vasalla de ${a}.`,
+  [MOTIVO.arrasarla]: (a, _b, plaza) => `${a} arrasa ${plaza} y se marcha.`,
+};
+
+/** Por qué cae una plaza en ruinas, si no es por no poder mantenerla. */
+const RUINA: Record<string, (plaza: string, quien: string) => string> = {
+  arrasada: (plaza, quien) => `${quien} arrasa ${plaza} hasta los cimientos: solo quedan ruinas.`,
+  abandonada: (plaza) => `${plaza} se queda sola: nadie volvió a cuidarla y cae en ruinas.`,
+  tomada: (plaza) => `Nadie echó a los rebeldes de ${plaza}, que cae en ruinas.`,
 };
 
 /** La frase de una entrada, su dibujo y, si empieza una Era, su nombre. Los nombres, y lo que viene del catálogo, pasan por `marca`. */
@@ -96,7 +103,7 @@ export function fraseDeCronica(x: EntradaCronica, p: ProyeccionJugador, marca = 
   return { ...f, texto: f.texto.replace(/^(una|otra|tu|sus|dos) /, (m) => m[0]!.toUpperCase() + m.slice(1)) };
 }
 function frase(x: EntradaCronica, p: ProyeccionJugador, marca: (s: string) => string): { dibujo: string; texto: string; era?: string } {
-  const n = nombres(p, marca), d = x.datos as { faccionIds?: string[]; asentamientoId?: string; nivel?: number; titulo?: string; contador?: string; umbral?: number; era?: string; orden?: number; porPlazo?: number; tecnologia?: string; motivo?: number };
+  const n = nombres(p, marca), d = x.datos as { faccionIds?: string[]; asentamientoId?: string; nivel?: number; titulo?: string; contador?: string; umbral?: number; era?: string; orden?: number; porPlazo?: number; tecnologia?: string; motivo?: number | string };
   const [a, b, c] = (d.faccionIds ?? []).map((f) => n.faccion(f));
   const plaza = n.plaza(d.asentamientoId);
   const una = (...opciones: string[]): string => opciones[hash(claveDe(x)) % opciones.length]!;
@@ -112,11 +119,11 @@ function frase(x: EntradaCronica, p: ProyeccionJugador, marca: (s: string) => st
     case 'cerco.asalto_aplazado': return { dibujo: 'cerco', texto: `El asalto de ${quien} a ${plaza} pasa a otro día.` };
     case 'cerco.brecha_abierta': return { dibujo: 'brecha', texto: `Se abre una brecha en la muralla de ${plaza}.` };
     case 'cerco.eleccion': return { dibujo: 'tomada', texto: `${plaza} cae ante ${quien}, que decide su suerte.` };
-    case 'cerco.acabado': return { dibujo: 'cerco', texto: FIN_DE_CERCO[d.motivo ?? 0]?.(quien, suya, plaza) ?? `${quien} levanta el cerco de ${plaza}.` };
+    case 'cerco.acabado': return { dibujo: 'cerco', texto: FIN_DE_CERCO[Number(d.motivo ?? 0)]?.(quien, suya, plaza) ?? `${quien} levanta el cerco de ${plaza}.` };
     case 'asentamiento.conquistada':
       return { dibujo: 'tomada', texto: una(`${a ?? 'Una Facción'} arranca ${plaza} de manos de ${b ?? 'sus dueños'}.`, `${plaza} cae: sus puertas se abren a ${a ?? 'los vencedores'} y ${b ?? 'sus dueños'} la pierde.`) };
     case 'asentamiento.ruinas':
-      return { dibujo: 'ruinas', texto: una(`${plaza} queda en ruinas; los Aedas lloran sus muros caídos.`, `Del fuego de ${plaza} solo quedan piedras: nadie la habita ya.`) };
+      return { dibujo: 'ruinas', texto: RUINA[String(d.motivo)]?.(plaza, quien) ?? una(`${plaza} queda en ruinas; los Aedas lloran sus muros caídos.`, `Del fuego de ${plaza} solo quedan piedras: nadie la habita ya.`) };
     case 'fundacion.asentamiento_fundado':
       return { dibujo: 'ciudad1', texto: una(`${a ?? 'Una Facción'} funda ${plaza}.`, `Se alzan las primeras casas de ${plaza}, de ${a ?? 'una Facción'}.`) };
     case 'diplomacia.guerra_declarada':

@@ -1,18 +1,21 @@
 // Las cuentas del cerco (reglas en `Docs/Mechanics/Cerco.md` del motor): en qué va cada uno, quién va primero, cuándo toca asaltar, las brechas, la comida y quién manda. Quien decide es el motor.
 import { bloqueDeDatos, instanteDeMundo, radioDeEncuentro, radioDeProteccionMercenarios, type ProyeccionJugador } from '../apiCliente';
+import { ciudadDeNivel } from '../dibujos/dibujos';
 import { relacionCon } from '../mundo/relacion';
-import type { AsentamientoAvistado, BatallaVisible, Brecha, CercoDeMapa, DescansoDeAsalto, Ejercito } from '../tiposDominio';
+import type { AsentamientoAvistado, BatallaVisible, Brecha, CercoDeMapa, DescansoDeAsalto, Ejercito, Reconquista } from '../tiposDominio';
 import { miColumna, tropaDe } from './ejercitos';
 import { ritmoDelMundo, textoEnTiempoReal } from './estadoCliente';
 import { minutosHerido } from './panelHeroe';
+import { cuantos } from './piezas';
 import { proteccionRestante } from './proteccionPlaza';
 import { distanciaAlBorde } from './puerta';
 
 export interface ReglasCerco {
   horaMinima: number; horaMaxima: number; cambioDeHoraMinutos: number;
   costePorNivel: Record<string, number>; comidaDelCampamento: number; prestigioMinimo: number;
-  divisorDeReputacion: number; esperaPorDia: number; esperaMaxima: number;
+  divisorDeReputacion: number; esperaPorDia: number;
   cierreDeTurnoMinutos: number; avisoMinimoMinutos: number; descansoMinutos: number; vetoMinutos: number;
+  nivelTrasArrasar: number[]; descansoArrasadaMinutos: number; plazoReconquistaMinutos: number; fraccionCosteReconquista: number;
   brechaCadaMinutos: number; brechasAbiertas: number; brechaMadera: number; brechaObraMinutos: number;
   salidaCadaMinutos: number; fraccionSalidaViveres: number; bloqueoMinutos: number; hambreEsperandoTurnoMinutos: number;
   noPresentarseReputacion: number; fraccionReembolso: number; fraccionBotinDelDefensor: number; tributoMaximo: number; sinRebelionMinutos: number;
@@ -52,6 +55,8 @@ export const cuandoCorto = (t: number, junto = ', '): string => { const f = fech
 export const diaDe = (t: number): string => fechaDe(aReal(t), Date.now()).dia;
 /** Los días que faltan para un instante de mundo: 0, hoy. */
 export const diasHasta = (t: number): number => diasEntre(aReal(t), Date.now());
+/** «5 días»; el último, «Hoy». */
+export const quedan = (t: number): string => (diasHasta(t) > 0 ? cuantos(diasHasta(t), 'día') : 'Hoy');
 /** «Hoy», «Jue», «Vie». */
 export const diaCorto = (n: number): string => { if (!n) return 'Hoy'; const d = formatoSemana.format(Date.now() + n * DIA); return `${d[0]!.toUpperCase()}${d.slice(1, 3)}`; };
 
@@ -67,22 +72,27 @@ export function horasDeHoy(): number {
   return 24 - h! - m! / 60;
 }
 
-/** El primer asalto de un cerco plantado ahora: la primera `hora` de la ciudad pasado el aviso mínimo. */
-export function primerAsalto(hora: number, r: ReglasCerco, ahora: number): number {
-  const t = ahora + r.avisoMinimoMinutos * MINUTO, [h, m] = formatoHora.format(aReal(t)).split(':').map(Number);
-  return t + ((hora * 60 - h! * 60 - m! + 1440) % 1440) * MINUTO * ritmoDelMundo();
+/** Los descansos se cuentan por días: el día en que vencen ya se asalta. */
+const antesDelDia = (t: number, hasta: number | undefined): boolean => hasta !== undefined && formatoDia.format(aReal(t)) < formatoDia.format(aReal(hasta));
+
+/** El primer asalto de un cerco plantado ahora: la primera `hora` de la ciudad pasados el aviso mínimo y, si la arrasaron, su descanso. */
+export function primerAsalto(hora: number, arrasadaHasta: number | undefined, r: ReglasCerco, ahora: number): number {
+  const desde = ahora + r.avisoMinimoMinutos * MINUTO, [h, m] = formatoHora.format(aReal(desde)).split(':').map(Number);
+  let t = desde + ((hora * 60 - h! * 60 - m! + 1440) % 1440) * MINUTO * ritmoDelMundo();
+  while (antesDelDia(t, arrasadaHasta)) t += DIA * ritmoDelMundo();
+  return t;
 }
 
 // ---------------------------------------------------------------- los cercos
 
 /** Lo que se sabe de la ciudad cercada, esté donde esté en la proyección. */
-export interface Ciudad { id: string; nombre: string; nivel: number; muralla?: boolean; brechas: Brecha[]; descanso?: DescansoDeAsalto; /** Solo de las tuyas: el nivel de su muralla. */ material?: number }
+export interface Ciudad { id: string; nombre: string; nivel: number; muralla?: boolean; brechas: Brecha[]; descanso?: DescansoDeAsalto; arrasadaHasta?: number; /** Solo de las tuyas: el nivel de su muralla. */ material?: number }
 export function ciudadDe(p: ProyeccionJugador, id: string): Ciudad {
   const tuya = [...p.asentamientos, ...(p.plazasPropias ?? [])].find((a) => a.id === id), vista = p.asentamientosAvistados.find((a) => a.id === id), a = tuya ?? vista;
   const vieja = p.asentamientosConocidos.find((x) => x.asentamientoId === id), recintos = tuya?.recintos ?? [];
   return {
     id, nombre: a?.nombre ?? vieja?.nombre ?? 'la ciudad', nivel: a?.nivel ?? vieja?.nivel ?? 1, muralla: tuya?.recintos ? recintos.length > 0 : vista?.tieneMuralla,
-    brechas: a?.brechas ?? [], descanso: a?.descansoDeAsalto, material: recintos.length ? Math.max(...recintos.map((x) => x.nivel)) : undefined,
+    brechas: a?.brechas ?? [], descanso: a?.descansoDeAsalto, arrasadaHasta: a?.arrasadaHasta, material: recintos.length ? Math.max(...recintos.map((x) => x.nivel)) : undefined,
   };
 }
 
@@ -100,19 +110,20 @@ export function cercoActual(p: ProyeccionJugador): CercoDeMapa | undefined {
 
 export const cercosDe = (p: ProyeccionJugador, asentamientoId: string): CercoDeMapa[] => enOrden((p.cercos ?? []).filter((c) => c.asentamientoId === asentamientoId));
 
-/** Quién va primero: el que ya tiene hora; al final, el que rompió un lazo hace poco; entre medias, el que más pesa y, a igual peso, el que plantó antes. */
+/** Quién va primero: el que ya tiene hora, luego el que perdió la ciudad y al final el que rompió un lazo hace poco; entre medias, el que más pesa y, a igual peso, el que plantó antes. */
 export const enOrden = (cercos: readonly CercoDeMapa[]): CercoDeMapa[] => {
   const conHora = (c: CercoDeMapa): number => Number(Boolean(c.cita || c.eleccionHasta));
-  return [...cercos].sort((a, b) => conHora(b) - conHora(a) || Number(a.lazoRoto) - Number(b.lazoRoto) || b.pesoDeTurno - a.pesoDeTurno || a.plantadoEn - b.plantadoEn);
+  const grupo = (c: CercoDeMapa): number => (c.reconquista ? 0 : c.lazoRoto ? 2 : 1);
+  return [...cercos].sort((a, b) => conHora(b) - conHora(a) || grupo(a) - grupo(b) || b.pesoDeTurno - a.pesoDeTurno || a.plantadoEn - b.plantadoEn);
 };
 
 /** Los que compiten por el turno de ese cerco: hay un asalto al día por Facción defensora, sea cual sea la ciudad. */
 export const colaDe = (p: ProyeccionJugador, c: CercoDeMapa): CercoDeMapa[] => enOrden((p.cercos ?? []).filter((x) => x.defensoraId === c.defensoraId));
 
-/** El primer asalto que puede tocarle: el que ya tiene hora o, si no, su primer día aún sin cerrar que no frene el descanso de la ciudad (cuenta por días). */
-export function proximoAsalto(c: CercoDeMapa, descanso: DescansoDeAsalto | undefined, r: ReglasCerco, ahora: number): number {
+/** El primer asalto que puede tocarle: el que ya tiene hora o, si no, su primer día aún sin cerrar que no frene la ciudad. Arrasada, frena a todos; el descanso de siempre, no a quien la perdió. */
+export function proximoAsalto(c: CercoDeMapa, { descanso, arrasadaHasta }: Pick<Ciudad, 'descanso' | 'arrasadaHasta'>, r: ReglasCerco, ahora: number): number {
   if (c.cita) return c.cita.en;
-  const frena = (t: number): boolean => descanso !== undefined && c.peso <= descanso.peso && formatoDia.format(aReal(t)) < formatoDia.format(aReal(descanso.hasta));
+  const frena = (t: number): boolean => antesDelDia(t, arrasadaHasta) || (descanso !== undefined && !c.reconquista && c.peso <= descanso.peso && antesDelDia(t, descanso.hasta));
   let t = c.primeraHora;
   while (t - r.cierreDeTurnoMinutos * MINUTO <= ahora || frena(t)) t += DIA;
   return t;
@@ -124,8 +135,8 @@ export const descansoTras = (primero: CercoDeMapa, r: ReglasCerco): DescansoDeAs
 
 /** Cuándo puede tocarle el asalto, si la ciudad aguanta el que ya tenga puesto otro. */
 export function cuandoToca(p: ProyeccionJugador, c: CercoDeMapa, r: ReglasCerco): number {
-  const primero = colaDe(p, c)[0] ?? c, descanso = ciudadDe(p, c.asentamientoId).descanso;
-  return proximoAsalto(c, (primero.asentamientoId === c.asentamientoId ? descansoTras(primero, r) : undefined) ?? descanso, r, p.instante);
+  const primero = colaDe(p, c)[0] ?? c, { descanso, arrasadaHasta } = ciudadDe(p, c.asentamientoId);
+  return proximoAsalto(c, { descanso: (primero.asentamientoId === c.asentamientoId ? descansoTras(primero, r) : undefined) ?? descanso, arrasadaHasta }, r, p.instante);
 }
 
 /** Cuándo se abriría la siguiente brecha de una ciudad: una al día como mucho, a un día de plantar y de la última salida ganada; nada con todas abiertas. */
@@ -157,7 +168,17 @@ export const mandaEn = (p: ProyeccionJugador, c: CercoDeMapa): boolean => c.atac
 /** Una ciudad que se puede cercar: con mando, de otra Facción y sin alianza ni vasallaje. */
 export const cercable = (p: ProyeccionJugador, faccionId: string): boolean => mandaCercos(p) && ['guerra', 'neutral'].includes(relacionCon(p, faccionId));
 
-export const costeDeCerco = (r: ReglasCerco, nivel: number): [string, number][] => Object.entries(r.costePorNivel).map(([recurso, n]) => [recurso, n * nivel]);
+export const costeDeCerco = (r: ReglasCerco, nivel: number, fraccion = 1): [string, number][] => Object.entries(r.costePorNivel).map(([recurso, n]) => [recurso, n * nivel * fraccion]);
+
+/** Hasta cuándo puede tu Facción reconquistar con ventaja esa ciudad; nada si no la perdió. */
+export const reconquistaHasta = (p: ProyeccionJugador, a: { reconquista?: Reconquista }): number | undefined =>
+  (a.reconquista?.faccionId === p.faccionId && a.reconquista!.hasta > p.instante ? a.reconquista!.hasta : undefined);
+
+/** Hasta cuándo no la asalta nadie por arrasada; nada si ya pasó. */
+export const arrasadaAun = (p: ProyeccionJugador, a: { arrasadaHasta?: number }): number | undefined => (a.arrasadaHasta !== undefined && a.arrasadaHasta > p.instante ? a.arrasadaHasta : undefined);
+
+/** En qué nivel queda una ciudad al arrasarla: 0, en ruinas. */
+export const nivelTrasArrasar = (r: ReglasCerco, nivel: number): number => r.nivelTrasArrasar[Math.min(nivel, r.nivelTrasArrasar.length) - 1] ?? 0;
 
 /** Lo que lleva la columna: su carro y sus caravanas adjuntas. */
 export function loQueLleva(p: ProyeccionJugador, c: Ejercito | undefined): Record<string, number> {
@@ -188,8 +209,8 @@ export function requisitosDeCerco(p: ProyeccionJugador, a: AsentamientoAvistado,
   return [
     { dibujo: 'general', nombre: 'Mandas: Rey o General', falta: mandaCercos(p) ? null : 'Solo planta un cerco el Rey o un General.' },
     { dibujo: 'ejercito', nombre: 'Llevas tú el ejército', falta: sinEjercito(p, c) },
-    { dibujo: `ciudad${Math.max(1, Math.min(5, a.nivel))}`, nombre: 'Al pie de la ciudad', falta: c && distanciaAlBorde(p, c.posicionActual, a.posicion) <= radioDeEncuentro() + 1e-9 ? null : 'Acércate más a la ciudad.' },
-    { dibujo: 'laurel', nombre: `${r.prestigioMinimo} de prestigio`, falta: prestigio >= r.prestigioMinimo ? null : `Tu Facción tiene ${Math.floor(prestigio)} de prestigio.` },
+    { dibujo: ciudadDeNivel(a.nivel), nombre: 'Al pie de la ciudad', falta: c && distanciaAlBorde(p, c.posicionActual, a.posicion) <= radioDeEncuentro() + 1e-9 ? null : 'Acércate más a la ciudad.' },
+    ...(reconquistaHasta(p, a) === undefined ? [{ dibujo: 'laurel', nombre: `${r.prestigioMinimo} de prestigio`, falta: prestigio >= r.prestigioMinimo ? null : `Tu Facción tiene ${Math.floor(prestigio)} de prestigio.` }] : []),
     { dibujo: 'relacion', nombre: 'Ni aliada ni vasalla', falta: ['guerra', 'neutral'].includes(relacionCon(p, a.faccionId)) ? null : 'Antes hay que romper el trato que tenéis.' },
     { dibujo: 'defensa', nombre: 'Sin protección', falta: protegida === undefined ? null : `Está protegida ${textoEnTiempoReal(protegida)} más.` },
     { dibujo: 'cerco', nombre: 'Ningún otro cerco vuestro', falta: cercosDe(p, a.id).some((x) => x.atacanteId === p.faccionId) ? 'Tu Facción ya la tiene cercada.' : null },

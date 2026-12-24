@@ -10,17 +10,19 @@ vi.useFakeTimers({ now: AHORA });
 vi.stubGlobal('location', { protocol: 'http:', host: 'localhost' });
 vi.stubGlobal('localStorage', { getItem: () => null, setItem: () => undefined, removeItem: () => undefined });
 
-const { cercable, colaDe, cuandoToca, enOrden, fechaDe, mandaEn, minutosDeComida, proximoAsalto, siguienteBrecha, topeDelAlmacen } = await import('../src/ui/cercoReglas');
+const { cercable, colaDe, cuandoToca, enOrden, fechaDe, mandaEn, minutosDeComida, primerAsalto, proximoAsalto, requisitosDeCerco, siguienteBrecha, topeDelAlmacen } = await import('../src/ui/cercoReglas');
 const { avisoDeCerco, MOTIVO } = await import('../src/ui/cercoAvisos');
+const { htmlPlantar } = await import('../src/ui/cerco');
 const { sitioDeCerco, RADIO_CERCO } = await import('../src/mundo/cercos');
 const { radioDePlaza } = await import('../src/mundo/tamanos');
 
 const R = {
-  cierreDeTurnoMinutos: 1440, descansoMinutos: 2880, duracionConMurallaMinutos: 40, brechasAbiertas: 3, brechaCadaMinutos: 1440,
+  cierreDeTurnoMinutos: 1440, avisoMinimoMinutos: 2880, descansoMinutos: 2880, duracionConMurallaMinutos: 40, brechasAbiertas: 3, brechaCadaMinutos: 1440,
+  horaMinima: 21, costePorNivel: { madera: 750, oro: 300 }, prestigioMinimo: 50, esperaPorDia: 0.25, nivelTrasArrasar: [0, 1, 2, 2, 3], descansoArrasadaMinutos: 10080, plazoReconquistaMinutos: 10080, fraccionCosteReconquista: 0.5,
   almacenInicial: 1500, almacenAmpliaciones: [{ tope: 3000 }, { tope: 4500 }, { tope: 6000 }],
 } as unknown as import('../src/ui/cercoReglas').ReglasCerco;
 const cerco = (id: string, x: Partial<CercoDeMapa> = {}): CercoDeMapa => ({
-  id, asentamientoId: 'a-1', atacanteId: `f-${id}`, defensoraId: 'f-9', liderId: `h-${id}`, posicion: { x: 0, y: 0 }, plantadoEn: AHORA - DIA, hora: 21, primeraHora: AHORA + 33 * HORA, peso: 10, pesoDeTurno: 10, lazoRoto: false, ...x,
+  id, asentamientoId: 'a-1', atacanteId: `f-${id}`, defensoraId: 'f-9', liderId: `h-${id}`, posicion: { x: 0, y: 0 }, plantadoEn: AHORA - DIA, hora: 21, primeraHora: AHORA + 33 * HORA, peso: 10, pesoDeTurno: 10, lazoRoto: false, reconquista: false, ...x,
 });
 const proy = (x: object = {}): ProyeccionJugador => ({
   heroeId: 'h-1', faccionId: 'f-1', instante: AHORA, heroe: { ubicacion: { tipo: 'columna', ejercitoId: 'e-1' } }, facciones: [{ id: 'f-1', nombre: 'Ugarit', reyId: 'h-rey' }, { id: 'f-9', nombre: 'Hatti', reyId: 'h-9' }], relaciones: [],
@@ -28,9 +30,9 @@ const proy = (x: object = {}): ProyeccionJugador => ({
 } as unknown as ProyeccionJugador);
 
 describe('el turno', () => {
-  test('va primero quien ya tiene hora, luego el que más pesa y, a igual peso, el que plantó antes; el del lazo roto, el último', () => {
-    const lista = [cerco('roto', { pesoDeTurno: 99, lazoRoto: true }), cerco('tarde', { pesoDeTurno: 20, plantadoEn: AHORA }), cerco('pronto', { pesoDeTurno: 20 }), cerco('cita', { pesoDeTurno: 1, cita: { en: AHORA + HORA, fase: 1, fases: 1 } })];
-    expect(enOrden(lista).map((c) => c.id)).toEqual(['cita', 'pronto', 'tarde', 'roto']);
+  test('va primero quien ya tiene hora, luego quien perdió la ciudad, el que más pesa y, a igual peso, el que plantó antes; el del lazo roto, el último', () => {
+    const lista = [cerco('roto', { pesoDeTurno: 99, lazoRoto: true }), cerco('tarde', { pesoDeTurno: 20, plantadoEn: AHORA }), cerco('pronto', { pesoDeTurno: 20 }), cerco('cita', { pesoDeTurno: 1, cita: { en: AHORA + HORA, fase: 1, fases: 1 } }), cerco('suya', { pesoDeTurno: 1, lazoRoto: true, reconquista: true })];
+    expect(enOrden(lista).map((c) => c.id)).toEqual(['cita', 'suya', 'pronto', 'tarde', 'roto']);
   });
 
   test('compiten todos los cercos de la misma Facción defensora, sea cual sea la ciudad', () => {
@@ -39,15 +41,23 @@ describe('el turno', () => {
   });
 
   test('sin hora aún, el primer día cuyo turno sigue abierto', () => {
-    expect(proximoAsalto(cerco('1'), undefined, R, AHORA)).toBe(AHORA + 33 * HORA);
+    expect(proximoAsalto(cerco('1'), {}, R, AHORA)).toBe(AHORA + 33 * HORA);
     // el turno se cierra un día antes: a las 21:01 de hoy, el de mañana ya no se puede ganar
-    expect(proximoAsalto(cerco('1'), undefined, R, AHORA + 10 * HORA)).toBe(AHORA + 57 * HORA);
+    expect(proximoAsalto(cerco('1'), {}, R, AHORA + 10 * HORA)).toBe(AHORA + 57 * HORA);
   });
 
-  test('el descanso de la ciudad frena a quien pesa lo mismo o menos', () => {
+  test('el descanso de la ciudad frena a quien pesa lo mismo o menos, pero no a quien la perdió', () => {
     const descanso = { hasta: AHORA + 2 * DIA, peso: 10 };
-    expect(proximoAsalto(cerco('1'), descanso, R, AHORA)).toBe(AHORA + 57 * HORA);
-    expect(proximoAsalto(cerco('1', { peso: 11 }), descanso, R, AHORA)).toBe(AHORA + 33 * HORA);
+    expect(proximoAsalto(cerco('1'), { descanso }, R, AHORA)).toBe(AHORA + 57 * HORA);
+    expect(proximoAsalto(cerco('1', { peso: 11 }), { descanso }, R, AHORA)).toBe(AHORA + 33 * HORA);
+    expect(proximoAsalto(cerco('1', { reconquista: true }), { descanso }, R, AHORA)).toBe(AHORA + 33 * HORA);
+  });
+
+  test('una ciudad arrasada no la asalta nadie hasta el día en que acaba, tampoco quien la perdió', () => {
+    const arrasadaHasta = AHORA + 5 * DIA;
+    expect(proximoAsalto(cerco('1', { peso: 99, reconquista: true }), { arrasadaHasta }, R, AHORA)).toBe(AHORA + 129 * HORA);
+    expect(primerAsalto(21, undefined, R, AHORA)).toBe(AHORA + 57 * HORA);
+    expect(primerAsalto(21, arrasadaHasta, R, AHORA)).toBe(AHORA + 129 * HORA);
   });
 
   test('con otro por delante con hora, cuenta el descanso que tendrá la ciudad si aguanta', () => {
@@ -81,9 +91,9 @@ test('las fechas, en la hora de Madrid y contadas por días', () => {
   expect(fechaDe(Date.parse('2026-12-30T20:00:00Z'), AHORA).dia).toBe('el miércoles 30');
 });
 
-describe('quién manda', () => {
-  const general = [{ id: 'f-1', nombre: 'Ugarit', reyId: 'h-rey', miembros: [{ heroeId: 'h-1', cargos: ['general@a-5'] }] }];
+const general = [{ id: 'f-1', nombre: 'Ugarit', reyId: 'h-rey', miembros: [{ heroeId: 'h-1', cargos: ['general@a-5'] }] }];
 
+describe('quién manda', () => {
   test('cercan el Rey y los Generales; ni a una aliada ni a una vasalla', () => {
     expect(cercable(proy(), 'f-9')).toBe(false);
     expect(cercable(proy({ facciones: general }), 'f-9')).toBe(true);
@@ -96,6 +106,28 @@ describe('quién manda', () => {
     expect(mandaEn(proy(), { ...mio, liderId: 'h-2' })).toBe(false);
     expect(mandaEn(proy({ facciones: general }), { ...mio, liderId: 'h-2' })).toBe(true);
     expect(mandaEn(proy({ facciones: general }), { ...mio, atacanteId: 'f-2' })).toBe(false);
+  });
+});
+
+describe('plantar', () => {
+  const hattusa = (x: object = {}) => ({ id: 'a-1', nombre: 'Hattusa', faccionId: 'f-9', nivel: 4, posicion: { x: 0, y: 0 }, tieneMuralla: false, ...x });
+  const ventana = (x: object = {}): string => { const p = proy({ facciones: [...general, { id: 'f-9', nombre: 'Hatti' }], caravanas: [], campamentosMercenarios: [], asentamientosAvistados: [hattusa(x)] }); return htmlPlantar(p, p.asentamientosAvistados[0]!, R); };
+
+  test('quien perdió la ciudad la reconquista a mitad de precio y sin prestigio', () => {
+    const suya = ventana({ reconquista: { faccionId: 'f-1', hasta: AHORA + 5 * DIA } });
+    expect(suya).toContain('<s>3000</s> 1500');
+    expect(suya).toContain('Vuestra ventaja');
+    expect(suya).not.toContain('de prestigio</span>');
+    for (const otra of [ventana(), ventana({ reconquista: { faccionId: 'f-3', hasta: AHORA + 5 * DIA } }), ventana({ reconquista: { faccionId: 'f-1', hasta: AHORA } })]) {
+      expect(otra).toContain('<b>3000</b>');
+      expect(otra).toContain('50 de prestigio</span>');
+    }
+  });
+
+  test('una arrasada se puede cercar, y se dice desde cuándo se asalta', () => {
+    const p = proy({ facciones: general, caravanas: [], campamentosMercenarios: [] }), falta = requisitosDeCerco(p, hattusa({ arrasadaHasta: AHORA + 5 * DIA }) as never, R).filter((x) => x.falta).map((x) => x.nombre);
+    expect(falta).not.toContain('Sin protección');
+    expect(ventana({ arrasadaHasta: AHORA + 5 * DIA })).toContain('Lunes, 21:00');
   });
 });
 
@@ -115,6 +147,7 @@ describe('los avisos', () => {
     expect(dice(proy(), MOTIVO.quedarsela)).toBe('Hattusa es vuestra.');
     expect(dice(defiende, MOTIVO.quedarsela)).toBe('Ugarit se queda con Hattusa.');
     expect(dice(defiende, MOTIVO.perdido)).toBe('¡Hattusa aguanta el asalto de Ugarit!');
+    expect(dice(defiende, MOTIVO.arrasarla)).toBe('Ugarit arrasa Hattusa y se va.');
     expect(dice(proy({ faccionId: 'f-3' }), MOTIVO.perdido)).toBeUndefined();
   });
 });

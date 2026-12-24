@@ -1,5 +1,6 @@
 // Lo que hay de pie en el mapa: qué miniatura lleva cada cosa, de qué color, con qué rótulo y qué capa la enseña. Lo pinta `pintar.ts`.
 import type { ProyeccionJugador } from '../apiCliente';
+import { ciudadDeNivel } from '../dibujos/dibujos';
 import { RECURSO_NOMBRE, faccionColor } from '../paletas';
 import { bandidosEnElMapa } from '../mundo/bandidos';
 import { caravanaEnElMapa } from '../mundo/caravanas';
@@ -9,7 +10,7 @@ import type { Asentamiento } from '../tiposDominio';
 import { dibujoDeAvanzada, nombreDeEtapa } from '../ui/avanzadas';
 import { NOMBRE_DE_CULTIVO } from '../ui/capasMapa';
 import { esCultivo } from '../mundo/fertilidad';
-import { cuandoCorto } from '../ui/cercoReglas';
+import { arrasadaAun, cuandoCorto } from '../ui/cercoReglas';
 import { miColumna } from '../ui/ejercitos';
 import { dibujoDeBandidos } from '../ui/fichaMundo';
 import { cuentaAtras } from '../ui/juegoVisual';
@@ -42,7 +43,7 @@ export interface Cosa {
   /** Adónde va. */
   va?: Punto;
 }
-type Apuros = Pick<Asentamiento, 'tomada' | 'levantamiento'>;
+type Apuros = Pick<Asentamiento, 'tomada' | 'levantamiento' | 'arrasadaHasta' | 'reconquista'>;
 export interface PlazaEnMapa extends Cosa {
   sel: Seleccion;
   nombre: string;
@@ -74,7 +75,7 @@ export function plazasDelMapa(p: ProyeccionJugador, capas: ReadonlySet<string>):
   const plaza = (id: string, posicion: Punto, nombre: string | undefined, faccionId: string, nivel: number, tenue: boolean, pasa: Apuros = {}): PlazaEnMapa => {
     const mia = propias.get(id), apuro = pasa.tomada ? 'tomada' : pasa.levantamiento ? 'levanta' : '';
     return {
-      sel: { tipo: 'asentamiento', id }, donde: posicion, dibujo: `ciudad${Math.max(1, Math.min(5, nivel))}`, color: color(faccionId), parte: 1, nombre: nombre ?? 'Plaza', faccionId, pasa, nivel, tenue, aqui: id === dentro,
+      sel: { tipo: 'asentamiento', id }, donde: posicion, dibujo: ciudadDeNivel(nivel, arrasadaAun(p, pasa) !== undefined), color: color(faccionId), parte: 1, nombre: nombre ?? 'Plaza', faccionId, pasa, nivel, tenue, aqui: id === dentro,
       avisos: [...(apuro && capas.has('levantamientos') ? [apuro] : []), ...(mia?.comida && mia.comida.estado !== 'bien' && capas.has('comida') ? ['hambre'] : []), ...(capas.has('otros') && p.aedasAvistados?.some((a) => a.enAsentamientoId === id) ? ['aedas'] : [])],
       ...(mia?.ordenPublico && r && capas.has('orden') ? { orden: colorDe(tramoDe(mia.ordenPublico.efectivo, r)) } : {}),
     };

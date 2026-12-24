@@ -59,7 +59,7 @@ import type { ContextoBase } from './ui/baseComun';
 import { elegirEscuadra } from './ui/baseTropas';
 import { ambitoBase, cablearBasePersonal, elegirPestanaBase, htmlBasePersonal } from './ui/basePersonal';
 import { htmlBarraJugador, type PanelJugador } from './ui/barraJugador';
-import { cargarDibujos, dibujo } from './dibujos/dibujos';
+import { cargarDibujos, ciudadDeNivel, dibujo } from './dibujos/dibujos';
 import { edificioBajoCursor, pintarAsentamiento, pintarPrevisualizacionFundacion, trazarContorno } from './render';
 import { capasDelMapa, colorDeFertilidad, distanciaDeCarga } from './mundo/capasDelMapa';
 import { cablearVista, cultivoVisible, htmlVista } from './ui/capasMapa';
@@ -156,7 +156,7 @@ import { cablearFundar, capasDeFundar, htmlFundar, type SueloDeFundar } from './
 import { PARTES_DE_CERCADA, cablearCerco, htmlAlmacenDeCerco, htmlAsalto, htmlCerco, htmlCercada, htmlGente, htmlPlantar, levantar, partesDelCampamento } from './ui/cerco';
 import { pintarFinal, reiniciarFinal } from './ui/cercoFinal';
 import { alPieDe, htmlBarraCerco, htmlBlasonCerco, htmlCercosDeCiudad, htmlCintaDeCerco, htmlHambreEnElCerco, htmlRepisaCerco, laCercais } from './ui/cercoMundo';
-import { asaltoDe, cercable, cercoActual, cercosDe, ciudadDe, reglasCerco, type ReglasCerco } from './ui/cercoReglas';
+import { arrasadaAun, asaltoDe, cercable, cercoActual, cercosDe, ciudadDe, reglasCerco, type ReglasCerco } from './ui/cercoReglas';
 import { htmlBarraMundo, htmlBlasonMundo, htmlRepisaMundo, htmlSinViveres, viveresDe, type PanelMundo } from './ui/hudMundo';
 import { pintarMinimapa } from './mapa/minimapa';
 import { pintarMapa } from './mapa/pintar';
@@ -517,13 +517,15 @@ interface AsentamientoEnMapa {
   /** Tomada por los rebeldes o con levantamiento convocado (fase 4): se ve en toda plaza avistada. */
   tomada?: AsentamientoAvistado['tomada'];
   levantamiento?: AsentamientoAvistado['levantamiento'];
+  arrasadaHasta?: number;
+  reconquista?: AsentamientoAvistado['reconquista'];
 }
 
 /** Los asentamientos que hay en la proyección con posición en el mapa: los avistados (en vivo) y los
  * recordados (última foto). Los propios llegan por una de esas dos listas cuando no se está dentro. */
 function asentamientosDelMapa(proyeccion: ProyeccionJugador): AsentamientoEnMapa[] {
   return [
-    ...proyeccion.asentamientosAvistados.map((a) => ({ id: a.id, nombre: a.nombre, faccionId: a.faccionId, nivel: a.nivel, posicion: a.posicion, recordado: null, tieneMuralla: a.tieneMuralla, mercadoActivo: a.mercadoActivo, armeriaActiva: a.armeriaActiva, protegidaHasta: a.protegidaHasta, fundadoEn: a.fundadoEn, tomada: a.tomada, levantamiento: a.levantamiento })),
+    ...proyeccion.asentamientosAvistados.map((a) => ({ id: a.id, nombre: a.nombre, faccionId: a.faccionId, nivel: a.nivel, posicion: a.posicion, recordado: null, tieneMuralla: a.tieneMuralla, mercadoActivo: a.mercadoActivo, armeriaActiva: a.armeriaActiva, protegidaHasta: a.protegidaHasta, fundadoEn: a.fundadoEn, tomada: a.tomada, levantamiento: a.levantamiento, arrasadaHasta: a.arrasadaHasta, reconquista: a.reconquista })),
     ...proyeccion.asentamientosConocidos.map((a) => ({ id: a.asentamientoId, nombre: a.nombre, faccionId: a.faccionId, nivel: a.nivel, posicion: a.posicion, recordado: a.conocidoEn })),
   ];
 }
@@ -701,7 +703,7 @@ const FICHA_PLAZA: FichaMapaExtra = {
   html: (p, a: AsentamientoEnMapa) => {
     const propia = a.faccionId === p.faccionId, viva = a.recordado === null, { conEjercito, soyLider } = comoVoy(p);
     return htmlFicha(p, {
-      titulo: a.nombre ?? 'Plaza', escena: dibujo(`ciudad${Math.max(1, Math.min(5, a.nivel))}`), faccionId: a.faccionId, sello: selloDe(p, a.faccionId),
+      titulo: a.nombre ?? 'Plaza', escena: dibujo(ciudadDeNivel(a.nivel, arrasadaAun(p, a) !== undefined)), faccionId: a.faccionId, sello: selloDe(p, a.faccionId),
       dice: [`Nivel ${a.nivel}, de ${escaparHtml(nombreDeFaccion(p, a.faccionId))}.`, lejania(p, a.posicion), !viva && `Como la viste hace ${textoEnTiempoReal(p.instante - a.recordado!)}.`],
       cuerpo: `${viva ? rasgos(
         a.tieneMuralla !== undefined && rasgo('e-muralla', a.tieneMuralla ? 'Con muralla' : 'Sin muralla', [], a.tieneMuralla), a.mercadoActivo !== undefined && rasgo('mercado', a.mercadoActivo ? 'Con mercado' : 'Sin mercado', [], a.mercadoActivo),

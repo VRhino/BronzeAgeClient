@@ -1,14 +1,14 @@
 // Las ventanas del cerco (maqueta aprobada por Víctor; estilos en `estilos/cerco.css`): plantarlo, el campamento por dentro, el asalto y la ciudad cercada. Quien decide es el motor.
 import { bloqueDeDatos, capacidadDeViveres, instanteDeMundo, type ProyeccionJugador } from '../apiCliente';
-import { dibujo } from '../dibujos/dibujos';
+import { ciudadDeNivel, dibujo } from '../dibujos/dibujos';
 import { relacionCon } from '../mundo/relacion';
 import { RECURSO_NOMBRE, faccionColor } from '../paletas';
 import type { AsentamientoAvistado, Brecha, CercoDeMapa } from '../tiposDominio';
 import {
-  asaltoDe, cabenEnElAsalto, cercoActual, cercosDe, ciudadDe, colaDe, columnasDentro, costeDeCerco, cuando, cuandoCorto, cuandoToca, diaCorto, diaDe, diasHasta, horasDeHoy, loQueLleva, mandaEn,
-  minutosAlPlantar, minutosDeComida, primerAsalto, reglasCerco, requisitosDeCerco, siguienteBrecha, textoDeComida, topeDelAlmacen, type Ciudad, type ReglasCerco,
+  arrasadaAun, asaltoDe, cabenEnElAsalto, cercoActual, cercosDe, ciudadDe, colaDe, columnasDentro, costeDeCerco, cuando, cuandoCorto, cuandoToca, diaCorto, diaDe, diasHasta, horasDeHoy, loQueLleva, mandaEn,
+  minutosAlPlantar, minutosDeComida, primerAsalto, quedan, reconquistaHasta, reglasCerco, requisitosDeCerco, siguienteBrecha, textoDeComida, topeDelAlmacen, type Ciudad, type ReglasCerco,
 } from './cercoReglas';
-import { reabrirFinal } from './cercoFinal';
+import { htmlGana, htmlVentaja, reabrirFinal } from './cercoFinal';
 import { htmlMuralla } from './cercoMuralla';
 import { confirmar } from './dialogo';
 import { filaHeroe, miColumna } from './ejercitos';
@@ -32,7 +32,6 @@ const htmlAviso = ([sello, tono, titulo, texto]: Aviso): string => `<div class="
 const pista = (texto: string): string => `<p class="mu-pista cerco-pista">${texto}</p>`;
 const pie = (error: string, botones = '', motivo = ''): string =>
   `<p class="losa-fallo" data-campo="${error}" role="alert"></p>${botones ? `<div class="losa-pie">${botones}</div>` : ''}<p class="losa-motivo">${escapar(motivo)}</p>${banda}`;
-const dibujoDeCiudad = (nivel: number): string => `ciudad${Math.max(1, Math.min(5, nivel))}`;
 const enDias = (minutos: number): string => cuantos(Math.round(minutos / 1440), 'día');
 
 // ---------------------------------------------------------------- lo común: el camino, quién va primero y la muralla
@@ -44,7 +43,7 @@ function caminoDe(p: ProyeccionJugador, c: CercoDeMapa, r: ReglasCerco): string 
   const defiendes = c.defensoraId === p.faccionId, toca = cuandoToca(p, c, r), dueno = c.atacanteId === p.faccionId ? 'Es vuestro' : `Es de ${nombreDeFaccion(p, c.atacanteId)}`;
   return htmlCamino([
     ['cerco', 'Plantado', cuandoCorto(c.plantadoEn), 'ya', faccionColor(c.atacanteId, p.facciones)], c.cita ? ['avisos', 'El turno', dueno, 'ya'] : ['avisos', 'El turno', cuandoCorto(toca - r.cierreDeTurnoMinutos * MINUTO), 'es'],
-    ['ariete', 'El asalto', cuandoCorto(toca), c.cita ? 'es' : undefined], [dibujoDeCiudad(ciudadDe(p, c.asentamientoId).nivel), 'La ciudad', defiendes ? 'Aguantar' : 'Decidís', '', faccionColor(c.defensoraId, p.facciones)],
+    ['ariete', 'El asalto', cuandoCorto(toca), c.cita ? 'es' : undefined], [ciudadDeNivel(ciudadDe(p, c.asentamientoId).nivel), 'La ciudad', defiendes ? 'Aguantar' : 'Decidís', '', faccionColor(c.defensoraId, p.facciones)],
   ]);
 }
 
@@ -56,10 +55,10 @@ function htmlCola(p: ProyeccionJugador, cola: CercoDeMapa[], r: ReglasCerco): st
   const van = cola.map((c, i) => [c, i] as const).filter(([c, i]) => i < EN_LA_COLA || c.atacanteId === p.faccionId);
   return `<div class="cerco-cola">${van.map(([c, i]) => {
     const tuyo = c.atacanteId === p.faccionId, nombre = nombreDeFaccion(p, c.atacanteId), espera = c.peso > 0 ? Math.round((c.pesoDeTurno / c.peso - 1) * 100) : 0, peso = miles(Math.round(c.pesoDeTurno));
-    return `<div class="cerco-est${tuyo ? ' tu' : ''}" tabindex="0"${letrero(`${nombre}: pesa ${peso}`, [espera > 0 ? `Por esperar suma un ${espera} %.` : 'Aún no suma por esperar.', c.lazoRoto ? 'Rompió hace poco un trato con ellos: va detrás de todos.' : ''].filter(Boolean))}>
-      <span class="cerco-asta" style="--a:${Math.round(58 + (46 * c.pesoDeTurno) / max)}px">${escudoDe(p, c.atacanteId, 46)}</span><b>${tuyo ? 'Vosotros' : escapar(nombre)}</b><span class="cerco-peso">${dibujo('laurel')}${peso}</span>
+    return `<div class="cerco-est${tuyo ? ' tu' : ''}" tabindex="0"${letrero(`${nombre}: pesa ${peso}`, [espera > 0 ? `Por esperar suma un ${espera} %.` : 'Aún no suma por esperar.', c.reconquista ? 'La ciudad era suya: va primero pese lo que pese.' : c.lazoRoto ? 'Rompió hace poco un trato con ellos: va detrás de todos.' : ''].filter(Boolean))}>
+      <span class="cerco-asta" style="--a:${Math.round(58 + (46 * c.pesoDeTurno) / max)}px">${escudoDe(p, c.atacanteId, 46)}</span><b>${tuyo ? 'Vosotros' : escapar(nombre)}</b><span class="cerco-peso">${dibujo('laurel')}${peso}</span>${c.reconquista ? `<span class="cerco-suya">Era ${tuyo ? 'vuestra' : 'suya'}</span>` : ''}
       ${ciudades ? `<small>${escapar(ciudadDe(p, c.asentamientoId).nombre)}</small>` : ''}${i ? `<em>${i + 1}.º</em>` : lacre(c.cita ? `${tuyo ? 'Asaltáis' : 'Asalta'} ${diaDe(c.cita.en)}` : 'Primero', tuyo ? 'v' : 'r')}</div>`;
-  }).join('')}</div>${pista(`${cola.length > van.length ? `Y ${cola.length - van.length} más. ` : ''}Cuenta el prestigio y la reputación. Cada día de espera suma un ${r.esperaPorDia * 100} %, hasta el doble.`)}`;
+  }).join('')}</div>${pista(`${cola.length > van.length ? `Y ${cola.length - van.length} más. ` : ''}Cuenta el prestigio y la reputación. Cada día de espera suma un ${r.esperaPorDia * 100} %. Quien perdió la ciudad va primero durante ${enDias(r.plazoReconquistaMinutos)}.`)}`;
 }
 
 function htmlMuro(p: ProyeccionJugador, ciudad: Ciudad, defensoraId: string, r: ReglasCerco, siguiente: number | null): string {
@@ -71,8 +70,8 @@ const nombreDeBrecha = (i: number): string => ['La primera brecha', 'La segunda 
 
 // ---------------------------------------------------------------- plantar
 
-const barra = (recurso: string, hay: number, pide: number, texto: string): string =>
-  `<div class="cerco-pago${hay < pide ? ' no' : ''}">${dibujo(`r-${recurso}`)}<span><b>${miles(pide)}</b><u><i style="width:${Math.min(100, (hay / pide) * 100)}%"></i></u><small>${hay < pide ? `Faltan ${miles(Math.ceil(pide - hay))}` : `${texto} ${miles(Math.floor(hay))}`}</small></span></div>`;
+const barra = (recurso: string, hay: number, pide: number, texto: string, antes = pide): string =>
+  `<div class="cerco-pago${hay < pide ? ' no' : ''}">${dibujo(`r-${recurso}`)}<span><b>${antes > pide ? `<s>${miles(antes)}</s> ` : ''}${miles(pide)}</b><u><i style="width:${Math.min(100, (hay / pide) * 100)}%"></i></u><small>${hay < pide ? `Faltan ${miles(Math.ceil(pide - hay))}` : `${texto} ${miles(Math.floor(hay))}`}</small></span></div>`;
 
 /** Con quién más entra en guerra: el señor y los vasallos de esa Facción. */
 function arrastre(p: ProyeccionJugador, faccionId: string): string {
@@ -81,21 +80,26 @@ function arrastre(p: ProyeccionJugador, faccionId: string): string {
 }
 
 export function htmlPlantar(p: ProyeccionJugador, a: AsentamientoAvistado, r: ReglasCerco): string {
-  const columna = miColumna(p), sellos = requisitosDeCerco(p, a, r), coste = costeDeCerco(r, a.nivel), lleva = loQueLleva(p, columna);
+  const columna = miColumna(p), sellos = requisitosDeCerco(p, a, r), re = reconquistaHasta(p, a), arrasada = arrasadaAun(p, a), entero = costeDeCerco(r, a.nivel), coste = costeDeCerco(r, a.nivel, re === undefined ? 1 : r.fraccionCosteReconquista), lleva = loQueLleva(p, columna);
   const falta = sellos.find((x) => x.falta)?.falta ?? coste.filter(([x, n]) => (lleva[x] ?? 0) < n).map(([x, n]) => `Te faltan ${miles(Math.ceil(n - (lleva[x] ?? 0)))} de ${RECURSO_NOMBRE[x]!.toLowerCase()}.`)[0] ?? '';
-  const hora = (p.facciones.find((f) => f.id === a.faccionId) ?? p.directorioFacciones?.find((f) => f.id === a.faccionId))?.horaDeAsalto?.hora ?? r.horaMinima, asalto = primerAsalto(hora, r, p.instante);
+  const hora = (p.facciones.find((f) => f.id === a.faccionId) ?? p.directorioFacciones?.find((f) => f.id === a.faccionId))?.horaDeAsalto?.hora ?? r.horaMinima, asalto = primerAsalto(hora, arrasada, r, p.instante);
   const otros = cercosDe(p, a.id), come = columna ? minutosAlPlantar(p, columna, r) : Infinity;
+  const aviso: Aviso = falta ? ['Aún no', 'r', escapar(falta), 'El campamento se queda donde está tu columna.']
+    : arrasada !== undefined ? [cuandoCorto(asalto, ' '), 'a', 'Podéis cercarla, pero no asaltarla aún', `La arrasaron: hasta ${diaDe(arrasada)} no la asalta nadie.`]
+      : re !== undefined ? [quedan(re), 'v', 'Podéis reconquistarla', `Os la quitó ${nombreDe(p, a.faccionId)}. Tenéis hasta ${diaDe(re)}.`]
+        : ['Puedes', 'v', 'Todo listo para plantar', 'El campamento se queda donde está tu columna.'];
   return `${cabecera(`Cercar ${a.nombre}`, 'data-panel-cerrar', 'cerco')}${banda}<div class="losa-cuerpo">
-    ${htmlAviso(falta ? ['Aún no', 'r', escapar(falta), 'El campamento se queda donde está tu columna.'] : ['Puedes', 'v', 'Todo listo para plantar', 'El campamento se queda donde está tu columna.'])}
-    ${cinta('Qué pasará')}${htmlCamino([['cerco', 'Plantas', 'Hoy', 'es'], ['avisos', 'Se cierra el turno', cuandoCorto(asalto - r.cierreDeTurnoMinutos * MINUTO)], ['ariete', 'Primer asalto', cuandoCorto(asalto)], [dibujoDeCiudad(a.nivel), 'Decides', 'Si ganáis']])}
+    ${htmlAviso(aviso)}${re === undefined ? '' : cinta('Vuestra ventaja') + htmlVentaja()}
+    ${cinta('Qué pasará')}${htmlCamino([['cerco', 'Plantas', 'Hoy', 'es'], ['avisos', 'Se cierra el turno', cuandoCorto(asalto - r.cierreDeTurnoMinutos * MINUTO)], ['ariete', 'Primer asalto', cuandoCorto(asalto)], [ciudadDeNivel(a.nivel), 'Decides', 'Si ganáis']])}
     ${cinta('Qué hace falta')}<div class="mu-pide cerco-pide">${sellos.map((x) => `<div${x.falta ? ' class="mal"' : ''} tabindex="0"${letrero(x.nombre, x.falta ? [x.falta] : [])}>${dibujo(x.dibujo)}<i>${x.falta ? '✕' : '✓'}</i><span>${x.nombre}</span></div>`).join('')}</div>
-    ${cinta('Qué cuesta')}<div class="cerco-pagos">${coste.map(([x, n]) => barra(x, lleva[x] ?? 0, n, 'Llevas')).join('')}</div>${pista('Sale de tu carro y de tus caravanas. Si lo levantas antes de tener la hora, vuelve la mitad.')}
+    ${cinta('Qué cuesta')}<div class="cerco-pagos">${coste.map(([x, n], i) => barra(x, lleva[x] ?? 0, n, 'Llevas', entero[i]![1])).join('')}</div>${pista('Sale de tu carro y de tus caravanas. Si lo levantas antes de tener la hora, vuelve la mitad.')}
     ${otros.length ? cinta('Ya la cercan') + htmlCola(p, otros, r) : ''}
     ${cinta('Antes de decidir')}
     ${relacionCon(p, a.faccionId) === 'neutral' ? nota(dibujo('batalla'), `Es declarar la guerra a ${nombreDeFaccion(p, a.faccionId)}`, arrastre(p, a.faccionId), '', 'grave') : ''}
-    ${nota(dibujo('r-trigo'), 'La tropa come cuatro veces más', Number.isFinite(come) ? `Con lo que lleváis hay para ${textoDeComida(come)}.` : 'Lleva trigo de sobra.')}
+    ${arrasada !== undefined && come * MINUTO < asalto - p.instante ? nota(dibujo('r-trigo'), 'No os llega la comida al asalto', `Hay para ${textoDeComida(come)}, y faltan ${cuantos(diasHasta(asalto), 'día')}.`, '', 'grave')
+      : nota(dibujo('r-trigo'), 'La tropa come cuatro veces más', Number.isFinite(come) ? `Con lo que lleváis hay para ${textoDeComida(come)}.` : 'Lleva trigo de sobra.')}
     ${nota(dibujo('alijo'), `Su almacén guarda ${miles(r.almacenInicial)} de cada cosa`, `Se amplía con madera y piedra, hasta ${miles(topeDelAlmacen(r, r.almacenAmpliaciones.length))}.`)}
-    ${nota(dibujo('e-muralla'), a.tieneMuralla === false ? 'No tiene muralla' : 'Tiene muralla', a.tieneMuralla === false ? `El asalto dura ${r.duracionSinMurallaMinutos} minutos.` : `El asalto dura ${r.duracionConMurallaMinutos} minutos. Cada día se le puede abrir una brecha.`)}
+    ${nota(dibujo('e-muralla'), a.tieneMuralla === false ? 'No tiene muralla' : 'Tiene muralla', a.tieneMuralla === false ? arrasada !== undefined ? 'Cayó entera al arrasarla. Pueden levantarla mientras esperáis.' : `El asalto dura ${r.duracionSinMurallaMinutos} minutos.` : `El asalto dura ${r.duracionConMurallaMinutos} minutos. Cada día se le puede abrir una brecha.`)}
     </div>${pie('error-cerco', acto('Plantar el cerco', `data-cerco="plantar:${escapar(a.id)}"`, { id: 'cerco', clase: 'fuerte', apagado: falta !== '' }), falta)}`;
 }
 
@@ -112,9 +116,10 @@ function estadoDe(p: ProyeccionJugador, c: CercoDeMapa, r: ReglasCerco): Aviso {
   if (hambre && !c.cita) return [`Quedan ${textoEnTiempoReal(Math.max(hambre + r.hambreEsperandoTurnoMinutos * MINUTO, c.primeraHora) - p.instante)}`, 'r', 'No queda nada que comer', 'La tropa deserta. Si no llega comida a tiempo, el cerco se levanta solo.'];
   if (hambre) return ['Sin comida', 'r', 'No queda nada que comer', `La tropa deserta. ${asaltais}.`];
   if (c.cita) return [cuandoCorto(c.cita.en, ' '), 'v', asaltais, 'Para pelear hay que estar dentro del campamento.'];
-  const primero = cola[0]!, turno = toca - r.cierreDeTurnoMinutos * MINUTO;
-  if (puesto === 0) return [cuandoCorto(turno, ' '), 'a', `El turno se decide ${cuando(turno)}`, `Si es vuestro, asaltáis ${cuando(toca)}.`];
+  const primero = cola[0]!, turno = toca - r.cierreDeTurnoMinutos * MINUTO, arrasada = arrasadaAun(p, ciudadDe(p, c.asentamientoId));
+  if (puesto === 0) return [cuandoCorto(turno, ' '), 'a', `El turno se decide ${cuando(turno)}`, `${arrasada === undefined ? '' : `La arrasaron: hasta ${diaDe(arrasada)} no la asalta nadie. `}Si es vuestro, asaltáis ${cuando(toca)}.`];
   const otro = nombreDe(p, primero.atacanteId);
+  if (primero.reconquista) return [`Vais ${puesto + 1}.º`, 'a', `${otro} va delante`, `${escapar(ciudadDe(p, primero.asentamientoId).nombre)} era suya y ha venido a reconquistarla. ${primero.cita ? `Asalta ${cuando(primero.cita.en)}` : `Os podría tocar ${cuando(toca)}`}.`];
   return [`Vais ${puesto + 1}.º`, 'a', primero.cita ? `${otro} asalta ${cuando(primero.cita.en)}` : `${otro} va por delante`, `Os podría tocar ${cuando(toca)}.`];
 }
 
@@ -228,7 +233,7 @@ function htmlQuienCerca(p: ProyeccionJugador, cercos: CercoDeMapa[], r: ReglasCe
   return `${htmlAviso(aviso)}${primero!.eleccionHasta ? verLaEleccion(primero!) : ''}${caminoDe(p, primero!, r)}
     ${cinta(varios ? 'Quiénes os cercan' : 'Quién os cerca')}${varios ? htmlCola(p, cercos, r) : ''}${cercos.map((c) => nota(escudoDe(p, c.atacanteId, 46), nombreDeFaccion(p, c.atacanteId), `Lo plantó ${escapar(nombreDeHeroe(p, c.liderId))}, ${diaDe(c.plantadoEn)}.`, sale(c))).join('')}
     ${cinta('Ganar una salida')}${pista(`Un ejército vuestro puede atacar su campamento desde el mundo, hasta ${textoEnTiempoReal(r.bloqueoMinutos * MINUTO)} antes del asalto.`)}
-    <div class="cerco-gana">${[['r-trigo', `Os lleváis el ${Math.round(r.fraccionSalidaViveres * 100)} % de su trigo`], ['brecha', 'Un día sin brechas nuevas'], ['r-chatarraBronce', 'Y lo que suelten los caídos']].map(([d, t]) => `<div>${dibujo(d!)}<small>${t}</small></div>`).join('')}</div>
+    ${htmlGana([['r-trigo', `Os lleváis el ${Math.round(r.fraccionSalidaViveres * 100)} % de su trigo`], ['brecha', 'Un día sin brechas nuevas'], ['r-chatarraBronce', 'Y lo que suelten los caídos']])}
     ${cinta('Mientras dure')}${nota(dibujo('caravana'), 'Vuestros pueblos no mandan nada', 'Los carros de grano no salen hasta que se vaya.')}${nota(dibujo('porton'), 'La puerta sigue abierta para vosotros', 'Se entra y se sale. Volver a la base también vale.')}${nota(dibujo('corona'), 'La capital no se puede mudar', 'Hasta que se vaya el último cerco.')}${nota(dibujo('levanta'), 'No habrá levantamientos nuevos', 'Pero con el Orden por los suelos les abrirían una puerta.')}`;
 }
 

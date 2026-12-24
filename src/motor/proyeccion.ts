@@ -221,10 +221,12 @@ function estadoDeRebeldes(a: pb.Asentamiento): Pick<d.Asentamiento, 'tomada' | '
   };
 }
 
-function heridasDelCerco(a: pb.Asentamiento): Pick<d.Asentamiento, 'brechas' | 'descansoDeAsalto'> {
+function heridasDelCerco(a: pb.Asentamiento): Pick<d.Asentamiento, 'brechas' | 'descansoDeAsalto' | 'arrasadaHasta' | 'reconquista'> {
   return {
     ...(a.brechas.length ? { brechas: a.brechas.map((b) => ({ id: b.id, recintoId: b.recintoId, desde: b.desde, celdas: b.celdas, abiertaEn: instante(b.abiertaEnMs)!, cierraEn: instante(b.cierraEnMs) })) } : {}),
     ...(a.descansoDeAsalto ? { descansoDeAsalto: { hasta: instante(a.descansoDeAsalto.hastaMs)!, peso: mil(a.descansoDeAsalto.peso) } } : {}),
+    ...(a.arrasadaHastaMs !== undefined ? { arrasadaHasta: instante(a.arrasadaHastaMs) } : {}),
+    ...(a.reconquistaFaccionId ? { reconquista: { faccionId: a.reconquistaFaccionId, hasta: instante(a.reconquistaHastaMs)! } } : {}),
   };
 }
 
@@ -237,7 +239,7 @@ function cerco(c: pb.Cerco): d.CercoDeMapa {
     id: c.id, asentamientoId: c.asentamientoId, atacanteId: c.faccionAtacanteId, defensoraId: c.faccionDefensoraId, liderId: c.liderId, posicion: punto(c.posicion),
     plantadoEn: instante(c.plantadoEnMs)!, hora: c.hora, primeraHora: instante(c.primeraHoraMs)!,
     cita: c.cita && { en: instante(c.cita.enMs)!, fase: c.cita.fase, fases: c.cita.fases },
-    peso: mil(c.peso), pesoDeTurno: mil(c.pesoDeTurno), lazoRoto: c.lazoRoto,
+    peso: mil(c.peso), pesoDeTurno: mil(c.pesoDeTurno), lazoRoto: c.lazoRoto, reconquista: c.reconquista,
     eleccionHasta: instante(c.eleccionHastaMs), sinSalidasHasta: instante(c.sinSalidasHastaMs), batallaId: opcional(c.batallaId),
     campamento: c.almacen && {
       almacen: cantidades(c.almacen), ampliaciones: c.ampliacionesDeAlmacen, trigoPorMinuto: mil(c.consumoPorMinuto), sinViveresDesde: instante(c.sinViveresDesdeMs), guarnicionIds: c.guarnicionIds,
