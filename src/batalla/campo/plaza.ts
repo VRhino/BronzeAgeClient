@@ -62,6 +62,10 @@ export interface Plaza {
   fase: 'unica' | 'murallas' | 'interior';
   puertaAbierta: boolean;
   edificios: EdificioDePlaza[];
+  /** Las calles y los caminos del trazado de la visita (ul del plano, tiras de una celda), si el ticket los trae: la vista los pinta tal cual; sin
+   * ellos, los deduce de las casas y las puertas (`vistaCampo.ts`, `ciudadDePlaza`). */
+  calles?: Rect[];
+  caminos?: Rect[];
   /** Las huellas de los edificios. */
   casas: Caja[];
   celdas: CeldaDePlaza[];
@@ -120,6 +124,14 @@ export function aCajaDePlaza(c: Caja, p: P): number {
 }
 /** La caja `c` con +v hacia fuera (`fuera`: ¿mira hacia fuera la normal `n`?). */
 const haciaFuera = (c: Caja, fuera: (q: P, n: P) => boolean): Caja => (fuera(c, { x: -Math.sin(c.giro), y: Math.cos(c.giro) }) ? c : { ...c, giro: c.giro + Math.PI });
+
+type Rect = { x: number; y: number; ancho: number; alto: number };
+/** Las calles y los caminos que trae la foto de la plaza, si los trae: aún no están en el contrato (los manda el motor cuando lleguen), y por eso se
+ * leen sin su tipo. */
+function trazadoDelTicket(m: object): { calles?: Rect[]; caminos?: Rect[] } {
+  const t = m as { calles?: Rect[]; caminos?: Rect[] }, copia = (rs: Rect[]) => rs.map((r) => ({ x: r.x, y: r.y, ancho: r.ancho, alto: r.alto }));
+  return { ...(t.calles?.length && { calles: copia(t.calles) }), ...(t.caminos?.length && { caminos: copia(t.caminos) }) };
+}
 
 function hacerPlano(m: Extract<BattleTicket['mapa'], { case: 'mapaAsentamiento' }>['value'], ctx: ContextoAsedio): Plaza {
   const ul = (v: bigint | undefined) => Number(v ?? 0n) / 1000;
@@ -294,7 +306,7 @@ function hacerPlano(m: Extract<BattleTicket['mapa'], { case: 'mapaAsentamiento' 
   const b = abierto(haciaB, 90, true, [base, a], 50, lejosDelAtacante);
   const tesoro = edificios.find((e) => e.tipo === 'tesoro');
   const plano: Plaza = {
-    id: m.settlementId, nivel, fase, puertaAbierta: ctx.puertaAbierta, edificios, casas, celdas, lienzos, muros, estacas, torreones, pilares, torres, subidas,
+    id: m.settlementId, nivel, fase, puertaAbierta: ctx.puertaAbierta, edificios, ...trazadoDelTicket(m), casas, celdas, lienzos, muros, estacas, torreones, pilares, torres, subidas,
     tope: PLAZA.subida.tope, puertas, asedio, arriba: (ALTO_DE_ADARVE[nivel] ?? 0) * k,
     banderas: { base, a, b, atacante, ...(tesoro && { tesoro: abierto({ x: tesoro.u * k, y: tesoro.v * k }, 40, true, [base, a, b], 25) }) },
     suministros: { base: abierto(base, 40, true, [base], 15), a: abierto(a, 40, true, [a, base], 15), b: abierto(b, 40, true, [b, base, a], 15), atacante: abierto(atacante, 40, fase === 'interior', [atacante], 15) },

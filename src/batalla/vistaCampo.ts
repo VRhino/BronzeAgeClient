@@ -471,8 +471,9 @@ function deCampo(f: NonNullable<Trazado['plaza']>, q: P): P {
 }
 
 /** La plaza `f` en la vista de la visita (`ciudadEnVista`), en ul de su plano: sus edificios y su recinto (sin las celdas en brecha ni las
- * `caidas`), y como calles, las celdas libres junto a una casa y, de cada puerta hacia fuera, su camino. */
-// shortcut: el ticket no trae las calles de la plaza (solo edificios y recintos); se sacan de las huellas. Con las de verdad (la red del trazado en la foto), las suyas
+ * `caidas`), y sus calles y caminos: los del ticket (`f.calles`, `f.caminos`) o, si no los trae, las celdas libres junto a una casa y, de cada
+ * puerta hacia fuera, su camino. */
+// shortcut: sin las calles en el ticket, se sacan de las huellas y no salen como en la visita; quitar lo deducido cuando el motor las mande siempre
 function ciudadDePlaza(f: NonNullable<Trazado['plaza']>, caidas: ReadonlySet<number> = new Set()): CiudadEnVista {
   const ocupada = new Set<string>(), clave = (c: number, r: number) => `${c},${r}`;
   const huellas: Record<string, RectanguloLocal> = {};
@@ -483,8 +484,9 @@ function ciudadDePlaza(f: NonNullable<Trazado['plaza']>, caidas: ReadonlySet<num
   }
   const k = CIUDAD3D.metrosPorUl, celdas = f.celdas.map((q) => { const u = deCampo(f, q); return { col: Math.floor(u.x / k / 3), row: Math.floor(u.y / k / 3), clase: q.clase }; });
   for (const q of celdas) ocupada.add(clave(q.col, q.row));
-  const calles: RectanguloLocal[] = [], vistas = new Set<string>();
-  for (const e of f.edificios) {
+  // las del ticket, tal cual; sin ellas, las celdas libres junto a cada casa
+  const calles: RectanguloLocal[] = f.calles ? [...f.calles] : [], vistas = new Set<string>();
+  if (!f.calles) for (const e of f.edificios) {
     const c0 = Math.round((e.u - (e.ancho * 3) / 2) / 3), r0 = Math.round((e.v - (e.alto * 3) / 2) / 3);
     for (let i = -1; i <= e.ancho; i++) for (let j = -1; j <= e.alto; j++) {
       const cl = clave(c0 + i, r0 + j);
@@ -493,8 +495,9 @@ function ciudadDePlaza(f: NonNullable<Trazado['plaza']>, caidas: ReadonlySet<num
       calles.push({ x: (c0 + i) * 3, y: (r0 + j) * 3, ancho: 3, alto: 3 });
     }
   }
-  const caminos: RectanguloLocal[] = [];
-  for (const p of f.puertas) {
+  // los del ticket; sin ellos, uno recto de 8 celdas desde cada puerta
+  const caminos: RectanguloLocal[] = f.caminos ? [...f.caminos] : [];
+  if (!f.caminos) for (const p of f.puertas) {
     const m = deCampo(f, p.centro), n = { x: Math.cos(-f.giro) * p.n.x - Math.sin(-f.giro) * p.n.y, y: Math.sin(-f.giro) * p.n.x + Math.cos(-f.giro) * p.n.y };
     for (let d = 1; d <= 8; d++) caminos.push({ x: Math.floor((m.x / k + n.x * d * 3) / 3) * 3, y: Math.floor((m.y / k + n.y * d * 3) / 3) * 3, ancho: 3, alto: 3 });
   }
