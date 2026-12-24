@@ -9,7 +9,8 @@ import { campoDelTicket } from '../src/batalla/campo/ticket';
 import { sueloDe } from '../servidor-batalla/solidos';
 import { alSeco, crearBatalla, datosDe } from '../servidor-batalla/batalla';
 import { cogerEscala, ponerMuro } from '../servidor-batalla/muro';
-import { pieDe } from '../servidor-batalla/escalas';
+import { pensarIa } from '../servidor-batalla/ia';
+import { cabezaDe, pieDe, pisaEn, sitioDeEscala } from '../servidor-batalla/escalas';
 import { paso, REGLAS, type Batalla, type Bloque } from '../servidor-batalla/reglas';
 import datosJson from './plaza/datos.json';
 
@@ -59,6 +60,93 @@ describe('la máquina que ataca', { timeout: 300_000 }, () => {
     correr(b, 4, () => !!e.sitio);
     expect(e.sitio).toBeDefined();
     expect(lejos(pieDe(e.sitio!), cercano)).toBeGreaterThan(20);
+  });
+
+  test('la escuadra que apoya su escala sube por ella: no se queda a medias a 6 m de la cabeza', () => {
+    // la máquina solo coge un juego si le queda otra escuadra: la segunda va a la puerta
+    const b = fuerte([['milicia_lanceros', 25], ['milicia_lanceros', 25]], [['milicia_lanceros', 25]]);
+    // un solo juego y sin torre
+    b.torres = [];
+    b.escalas!.length = 1;
+    let lleva: string | undefined;
+    correr(b, 900, () => {
+      lleva = b.escalas![0]!.lleva ?? lleva;
+      return b.escalas![0]!.estado === 'puesta';
+    });
+    expect(b.escalas![0]!.estado).toBe('puesta');
+    const a = b.bloques.find((x) => x.id === lleva)!;
+    correr(b, 40, () => a.piso === 2);
+    expect(a.piso).toBe(2);
+  });
+
+  test('en una subida del muro, la que iba a una puerta sigue a ella y la que iba a una escala sigue a la escala', () => {
+    const b = fuerte([['milicia_lanceros', 25]], [['milicia_lanceros', 25]]), a = de(b, 'atacante'), d = de(b, 'defensor'), q = b.pisos!;
+    Object.assign(d, { x: b.jugable / 2 - 15, y: b.jugable / 2 - 15 });
+    // una escala apoyada a entre 20 y 60 m de una subida del muro
+    const s = q.subidas[0]!, m = q.muros.filter((x) => x.fuera && lejos(x, s) > 20 && lejos(x, s) < 60).find((x) => sitioDeEscala(q.obra, q.dentro, pisaEn(q.suelo.noSePisa), x, [])?.vale)!;
+    const c = sitioDeEscala(q.obra, q.dentro, pisaEn(q.suelo.noSePisa), m, [])!.c, e = b.escalas![0]!;
+    Object.assign(e, { estado: 'puesta', lado: 'atacante', sitio: c });
+    const meta = (piso: number) => {
+      Object.assign(a, { x: s.x, y: s.y, piso });
+      b.iaEn = 0;
+      pensarIa(b, 0);
+      return (a.orden as { mover: P }).mover;
+    };
+    // la que iba desde abajo a la escala sigue yendo al pisar una subida de camino
+    expect(lejos(meta(1), cabezaDe(c))).toBeLessThan(1);
+    expect(lejos(meta(3), cabezaDe(c))).toBeLessThan(1);
+    // quien está arriba va a un torreón; al pisar la subida, o el suelo de camino, sigue yendo
+    const torreon = meta(2);
+    expect(b.puertas!.some((p) => lejos(torreon, p.torreon) < 1)).toBe(true);
+    for (const piso of [3, 1]) expect(lejos(meta(piso), torreon)).toBeLessThan(1);
+    // sin torreón que tomar, la que ya subió no vuelve a la escala: si no, subía y bajaba sin fin
+    for (const p of b.puertas!) p.rota = true;
+    for (const piso of [3, 1]) {
+      a.orden = { quieto: true };
+      meta(piso);
+      expect('mover' in a.orden && lejos((a.orden as { mover: P }).mover, cabezaDe(c)) < 1).toBe(false);
+    }
+  });
+
+  test('el atacante no cambia de escuadra una escala porque otra quede más cerca de camino', () => {
+    const b = fuerte([['milicia_lanceros', 25], ['milicia_lanceros', 25]], [['milicia_lanceros', 25]]), q = b.pisos!;
+    Object.assign(de(b, 'defensor'), { x: b.jugable / 2 - 15, y: b.jugable / 2 - 15 });
+    const m = q.muros.filter((x) => x.fuera).find((x) => sitioDeEscala(q.obra, q.dentro, pisaEn(q.suelo.noSePisa), x, [])?.vale)!;
+    const c = sitioDeEscala(q.obra, q.dentro, pisaEn(q.suelo.noSePisa), m, [])!.c;
+    [b.torres, b.escalas!.length] = [[], 1];
+    Object.assign(b.escalas![0]!, { estado: 'puesta', lado: 'atacante', sitio: c });
+    const suyos = b.bloques.filter((x) => x.lado === 'atacante'), pie = pieDe(c);
+    const [uno, dos] = suyos as [Bloque, Bloque];
+    const sube = () => {
+      b.iaEn = 0;
+      pensarIa(b, 0);
+      return suyos.filter((x) => 'mover' in x.orden && lejos(x.orden.mover, cabezaDe(c)) < 1).map((x) => x.id);
+    };
+    Object.assign(uno, { x: pie.x + 20, y: pie.y });
+    Object.assign(dos, { x: pie.x + 40, y: pie.y });
+    expect(sube()).toEqual([uno.id]);
+    Object.assign(uno, { x: pie.x + 50 });
+    expect(sube()).toEqual([uno.id]);
+  });
+
+  test('el defensor no cambia de escuadra un sitio porque otra quede más cerca de camino', () => {
+    const b = fuerte([['milicia_lanceros', 25]], [['milicia_lanceros', 25], ['milicia_lanceros', 25], ['milicia_lanceros', 25], ['milicia_lanceros', 25]]), q = b.pisos!;
+    const suyos = b.bloques.filter((x) => x.lado === 'defensor');
+    for (const x of b.bloques) x.mando = x.lado === 'defensor' ? { ia: x.lado } : ({ humano: 'yo' } as never);
+    Object.assign(de(b, 'atacante'), { x: b.jugable / 2 - 15, y: b.jugable / 2 - 15 });
+    const m = q.muros.filter((x) => x.fuera).find((x) => sitioDeEscala(q.obra, q.dentro, pisaEn(q.suelo.noSePisa), x, [])?.vale)!;
+    const c = sitioDeEscala(q.obra, q.dentro, pisaEn(q.suelo.noSePisa), m, [])!.c;
+    Object.assign(b.escalas![0]!, { estado: 'puesta', lado: 'atacante', sitio: c });
+    const enLaEscala = () => {
+      b.iaEn = 0;
+      pensarIa(b, 0);
+      return suyos.find((x) => 'mover' in x.orden && lejos(x.orden.mover, cabezaDe(c)) < 1)!;
+    };
+    const a = enLaEscala();
+    expect(a).toBeDefined();
+    // va de camino a la escalera y se aleja en planta: otra queda más cerca de la cabeza
+    Object.assign(a, { x: c.x + 200, y: c.y });
+    expect(enLaEscala().id).toBe(a.id);
   });
 
   test('su caballería espera fuera, junto a su bandera, mientras no haya una puerta abierta', () => {

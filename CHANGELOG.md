@@ -3,6 +3,63 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.119] — 2026-12-24 · Quien ya subió, sigue adelante
+
+Novedades:
+- En la ciudadela, las escuadras de la máquina que ya han subido a la muralla no vuelven atrás a subir otra vez por la escala.
+
+Servidor: `servidor-batalla/ia.ts` (`asaltar`): sin puertas de fuera que tomar, la de lo alto iba a una bandera y, al pisar una subida o el suelo, volvía a la escala, sin fin. Ahora la que ya estuvo arriba no entra en el reparto de las subidas (`subieron`). Prueba en `pruebas/batallaAsalto.test.ts`.
+
+## [0.271.118] — 2026-12-24 · La misma escuadra a la misma escala
+
+Novedades:
+- Al asaltar, las escuadras de la máquina ya no se turnan una escala a medio camino: la que va a subir por ella, sube.
+
+Servidor: `servidor-batalla/ia.ts` (`asaltar`): cada subida (escala puesta o torre arrimada) conserva su escuadra con `guardian`, como los sitios del defensor; antes, la más cercana en cada decisión. Prueba en `pruebas/batallaAsalto.test.ts`.
+
+## [0.271.117] — 2026-12-24 · De camino, sin cambiar de idea
+
+Novedades:
+- Al asaltar, las escuadras de la máquina que van a una escala o a una puerta siguen hasta allí aunque de camino pasen por una escalera de la muralla.
+
+Servidor: `servidor-batalla/ia.ts` (`asaltar`): el filtro de 0.271.114 (solo va a una escala la que está en el suelo o a su pie) dejaba sin su escala a la que pisaba de camino una subida fija, y en la ciudadela iba y venía entre la escala y una bandera. Ahora basta una regla: la que va a un torreón lo conserva (`aTorreon`) y no se la manda a una escala; las demás, como antes. Sobra `ASALTO.trepando`. Prueba en `pruebas/batallaAsalto.test.ts`.
+
+## [0.271.116] — 2026-12-24 · Camino de la torre de la puerta
+
+Novedades:
+- En la ciudadela, las escuadras de la máquina que van a tomar una puerta desde la muralla ya no se quedan yendo y viniendo entre la escalera y la puerta de abajo.
+
+Servidor: `servidor-batalla/ia.ts` (`asaltar`): la que iba a un torreón lo conserva aunque su camino pase por el suelo (`aTorreon`); si no, abajo la mandaba a romper la puerta y en la subida volvía al torreón. Lo destapó el arreglo de 0.271.114. Prueba en `pruebas/batallaAsalto.test.ts`.
+
+## [0.271.115] — 2026-12-24 · Cada defensa, en su sitio
+
+Novedades:
+- Las escuadras de la máquina que defienden un fuerte ya no se cambian el puesto una y otra vez: cada una va al suyo y lo guarda.
+
+Servidor: `servidor-batalla/ia.ts` (`repartir`, `guardian`): el defensor daba cada escala, torre y puerta a la más cercana en cada decisión, y dos podían cambiárselas sin fin. Ahora la que lo tiene lo conserva. Prueba en `pruebas/batallaAsalto.test.ts`.
+
+## [0.271.114] — 2026-12-24 · La que iba y venía por el muro
+
+Novedades:
+- Al asaltar, las escuadras de la máquina que ya andan por lo alto de la muralla no se quedan yendo y viniendo al pasar por una escalera: siguen hasta la puerta.
+
+Servidor: `servidor-batalla/ia.ts` (`asaltar`): al pisar una subida fija (piso 3) contaba como «abajo» y se la mandaba a la cabeza de una escala; en el muro (piso 2), al torreón de la puerta. Alternaba cada 2 s. Ahora solo va por una escala o una torre la que está en el suelo o a `ASALTO.trepando` m de su pie. Prueba en `pruebas/batallaAsalto.test.ts`.
+
+## [0.271.113] — 2026-12-24 · Acorralada, se queda y pelea
+
+Novedades:
+- Una escuadra sin bajada en la muralla se queda y pelea de verdad: ya no amaga con huir una y otra vez.
+- La huida de tu héroe desanima a los suyos una sola vez, aunque le corten el paso y vuelva a intentarlo.
+
+Servidor: `servidor-batalla/reglas.ts`. `acorralada` cuenta también a la que está en la subida misma (piso 3): antes huía y volvía cada 2 s, y si era la del héroe restaba moral a todo su bando cada vez. Con `heroeRestado`, el héroe resta una vez por huida (hasta rehacerse). Prueba en `pruebas/batallaMuroPisable.test.ts`.
+
+## [0.271.112] — 2026-12-24 · La escuadra que se quedaba al pie de su escala
+
+Novedades:
+- Al asaltar un fuerte o una ciudadela, las escuadras de la máquina ya no se quedan paradas a media escala: suben hasta arriba.
+
+Servidor: `servidor-batalla/ia.ts` (`cuerpoACuerpo`): a una meta de lo alto del muro no se ha llegado hasta pisar ese piso, aunque esté dentro de la tolerancia en planta. Prueba en `pruebas/batallaAsalto.test.ts`.
+
 ## [0.271.111] — 2026-12-24 · La máquina que ataca
 
 Novedades:

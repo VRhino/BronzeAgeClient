@@ -86,6 +86,8 @@ export interface Bloque {
   estado: EstadoBloque;
   /** Ya se rehízo una vez de una desbandada (solo se puede una). */
   rehecho: boolean;
+  /** Su héroe ya restó moral a su bando por la huida en la que está (hasta que se rehace): si la acorralan y vuelve a huir, no resta otra vez. */
+  heroeRestado?: boolean;
   orden: OrdenDeBloque;
   /** Las órdenes de mover y atacar que siguen a la actual (Mayús+clic derecho, §3.14): al acabar una, empieza la siguiente. Una orden normal la vacía. */
   cola?: OrdenDeBloque[];
@@ -1822,7 +1824,7 @@ export function paso(batalla: Batalla, dt = REGLAS.paso): void {
       // la que huye por el muro con su subida tomada se queda y pelea
       if (acorralada(batalla, b)) [b.estado, b.orden, b.cola, b.bajando] = ['vacilante', { quieto: true }, [], undefined];
       else if (!b.rehecho && b.moral >= m.obedece) {
-        [b.rehecho, b.bajando] = [true, undefined];
+        [b.rehecho, b.bajando, b.heroeRestado] = [true, undefined, false];
         b.estado = 'vacilante';
         b.salida = undefined;
         parar(b);
@@ -1831,7 +1833,7 @@ export function paso(batalla: Batalla, dt = REGLAS.paso): void {
       b.estado = 'desbandada';
       parar(b);
       // se desbanda el bloque del héroe: todo su bando pierde moral
-      if (b.heroe) for (const o of bs) if (o !== b && o.lado === b.lado && enCampo(o)) o.moral = Math.max(0, o.moral - m.heroeHuye * (1.2 - 0.1 * o.tropa.tier));
+      if (b.heroe && !b.heroeRestado && (b.heroeRestado = true)) for (const o of bs) if (o !== b && o.lado === b.lado && enCampo(o)) o.moral = Math.max(0, o.moral - m.heroeHuye * (1.2 - 0.1 * o.tropa.tier));
     } else b.estado = b.moral >= m.firme ? 'firme' : 'vacilante';
   }
   for (const s of batalla.suministros ?? []) suministrar(bs, s, dt);
@@ -1848,9 +1850,9 @@ export function paso(batalla: Batalla, dt = REGLAS.paso): void {
 const subidaDe = (batalla: Batalla, b: Bloque) => [...(batalla.pisos?.subidas ?? []), ...(batalla.escalas ?? []).flatMap((e) => (e.estado === 'puesta' && e.lado === b.lado ? [e.sitio!] : [])),
   ...(batalla.torres ?? []).flatMap((t) => (t.estado === 'arrimada' && b.lado === 'atacante' ? [subidaDeTorre(batalla.pisos!.obra.asedio[t.sitio!]!)] : []))]
   .reduce<Caja | undefined>((a, c) => (!a || Math.hypot(c.x - b.x, c.y - b.y) < Math.hypot(a.x - b.x, a.y - b.y) ? c : a), undefined);
-/** ¿Está `b` en el muro con su subida más cercana tomada (algún enemigo en ella)? */
+/** ¿Está `b` en el muro, o en la subida misma (piso 3), con su subida más cercana tomada (algún enemigo en ella)? */
 function acorralada(batalla: Batalla, b: Bloque): boolean {
-  const s = pisoDe(b) === 2 ? subidaDe(batalla, b) : undefined;
+  const s = pisoDe(b) & 2 ? subidaDe(batalla, b) : undefined;
   return !!s && batalla.bloques.some((e) => e.lado !== b.lado && activo(e) && e.hombres?.some((h) => Math.hypot(h.x - s.x, h.y - s.y) < s.ancho && aCaja(s, h) === 0));
 }
 
