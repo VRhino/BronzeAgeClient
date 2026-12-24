@@ -111,8 +111,9 @@ export function htmlCompania(d: Datos): string {
 }
 
 /** Lo que se dice al pedir algo por su nombre. */
-const HECHO: Record<string, (nombre: string) => string> = {
+export const HECHO: Record<string, (nombre: string) => string> = {
   invitarAGrupo: (n) => `Invitación enviada: ${n} tiene un minuto para contestar.`, pedirEntrarEnGrupo: (n) => `Petición enviada: decide quien lleve el grupo de ${n}.`, pedirAmistad: (n) => `Petición enviada: espera a que ${n} conteste.`,
+  bloquear: (n) => `Ya no ves lo que escribe ${n}.`,
 };
 export function cablearCompania(c: ContextoCompania): void {
   const ve = (cambio: Partial<typeof vista>): void => { Object.assign(vista, cambio); c.repintar(); }, elNombre = c.cuerpo.querySelector<HTMLInputElement>('[data-cp-nombre]');

@@ -36,8 +36,9 @@ test('las invitaciones de grupo y las solicitudes de entrada, y primero lo que a
   expect(l[0]?.si).toMatchObject({ orden: 'responderInvitacionGrupo', params: { grupoId: 'g9', si: true } });
   expect(l[1]?.no).toMatchObject({ orden: 'responderSolicitudGrupo', params: { heroeId: 'tero', si: false } });
 });
-test('quien te persigue, sin reloj y con su ficha a un toque', () => {
-  const [x] = placasDe(proy({}, { ejercitosAvistados: [{ id: 'ej-9', teSigue: true, participantes: 1, heroeIds: ['h2'] }, { id: 'ej-8', participantes: 1, heroeIds: [] }] as never }), 1000);
+test('quien te persigue, sin reloj, detrás de lo que lo tiene y con su ficha a un toque', () => {
+  const [antes, x] = placasDe(proy({ mudanzaAlFundar: { ejercitoId: 'ej-1', punto: { x: 0, y: 0 }, venceEn: 61_000 } }, { ejercitosAvistados: [{ id: 'ej-9', teSigue: true, participantes: 1, heroeIds: ['h2'] }, { id: 'ej-8', participantes: 1, heroeIds: [] }] as never }), 1000);
   expect(x).toMatchObject({ titulo: 'Bea te persigue', ver: 'ej-9', roja: true });
   expect(x?.reloj).toBeUndefined();
+  expect(antes?.reloj).toBeDefined();
 });

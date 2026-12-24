@@ -3,6 +3,20 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.110] — 2026-12-24 · Misiones, avisos, compañía y chat
+
+Novedades:
+- Las misiones son contratos en un tablón: las cumplidas van delante, con su premio dibujado, y se cobran con Recoger. Las de tu plaza y las de tu Facción están en la misma ventana.
+- Las misiones que sigues salen en un rollo junto a los estandartes. Eliges hasta tres, y ahora también las que coges del tablón.
+- Lo que corre prisa sale arriba con su reloj y sus botones: tu batalla empieza, un ejército convoca, alguien te persigue o te invitan a un grupo. Lo contestas ahí mismo.
+- El informe de una batalla enseña los dos bandos frente a frente: el tuyo en azul a la izquierda y el enemigo en rojo a la derecha, con lo que queda de cada uno y lo que ganaste o perdiste.
+- Los avisos están ordenados por clases y por días, y la Crónica del mundo está en la misma ventana.
+- Compañía enseña a tu grupo de pie, con los mercenarios de cada uno. Toca a alguien para susurrarle, invitarlo, darle el mando o pedirle amistad.
+- El chat tiene los canales en una columna, cada uno con su color. Al tocar un nombre ves quién es y qué puedes hacer con él.
+- Todo esto vale también en el móvil de pie.
+
+Cliente: las misiones van en `ventanaMisiones`, `misionesPiezas` y `misionesEnPantalla` (clases `ms-…`), y el tablón de la plaza y el de la Facción comparten `tablon` y `tablonLogica`. Los avisos, en `ventanaAvisos`, `parteCombate` y `cronica` (`av-…`, `cr-…`); lo que tiene reloj, en `prisa`, con una lista única (`placasDe`) que sustituye a `preguntasPendientes`, al cartel de la batalla y a los avisos sociales. Compañía y la tira del grupo, en `compania` (`cp-…`), y el chat, en `chat` (`ch-…`). Salen la ventana Información, `plegable`, `detallesPlaza.css` y unas 290 reglas de `style.css` que ya no usaba nadie. El mismo motor, sin partida nueva.
+
 ## [0.271.109] — 2026-12-24 · Los cursores del juego
 
 Novedades:

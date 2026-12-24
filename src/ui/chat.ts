@@ -12,7 +12,7 @@ import { escapar, letrero } from './piezas';
 import { pintar as pintarSiCambia } from './repintado';
 
 type ContextoDeMontaje = ContextoChat & { yoId: string; regionNombre?: string };
-interface Opciones { contexto: () => ContextoDeMontaje; ordenar: (tipo: string, params: object) => void }
+interface Opciones { contexto: () => ContextoDeMontaje; ordenar: (tipo: string, params: { nombre?: string; heroeId?: string }) => void }
 
 /** Bajo estas medidas (móvil apaisado) el chat arranca cerrado. */
 const PANTALLA_CHICA = '(max-height: 820px), (max-width: 820px)';

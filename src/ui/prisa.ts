@@ -61,7 +61,8 @@ function deBatalla(p: ProyeccionJugador, ahora: number, battleId: string, c: { s
 
 /** El plazo entero de las preguntas del motor y de las invitaciones, en ms de mundo: solo para el dibujo del reloj. */
 const PLAZO = 60_000;
-/** Las placas de ahora mismo, de la que antes acaba a la que más dura. */
+const SIN_RELOJ = 1e9;
+/** Las placas de ahora mismo, de la que antes acaba a la que más dura; las que no tienen reloj, detrás. */
 export function placasDe(p: ProyeccionJugador, ahora: number, social: Social | null = null): Placa[] {
   const l: Placa[] = [], h = p.heroe, quien = (id: string): string => nombreDeHeroe(p, id);
   const reloj = (hasta: number, plazo = PLAZO): Placa['reloj'] => ({ segundos: segundosParaEntrar(hasta, ahora), parte: Math.min(1, (hasta - ahora) / plazo) });
@@ -111,7 +112,7 @@ export function placasDe(p: ProyeccionJugador, ahora: number, social: Social | n
   }
   // lo que el motor ya ha retirado se olvida: si vuelve a preguntarlo, sale otra vez
   for (const c of contestadas) if (!l.some((x) => x.clave === c)) contestadas.delete(c);
-  return l.filter((x) => !contestadas.has(x.clave)).sort((a, b) => (a.reloj?.segundos ?? 0) - (b.reloj?.segundos ?? 0));
+  return l.filter((x) => !contestadas.has(x.clave)).sort((a, b) => (a.reloj?.segundos ?? SIN_RELOJ) - (b.reloj?.segundos ?? SIN_RELOJ));
 }
 
 const htmlReloj = (x: Placa): string => (x.reloj ? `<span class="av-reloj" data-reloj="${escapar(x.clave)}" style="--v:${Math.round(x.reloj.parte * 100)}%"><b>${x.reloj.segundos}</b></span>` : '');

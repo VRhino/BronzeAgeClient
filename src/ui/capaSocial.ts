@@ -5,7 +5,7 @@ import { estadoCliente } from './estadoCliente';
 import { regionEn } from '../mundo/region';
 import { montarChat } from './chat';
 import { borrarHistorialDeChat, type Lugar } from './chatLogica';
-import { pintarTira } from './compania';
+import { HECHO, pintarTira } from './compania';
 import { nombreDePueblo } from './pueblos';
 import { mostrar } from './avisos';
 
@@ -69,7 +69,7 @@ export function actualizarCapaSocial(p: ProyeccionJugador | null, op: OpcionesCa
           regionNombre: columna ? regionEn(estadoCliente.mapaCache?.mapa, columna.posicionActual)?.nombre : undefined,
         };
       },
-      ordenar: (tipo, params) => void op.ejecutar(tipo, params).then((m) => { if (m) mostrar(m, true); }),
+      ordenar: (tipo, params) => void op.ejecutar(tipo, params).then((m) => { const hecho = m ?? HECHO[tipo]?.(params.nombre ?? ''); if (hecho) mostrar(hecho, m !== null); }),
     });
   }
   chat.actualizar();
