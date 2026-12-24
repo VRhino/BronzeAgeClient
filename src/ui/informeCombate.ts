@@ -14,14 +14,11 @@
 // Los eventos sin `asentamientoId` viajan a todos los clientes: un informe solo es tuyo si tu héroe está en `heroesIds` de un lado.
 import type { ProyeccionJugador } from '../apiCliente';
 import type { EventoDominio } from '../tiposDominio';
-import { nombreDeHeroe } from './nombres';
 import { RECURSO_NOMBRE } from '../paletas';
-import { iconoMini } from './iconosTropa';
-import { tropaConColor } from './tropaConColor';
 import { nombreDeBatalla } from './panelBatalla';
 
 interface BajaDeEscuadra { escuadronId: string; tropaId: string; antes: number; despues: number }
-interface LadoDelInforme {
+export interface LadoDelInforme {
   poder: number;
   heroesIds: string[];
   bajas: BajaDeEscuadra[];
@@ -39,6 +36,10 @@ export interface InformeDeCombate {
   titulo: string;
   resumen: string;
   rivalNombre: string;
+  /** Su Facción, si la hay. */
+  rivalFaccionId?: string;
+  /** El nivel de los bandidos, si lo eran. */
+  nivel?: number;
   propio: LadoDelInforme;
   rival: LadoDelInforme | null;
   /** Solo contra bandidos: el poder del campamento. */
@@ -60,8 +61,6 @@ export interface InformeDeCombate {
   jugada?: boolean;
 }
 
-const TROPA: Record<string, string> = { milicia_lanceros: 'Milicia de lanceros', lenadores: 'Leñadores', granjeros: 'Granjeros' };
-const nombreTropa = (id: string): string => TROPA[id] ?? id.replace(/_/g, ' ');
 const redondea = (n: number): string => (Math.round(n * 10) / 10).toString();
 
 /** «a, b y c». */
@@ -73,11 +72,6 @@ export function textoDeBotin(recursos: Record<string, number>, monedas: number, 
   const carro = partes.length ? `${enumerar(partes)}${destino}` : '';
   const suyas = monedas > 0 ? `${monedas} monedas${heroes > 1 ? ` entre los ${heroes} héroes` : ''}` : '';
   return carro || suyas ? enumerar([carro, suyas].filter(Boolean)) : null;
-}
-
-function htmlBotin(b: NonNullable<InformeDeCombate['botin']>, e: (s: string) => string): string {
-  const texto = textoDeBotin(b.recursos, b.monedas, b.heroes);
-  return `<div class="briefing-botin victoria"><span>Botín</span><strong>${texto ? `+${e(texto)}` : 'Sin botín'}</strong>${texto ? '' : '<small>Baja con cada campamento que destruyes en el día, y el de los bandidos de junto a un campamento de mercenarios es solo para quien aún no tiene plaza.</small>'}</div>`;
 }
 
 function esLado(v: unknown): v is LadoDelInforme {
@@ -99,7 +93,7 @@ export function informeDeEvento(e: EventoDominio, heroeId: string, proyeccion?: 
       version: e.version, momento: e.momento, tipo: 'bandidos', resultado: victoria ? 'victoria' : 'derrota', teAtacaron: false,
       titulo: victoria ? 'Campamento de bandidos destruido' : 'Ataque fallido al campamento de bandidos',
       resumen: `${victoria ? 'Victoria' : 'Derrota'} contra ${rivalNombre.toLowerCase()} (tu poder ${redondea(p.atacante.poder)} contra ${redondea(Number(p.poderCampamento ?? 0))}).`,
-      rivalNombre, propio: p.atacante, rival: null, poderRival: Number(p.poderCampamento ?? 0),
+      rivalNombre, nivel, propio: p.atacante, rival: null, poderRival: Number(p.poderCampamento ?? 0),
       ...(victoria
         ? { botin: { recursos: (p.botin as Record<string, number> | undefined) ?? {}, monedas: Number(p.monedas ?? 0), heroes: p.atacante.heroesIds.length } }
         : { carroPerdido: (p.carroPerdido as Record<string, number> | undefined) ?? {} }),
@@ -144,7 +138,7 @@ function informeDeCierre(e: EventoDominio, d: Record<string, unknown>, heroeId: 
   return {
     version: e.version, momento: e.momento, tipo: bandidos ? 'bandidos' : 'combate', resultado: victoria ? 'victoria' : 'derrota', teAtacaron: batalla?.ladoPropio === 'defensor',
     titulo: batalla ? nombreDeBatalla(batalla) : 'Batalla', resumen: `${victoria ? 'Victoria' : 'Derrota'} en la batalla contra ${rivalNombre.toLowerCase()}.`,
-    rivalNombre, propio: { poder: 0, heroesIds: [heroeId], bajas }, rival: null, poderRival: 0, jugada: true,
+    rivalNombre, ...(bandidos ? { nivel } : {}), propio: { poder: 0, heroesIds: [heroeId], bajas }, rival: null, poderRival: 0, jugada: true,
     ...(victoria ? { botin: { recursos: recursos('botin'), monedas: Number(d.monedas ?? 0), heroes: 1 } } : {}),
     cargaPerdida: perdido, quedasHerido: Number(d.herido) === 1,
   };
@@ -222,49 +216,8 @@ function informeEntreJugadores(e: EventoDominio, heroeId: string, p?: Proyeccion
     version: e.version, momento: e.momento, tipo: 'combate', resultado: victoria ? 'victoria' : 'derrota', teAtacaron: !atacando,
     titulo,
     resumen: sinCombate ? `${titulo}: no había defensores con soldados.` : `${titulo} y ${victoria ? 'ganaste' : 'perdiste'} (tu poder ${redondea(propio.poder)} contra ${redondea(rival.poder)}).`,
-    rivalNombre, propio, rival, poderRival: rival.poder, sinCombate,
+    rivalNombre, ...(typeof faccionRival === 'string' ? { rivalFaccionId: faccionRival } : {}), propio, rival, poderRival: rival.poder, sinCombate,
     cargaGanada, cargaPerdida: !victoria && esColumna ? mil('robado') : 0, heridos: num('heridos'),
     quedasHerido: !victoria && (esColumna || atacando),
   };
-}
-
-function tablaBajas(lado: LadoDelInforme, nombre: (b: BajaDeEscuadra) => string): string {
-  if (lado.bajas.length === 0) return `<p class="mapa-lista-vacia">${lado.bajasTotales ? `${lado.bajasTotales} bajas en total (sin detalle por escuadra).` : 'Sin escuadras.'}</p>`;
-  return `<table class="briefing-bajas"><thead><tr><th>Escuadra</th><th>Antes</th><th>Después</th><th>Bajas</th></tr></thead><tbody>${lado.bajas
-    .map((b) => `<tr><td>${iconoMini(b.tropaId)}${tropaConColor(b.tropaId, { nombre: nombre(b) })}</td><td>${b.antes}</td><td>${b.despues}</td><td class="${b.antes - b.despues > 0 ? 'baja' : ''}">${b.antes - b.despues > 0 ? `−${b.antes - b.despues}` : '0'}</td></tr>`)
-    .join('')}</tbody></table>`;
-}
-
-/** Lo que entra en tu carro o lo que pierdes en un combate entre jugadores, y si quedas herido. */
-function htmlCargaEntreJugadores(i: InformeDeCombate, e: (s: string) => string): string {
-  if (i.cargaGanada === undefined && !i.jugada) return '';
-  const partes: string[] = [];
-  if (i.sinCombate) partes.push('<div class="briefing-botin victoria"><span>Sin combate</span><strong>No había defensores con soldados</strong></div>');
-  if ((i.cargaGanada ?? 0) >= 1) partes.push(`<div class="briefing-botin victoria"><span>Botín</span><strong>+${Math.floor(i.cargaGanada!)} de carga en tu carro</strong><small>Lo robado y la chatarra de las bajas, hasta lo que cabe en tu carro.</small></div>`);
-  if ((i.cargaPerdida ?? 0) >= 1) partes.push(`<div class="briefing-botin derrota"><span>Pierdes del carro</span><strong>${Math.floor(i.cargaPerdida!)} de carga</strong><small>La mitad de lo que llevabas, para el ganador.</small></div>`);
-  if (i.quedasHerido) partes.push(`<div class="briefing-botin derrota"><span>Heridos</span><strong>${e(i.heridos ? `${i.heridos} héroe${i.heridos === 1 ? '' : 's'} herido${i.heridos === 1 ? '' : 's'}` : 'Quedas herido')}</strong><small>Un herido no ataca ni persigue durante un rato.</small></div>`);
-  return partes.join('');
-}
-
-/** El briefing completo, para el modal y el historial. */
-export function htmlInforme(i: InformeDeCombate, p: ProyeccionJugador, e: (s: string) => string): string {
-  const mia = (b: BajaDeEscuadra): string => p.heroe.escuadrones.find((s) => s.id === b.escuadronId)?.nombre ?? nombreTropa(b.tropaId);
-  // entre jugadores no siempre se sabe quién iba en el otro lado: entonces no se dice
-  const entreJugadores = i.cargaGanada !== undefined;
-  const heroes = (l: LadoDelInforme): string => (l.heroesIds.length > 0 ? l.heroesIds.map((id) => e(nombreDeHeroe(p, id))).join(', ') : entreJugadores ? '' : 'sin héroes');
-  const linea = (l: LadoDelInforme): string => [heroes(l), total(l)].filter(Boolean).join(' · ');
-  const total = (l: LadoDelInforme): string => `${l.bajasTotales ?? l.bajas.reduce((s, b) => s + b.antes - b.despues, 0)} bajas`;
-  return `
-    <span class="faction-kicker">Informe de combate${i.momento ? ` · ${e(new Date(i.momento).toLocaleString())}` : ''}</span>
-    <h3 class="briefing-titulo ${i.resultado}">${i.resultado === 'victoria' ? 'Victoria' : 'Derrota'} · ${e(i.titulo)}</h3>
-    <div class="briefing-bandos">
-      <div><span>Tu bando</span>${i.jugada ? '' : `<strong>Poder ${redondea(i.propio.poder)}</strong>`}<small>${linea(i.propio)}</small></div>
-      <div><span>${e(i.rivalNombre)}</span>${i.jugada ? '' : `<strong>Poder ${redondea(i.poderRival)}</strong><small>${i.rival ? linea(i.rival) : 'los defiende el campamento'}</small>`}</div>
-    </div>
-    ${entreJugadores && i.propio.bajas.length === 0 ? '' : `<strong class="heroe-sub">Tus escuadras</strong>
-    ${tablaBajas(i.propio, mia)}
-    ${i.rival ? `<strong class="heroe-sub">Escuadras rivales</strong>${tablaBajas(i.rival, (b) => nombreTropa(b.tropaId))}` : ''}`}
-    ${i.botin ? htmlBotin(i.botin, e) : ''}
-    ${htmlCargaEntreJugadores(i, e)}
-    ${i.carroPerdido !== undefined ? `<div class="briefing-botin derrota"><span>Pierdes del carro</span><strong>${Object.entries(i.carroPerdido).filter(([, n]) => n >= 1).map(([r, n]) => `${Math.floor(n)} ${e(RECURSO_NOMBRE[r] ?? r)}`).join(', ') || 'nada: el carro iba vacío'}</strong><small>Quedas herido: no atacas ni persigues durante 2 minutos.</small></div>` : ''}`;
 }

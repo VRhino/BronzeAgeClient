@@ -3,7 +3,7 @@ import type { ProyeccionJugador } from '../apiCliente';
 import { dibujo, dibujoA } from '../dibujos/dibujos';
 import type { ContratoMercenario } from '../tiposDominio';
 import { mostrar as mostrarAviso } from './avisos';
-import { esPeticionNueva, tropaDe } from './ejercitos';
+import { tropaDe } from './ejercitos';
 import { textoEnTiempoReal } from './estadoCliente';
 import { mercenariosParaEjercito, puedeQuitarle } from './mercenarios';
 import { acto, cinta, cuantos, escapar, lacre, tropa } from './piezas';
@@ -80,10 +80,4 @@ export function cablearSalidaGente(s: ContextoSalida): void {
     if (plaza) void mandar(s, b, 'ordenarMercenario', { mercenarioIds: [id], tipo: 'guardar', objetivo: { asentamientoId: plaza } });
     else if (no) mostrarAviso(no, true);
   });
-}
-
-/** Las peticiones vivas a tu ejército de las que aún no se te avisó. */
-export function peticionesPorAvisar(p: ProyeccionJugador): { heroeId: string; expiraEn: number }[] {
-  const c = (p.convocatorias ?? []).find((x) => x.id === p.miConvocatoriaId);
-  return c?.soyLider ? c.peticiones.filter((x) => x.expiraEn > p.instante && esPeticionNueva(x.heroeId, x.expiraEn)) : [];
 }

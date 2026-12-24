@@ -52,7 +52,6 @@ import {
 import { montarEleccionCampamento } from './ui/eleccionCampamento';
 import { nombreDeCampamento } from './mundo/analisisCampamento';
 import { bandidosEnElMapa } from './mundo/bandidos';
-import { peticionesPorAvisar } from './ui/salidaGente';
 import { enLaPuerta, salidaDe, type LugarDeSalida } from './ui/salidaLogica';
 import { pintarVentanaSalida, reiniciarVentanaSalida } from './ui/ventanaSalida';
 import { minutosHerido } from './ui/panelHeroe';
@@ -77,10 +76,10 @@ import { estadoCliente, medirRitmoDeMundo, textoEnTiempoReal } from './ui/estado
 import { clasificadorDeParcelas, parcelasAlFundar, sitiosDeAldeaAlFundar } from './ui/pestanaAsentamientos';
 import { ambitoFaccion, cablearFaccion, elegirEnFaccion, htmlFaccion } from './ui/faccion';
 import type { ContextoFaccion } from './ui/faccionComun';
-import { cablearAvisoSaqueo } from './ui/avisoSaqueo';
+import { avisarDeTuBatalla, cablearPrisa, pintarPrisa } from './ui/prisa';
 import { formacionesVisibles } from './ui/panelBatalla';
 import { cablearOrden, dibujoDeBandidos, htmlFicha, lejania, nombreDeBandidos, rasgo, rasgos, selloDe } from './ui/fichaMundo';
-import { cablearPanelEjercito, columnaALaPuerta, ejercitosDeLaFaccion, htmlPanelEjercito, peticionesNuevas } from './ui/ejercitos';
+import { cablearPanelEjercito, columnaALaPuerta, ejercitosDeLaFaccion, htmlPanelEjercito } from './ui/ejercitos';
 import { invalidar, olvidarEdicion, pintar, vaciar } from './ui/repintado';
 import { cablearGuarnicion, htmlGuarnicion } from './ui/panelGuarnicion';
 import { htmlInformeDePlaza, nombreDeFaccion } from './ui/interaccionAjena';
@@ -89,7 +88,6 @@ import { esDeBarro, pintarLosa, pintarLosaDeCampamento } from './ui/losasPlaza';
 import { alTocar, mandar } from './ui/ventanaPlaza';
 import { quitarMapa } from './ui/mapaDeRutas';
 import { ordenesAbiertas } from './ui/mercadoMostrador';
-import { nombreDeCaravana } from './ui/flotaLogica';
 import { montarPanelRendimiento } from './ui/panelRendimiento';
 import { cablearVistaCiudad, edificioSeleccionado, elegirEdificio, htmlTooltipEdificio, repintarFicha } from './ui/vistaCiudad';
 import { campamentoEnVista } from './ciudad3d/campamento';
@@ -118,12 +116,11 @@ import type { Relieve } from './mundo/relieve';
 import { VistaMundo3D } from './mundo3d/vista';
 import { navegacionDesdeGrafo, type Navegacion } from './mundo3d/rejilla';
 import { guardarVistaMapa, leerVistaMapa } from './ui/vistaMapaGuardada';
-import { cablearCronica, htmlCronica, reiniciarCronica, soltarCronica } from './ui/cronica';
+import { reiniciarCronica } from './ui/cronica';
 import { actualizarCapaSocial, cambiarLugarDelChat, quitarCapaSocial, susurrarAAmigo } from './ui/capaSocial';
 import { cablearCompania, htmlCompania, pendientesDeCompania, type PestanaCompania } from './ui/compania';
-import { alCambiarAvisos, alLlegarInforme, avisarDeEventos, avisosNoLeidos, hayPeligroSinLeer, historialDeAvisos, mostrar as mostrarAviso, reiniciarAvisos } from './ui/avisos';
-import { htmlInforme, type InformeDeCombate } from './ui/informeCombate';
-import { cablearAvisos, htmlAvisos } from './ui/panelAvisos';
+import { alCambiarAvisos, alLlegarInforme, avisarDeEventos, avisosNoLeidos, hayPeligroSinLeer, mostrar as mostrarAviso, reiniciarAvisos } from './ui/avisos';
+import { ambitoAvisos, cablearAvisos, elegirEnAvisos, htmlAvisos, type ContextoAvisos } from './ui/ventanaAvisos';
 import { cablearColumna, htmlColumna } from './ui/panelColumna';
 import { sitioDePlaza, sitioPersonal } from './ui/almacenPuerta';
 import { cablearCarro, htmlCarro, ventanaDeTrasvase } from './ui/panelAlmacen';
@@ -161,7 +158,6 @@ import { pintarMinimapa } from './ui/minimapaMundo';
 import { comoSeLlama, queHaces } from './ui/queHaces';
 import { aLaPuerta as estaALaPuerta, distanciaAlBorde } from './ui/puerta';
 import { confirmar } from './ui/dialogo';
-import { preguntarPendientes } from './ui/preguntasPendientes';
 import { instalarMenuJugadorMovil } from './ui/menuJugadorMovil';
 import { alrededor, type Zona } from './mundo/zonaMirada';
 import { abrirCarga, cargaAbierta, cargarCatalogoDeCarga, cerrarCarga, type VistaDeCarga } from './ui/pantallaCarga';
@@ -1453,12 +1449,6 @@ function renderPanelJugador(forzar = false): void {
   if (panelJugador === null) { panel.hidden = true; vaciar(panel); return; }
   panel.hidden = false;
   if (forzar) invalidar(panel);
-  if (panelJugador !== 'cronica') soltarCronica();
-  if (panelJugador === 'cronica') {
-    // La crónica del mundo (`ui/cronica.ts`): se pide al abrirla y lo nuevo llega en vivo.
-    pintar(panel, htmlCronica(proyeccion, escaparHtml), () => cablearCronica(panel, () => { if (panelJugador === 'cronica') renderPanelJugador(true); }), 'cronica');
-    return;
-  }
   if (panelJugador === 'compania') {
     // La ventana Compañía (`ui/compania.ts`): el grupo, los amigos y los bloqueados.
     const social = datosSociales();
@@ -1471,15 +1461,20 @@ function renderPanelJugador(forzar = false): void {
   }
   if (panelJugador === 'avisos') {
     const cerrar = (): void => { panelJugador = null; renderPanelJugador(true); };
-    pintar(panel, htmlAvisos(historialDeAvisos(), escaparHtml), () => cablearAvisos(panel, () => renderPanelJugador(), mostrarInforme, cerrar, (punto) => { cerrar(); alternarVistaMapa(true, punto); }), panelJugador);
+    const contexto: ContextoAvisos = {
+      proyeccion, cuerpo: panel, repintar: () => renderPanelJugador(), cerrar, verEnMapa: (punto) => { cerrar(); alternarVistaMapa(true, punto); }, verMision: abrirMision,
+      verPropuestas: () => { elegirEnFaccion('diplomacia'); panelJugador = 'faccion'; renderPanelJugador(true); },
+    };
+    panel.style.setProperty('--faccion', faccionColor(proyeccion.faccionId ?? '', proyeccion.facciones));
+    pintar(panel, htmlAvisos(proyeccion), () => cablearAvisos(contexto), ambitoAvisos());
     return;
   }
   if (panelJugador === 'base') {
     const cerrar = (): void => alternarBase(false), repintar = (): void => renderPanelJugador();
     const contexto: ContextoBase = {
-      proyeccion, cuerpo: panel, ejecutar: ejecutarYRefrescar, repintar, cerrar, irA: irDesdeLaBase, abrirInforme: mostrarInforme,
+      proyeccion, cuerpo: panel, ejecutar: ejecutarYRefrescar, repintar, cerrar, irA: irDesdeLaBase, abrirInforme: abrirAvisos,
       abrirFaccion: (x) => { elegirEnFaccion(x); panelJugador = 'faccion'; renderPanelJugador(true); },
-      abrirCronica: () => { panelJugador = 'cronica'; renderPanelJugador(true); },
+      abrirCronica: () => abrirAvisos('mundo'),
       verEnMapa: (punto) => { cerrar(); alternarVistaMapa(true, punto); },
       ajustes: [
         { nombre: 'Pantalla completa', encendido: Boolean(document.fullscreenElement), hacer: () => void alternarPantallaCompleta() },
@@ -1517,17 +1512,6 @@ function pintarAlertas(barra: HTMLElement, p: ProyeccionJugador): void {
   // en la plaza, lo que le pasa a ella va en su blasón (`renderPanelEdificios`)
   const htmlDeEstados = htmlEstados(p, escaparHtml, !vistaMapaAbierta && Boolean(document.querySelector('.plaza-3d')));
   if (estados && estados.dataset.pintado !== htmlDeEstados) { estados.innerHTML = htmlDeEstados; estados.dataset.pintado = htmlDeEstados; }
-  const sigue = p.ejercitosAvistados.filter((x) => x.teSigue);
-  const alerta = barra.querySelector<HTMLElement>('.jugador-alerta');
-  if (alerta) {
-    alerta.hidden = sigue.length === 0;
-    const quien = sigue.map((x) => `${x.heroeIds.map((id) => nombreDeHeroe(p, id)).join(' y ') || cuantos(x.participantes, 'héroe')}${x.faccionId ? `, de ${nombreDeFaccion(p, x.faccionId)}` : ''}`).join('; ');
-    alerta.textContent = quien && `Te ${sigue.length === 1 ? 'persigue' : 'persiguen'} ${quien}`;
-    alerta.title = 'Una columna ajena va tras la tuya. En el mapa, púlsalo para abrir su ficha (huir o plantar cara).';
-    // En el mapa el aviso lleva a la ficha de quien te persigue (`ui/interaccionAjena.ts`).
-    alerta.style.cursor = sigue.length === 0 ? '' : 'var(--cursor-pulsar)';
-    alerta.onclick = sigue.length === 0 ? null : () => { if (!document.querySelector('.mu-carta')) return; seleccionMapa = { tipo: 'ejercitoAjeno', id: sigue[0]!.id }; renderSeleccionMapa(); };
-  }
   const misiones = barra.querySelector<HTMLElement>('.misiones-badge');
   if (misiones) {
     const n = misionesPorReclamar(p);
@@ -1550,16 +1534,11 @@ function pintarAlertas(barra: HTMLElement, p: ProyeccionJugador): void {
   }
 }
 
-/** El briefing de un combate, encima de lo que haya, hasta que se cierre. */
-function mostrarInforme(informe: InformeDeCombate): void {
-  const proyeccion = estadoCliente.proyeccionUltima;
-  if (!proyeccion) return;
-  document.querySelector('.briefing-fondo')?.remove();
-  const fondo = document.createElement('div');
-  fondo.className = 'briefing-fondo';
-  fondo.innerHTML = `<section class="briefing" role="dialog" aria-label="Informe de combate"><button class="mapa-seleccion-cerrar" type="button" aria-label="Cerrar informe">×</button>${htmlInforme(informe, proyeccion, escaparHtml)}</section>`;
-  fondo.addEventListener('click', (ev) => { if (ev.target === fondo || (ev.target as HTMLElement).closest('.mapa-seleccion-cerrar')) fondo.remove(); });
-  document.body.appendChild(fondo);
+/** Abre Avisos por un informe, por la Crónica o por lo tuyo. */
+function abrirAvisos(que?: Parameters<typeof elegirEnAvisos>[0]): void {
+  elegirEnAvisos(que);
+  panelJugador = 'avisos';
+  renderPanelJugador(true);
 }
 
 /** Desde el rollo: abre Misiones en esa misión. */
@@ -1607,7 +1586,7 @@ function alternarBase(abrir = panelJugador !== 'base'): void {
 document.addEventListener('keydown', (ev) => {
   const t = ev.target as HTMLElement | null;
   if (t && (t.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(t.tagName))) return;
-  if (ev.ctrlKey || ev.metaKey || ev.altKey || document.querySelector('.dialogo-velo, .briefing-fondo')) return;
+  if (ev.ctrlKey || ev.metaKey || ev.altKey || document.querySelector('.dialogo-velo')) return;
   if ((ev.key === 'b' || ev.key === 'B') && !ev.repeat) { ev.preventDefault(); alternarBase(); }
   else if (ev.key === 'Escape' && panelJugador === 'base' && !document.querySelector('.ta-ficha:not([hidden])')) { ev.stopImmediatePropagation(); alternarBase(false); }
   // con una ventana de la puerta abierta, Esc la cierra
@@ -2785,18 +2764,8 @@ async function refrescarDatosJuego(): Promise<void> {
   if (!respuesta.sinHeroe) {
     tenirEstandarte(colorMio(respuesta));
     abrirPresencia(estadoCliente.gameIdActivo);
-    // El Líder de un ejército «decide yo» tiene 10 s para contestar: se le avisa por sondeo hasta que el backend le mande el evento (`columna.union_pedida`).
-    for (const x of peticionesPorAvisar(respuesta)) {
-      mostrarAviso(`${nombreDeHeroe(respuesta, x.heroeId)} pide unirse a tu ejército en preparación (botón «Salir al mundo» / «Salir»).`, true);
-    }
-    for (const x of peticionesNuevas(respuesta)) {
-      mostrarAviso(`${nombreDeHeroe(respuesta, x.heroeId)} pide unirse a tu ejército: ${Math.max(0, Math.ceil((x.expiraEn - respuesta.instante) / 1000))} s para contestar, en Ejército.`, true);
-    }
     actualizarSeguimiento(respuesta, (texto) => mostrarAviso(texto));
-    preguntarPendientes(respuesta, (id) => nombreDeHeroe(respuesta, id), (id) => {
-      const c = respuesta.caravanas.find((x) => x.id === id);
-      return c ? `«${nombreDeCaravana(c)}»` : 'una caravana de tu columna';
-    }, ejecutarYRefrescar);
+    pintarPrisa();
     repostarAlEntrar(respuesta);
     fijarCanalesTiempoReal(canalesDe(respuesta));
     // el final de un cerco va encima de la pantalla que haya, y sale de sus eventos
@@ -3069,25 +3038,7 @@ function mostrarServidorReiniciando(): void {
 const ENTRAR_EN_S = 10;
 function alAsignarBatalla(b: Batalla): void {
   const ataco = !!b.iniciadaPor && b.iniciadaPor === estadoCliente.proyeccionUltima?.heroeId;
-  avisoDeBatalla(b, ataco ? 'Vas a la batalla' : '¡Te atacan!', 'Entrar en la batalla', ENTRAR_EN_S);
-}
-
-/** El aviso fijo arriba para entrar en una batalla asignada; uno a la vez. Con `segundos`, cuenta atrás y entra solo al acabar. */
-function avisoDeBatalla(b: Batalla, texto: string, boton: string, segundos = 0): void {
-  document.querySelector('#aviso-batalla')?.remove();
-  document.body.insertAdjacentHTML('beforeend', `<div id="aviso-batalla" class="login-card" style="position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:950;display:flex;gap:12px;align-items:center;padding:10px 14px">
-    <span>${texto}<span class="aviso-batalla-cuenta"></span></span><button class="btn-primary" type="button">${boton}</button></div>`);
-  const aviso = document.querySelector('#aviso-batalla')!, cuenta = aviso.querySelector('.aviso-batalla-cuenta')!;
-  let quedan = segundos, reloj = 0;
-  const entrar = () => { clearInterval(reloj); aviso.remove(); abrirLaBatalla(b); };
-  aviso.querySelector('button')!.addEventListener('click', entrar);
-  if (!segundos) return;
-  cuenta.textContent = `: entras en ${quedan} s`;
-  reloj = window.setInterval(() => {
-    if (!aviso.isConnected) return clearInterval(reloj);
-    if (--quedan <= 0) return entrar();
-    cuenta.textContent = `: entras en ${quedan} s`;
-  }, 1000);
+  avisarDeTuBatalla(ataco ? 'Vas a la batalla' : '¡Te atacan!', ENTRAR_EN_S, () => abrirLaBatalla(b));
 }
 
 /** En batalla: el mundo está desmontado (Víctor, 2026-12-16) y no se vuelve a montar hasta salir de ella. */
@@ -3130,10 +3081,17 @@ function arrancar(): void {
   alCargarSigilos(() => { const p = estadoCliente.proyeccionUltima; if (p) void dibujarPantallaSegunModo(p); });
   alEventoTiempoReal(alEventoDelServidor);
   alTickDeMundo(alEventoDelServidor); // el tick del reloj de mundo avisa de que hay que pedir la proyección (backend 4e037c4)
-  alLlegarInforme(mostrarInforme);
-  cablearAvisoSaqueo({
-    unirse: (battleId) => ejecutarYRefrescar('unirseABatalla', { heroeId: estadoCliente.proyeccionUltima!.heroeId, battleId }),
-    cancelar: (battleId) => ejecutarYRefrescar('cancelarBatalla', { battleId }), escapar: escaparHtml,
+  alLlegarInforme(abrirAvisos);
+  cablearPrisa({
+    ejecutar: ejecutarYRefrescar, abrirAvisos: () => abrirAvisos(), alCambiar: () => renderPanelJugador(),
+    verEjercito: (id) => {
+      const e = estadoCliente.proyeccionUltima?.ejercitosAvistados.find((x) => x.id === id);
+      if (!e) return;
+      if (panelJugador !== null) { panelJugador = null; renderPanelJugador(true); }
+      if (!document.querySelector('.mu-carta')) return alternarVistaMapa(true, e.posicionActual);
+      seleccionMapa = { tipo: 'ejercitoAjeno', id };
+      renderSeleccionMapa();
+    },
   });
   alSesionReemplazada(mostrarSesionReemplazada);
   alServidorReiniciando(mostrarServidorReiniciando);

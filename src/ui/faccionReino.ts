@@ -11,7 +11,7 @@ import { apuroDe, misCiudades, SIN_CIUDADES } from './faccionCiudades';
 import { conSigno, dibujoDeLazo, dibujoDeTrato, escudo, ir, LAZO, lista, ROMANO, type PestanaDeFaccion } from './faccionComun';
 import { CLASE, dibujoDeCiudad, PROPUESTA } from './faccionDiplomacia';
 import { porMeritos } from './faccionGente';
-import { alianzasActivas, claseDe, deClase, miFaccion, nombreDeFaccion, ofrecenPaz, plazo, propuestas, reglasReputacion, soyRey, trataYo, tratoCon, tratos, type Clase } from './faccionLogica';
+import { alianzasActivas, claseDe, deClase, miFaccion, nombreDeFaccion, ofrecenPaz, plazo, propuestas, reglasReputacion, soyRey, trataYo, tratoCon, tratos, type Clase, TITULO } from './faccionLogica';
 import { cuantosSaberes, htmlLoProximo, saberPorAprender } from './faccionSaber';
 import { porCobrar } from './faccionTablon';
 import { nombreDeHeroe } from './nombres';
@@ -120,7 +120,6 @@ function liga(p: ProyeccionJugador, f: Faccion): string {
     <p class="fa-pie">${L.tieneVasallaje ? 'Os une el vasallaje.' : 'Os une la alianza.'} ${L.granReyId === f.id ? 'Vuestro Rey es Gran Rey.' : L.granReyId ? `El Gran Rey es el de ${escapar(nombreDeFaccion(p, L.granReyId))}.` : ''}</p>`;
 }
 
-const TITULO: Record<string, string> = { faccionMasGrande: 'La más grande', mayorPoderEconomico: 'La más rica', mayorEjercito: 'Mayor ejército', granRey: 'Gran Rey', mecenasAedas: 'Mecenas de los Aedas' };
 const titulos = (p: ProyeccionJugador): string => `${cinta('Títulos del mundo')}<div class="fa-tits">${Object.entries(TITULO).map(([id, t]) => {
   const de = p.titulos?.find((x) => x.tituloId === id)?.poseedorId, mio = de === p.faccionId;
   return `<span class="${mio ? 'si' : ''}">${dibujoA(`ti-${id}${mio ? '-oro' : ''}`, 62)}<b>${t}</b><small>${mio ? 'Vosotros' : de ? escapar(nombreDeFaccion(p, de)) : 'De nadie'}</small></span>`;

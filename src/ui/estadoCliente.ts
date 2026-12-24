@@ -33,6 +33,14 @@ export function ritmoDelMundo(): number {
   return ritmoMundo;
 }
 
+/** La fecha real (ms) de un instante del mundo, sabiendo cuál es el de ahora. */
+export const fechaReal = (instante: number, ahora: number): number => Date.now() - (ahora - instante) / ritmoMundo;
+/** El día de una fecha real, por su distancia a hoy: «Hoy», «Ayer», «Hace 3 días». */
+export function diaDe(fecha: number): string {
+  const dias = Math.round((new Date().setHours(0, 0, 0, 0) - new Date(fecha).setHours(0, 0, 0, 0)) / 86_400_000);
+  return dias < 1 ? 'Hoy' : dias === 1 ? 'Ayer' : `Hace ${dias} días`;
+}
+
 /** Un plazo de mundo (ms) dicho en tiempo REAL: «5 s», «2 min», «3 h», «2 d». */
 export function textoEnTiempoReal(msDeMundo: number): string {
   const s = Math.max(0, Math.ceil(msDeMundo / ritmoMundo / 1000));

@@ -11,7 +11,7 @@ import { BOTON_MENU_JUGADOR } from './menuJugadorMovil';
 // Tecnología ya no tiene botón: es una pestaña de la Facción (Víctor, 2026-11-03: «las tecnologías afectan al jugador a través de la Facción»).
 // Héroe, Escuadras y Carro son desde la 0.161.0 una sola ventana, la Base personal (`basePersonal.ts`; también con la tecla B).
 // La Crónica no tiene botón en la barra desde la 0.266.2: se abre desde el menú del avatar, junto a «Cerrar sesión» (Víctor, 2026-12-14).
-export type PanelJugador = 'base' | 'faccion' | 'misiones' | 'compania' | 'avisos' | 'cronica';
+export type PanelJugador = 'base' | 'faccion' | 'misiones' | 'compania' | 'avisos';
 
 const BOTONES: [PanelJugador, string][] = [
   ['base', 'Base'],
@@ -33,8 +33,6 @@ const ICONO: Record<PanelJugador | 'mapa' | 'asentamiento', string> = {
   compania: '<path d="M3 5h7v6a3.5 4 0 0 1-7 0z"/><path d="M14 9h7v6a3.5 4 0 0 1-7 0z"/>',
   // campana
   avisos: '<path d="M6 17V11a6 6 0 0 1 12 0v6l2 2H4z"/><path d="M10 21h4"/>',
-  // rollo de papiro: la crónica del mundo que cantan los Aedas
-  cronica: '<path d="M7 4h11a2 2 0 0 1 0 4H7"/><path d="M7 4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h11a2 2 0 0 0 0-4H7"/><path d="M7 4a2 2 0 0 1 0 4M9 11h7M9 13.5h5"/>',
   // mapa plegado
   mapa: '<path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/>',
   // muralla con su torre y su puerta (la ventana de la plaza)
@@ -69,7 +67,6 @@ export function htmlBarraJugador(p: ProyeccionJugador, e: (valor: string) => str
   return `<header class="jugador-barra">
     <span class="jugador-quien"><strong>${e(p.heroe.displayName)}</strong><small>${e(dondeEstas(p))}</small></span>
     <div class="jugador-estados" aria-label="Estados activos"></div>
-    <div class="jugador-alerta" role="status" hidden></div>
     <nav class="jugador-botones" aria-label="Menús del jugador">
       ${BOTONES.map(([id, nombre]) => `<button type="button" data-panel-jugador="${id}" title="${id === 'base' ? 'Base personal (B)' : nombre}" aria-label="${nombre}">${imagen(id)}<span class="jugador-nombre">${nombre}</span>${id === 'avisos' ? '<b class="jugador-badge" hidden></b>' : id === 'compania' ? '<b class="jugador-badge compania-badge" hidden title="Invitaciones y peticiones pendientes"></b>' : id === 'misiones' ? '<b class="jugador-badge misiones-badge" hidden title="Misiones cumplidas por reclamar"></b>' : ''}</button>`).join('')}
       <button type="button" data-ver-mapa title="Mapa: la visión que tienes, con zoom libre (solo para mirar)" aria-label="Mapa">${imagen('mapa')}<span class="jugador-nombre">Mapa</span></button>

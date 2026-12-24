@@ -142,3 +142,6 @@ export function lasDemas(p: ProyeccionJugador): Faccion[] {
   ids.delete(p.faccionId ?? '');
   return [...ids].map((id) => laFaccion(p, id)!).sort((a, b) => Number(a.derrotadaPor !== undefined) - Number(b.derrotadaPor !== undefined) || ciudadanosDe(p, b.id) - ciudadanosDe(p, a.id) || a.nombre.localeCompare(b.nombre));
 }
+
+/** Los títulos del mundo, por su id. */
+export const TITULO: Record<string, string> = { faccionMasGrande: 'La más grande', mayorPoderEconomico: 'La más rica', mayorEjercito: 'Mayor ejército', granRey: 'Gran Rey', mecenasAedas: 'Mecenas de los Aedas' };
