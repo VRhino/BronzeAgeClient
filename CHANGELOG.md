@@ -3,6 +3,18 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.111] — 2026-12-24 · La máquina que ataca
+
+Novedades:
+- Cuando la máquina asalta un fuerte o una ciudadela, empuja sus torres, lleva sus escalas a los tramos de muralla con menos defensa y manda gente a romper una puerta.
+- Reparte las escalas por tramos distintos para que la defensa tenga que dividirse; si al llegar el tramo está muy defendido, prueba otro cercano.
+- Los que suben limpian primero lo alto de su escala o su torre y luego van a tomar la puerta más cercana para abrirla a los de fuera.
+- Si le tiran una escala, la vuelve a levantar mientras le quede gente.
+- Su caballería espera fuera hasta que hay una puerta abierta, y sus arqueros cubren desde fuera a los que suben.
+- Nunca toca una escala o una torre que un jugador ya ha ido a coger.
+
+Servidor: `servidor-batalla/ia.ts` (`asaltar`, `elegirTramo`, `cubrir`, cifras en `ASALTO`); las órdenes de escalas y torres de `muro.ts` aceptan la de la IA (`heroe` null). Docs en `docs/Batallas_Por_Individuos.md` §11; pruebas en `pruebas/batallaAsalto.test.ts`.
+
 ## [0.271.110] — 2026-12-24 · Las torres de asedio
 
 Novedades:

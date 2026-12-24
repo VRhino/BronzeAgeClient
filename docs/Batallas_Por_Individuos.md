@@ -301,7 +301,7 @@ Cifras en `servidor-batalla/torres.ts` (`TORRE`, por ajustar jugando); lo demás
   que se apoya, una puerta que golpean: `amenazas` en `ia.ts`), repartidas, y tiran a los que empujan una torre si los tienen a tiro, antes
   que a otro blanco; y manda una
   escuadra de a pie a lo alto del muro del sitio adonde va o donde está (en `repartir`, tras las de las escalas). El uso de las torres por la IA
-  del atacante queda para la fase 4.
+  del atacante es la fase 4 (§11).
 
 `pruebas/batallaTorres.test.ts`: desde su base, con una escuadra de arqueros llega (y a los que empujan no les da) y con dos cae casi al llegar;
 20 hombres a 1 m/s y 10 más despacio; cuántas hay y solo en un sitio marcado y libre; por el puente de 5 en fondo y arriba en formación; si
@@ -311,3 +311,35 @@ Cuánto tarda en el fuerte, desde que empieza la batalla hasta que baja el puent
 ella, en su campamento): andando, 406 s en llegar a ella y 135 s de empuje (9 min); a la carrera, 186 s y 135 s (5 min 20 s).
 Coste, 15 contra 15 en el fuerte (1200 s), medido a la vez que la fase 2 en el mismo PC: 13,4 ms por paso de media y p95 40,3 contra
 14,6 y 44,1 sin torres, así que no cuesta más.
+
+## 11. La máquina que ataca (fase 4, 0.271.111)
+
+Solo en las batallas con muro (`batalla.pisos`: fuerte y ciudadela); las demás no cambian. Todo en `servidor-batalla/ia.ts` (`asaltar`,
+`elegirTramo`, `cubrir`; cifras en `ASALTO`, por ajustar jugando). Las órdenes de escalas y torres de `muro.ts` aceptan `heroe` null: la de la
+IA, que no pasa por `ordenar`.
+
+- **Reparto.** Cada 2 s, antes de las puertas y las banderas: una escuadra de a pie por torre (la más cercana; la que ya empuja, a su sitio, el
+  más cercano), una por juego de escalas mientras quede al menos otra para la puerta, que rompe como antes. Van a por la torre o el juego a la
+  carrera mientras no tienen enemigos a 60 m (`IA.formar`). Nunca coge lo que coge o lleva una
+  escuadra de un humano, ni manda a esas escuadras.
+- **El tramo.** Para cada juego que lleva, de los tramos del muro de fuera que valen (`sitioDeEscala`), el de menos defensores a 20 m, sin irse
+  más de 120 m más lejos que el más cercano y lejos (40 m) de las otras vías, para que la defensa se reparta. Al llegar a 40 m del pie, si
+  tiene 8 o más defensores, busca otro a menos de 60 m con la mitad o menos; una vez.
+- **Arriba.** Con defensores a 20 m, a por ellos (limpiar la cabeza de su subida); si no, al torreón de la puerta de fuera más cercana que no
+  es suya: tomado, la puerta se abre (`mandarPuertas`) y entran los de fuera. Abajo, por cada escala puesta o torre arrimada, la escuadra de a
+  pie más cercana (a 70 m) sube por ella.
+- **Escala caída.** Vuelve al suelo y la coge de nuevo la escuadra de a pie más cercana que no esté en lo alto del muro (desde allí no llega)
+  si queda otra para la puerta; si no, sigue a la puerta.
+- **Tiradores.** Sin nadie a tiro, se acercan desde fuera a la vía más cercana hasta tener a tiro lo alto del muro de allí.
+- **Caballería.** Espera junto a su bandera mientras no haya una puerta de fuera abierta o rota.
+
+`pruebas/batallaAsalto.test.ts`: no le quita a un humano el juego al que va; lleva el suyo al tramo con menos defensores; su caballería espera.
+Diez asaltos entre máquinas, 15 contra 15 (`hoplitas`, `arqueros` y `espadachines` por héroe), hasta 1500 s, con las vías por su primer momento
+(s): en el fuerte, una escala puesta a los 121, la torre empujada a los 176 y arrimada a los 311, el primero arriba a los 265-298 y la puerta
+tomada o rota en 4 de 5 (545-760); en la ciudadela, las dos torres empujadas a los 129 y arrimadas a los 265, una puerta rota a los 144, una
+escala puesta a los 162, el primero arriba a los 286 y una puerta tomada en 1 de 5. Gana el defensor las diez: en el fuerte, 4 por aniquilación
+(614-1211 s) y 1 por tiempo; en la ciudadela, 1 por aniquilación (869 s) y 4 por tiempo. Ninguna escuadra parada sin motivo (60 s sin moverse
+con orden de ir y sin enemigo a 40 m). Sin ajustar el equilibrio.
+Coste, 15 contra 15 en el fuerte, medido seguido contra la fase 3 en el mismo PC: 17,0 ms por paso de media y p95 51 contra 12,5 y 31; pero la
+batalla es otra (en la fase 3 la máquina no asaltaba y apenas se peleaba): lo nuevo (`asaltar` y `cubrir`) se lleva 639 ms de 59 s, el 1,1 %.
+
