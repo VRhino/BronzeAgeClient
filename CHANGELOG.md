@@ -3,6 +3,14 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.118] — 2026-12-24 · Cargas dibujadas
+
+Novedades:
+- Las pantallas de carga estrenan diecinueve escenas dibujadas, una para cada consejo: la muralla con sus puertas, la caravana con escolta, el campamento de noche, la taberna…
+- Con el móvil tumbado, el título y el consejo ya no tapan el dibujo.
+
+- `public/carga/`: una imagen WebP por consejo, con su mismo id, en lugar de las nueve fotos que solo usaba la carga. Las tres del fondo de la entrada se quedan. Cómo se dibujan: `docs/Pantallas_De_Carga.md`.
+
 ## [0.271.117] — 2026-12-24 · Las tierras, también en las rutas
 
 Novedades:

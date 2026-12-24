@@ -24,7 +24,7 @@ Código: `src/ui/pantallaCarga.ts`. La abre y la cierra el router de pantallas (
 Los consejos y sus imágenes están en **`public/carga/`**:
 
 - `public/carga/consejos.json`: el catálogo.
-- `public/carga/img/`: las imágenes (JPEG de 1600 × 900).
+- `public/carga/img/`: las imágenes (WebP de 1920 × 1080).
 
 El cliente lee `consejos.json` en tiempo de ejecución (`<base>/carga/consejos.json`, sin caché), así que **se cambia sin recompilar**. Si no
 llega o no vale, la pantalla sale igual, con la barra y sin consejo.
@@ -34,13 +34,13 @@ llega o no vale, la pantalla sale igual, con la barra y sin consejo.
   "version": 1,
   "imagenes": {
     // id de la imagen → su archivo, relativo a carga/ (o una URL completa), y una descripción para lectores de pantalla
-    "plaza-muralla": { "archivo": "img/plaza-muralla.jpg", "descripcion": "La muralla de piedra de cerca" }
+    "muralla-puertas": { "archivo": "img/muralla-puertas.webp", "descripcion": "Una muralla de piedra con tres puertas" }
   },
   "consejos": [
     {
       "id": "muralla-puertas",              // único
       "texto": "Cada puerta es una abertura en la muralla…",
-      "imagen": "plaza-muralla",            // un id de `imagenes`; sin él, fondo liso
+      "imagen": "muralla-puertas",          // un id de `imagenes`; sin él, fondo liso
       "vistas": ["asentamiento", "mundo"],  // dónde sale: mundo | asentamiento | campamento | pueblo; vacío o sin él, en todas
       "activo": true                        // false lo aparta sin borrarlo
     }
@@ -54,10 +54,14 @@ la partida sale cualquiera.
 
 ## Las imágenes de ahora
 
-Doce, cada una elegida para su consejo. Seis son del **mundo en 3D del cliente** (el mundo acordado, sin niebla ni interfaz; 2026-12-24):
-`mundo-ciudad`, `mundo-columna`, `mundo-llano`, `mundo-pueblos`, `mundo-campamento` y `mundo-cala`. Otras seis son de la **vista 3D de la plaza**
-con ciudades reales del motor (`pruebas/ciudad3d/`): `plaza-ciudad`, `plaza-muralla`, `plaza-centro`, `plaza-pueblo`, `plaza-campamento` y
-`plaza-aldea`.
+Una por consejo, con su mismo id: **escenas dibujadas** con las figuras, las tropas y los edificios de la interfaz (2026-12-24). Lo importante va en la
+mitad de arriba y en el tercio del centro: abajo están el título, el consejo y la barra, y en un móvil de pie solo se ve el centro.
+
+El programa que las dibuja está en los ficheros del proyecto, `interfaz-cliente/cargas/fuente/`: `node hacer.js <carpeta de la maqueta> <salida> [id…]`
+deja cada escena en PNG y, en `<salida>/webp/`, como va aquí. Un consejo nuevo pide su escena en `escenas.js`.
+
+Quedan tres fotos de la vista 3D de la plaza, que son el fondo de las pantallas de entrada (`src/estilos/entrada.css`): `plaza-muralla.jpg`,
+`plaza-ciudad.jpg` y `plaza-campamento.jpg`.
 
 ## Editarlos desde el cliente de administración
 

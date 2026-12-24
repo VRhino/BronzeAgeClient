@@ -247,7 +247,13 @@
   .ent-nicho:only-child { width: 190px; }
   .ent-nicho .figura, .ent-tantas .figura, .ent-nicho:only-child .figura { zoom: 0.5; }
   .ent-hueco { padding-top: 14px; }
-  .carga-pie h1 { margin-bottom: 12px; }
+  .carga-imagen { background-position: 50% 100%; }
+  .carga-pie h1 { margin-bottom: 7px; font-size: 21px; }
+  .carga-pie .ent-rollo > div { padding: 6px 16px 7px; }
+  .carga-consejo h2 { display: none; }
+  .carga-consejo p { margin-top: 0; }
+  .carga-camino { height: 74px; }
+  .carga-anda .figura { zoom: 0.5; }
   .carga-consejo { width: min(620px, 84vw); }
   .ent-estela { padding: 10px 18px 12px; gap: 6px; }
   .ent-estela .dibujo { width: 126px; height: 82px; }
