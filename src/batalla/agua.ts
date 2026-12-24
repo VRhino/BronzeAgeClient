@@ -99,7 +99,7 @@ const tic = () => (reloj.uTiempo.value = (performance.now() / 1000) % 3600);
 const CICLO = 4;
 
 /** El material de la lámina (atributos `profundidad`: lo que cubre, con signo; `orilla`; `corriente`, m/s; `rapido`; `mar`; `oscurece`). */
-export function materialDelAgua(): THREE.MeshLambertMaterial {
+function materialDelAgua(): THREE.MeshLambertMaterial {
   const m = new THREE.MeshLambertMaterial({ color: 0xffffff, transparent: true, depthWrite: false });
   const u = {
     ...reloj, uSol: { value: SOL },

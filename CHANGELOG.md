@@ -3,6 +3,16 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.127] — 2026-12-24 · La ciudad junto al río, con su puente
+
+Novedades:
+- La batalla en una ciudad que cruza un río se juega con su puente: un tablero de madera sobre pilas de piedra, siempre por encima del agua, por el que pasan las tropas.
+- Junto a un río o al mar, el agua cierra la ciudad donde no hay muralla: lo de dentro queda dentro, y el suelo de la ciudad baja a la orilla sin escalón.
+- Ya no crecen árboles atravesando la muralla ni en medio de los caminos.
+- Los caminos anchos se ven empedrados y ya no como dos sendas cruzadas.
+
+Cliente: el plano de la plaza lee el agua del recorte (`aguaDelPlano`, `batalla/campo/plaza.ts`): cierra el anillo abierto a un río o al mar y da los puentes de las calles que lo cruzan (`puentesDe`), con la altura de su tablero en `tableroDe` (1,2 m sobre el agua más alta de su huella y 10 m de rampa en cada punta), que dibuja `pintarPlaza` y pisa `Vista` (`alturaDePuente`). El campo se centra en la muralla y el atacante (`centroDeCampo`), con el río donde lo pinta el mundo (`fondo_del_valle: 0`), y `asentarPlaza` vuelve a la orilla de antes en 24 m y deja llana la calle en las puntas de cada puente. `enElPueblo` cuenta el muro y las calles. `redDeCalles`: el camino de dos celdas es calzada. En la mesa de batalla, `?tipo=asedio&ciudad=` (`pruebas/batalla/ciudadesNuevas.ts`), nueve ciudades de prueba salidas de las reglas nuevas del trazado, con campos de 1.000 y 1.300 m; el lado del campo lo pone el recorte del motor, que hoy manda el de 1.000. Pruebas: `batallaPuente.test.ts`, `batallaPlazaComoLaVisita.test.ts` y `ciudad3d.test.ts`.
+
 ## [0.271.126] — 2026-12-24 · Las ciudades grandes ya no cuelgan la página
 
 Novedades:

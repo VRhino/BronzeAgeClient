@@ -433,7 +433,7 @@ function hacerPlano(m: Extract<BattleTicket['mapa'], { case: 'mapaAsentamiento' 
 }
 
 /** El ancho del tablero de un puente (m): dos celdas. */
-export const ANCHO_DE_PUENTE = 27;
+const ANCHO_DE_PUENTE = 27;
 
 /** Los puentes de las calles `calles` (ul del plano): cada grupo de sus celdas que caen en el `agua`, a lo largo de su calle, alargado hasta
  * pisar tierra firme a cada lado y unos metros más. */
@@ -495,7 +495,7 @@ export function alturaDePuente(f: Pick<Plaza, 'puentes'>, x: number, y: number, 
 
 /** ¿Hay agua en el punto `q` (m) del plano de la plaza `m`? La del recorte de su foto: lago o mar (la muestra más cercana) o un río, con su
  * ancho. Null sin recorte. */
-export function aguaDelPlano(m: Extract<BattleTicket['mapa'], { case: 'mapaAsentamiento' }>['value']): ((q: P) => boolean) | null {
+function aguaDelPlano(m: Extract<BattleTicket['mapa'], { case: 'mapaAsentamiento' }>['value']): ((q: P) => boolean) | null {
   const rel = m.recorte?.relieve;
   if (!rel || !m.centro) return null;
   const u = (v: bigint | undefined) => Number(v ?? 0n) / 1000, e = PARAMETROS.escala_campo, cx = u(m.centro.x), cy = u(m.centro.y), ox = u(rel.origen?.x), oy = u(rel.origen?.y), paso = rel.paso / 1000;
