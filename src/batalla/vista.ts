@@ -15,10 +15,10 @@ import { EXPULSADO, MODOS, VERSION, type BanderaVisto, type BloqueVisto, type Ca
 import { campoDelTicket } from './campo/ticket';
 import { alturaDelCampo, type Campo } from './campo/generador';
 import { trazadoDelTicket } from './campo/pueblo';
-import { esBandidos1 } from './campo/bandidos';
+import { ESCENA_BANDIDOS_1, escenaDeBandidos } from './campo/bandidos';
 import { claveDeConsejos, consejoDe, CONSEJOS, type Consejos } from './consejos';
 import { CALIDADES, type Calidad, Vista3D } from './vistaCampo';
-import { carro as carroDelMundo, soldado, Tropel } from '../mundo3d/figuras';
+import { soldado, Tropel } from '../mundo3d/figuras';
 import { anotarPerdidas, atacadas, avisosDe, avisosDeBanderas, avisosDeCarros, avisosDeSuministros, elegir, entre, PERDIDA_MS, type Perdida, type Toma } from './estado';
 import { Minimapa } from './minimapa';
 import { antesDeLaHuella, antesDeX, bandaConFlecha, centroDe, LADOS_DEL_CODO, delMismoTipo, enRecuadro, enMarchaDe, esDoble, juntarGrupo, gruposAlSoltar, marcasDeGrupos, mismaSeleccion, moverCarta, ociosas, ordenDeCartas, purgarGrupos, siguiente, todas, tramosDeRuta, viva, type Grupos } from './seleccion';
@@ -41,6 +41,7 @@ import { bajoElDedo, botonDelToque, TEMBLOR } from './tacto';
 import { htmlTab } from './tab';
 import { Gizmos } from './gizmos';
 import { nombreDeClase } from '../ui/clasesHeroe';
+import { carroConBuey, hogueraDeSenales } from './decorados';
 import { dibujo, dibujoA } from '../dibujos/dibujos';
 import { escapar, letrero } from '../ui/piezas';
 import '../estilos/batalla.css';
@@ -77,7 +78,7 @@ function difuminado(): THREE.Texture {
   return new THREE.CanvasTexture(c);
 }
 /** El dibujo de cada aviso, por lo que dice. */
-const DIBUJO_DE_AVISO: [RegExp, string][] = [[/carro/, 'b-carro'], [/suministro/, 'b-suministro'], [/base|bandera/, 'b-bandera'], [/huye/, 'b-rendir'], [/caído|salido/, 'calavera'], [/vacila/, 'peligro'], [/se rehace/, 'moral3'], [/cede|recupera|a tu mando/, 'b-ceder']];
+const DIBUJO_DE_AVISO: [RegExp, string][] = [[/hoguera/, 'hoguera'], [/carro/, 'b-carro'], [/suministro/, 'b-suministro'], [/base|bandera/, 'b-bandera'], [/huye/, 'b-rendir'], [/caído|salido/, 'calavera'], [/vacila/, 'peligro'], [/se rehace/, 'moral3'], [/cede|recupera|a tu mando/, 'b-ceder']];
 /** Los avisos: como mucho 3 a la vez, 2 s cada uno (Víctor, 2026-12-14). */
 const AVISOS_A_LA_VEZ = 3, AVISO_MS = 2000;
 /** Dónde se guardan las teclas cambiadas. */
@@ -244,9 +245,9 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
   const elegidos = new Set<string>();
   /** El orden de las cartas de la barra (ids de escuadras y carros): el que dejó el jugador al arrastrarlas o al guardar grupos. */
   let ordenCartas: string[] = [];
-  /** Los carros tuyos elegidos (caravana): se eligen junto a las escuadras, y el clic derecho al suelo los lleva. */
+  /** Los carros tuyos elegidos (caravana; los de un campamento de bandidos no se mandan): se eligen junto a las escuadras, y el clic derecho al suelo los lleva. */
   const carrosElegidos = new Set<string>();
-  const carrosTuyos = () => (info ? carros.filter((c) => c.dueno === info!.lado && !c.asegurado && (!c.tiene || c.tiene === info!.heroe)) : []);
+  const carrosTuyos = () => (info && !escena ? carros.filter((c) => c.dueno === info!.lado && !c.asegurado && (!c.tiene || c.tiene === info!.heroe)) : []);
   /** Los carros elegidos que sabe el servidor: al cambiar se le dicen, para que nadie más de tu bando los mande mientras los tengas. */
   let carrosDichos = '';
   /** Hasta cuándo (ms) parpadea la carta de cada escuadra atacada, y lo recién perdido por cada una (la barra de hombres). */
@@ -382,6 +383,7 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
       marcoDespliegue.geometry = marcoSobreElCampo(campo, m.campo.despliegue, 1.5);
       minimapa.orientar(p, m.campo.spawns[m.campo.lado === 'atacante' ? 'defensor' : 'atacante']);
       minimapa.miLado = m.campo.lado;
+      minimapa.llegadas = m.campo.llegadas;
     }
     else if ('paso' in m) {
       paso = m.paso;
@@ -394,7 +396,7 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     if (('campo' in m || 'paso' in m) && paso?.heroes) heroes = paso.heroes;
     if (!paso || !('campo' in m || 'paso' in m)) return;
     [antes, ahora] = [ahora, { t: performance.now(), bloques: paso.bloques }];
-    if (antes && info) for (const a of avisosDe(antes.bloques, ahora.bloques, info.lado)) avisar(a);
+    if (antes && info) for (const a of avisosDe(antes.bloques, ahora.bloques, info.lado, escena ? (escena.trampa ? '¡Emboscada!' : 'Les llegan refuerzos.') : undefined)) avisar(a);
     if (antes && info) {
       for (const id of atacadas(antes.bloques, ahora.bloques, info.lado)) ataques.set(id, ahora.t + ATAQUE_MS);
       anotarPerdidas(perdidas, antes.bloques, ahora.bloques, ahora.t);
@@ -451,7 +453,7 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
   /** Un aviso que pasa, en cinta junto al minimapa: verde si es bueno para ti, rojo si es malo; como mucho 3, 2 s cada uno. */
   function avisar(texto: string): void {
     const d = document.createElement('div'), lista = $('.batalla-avisos');
-    d.className = `bt-cinta${/^(¡El enemigo huye|Has |.* se rehace)/.test(texto) ? ' buena' : /huye!|ha caído|te ha quitado|^El enemigo/.test(texto) ? ' mala' : ''}`;
+    d.className = `bt-cinta${/^(¡El enemigo huye|Has |.* se rehace)/.test(texto) ? ' buena' : /huye!|ha caído|te ha quitado|^El enemigo|^Se ha escapado/.test(texto) ? ' mala' : ''}`;
     d.innerHTML = `${dibujo(DIBUJO_DE_AVISO.find(([que]) => que.test(texto))?.[1] ?? 'avisos')}<span>${escapar(texto)}</span>`;
     lista.append(d);
     while (lista.children.length > AVISOS_A_LA_VEZ) lista.firstElementChild!.remove();
@@ -505,6 +507,8 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
   };
   /** Los consejos del campamento de bandidos de nivel 1 (`consejos.ts`), con los que ya hiciste en otras batallas. */
   let consejos: Consejos | null = null;
+  /** La escena del campamento de bandidos, si la tiene: su objetivo, en la preparación, y el aviso de los que salen de donde no se veían. */
+  const escena = escenaDeBandidos(op.ticket);
   /** Elige `ids` (sumándolas a las que ya hay, o en su lugar) y rehace el HUD. */
   const poner = (ids: string[], sumar = false) => {
     if (!sumar) [elegidos, carrosElegidos].forEach((x) => x.clear());
@@ -783,12 +787,11 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
       f.barra.dibujada = clave;
     }
   }
-  /** Un carro: el de las caravanas del mundo con su buey delante (+z), a la escala de los soldados y algo más grande para que se vea y se
-   * pueda pinchar; su lona, con material propio para teñirla del dueño. */
+  /** Un carro de bueyes con el buey delante (+z), del tamaño del de las caravanas del mundo a la escala de los soldados por 1,5, para que se
+   * vea y se pueda pinchar; su lona, con material propio para teñirla del dueño. */
   function nuevoCarro(): { grupo: THREE.Group; lona: THREE.MeshLambertMaterial } {
-    const lona = new THREE.MeshLambertMaterial(), grupo = carroDelMundo(true, 'buey', lona);
-    grupo.scale.setScalar(ESCALA_SOLDADO * 1.5);
-    return { grupo, lona };
+    const lona = new THREE.MeshLambertMaterial({ flatShading: true });
+    return { grupo: carroConBuey(lona), lona };
   }
 
   /** El rectángulo de despliegue de tu placa, mientras no empieza. */
@@ -817,7 +820,7 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
   /** Los suministros del último paso y, por cada uno, su casita en el campo (el aro de su zona, las paredes y el tejado). Casitas y no
    * banderas: las banderas son los puntos de captura, con su asta. */
   let suministros: SuministroVisto[] = [], banderas: BanderaVisto[] = [];
-  const mastiles = new Map<string, { aro: THREE.Mesh; pano: THREE.Mesh }>();
+  const mastiles = new Map<string, { aro: THREE.Mesh; pano?: THREE.Mesh; llama?: THREE.Object3D; humo?: THREE.Object3D[] }>();
   const casitas = new Map<string, { aro: THREE.Mesh; tejado: THREE.Mesh }>();
   /** Los gizmos (F11, `gizmos.ts`): se crean la primera vez que se encienden. */
   let gizmos: Gizmos | null = null;
@@ -1245,18 +1248,29 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
         const aro = new THREE.Mesh(aroSobreElCampo(campo, f.x, f.y, f.radio - 0.8, f.radio), new THREE.MeshBasicMaterial({ ...SOBRE_EL_SUELO, transparent: true, opacity: 0.45, side: THREE.DoubleSide }));
         aro.renderOrder = 9;
         vista.escena.add(aro);
-        const asta = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.16, 8 * grande, 6), new THREE.MeshLambertMaterial({ color: 0x5a3c22 }));
-        asta.position.y = 4 * grande;
-        const pano = new THREE.Mesh(new THREE.PlaneGeometry(3.6 * grande, 2.2 * grande), new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }));
-        pano.position.set(1.9 * grande, 7 * grande, 0);
-        grupo.add(asta, pano);
         grupo.position.set(f.x, h, f.y);
         vista.escena.add(grupo);
-        mastiles.set(f.id, (m = { aro, pano }));
+        if (f.hoguera) mastiles.set(f.id, (m = { aro, ...hogueraDeSenales(grupo) }));
+        else {
+          const asta = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.16, 8 * grande, 6), new THREE.MeshLambertMaterial({ color: 0x5a3c22 }));
+          asta.position.y = 4 * grande;
+          const pano = new THREE.Mesh(new THREE.PlaneGeometry(3.6 * grande, 2.2 * grande), new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }));
+          pano.position.set(1.9 * grande, 7 * grande, 0);
+          grupo.add(asta, pano);
+          mastiles.set(f.id, (m = { aro, pano }));
+        }
+      }
+      // la hoguera apagada: sin llama, la leña negra y un hilo de humo
+      if (m.llama) {
+        const viva = f.dueno === f.de;
+        m.llama.visible = viva;
+        m.humo!.forEach((s) => (s.visible = !viva));
+        (m.aro.material as THREE.MeshBasicMaterial).color.setHex(f.disputado ? 0xffd23f : viva ? 0xff8a1e : 0x808080);
+        continue;
       }
       // la del centro de un pueblo, mientras no es de nadie, blanca
       const color = f.bloqueada ? 0x808080 : f.dueno ? colorDelBando(f.dueno) : 0xe8e0c8;
-      (m.pano.material as THREE.MeshLambertMaterial).color.setHex(color);
+      (m.pano!.material as THREE.MeshLambertMaterial).color.setHex(color);
       (m.aro.material as THREE.MeshBasicMaterial).color.setHex(f.disputado ? 0xffd23f : color);
     }
   }
@@ -1298,13 +1312,13 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     const quedan = paso.plazo ? Math.max(0, Math.ceil((paso.plazo - Date.now()) / 1000)) : 0, total = paso.plazo ? paso.plazo - fase.desde : 0;
     const pre = sinEmpezar(paso.fase), enCombate = paso.fase === 'en_curso';
     marcoDespliegue.visible = pre;
-    if (!consejos && esBandidos1(op.ticket)) consejos = { hechos: new Set(JSON.parse(leer(claveDeConsejos(info.heroe)) ?? '[]') as number[]), saltados: new Set(), ataco: false };
+    if (!consejos && escena === ESCENA_BANDIDOS_1) consejos = { hechos: new Set(JSON.parse(leer(claveDeConsejos(info.heroe)) ?? '[]') as number[]), saltados: new Set(), ataco: false };
     const hechos = consejos?.hechos.size, consejo = consejos ? consejoDe(consejos, paso, info.lado, info.tuyos) : null;
     if (consejos && consejos.hechos.size !== hechos) escribir(claveDeConsejos(info.heroe), JSON.stringify([...consejos.hechos]));
     const { atacante, defensor } = info.spawns, hacia = info.lado === 'atacante' ? { x: defensor.x - atacante.x, y: defensor.y - atacante.y } : { x: atacante.x - defensor.x, y: atacante.y - defensor.y };
     const bandos = losBandos();
-    rehacer($('.bt-cima'), htmlCima(paso, info.lado, quedan, total > 0 ? Math.min(1, (paso.plazo! - Date.now()) / total) : 0, bandos));
-    rehacer($('.bt-metas'), htmlMetas(paso, info.lado, hacia, carrosElegidos, listo, consejo !== null ? CONSEJOS[consejo]! : pre && !listo ? `Elige una tropa y ${conDedo ? 'toca donde la quieras' : 'colócala con clic derecho'}.` : ''));
+    rehacer($('.bt-cima'), htmlCima(escena ? { ...paso, carros: [] } : paso, info.lado, quedan, total > 0 ? Math.min(1, (paso.plazo! - Date.now()) / total) : 0, bandos));
+    rehacer($('.bt-metas'), htmlMetas(paso, info.lado, hacia, carrosElegidos, listo, consejo !== null ? CONSEJOS[consejo]! : pre ? [escena?.objetivo, !listo && `Elige una tropa y ${conDedo ? 'toca donde la quieras' : 'colócala con clic derecho'}.`].filter(Boolean).join(' ') : ''));
     rehacer($('.bt-mandos'), htmlMandos(teclas, rutasFijas, enCombate ? paso.rendicion?.[info.lado] ?? null : null, rindo, pidiendo));
     const tuyos = info.tuyos.flatMap((id) => bloques.filter((b) => b.id === id)).map((b) => ({ ...b, formacion: formacionVista(b.tropaId, b.formacion) }));
     // las cartas y el riel solo se rehacen si cambian: rehacerlos cada paso se comería los clics
@@ -1313,7 +1327,7 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     // tras las tuyas, las que cediste (un clic las recupera); en las que te cedieron, de quién son
     const cedidas = bloques.filter((b) => b.cedida?.de === info!.heroe && viva(b)).map((b) => ({ ...b, formacion: formacionVista(b.tropaId, b.formacion) }));
     // las cartas en el orden del jugador (juntas por grupos, o como las arrastró) dentro de las de su dueño; los carros de tu bando, aparte
-    const suyosCarros = paso.carros.filter((c) => c.dueno === info!.lado), porId = new Map([...tuyos, ...cedidas].map((b) => [b.id, b]));
+    const suyosCarros = (escena ? [] : paso.carros).filter((c) => c.dueno === info!.lado), porId = new Map([...tuyos, ...cedidas].map((b) => [b.id, b]));
     const esteras = porDueno(ordenDeCartas(ordenCartas, [...porId.keys()]).map((id) => porId.get(id)!));
     ordenCartas = esteras.flatMap((e) => e.bloques.map((b) => b.id));
     const marcas = marcasDeGrupos([...ordenCartas, ...suyosCarros.map((c) => c.id)], grupos);
@@ -1438,7 +1452,7 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     // tuyas, también las que cediste; las que te prestaron, de su dueño
     const mias = (paso?.bloques ?? []).filter((b) => !b.sinFuerza && b.lado === info?.lado && b.cedida?.a !== yo() && (info?.tuyos.includes(b.id) || b.cedida?.de === yo()));
     const fin = $('.batalla-fin');
-    fin.innerHTML = htmlFinal({ fin: f, lado: info?.lado ?? 'atacante', bloques: paso?.bloques ?? [], bandos: losBandos(), tuyas: porDueno(mias) }, VOLVER_EN_S);
+    fin.innerHTML = htmlFinal({ fin: f, lado: info?.lado ?? 'atacante', bloques: paso?.bloques ?? [], bandos: losBandos(), tuyas: porDueno(mias), rescate: !!escena?.casa }, VOLVER_EN_S);
     fin.hidden = false;
     // cuenta atrás, como la de entrar: al acabar, al mapa solo (Víctor, 2026-12-16)
     let quedan = VOLVER_EN_S;

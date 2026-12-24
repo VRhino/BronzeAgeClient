@@ -217,8 +217,8 @@ export function htmlCima(paso: Paso, lado: Lado, quedan: number, fraccion: numbe
 
 type Mano = 'mio' | 'suyo' | 'nadie';
 /** Lo que se disputa, como medallón: del color de quien lo tiene, con lo tomado en el aro (del color de quien lo toma). */
-interface Medallon { dibujo: string; letra?: string; de: Mano; nombre: string; dice: string; tomado?: number; toma?: Mano; lucha?: boolean; candado?: boolean; salvo?: boolean; elegido?: boolean }
-const htmlMedallon = (m: Medallon): string => `<span class="bt-meta ${m.de}${m.lucha ? ' lucha' : ''}${m.elegido ? ' elegido' : ''}" style="--v:${m.tomado ?? 0}%" ${m.toma ? `data-toma="${m.toma}" ` : ''}tabindex="0"${letrero(m.nombre, [m.dice])}>${dibujo(m.dibujo)}${m.letra ? `<s>${m.letra}</s>` : ''}${m.candado ? `<i>${dibujo('candado')}</i>` : ''}${m.salvo ? '<i class="salvo">✓</i>' : ''}${m.lucha ? `<i>${dibujo('batalla')}</i>` : ''}</span>`;
+interface Medallon { dibujo: string; letra?: string; de: Mano; nombre: string; dice: string; tomado?: number; toma?: Mano; lucha?: boolean; candado?: boolean; salvo?: boolean; elegido?: boolean; apagado?: boolean }
+const htmlMedallon = (m: Medallon): string => `<span class="bt-meta ${m.de}${m.lucha ? ' lucha' : ''}${m.elegido ? ' elegido' : ''}${m.apagado ? ' apagado' : ''}" style="--v:${m.tomado ?? 0}%" ${m.toma ? `data-toma="${m.toma}" ` : ''}tabindex="0"${letrero(m.nombre, [m.dice])}>${dibujo(m.dibujo)}${m.letra ? `<s>${m.letra}</s>` : ''}${m.candado ? `<i>${dibujo('candado')}</i>` : ''}${m.salvo ? '<i class="salvo">✓</i>' : ''}${m.lucha ? `<i>${dibujo('batalla')}</i>` : ''}</span>`;
 const htmlToma = (texto: string, clase: Mano | 'lucha', parte: number, cifra: string): string => `<span class="bt-toma ${clase}" style="--v:${Math.round(parte)}%">${escapar(texto)}${cifra ? ` <b>${cifra}</b>` : ''}</span>`;
 const mayuscula = (s: string) => s[0]!.toUpperCase() + s.slice(1);
 
@@ -231,15 +231,19 @@ export function htmlMetas(paso: Paso, lado: Lado, hacia: { x: number; y: number 
   const estado = (p: { dueno: Lado | null; tomando: Lado | null; progreso: number; disputado: boolean }) => p.disputado ? 'Se lucha aquí.' : p.tomando ? `${p.tomando === lado ? 'Lo estáis tomando' : 'Lo toma el enemigo'}: ${Math.round(p.progreso)} %.` : { mio: 'Es vuestro.', suyo: 'Es del enemigo.', nadie: 'No es de nadie.' }[mano(p.dueno)];
   const carro = (c: CarroVisto): string => {
     const robado = c.de !== c.dueno ? (c.dueno === lado ? ' Se lo habéis robado.' : ' Os lo han robado.') : '';
-    return htmlMedallon({ dibujo: 'b-carro', de: mano(c.dueno), nombre: c.de === lado ? 'Un carro vuestro' : 'Un carro suyo', dice: (c.asegurado ? 'A salvo.' : c.asegurando && !c.tomando && !c.disputado ? `Aguanta ${60 - c.asegurando} segundos más y queda a salvo.` : estado(c)) + robado, tomado: c.asegurado ? 0 : c.tomando || c.disputado ? c.progreso : pct(c.asegurando, 60), toma: mano(c.tomando ?? c.dueno), lucha: c.disputado && !c.asegurado, salvo: !!c.asegurado, elegido: carrosElegidos.has(c.id) });
+    return htmlMedallon({ dibujo: 'b-carro', de: mano(c.dueno), nombre: c.de === lado ? 'Un carro vuestro' : 'Un carro suyo', dice: (c.escapado ? 'Se ha escapado.' : c.asegurado ? 'A salvo.' : c.asegurando && !c.tomando && !c.disputado ? `Aguanta ${60 - c.asegurando} segundos más y queda a salvo.` : estado(c)) + robado, tomado: c.asegurado ? 0 : c.tomando || c.disputado ? c.progreso : pct(c.asegurando, 60), toma: mano(c.tomando ?? c.dueno), lucha: c.disputado && !c.asegurado, salvo: !!c.asegurado && !c.escapado, elegido: carrosElegidos.has(c.id) });
   };
   const punto = (p: BanderaVisto | SuministroVisto, resto: Pick<Medallon, 'dibujo' | 'nombre'> & Partial<Medallon>): string => htmlMedallon({ de: mano(p.dueno), dice: estado(p), tomado: p.tomando ? p.progreso : 0, toma: p.tomando ? mano(p.tomando) : undefined, lucha: p.disputado, ...resto });
+  const hoguera = (b: BanderaVisto): string => {
+    const apagado = b.dueno !== b.de;
+    return punto(b, { dibujo: 'hoguera', nombre: 'Una hoguera', apagado, ...(apagado ? { dice: 'Apagada.' } : b.disputado ? {} : { dice: b.tomando ? `La estáis apagando: ${Math.round(b.progreso)} %.` : 'Encendida: llama a más bandidos.' }) });
+  };
   const puntos = [
-    ...paso.banderas.map((b) => ({ p: b, html: punto(b, { dibujo: b.base ? 'b-base' : b.centro ? 'b-centro' : 'b-bandera', letra: b.base || b.centro ? undefined : b.id.slice(-1), nombre: mayuscula(nombreDeLaBandera(b, lado)), candado: b.bloqueada, ...(b.bloqueada && { dice: 'Aún no se puede tomar.' }) }) })),
+    ...paso.banderas.map((b) => ({ p: b, html: b.hoguera ? hoguera(b) : punto(b, { dibujo: b.base ? 'b-base' : b.centro ? 'b-centro' : 'b-bandera', letra: b.base || b.centro ? undefined : b.id.slice(-1), nombre: mayuscula(nombreDeLaBandera(b, lado)), candado: b.bloqueada, ...(b.bloqueada && { dice: 'Aún no se puede tomar.' }) }) })),
     ...paso.suministros.map((s) => ({ p: s, html: punto(s, { dibujo: 'b-suministro', nombre: mayuscula(nombreDelSuministro(s, lado)) }) })),
   ].sort((a, b) => (a.p.x - b.p.x) * hacia.x + (a.p.y - b.p.y) * hacia.y).map((x) => x.html);
   const cs = paso.carros, cuerda = cs.length ? [...cs.filter((c) => c.de === lado).map(carro), '<u></u>', ...cs.filter((c) => c.de !== lado).map(carro)] : puntos;
-  const toma = (p: { disputado: boolean; tomando: Lado | null; progreso: number }, nombre: string) => p.disputado ? htmlToma(`Se lucha por ${nombre}`, 'lucha', p.progreso, '') : p.tomando ? htmlToma(`${p.tomando === lado ? 'Tomáis' : 'El enemigo toma'} ${nombre}`, mano(p.tomando), p.progreso, `${Math.round(p.progreso)} %`) : '';
+  const toma = (p: { disputado: boolean; tomando: Lado | null; progreso: number; hoguera?: boolean }, nombre: string) => p.disputado ? htmlToma(`Se lucha por ${nombre}`, 'lucha', p.progreso, '') : p.tomando ? htmlToma(`${p.tomando !== lado ? 'El enemigo toma' : p.hoguera ? 'Apagáis' : 'Tomáis'} ${nombre}`, mano(p.tomando), p.progreso, `${Math.round(p.progreso)} %`) : '';
   // acabada la batalla, ya no se toma nada (Víctor, 2026-12-14)
   const tomas = paso.fase === 'acabada' ? '' : [
     ...cs.filter((c) => !c.asegurado).map((c) => toma(c, c.dueno === lado ? 'un carro vuestro' : 'un carro suyo') || (c.asegurando ? htmlToma(c.dueno === lado ? 'Ponéis a salvo un carro' : 'El enemigo pone a salvo un carro', mano(c.dueno), pct(c.asegurando, 60), `${c.asegurando} de 60 s`) : '')),

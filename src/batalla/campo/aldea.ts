@@ -260,16 +260,27 @@ export function aplanar(c: Campo, p: PuebloEnBatalla, id = ''): void {
   aplanarEn(c, { x: (c.spawns.atacante.x + c.spawns.defensor.x) / 2, y: (c.spawns.atacante.y + c.spawns.defensor.y) / 2 }, j.trazado.radioUl * (ANCHO_DE_CALLE / j.trazado.unidadesPorCelda));
 }
 
+/** La media de las alturas del campo a menos de `r` m a cada lado (un cuadrado), por sus muestras: con una tabla de sumas, de las de ahora. */
+export function mediasDe(c: Campo, r: number): (j: number, q: number) => number {
+  const n = c.nAlturas, m = Math.max(1, Math.round(r / c.pasoAlturas)), I = new Float64Array((n + 1) * (n + 1)), i = (x: number) => Math.min(n - 1, Math.max(0, x));
+  for (let j = 0; j < n; j++) for (let q = 0; q < n; q++) I[(j + 1) * (n + 1) + q + 1] = c.alturas[j * n + q]! + I[j * (n + 1) + q + 1]! + I[(j + 1) * (n + 1) + q]! - I[j * (n + 1) + q]!;
+  return (j, q) => {
+    const j0 = i(j - m), j1 = i(j + m) + 1, q0 = i(q - m), q1 = i(q + m) + 1;
+    return (I[j1 * (n + 1) + q1]! - I[j0 * (n + 1) + q1]! - I[j1 * (n + 1) + q0]! + I[j0 * (n + 1) + q0]!) / ((j1 - j0) * (q1 - q0));
+  };
+}
+
 /** Aplana el campo en `r` m (más `LLANO.desde`) alrededor de `centro` (m del campo), a la altura de su centro, y lo devuelve a su relieve,
- * suave, hasta `LLANO.hasta`: bajo la aldea de una batalla y bajo el asentamiento de su vista 3D (`ciudad3d/vista.ts`). */
-export function aplanarEn(c: Campo, centro: P, r: number): void {
+ * suave, hasta `LLANO.hasta`: bajo la aldea de una batalla y bajo el asentamiento de su vista 3D (`ciudad3d/vista.ts`). Con `base`, a la
+ * altura que dé para cada muestra (columna, fila). */
+export function aplanarEn(c: Campo, centro: P, r: number, base?: (i: number, j: number) => number): void {
   const a = r + LLANO.desde, b = r + LLANO.hasta, cx = centro.x, cy = centro.y, n = c.nAlturas;
   const en = (x: number, y: number) => c.alturas[Math.round((y + c.lado / 2) / c.pasoAlturas) * n + Math.round((x + c.lado / 2) / c.pasoAlturas)]!;
   const h0 = en(cx, cy);
   for (let jj = 0, k = 0; jj < n; jj++) for (let i = 0; i < n; i++, k++) {
     const d = Math.hypot(-c.lado / 2 + i * c.pasoAlturas - cx, -c.lado / 2 + jj * c.pasoAlturas - cy);
-    const t = Math.min(1, Math.max(0, (d - a) / (b - a)));
-    c.alturas[k] = h0 + (c.alturas[k]! - h0) * t * t * (3 - 2 * t);
+    const t = Math.min(1, Math.max(0, (d - a) / (b - a))), h = base && t < 1 ? base(i, jj) : h0;
+    c.alturas[k] = h + (c.alturas[k]! - h) * t * t * (3 - 2 * t);
   }
 }
 
@@ -289,17 +300,8 @@ export function aplanarHuellas(c: Campo, huellas: readonly { x0: number; y0: num
   const i = (x: number) => Math.min(n - 1, Math.max(0, x));
   // el relieve de debajo: sin `relieve`, una cota para todo (la media bajo las huellas); con él, el suavizado y recortado (`base`)
   let base: (k: number) => number, cota: number;
-  // la media de las alturas en un cuadrado de lado 2r+1 muestras, con una tabla de sumas
-  const medias = (r: number) => {
-    const I = new Float64Array((n + 1) * (n + 1));
-    for (let j = 0; j < n; j++) for (let q = 0; q < n; q++) I[(j + 1) * (n + 1) + q + 1] = c.alturas[j * n + q]! + I[j * (n + 1) + q + 1]! + I[(j + 1) * (n + 1) + q]! - I[j * (n + 1) + q]!;
-    return (j: number, q: number) => {
-      const j0 = i(j - r), j1 = i(j + r) + 1, q0 = i(q - r), q1 = i(q + r) + 1;
-      return (I[j1 * (n + 1) + q1]! - I[j0 * (n + 1) + q1]! - I[j1 * (n + 1) + q0]! + I[j0 * (n + 1) + q0]!) / ((j1 - j0) * (q1 - q0));
-    };
-  };
   if (relieve) {
-    const media = medias(Math.max(1, Math.round(relieve.suave / p)));
+    const media = mediasDe(c, relieve.suave);
     const jc = i(Math.round((relieve.centro.y + L) / p)), qc = i(Math.round((relieve.centro.x + L) / p)), c0 = media(jc, qc);
     const S = new Float32Array(n * n);
     for (let j = 0; j < n; j++) for (let q = 0; q < n; q++) {
@@ -371,7 +373,7 @@ export function aplanarHuellas(c: Campo, huellas: readonly { x0: number; y0: num
   // con `relieve`, entre terraza y terraza (calles, huecos) se suaviza en un margen, dos pasadas: sin escalones entre una casa y la de al lado
   if (relieve) {
     for (let pasada = 0; pasada < 2; pasada++) {
-      const media = medias(Math.max(1, Math.round(margen / 2 / p))), nuevas = Float32Array.from(c.alturas);
+      const media = mediasDe(c, margen / 2), nuevas = Float32Array.from(c.alturas);
       for (let k = 0; k < n * n; k++) if (seco(k) && d[k]! > 0 && d[k]! <= 2 * margen) nuevas[k] = media(Math.floor(k / n), k % n);
       c.alturas.set(nuevas);
     }

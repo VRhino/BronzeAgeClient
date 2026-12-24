@@ -3,6 +3,25 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.131] — 2026-12-24 · Bandidos de nivel 2 a 5
+
+Novedades:
+- Las guaridas de bandidos de nivel 2 a 5 ya no son una pelea en campo abierto: hay nueve distintas, y cada una es siempre la misma. Al tocarla en el mapa ves cuál es y cuántos la guardan.
+- Desde el nivel 2 ganas acabando con todos o cumpliendo lo que pide cada una. Te lo dice antes de empezar.
+- Nivel 2: una emboscada en el bosque, un paso estrecho entre rocas y tres carros que huyen. Fíjate en los pájaros: donde vuelan, hay alguien escondido.
+- Nivel 3: la guarida, con empalizada y una patrulla que vuelve, y el rescate de un carro robado al otro lado de un río con dos vados.
+- Nivel 4: el caudillo. Haz huir a su escuadra y ganas. Unas veces viene él a buscarte y otras espera en su campamento, con jinetes.
+- Nivel 5: una fortaleza con muralla y tres banderas, y tres hogueras que llaman a más bandidos hasta que las apagas. Id al menos dos héroes.
+- Los campamentos se ven mucho mejor: empalizadas de troncos, muros de piedra, tiendas, carros con su buey, botín, barricadas, peñas talladas y hogueras que arden y echan humo.
+- Tienen las cuestas y los árboles del sitio del mapa donde están, y sus rocas, caminos y bosques salen en el minimapa.
+
+- Mismo motor (rama del rediseño, contrato sin cambios) y sin partida nueva.
+- Las escenas, en datos: `src/batalla/campo/bandidos-{1..5}*.json`; `escenaDelCampamento(id, nivel)` elige una por un hash de la id, y la usan el servidor, la vista y la ficha del mundo (`main.ts`), que cuenta sus bandidos. La plantilla por nivel sigue para el saqueo de caravana.
+- Servidor: `vigia` (`ia.ts`) con alarma, escondidos (`oculto`, fuera del paso del otro bando), `oye`, `patrulla`, `ruta`, `sale`, `sigue` y `puesto`; carros con `huye`, `casa` del robado, `caudillo`, `hogueras` y `oleada`. Razones nuevas `carros_tomados`, `caudillo` y `hogueras` (al motor, OBJETIVOS_CAPTURADOS) y `carros_escapados` (TIEMPO_AGOTADO). `docs/Analisis_Batallas_Bandidos.md` §3.15.
+- El terreno del campamento sigue el relieve de su sitio (12 % como mucho); un río o un acantilado ya no lo dejan en el campo llano. Las escuadras del despliegue que caen en una roca retroceden hasta donde se pisa.
+- Decorados por código en `src/batalla/decorados.ts` (una malla de color por vértice por escena), montados en `vistaBandidos.ts`. `batallaDecorados.test.ts` fija el tope: 120 000 triángulos y 25 mallas. El carro de bueyes nuevo sale también en las batallas de caravana.
+- En la interfaz: las hogueras y los carros escapados en `htmlMetas`, el objetivo en la preparación, los avisos «¡Emboscada!» y «Les llegan refuerzos.», los finales nuevos en `textoDelFin` y los círculos de llegada en el minimapa. Un suministro que empieza sin dueño (campamentos y afueras de las aldeas) ya no se llama «tu suministro». Los carros de un campamento no llevan carta: van solos.
+
 ## [0.271.130] — 2026-12-24 · Elige casa
 
 Novedades:

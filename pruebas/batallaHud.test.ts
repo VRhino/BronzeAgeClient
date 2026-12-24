@@ -1,6 +1,6 @@
 // Lo que decide el HTML del HUD de la batalla (`src/batalla/hud.ts`): las cartas, la barra de órdenes, los dos bandos de la cima y lo que se disputa.
 import { describe, expect, test, vi } from 'vitest';
-import type { BloqueVisto, CarroVisto, Paso } from '../servidor-batalla/protocolo';
+import type { BanderaVisto, BloqueVisto, CarroVisto, Paso } from '../servidor-batalla/protocolo';
 
 vi.stubGlobal('location', { protocol: 'http:', hostname: 'localhost' });
 const { htmlCarta, htmlDetalle, htmlCartaCarro, htmlCeder, htmlCima, htmlEstera, htmlMandos, htmlMetas, htmlRiel, modosDe, conCaballeria, vaADisparar } = await import('../src/batalla/hud');
@@ -117,6 +117,18 @@ describe('lo que se disputa', () => {
     expect(html).toContain('Se lo habéis robado.');
     expect(html).toContain('El enemigo toma un carro vuestro <b>40 %</b>');
     expect(html).toContain('Ponéis a salvo un carro <b>15 de 60 s</b>');
+  });
+
+  test('las hogueras de los bandidos: encendida, apagándose y apagada; y el carro que se escapa', () => {
+    const hoguera = { id: 'h', x: 0, y: 0, radio: 20, de: 'defensor', dueno: 'defensor', progreso: 0, tomando: null, disputado: false, base: false, bloqueada: false, hoguera: true };
+    const p = { ...paso([]), banderas: [hoguera, { ...hoguera, tomando: 'atacante', progreso: 40 }, { ...hoguera, dueno: 'atacante' }] as BanderaVisto[] };
+    const html = htmlMetas(p, 'atacante', hacia, new Set(), false, '');
+    expect(html).toContain('Encendida: llama a más bandidos.');
+    expect(html).toContain('Apagáis una hoguera <b>40 %</b>');
+    expect(html.match(/ apagado"/g)).toHaveLength(1);
+    const ido = htmlMetas({ ...paso([]), carros: [{ ...carro, de: 'defensor', dueno: 'defensor', asegurado: 'defensor', escapado: true }] as CarroVisto[] }, 'atacante', hacia, new Set(), false, '');
+    expect(ido).toContain('Se ha escapado.');
+    expect(ido).not.toContain('salvo');
   });
 
   test('antes de empezar, el botón «Listo»; dicho, espera a los demás', () => {

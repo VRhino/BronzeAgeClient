@@ -17,6 +17,8 @@ test('los avisos de los suministros: cambian de dueño o el enemigo empieza a to
   const mio = suministro({ id: 'atacante', de: 'atacante', dueno: 'atacante' }), tomando = { ...mio, tomando: 'defensor' as const, progreso: 1 };
   expect(avisosDeSuministros([mio], [tomando], 'atacante')).toEqual(['El enemigo está tomando tu suministro.']);
   expect(avisosDeSuministros([tomando], [{ ...tomando, progreso: 2 }], 'atacante')).toEqual([]);
+  const campamento = suministro({ id: 'carro-1', de: 'atacante' });
+  expect(avisosDeSuministros([campamento], [{ ...campamento, dueno: 'defensor' }], 'atacante')).toEqual(['El enemigo ha tomado un suministro.']);
 });
 
 describe('la batalla en el cliente', () => {

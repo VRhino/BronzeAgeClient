@@ -565,8 +565,8 @@ sin fuerza que solo puede retirarse.
     suministro no devuelve a los muertos, por las heridas van una sola vez (`curada`); por la munición, las que haga falta.
   - **Formación:** muro de escudos si los tiradores que les apuntan suman la mitad de sus hombres y la tropa lo permite; de vuelta a línea cuando no
     queda ninguno a su alcance. No cambia de formación en otro caso (cuesta 3 s recibiendo más daño). Sin tecnología para el muro, no lo usa.
-  - **Los bandidos de un campamento** (`bandidos-N`): 1, 2 o 3 bloques de milicia, de 10, 15 y 20 hombres por bloque según el nivel (decisión 11).
-    Esperan delante del campamento y cargan contra el más cercano cuando se acerca a 40 m, como siempre. Los de un saqueo de caravana siguen el plan.
+  - **Los bandidos de un campamento** (`bandidos-N`): los grupos de su escena, cada uno con lo suyo (§3.15). Los de un saqueo de caravana salen de la
+    plantilla de su nivel y siguen el plan.
   - **Lo que no hace** (fases siguientes): buscar camino o rodear el agua, flanquear, caballería a los flancos, un frente único de todo el ejército,
     emparejar enemigos por tipo, reservas por moral, retirarse ni calles de asedio. Un solo nivel de dificultad.
 - **Quien se une después** aparece por el borde de su bando. Si llega en los últimos 30 s, no se despliega (`desplegados = 0`).
@@ -593,7 +593,7 @@ Por el encuadre (es provisional y más simple que Conquest), cada tipo añade **
 
 | Orden | Tipo | Qué añade | Cómo se gana |
 |---|---|---|---|
-| 1 | **Campamento de bandidos** | El campamento como decorado y la plantilla de bandidos | Aniquilación; el tiempo, para el campamento |
+| 1 | **Campamento de bandidos** | Una de las diez escenas de su nivel, con su terreno, sus grupos y su objetivo (§3.15) | Aniquilación o, desde el nivel 2, el objetivo; el tiempo, para el campamento |
 | 2 | **Columna contra columna** | Humanos en los dos bandos y varios por bando, cada uno con su token; los mercenarios con su comandante | Aniquilación; el tiempo, para el defensor |
 | 3 | **Caravana** (disputa, aguante y emboscada de bandidos) | La batalla de carros (§3.10.1): cada bando lleva carros a su círculo de llegada y los asegura; se roban como banderas que se mueven. El resultado lleva un objetivo por carro (`car-N:i`) con el bando que se lo queda | Rendición o aniquilación; todos los carros asegurados o el tiempo, empate (§3.10.1) |
 | 3 | **Saqueo de caravana** (`saqueo_caravana`, motor del 2026-12-13) | La misma batalla de carros, con los bandidos de la plantilla de su nivel en el bando **atacante** (el ticket lo trae vacío). Los carros que se quedan los bandidos, el motor los destruye | Aniquilación; el tiempo, para el defensor. **Sin empate ni rendición**: los carros asegurados se quedan con su bando, pero no acaban la batalla |
@@ -922,7 +922,7 @@ círculo de 20 m, si no es el dueño, la barra sube; si entra el dueño, vuelve 
 | Qué hace | Cura la vida de los heridos y repone la munición, un 10 % del total por segundo, a las escuadras de su dueño dentro de su zona. **No devuelve a los hombres muertos.** En disputa, ni cura ni repone | Nada: no repone. Es un objetivo |
 | Se ve como | Una casita con el tejado del color de su dueño | Un asta con su paño del color de su dueño |
 
-**Sin banderas** (campo abierto, campamento de bandidos, caravana y saqueo de caravana): solo dos suministros, uno en la placa de cada bando
+**Sin banderas** (campo abierto, campamento de bandidos salvo lo de su escena, §3.15, caravana y saqueo de caravana): solo dos suministros, uno en la placa de cada bando
 (ya no hay uno en el centro).
 
 **Con banderas** (cada bando tiene al final una **base**; la batalla se gana tomando la del otro, además de la aniquilación de siempre):
@@ -1024,6 +1024,34 @@ tecla física, `KeyboardEvent.code`; se guarda en `localStorage`, `bronzeage.tec
 tecla de una acción y luego la nueva la cambia; no deja repetir una tecla (dice de quién es), ni usar Esc, F4, F9, F10, F11, F12 (otros usos) ni
 modificadores; «Dejar las teclas como venían» vuelve a las de fábrica. Con el dedo, el panel enseña los gestos en su lugar. Con Ctrl o Alt (del navegador) no hay acción; Ctrl+A (todo el ejército) es fija. Mayús no se
 configura: guarda el grupo, elige todas las ociosas y acelera la cámara. Los modos de §3.13 (G, V y T) también están en la tabla. Los rótulos del riel y de las pestañas enseñan las teclas vigentes. Atajo: si lo guardado repite una tecla se vuelve a la tabla de fábrica entera.
+
+### 3.15 Los campamentos de bandidos, por escenas (Víctor, 2026-12-23; cliente 0.271.104 y 0.271.131)
+
+Cada campamento es siempre la misma escena: la elige un hash de su id entre las de su nivel (`escenaDelCampamento`, `src/batalla/campo/bandidos.ts`),
+y la ficha del mundo la nombra antes de atacar. Son los mismos bandidos vayan uno o varios héroes. El motor sigue mandando solo el nivel; las escenas
+están en datos, en metros, en `src/batalla/campo/bandidos-*.json`.
+
+| Nivel | Escena | Bandidos | También se gana |
+|---|---|---|---|
+| 1 | Los merodeadores (con consejos para aprender) | 20 | |
+| 2 | La emboscada del bosque | 26, 16 escondidos | Su bandera, 30 s |
+| 2 | El paso estrecho | 30 | Su bandera, 30 s |
+| 2 | Los carros que huyen | 30 | Dos de sus tres carros; si escapan dos, se pierde |
+| 3 | La guarida | 68, 20 de patrulla | Su bandera, 30 s |
+| 3 | El rescate del carro | 68, 44 de refuerzo | El carro robado llega a tu lado del río |
+| 4 | El caudillo te busca | 48 | La escuadra del caudillo huye |
+| 4 | El campamento del caudillo | 46 | La escuadra del caudillo huye |
+| 5 | La fortaleza | 122 y hasta 4 grupos de 20 | Las banderas A y B (60 s) y después la C |
+| 5 | Las tres hogueras | 138 y hasta 9 grupos de 12 | Las tres hogueras apagadas (15 s cada una) |
+
+- **El nivel 5** va al doble de poder del que cuenta el motor: pide dos héroes (Víctor, 2026-12-23).
+- **La alarma** (`Batalla.alarma`) la da el primero que ve a alguien, o su bandera pisada 3 s. Cada grupo ve hasta su `frente` y su `espalda`; con la
+  alarma, unos guardan su sitio, otros salen a los segundos que diga su escena y los escondidos saltan.
+- **Los refuerzos** del nivel 5 llegan cada minuto: en la fortaleza mientras conserven A o B; en las hogueras, uno por cada hoguera encendida.
+- **Al motor**, un objetivo cumplido es `OBJETIVOS_CAPTURADOS`, y los carros escapados, `TIEMPO_AGOTADO`.
+- **El terreno** sigue el relieve del sitio con sus lomas, a un 12 % de cuesta como mucho, sin agua ni acantilados bajo el plano; fuera de él, el recorte
+  del mundo entero.
+- **Los decorados** se hacen por código (`src/batalla/decorados.ts`, `vistaBandidos.ts`).
 
 ## 4. La arquitectura
 

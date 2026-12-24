@@ -48,11 +48,6 @@ export interface Mesa {
 }
 
 export const MESAS: Record<string, Mesa> = {
-  campamento: {
-    nombre: 'Campamento de bandidos',
-    contexto: { case: 'campamentoBandidos', value: { campamentoId: 'campamento-mesa', punto, nivel: 2 } },
-    atacante: () => ({ participantes: [tu()] }), defensor: vacio,
-  },
   // el tutorial de combate (Víctor, 2026-12-23): un héroe nuevo, solo, contra los merodeadores (`campo/bandidos.ts`); `&consejos=1` olvida
   // los consejos ya hechos
   'bandidos-1': {
@@ -61,6 +56,34 @@ export const MESAS: Record<string, Mesa> = {
     atacante: () => ({ participantes: [{ ...heroe(YO, 'Tu héroe', 'lanza_escudo_redondo', [['granjeros', 30], ['lenadores', 30]]), heroe: { displayName: 'Tu héroe', classDefinitionId: 'lanza_escudo_redondo', nivel: 1 } }] }),
     defensor: vacio,
   },
+  // las tres escenas del nivel 2 (`campo/bandidos.ts`): la escena sale de la id del campamento
+  ...Object.fromEntries(([['emboscada', 'bandidos-2', 'la emboscada del bosque'], ['paso', 'bandidos-1', 'el paso estrecho'], ['carros', 'bandidos-3', 'los carros que huyen']] as const).map(([k, campamentoId, nombre]) => [`bandidos-2-${k}`, {
+    nombre: `Bandidos nivel 2: ${nombre}`,
+    contexto: { case: 'campamentoBandidos', value: { campamentoId, punto, nivel: 2 } },
+    atacante: () => MESAS['bandidos-1']!.atacante(),
+    defensor: vacio,
+  } satisfies Mesa])),
+  // las dos del nivel 3, con un héroe de nivel 5
+  ...Object.fromEntries(([['guarida', 'bandidos-2', 'la guarida'], ['rescate', 'bandidos-1', 'el rescate']] as const).map(([k, campamentoId, nombre]) => [`bandidos-3-${k}`, {
+    nombre: `Bandidos nivel 3: ${nombre}`,
+    contexto: { case: 'campamentoBandidos', value: { campamentoId, punto, nivel: 3 } },
+    atacante: () => ({ participantes: [heroe(YO, 'Tu héroe', 'lanza_escudo_redondo', [['milicia_lanceros', 25], ['milicia_lanceros', 25], ['honderos', 20]])] }),
+    defensor: vacio,
+  } satisfies Mesa])),
+  // las dos del nivel 4, con un héroe de nivel 12
+  ...Object.fromEntries(([['caudillo', 'bandidos-2', 'el caudillo te busca'], ['campamento', 'bandidos-1', 'el campamento del caudillo']] as const).map(([k, campamentoId, nombre]) => [`bandidos-4-${k}`, {
+    nombre: `Bandidos nivel 4: ${nombre}`,
+    contexto: { case: 'campamentoBandidos', value: { campamentoId, punto, nivel: 4 } },
+    atacante: () => ({ participantes: [{ ...heroe(YO, 'Tu héroe', 'lanza_escudo_redondo', [['lanceros_mimbre', 25], ['lanceros_mimbre', 25], ['arqueros', 20]]), heroe: { displayName: 'Tu héroe', classDefinitionId: 'lanza_escudo_redondo', nivel: 12 } }] }),
+    defensor: vacio,
+  } satisfies Mesa])),
+  // las dos del nivel 5, para dos héroes de nivel 12: el tuyo y otro que te deja mandar sus escuadras
+  ...Object.fromEntries(([['fortaleza', 'bandidos-2', 'la fortaleza'], ['hogueras', 'bandidos-1', 'las tres hogueras']] as const).map(([k, campamentoId, nombre]) => [`bandidos-5-${k}`, {
+    nombre: `Bandidos nivel 5: ${nombre}`,
+    contexto: { case: 'campamentoBandidos', value: { campamentoId, punto, nivel: 5 } },
+    atacante: () => ({ participantes: [MESAS['bandidos-4-caudillo']!.atacante().participantes![0]!, { ...heroe('aliado', 'Héroe aliado', 'lanza_escudo_redondo', [['lanceros_mimbre', 25], ['lanceros_mimbre', 25], ['arqueros', 20]], { comandanteId: YO }), heroe: { displayName: 'Héroe aliado', classDefinitionId: 'lanza_escudo_redondo', nivel: 12 } }] }),
+    defensor: vacio,
+  } satisfies Mesa])),
   'campo-abierto': {
     nombre: 'Campo abierto',
     contexto: { case: 'campoAbierto', value: { punto, solitarios: false } },

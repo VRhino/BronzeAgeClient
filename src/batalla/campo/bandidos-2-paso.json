@@ -1,0 +1,33 @@
+{
+  "nombre": "El paso estrecho",
+  "objetivo": "Acaba con todos o aguanta 30 segundos junto a su bandera sin enemigos dentro. El paso no es el único camino.",
+  "centro": [0, 0],
+  "lado": 330,
+  "placa": [-128, -20],
+  "despliegue": { "ancho": 200, "fondo": 100, "mira": [1, 0.1] },
+  "caminos": [
+    { "ancho": 6, "fuerza": 1, "puntos": [[-200, -40], [-128, -20], [-70, -4], [-30, -10], [12, -10], [46, -12], [84, -26], [124, -60], [190, -90]] },
+    { "ancho": 3.5, "fuerza": 0.55, "puntos": [[-70, -2], [-56, 40], [-34, 84], [4, 106], [44, 96], [72, 62], [80, 20], [84, -12]] }
+  ],
+  "rocas": [
+    [[-40, -190], [50, -190], [62, -120], [48, -66], [36, -24], [24, -17], [-14, -17], [-24, -34], [-34, -80], [-54, -130]],
+    [[-16, -3], [22, -3], [36, 6], [48, 32], [40, 62], [16, 82], [-8, 72], [-28, 40], [-28, 12]]
+  ],
+  "bosques": [[-72, 100, 24, 26], [24, 130, 40, 12], [118, 40, 20, 34], [-104, -112, 30, 24], [108, -128, 26, 18]],
+  "barricadas": [],
+  "piezas": [
+    ["tienda", 98, -40, 6, 5, 0.4],
+    ["tienda", 108, -24, 6, 5, 1.4],
+    ["carreta", 96, -4, 5, 2.4, 2.2],
+    ["hoguera", 94, -24, 2, 2, 0]
+  ],
+  "botin": [[102, -14]],
+  "suministros": [],
+  "bandera": [86, -20],
+  "grupos": [
+    { "tropa": "milicia_lanceros", "hombres": 14, "en": [43, -10.5], "rumbo": 3.14, "frente": 34, "espalda": 14, "guarda": 16 },
+    { "tropa": "honderos", "hombres": 8, "en": [72, -14], "rumbo": 3.14, "frente": 44, "espalda": 16 },
+    { "tropa": "milicia_lanceros", "hombres": 8, "en": [92, -22], "rumbo": 3.14, "frente": 40, "espalda": 20 }
+  ],
+  "huida": [190, -90]
+}

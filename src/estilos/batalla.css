@@ -64,6 +64,7 @@ body:has(:is(.bt-pedir, .bc-carta.arrastrada)) > .tip-ficha { display: none; }
 .bt-meta[data-toma="nadie"] { --c: #efe6d0; }
 .bt-meta.elegido { box-shadow: 0 0 0 2.5px #fff; }
 .bt-meta > .dibujo { width: 30px; height: 28px; }
+.bt-meta.apagado > .dibujo { filter: grayscale(1) brightness(0.55); }
 .bt-meta s { position: absolute; left: 0; right: 0; top: 11px; text-align: center; font: 700 11px/1 Inter, sans-serif; text-decoration: none; color: #1a1008; }
 .bt-meta i { position: absolute; right: -5px; bottom: -4px; }
 .bt-meta i .dibujo { width: 19px; height: 19px; }

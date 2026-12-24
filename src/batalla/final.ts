@@ -15,6 +15,8 @@ export interface DatosDelFinal {
   bandos: Bandos;
   /** Las tuyas y las de tus mercenarios, por dueño. */
   tuyas: { nombre: string; relacion: Relacion; bloques: BloqueVisto[] }[];
+  /** El rescate del carro robado de un campamento de bandidos. */
+  rescate?: boolean;
 }
 
 const pagina = (tono: '' | 'v' | 'r', id: string, titulo: string, texto: string, cuerpo: string, boton: string): string => `<div class="bf losa ${tono}"><div class="bf-cuerpo">
@@ -27,8 +29,8 @@ function quedan(b: BloqueVisto, f: Fin): string {
 }
 
 /** `segundos`: los que faltan para volver al mapa sola. */
-export function htmlFinal({ fin, lado, bloques, bandos, tuyas }: DatosDelFinal, segundos: number): string {
-  const { titulo, detalle } = textoDelFin(fin, lado), gana = fin.ganador === lado, otro: Lado = lado === 'atacante' ? 'defensor' : 'atacante', { tuyos, suyos } = fuerzas(bloques, lado);
+export function htmlFinal({ fin, lado, bloques, bandos, tuyas, rescate }: DatosDelFinal, segundos: number): string {
+  const { titulo, detalle } = textoDelFin(fin, lado, rescate), gana = fin.ganador === lado, otro: Lado = lado === 'atacante' ? 'defensor' : 'atacante', { tuyos, suyos } = fuerzas(bloques, lado);
   const bando = (mio: boolean, l: Lado, nombre: string, f: { quedan: number; de: number }) => {
     const carros = fin.carros.filter((c) => c.lado === l).length;
     return `<section class="bn-lado ${mio ? 'mio' : 'suyo'}"><header>${mio ? bandos.mio : bandos.suyo}<b>${escapar(nombre)}</b></header><p><b>${f.quedan}</b> de ${f.de} en pie</p>${escudos(f.quedan, f.de)}
