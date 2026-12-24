@@ -1,16 +1,16 @@
-// Facción › Tablón: las misiones de hoy y de la semana (`tablon.ts`) y las hazañas del reino.
+// Facción › Tablón: los encargos (`tablon.ts`) y las hazañas del reino.
 import type { ProyeccionJugador } from '../apiCliente';
 import { abre, vista, type PestanaDeFaccion } from './faccionComun';
 import { misionesDe, seguimientoDe, type MisionVista } from './misiones';
 import { cablearMisiones, dibujoDeMision, fichaDeMision } from './misionesPiezas';
 import { cinta, escapar } from './piezas';
-import { cablearTablon, pintarTablon, soltarTablon } from './tablon';
-import { cobrablesDeTablon, tablonDeFaccion } from './tablonLogica';
+import { cablearPapeles, cablearTablon, pintarTablon, soltarTablon } from './tablon';
+import { blancoDe, cobrablesDeTablon, tablonDeFaccion, titulo } from './tablonLogica';
 import { nada } from './ventanaPlaza';
 
-/** Lo que tu héroe puede cobrar ya: lo suyo del tablón y, si es Rey, lo de todos y las hazañas. */
+/** Lo que tu héroe puede cobrar ya: sus encargos y, si es Rey, las hazañas. */
 export const porCobrar = (p: ProyeccionJugador): string[] => [
-  ...cobrablesDeTablon(p, tablonDeFaccion(p)).map((m) => m.definicion.titulo),
+  ...cobrablesDeTablon(p, tablonDeFaccion(p)).map((e) => titulo(e.objetivo, blancoDe(p, e.objetivo.objetivoId))),
   ...misionesDe(p, 'faccion').filter((m) => m.estado === 'cumplida' && !m.quien).map((m) => m.titulo),
 ];
 export const tablonPide = (p: ProyeccionJugador): number => porCobrar(p).length;
@@ -34,6 +34,7 @@ export const PESTANA_TABLON: PestanaDeFaccion = {
   cablear: (c) => {
     const d = tablonDeFaccion(c.proyeccion);
     cablearMisiones(c.cuerpo, c.proyeccion, c.ejecutar, c.repintar);
+    cablearPapeles(c);
     if (d) cablearTablon(c, d);
   },
   soltar: soltarTablon,

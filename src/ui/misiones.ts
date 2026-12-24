@@ -1,10 +1,10 @@
-// Las misiones, sin pintar (`Docs/Mechanics/Misiones.md`): las tuyas, las de la plaza donde estás dentro, las de tu Facción y las que has cogido de un tablón. Las primeras se activan solas al
+// Las misiones, sin pintar (`Docs/Mechanics/Misiones.md`): las tuyas, las de la plaza donde estás dentro, las de tu Facción y los encargos que has cogido de un tablón. Las primeras se activan solas al
 // cumplirse su previa. «Seguir» una la fija en pantalla (`misionesEnPantalla.ts`): se guarda en este navegador, por partida y héroe. La recompensa se pide con `reclamarRecompensa`.
 import { textosDeMisiones, type ProyeccionJugador } from '../apiCliente';
-import type { Mision } from '../tiposDominio';
+import type { EncargoDeTablon, Mision } from '../tiposDominio';
 import { estadoCliente } from './estadoCliente';
-import { premiosDeMision, type CobroMision, type Premio } from './recompensasMision';
-import { cobrablesDeTablon, laTuya, premiosDeTablon, quienCobra, tablonDeFaccion, tablonDePlaza } from './tablonLogica';
+import { premiosDeEncargo, premiosDeMision, type CobroMision, type Premio } from './recompensasMision';
+import { aLaVista, blancoDe, claveDeEncargo, cobrablesDeTablon, cuanto, hecho, laTuya, pasaDeMedallas, plazoDe, porCobrarDe, quienCobra, tablonDePlaza, tablones, titulo, type DuenoTablon } from './tablonLogica';
 
 /** Lo que se sigue como mucho a la vez (decisión de Víctor del 2026-10-27). */
 export const MAX_SEGUIDAS = 3;
@@ -55,7 +55,7 @@ const CONTADOR: Record<string, string> = {
   alijos: 'alijos', entregas: 'entregas', atributos: 'repartos de atributos', mercado: 'Mercado', barracon: 'Barracón', nivel: 'nivel', pueblos: 'pueblos',
   artesanos: 'artesanos', nobles: 'nobles', recintos: 'recintos', avanzadas: 'avanzadas', asedios: 'asedios resistidos', aldeas: 'aldeas', capital: 'capital',
   cargos: 'cargos', fundaciones: 'fundaciones', tecnologias: 'tecnologías', decisiones: 'decisiones', tratos: 'tratos', aliados: 'alianzas',
-  conquistas: 'conquistas', epicas: 'épicas',
+  conquistas: 'conquistas', epicas: 'épicas', carga: 'entregado', horas: 'horas de guardia', encargo: 'por cumplir',
 };
 
 /** Título y texto de una misión: los del motor (catálogo de `GET /v1/datos`) si ya los publica, si no los de reserva. */
@@ -76,7 +76,7 @@ const DUENOS: readonly DuenoMision[] = ['heroe', 'plaza', 'faccion', 'tablon'];
 
 /** Una misión como se enseña, venga de donde venga. */
 export interface MisionVista extends Pick<Mision, 'id' | 'estado' | 'condiciones'> {
-  /** La que la distingue de todas: «heroe:H7», «tablon:as-3:PS2». */
+  /** La que la distingue de todas: «heroe:H7», «tablon:as-3:encargo-2». */
   clave: string;
   dueno: DuenoMision;
   duenoId: string;
@@ -86,21 +86,25 @@ export interface MisionVista extends Pick<Mision, 'id' | 'estado' | 'condiciones
   premios: Premio[];
   /** Por qué no la cobras tú; vacío, si la cobras tú. */
   quien: string;
+  /** De un encargo, la cosa a la que apunta. */
+  dibujo?: { id: string; color: string };
 }
 
 const COBRO: Record<DuenoCadena, CobroMision> = { heroe: 'personal', plaza: 'plaza', faccion: 'faccion' };
 
+/** Un encargo que has cogido, como una misión más. */
+function deEncargo(p: ProyeccionJugador, d: DuenoTablon, e: EncargoDeTablon): MisionVista[] {
+  const mia = laTuya(p, e), b = blancoDe(p, e.objetivo.objetivoId), plazo = plazoDe(p, e.hasta), guardia = e.objetivo.tipo === 'guarnicion', enHoras = (n: number): number => (guardia ? Math.floor(n / 60) : Math.floor(n));
+  return !mia || (mia.cumplida && !porCobrarDe(p, e)) ? [] : [{
+    clave: claveDeEncargo(d, e), dueno: 'tablon', duenoId: d.id, id: e.id, titulo: titulo(e.objetivo, b), texto: `${cuanto({ ...e, puestos: 1 }).filter(Boolean).join(' ')}, ${plazo.ya ? `quedan ${plazo.texto}` : `hasta ${plazo.texto}`}.`,
+    estado: mia.cumplida ? 'cumplida' : 'activa', condiciones: [{ contador: guardia ? 'horas' : e.objetivo.recurso ? 'carga' : 'encargo', avance: enHoras(hecho(p, e, mia)), umbral: enHoras(e.cantidad) }],
+    premios: premiosDeEncargo(e.paga), quien: mia.cumplida && pasaDeMedallas(p, e) ? 'Mañana lo recoges' : '', dibujo: { id: b.dibujo, color: b.color },
+  }];
+}
+
 /** Las misiones de un dueño que se ven ahora. */
 export function misionesDe(p: ProyeccionJugador, dueno: DuenoMision): MisionVista[] {
-  if (dueno === 'tablon') {
-    return [tablonDePlaza(p), tablonDeFaccion(p)].flatMap((t) => (t?.tablon.misiones ?? []).flatMap((m): MisionVista[] => {
-      const x = m.definicion, mia = x.tipo === 'individual' ? laTuya(p, m) : undefined;
-      return !mia || mia.estado === 'caducada' ? [] : [{
-        clave: `tablon:${t!.id}:${x.id}`, dueno, duenoId: t!.id, id: x.id, titulo: x.titulo || x.id, texto: x.texto, ...(x.explicacion ? { explicacion: x.explicacion } : {}),
-        estado: mia.estado === 'en_curso' ? 'activa' : mia.estado, condiciones: mia.condiciones, premios: premiosDeTablon(x, t!), quien: '',
-      }];
-    }));
-  }
+  if (dueno === 'tablon') return tablones(p).flatMap((d) => aLaVista(p, d).flatMap((e) => deEncargo(p, d, e)));
   const m = p.misiones, duenoId = dueno === 'heroe' ? p.heroeId : dueno === 'plaza' ? m?.plazaId : p.faccionId;
   if (!duenoId) return [];
   const quien = dueno === 'heroe' ? '' : quienCobra(p, dueno, duenoId);
@@ -111,11 +115,11 @@ export function misionesDe(p: ProyeccionJugador, dueno: DuenoMision): MisionVist
 }
 export const laMision = (p: ProyeccionJugador, clave: string): MisionVista | undefined => misionesDe(p, clave.split(':')[0] as DuenoMision).find((m) => m.clave === clave);
 
-/** Las cumplidas de un dueño que puedes cobrar tú; las de la plaza, con las de su tablón. */
-export const porCobrar = (p: ProyeccionJugador, dueno: DuenoCadena): number =>
-  misionesDe(p, dueno).filter((m) => m.estado === 'cumplida' && !m.quien).length + (dueno === 'plaza' ? cobrablesDeTablon(p, tablonDePlaza(p)).length : 0);
+const cumplidas = (p: ProyeccionJugador, dueno: DuenoMision): number => misionesDe(p, dueno).filter((m) => m.estado === 'cumplida' && !m.quien).length;
+/** Lo que puedes cobrar tú en cada pestaña: las tuyas, con tus encargos; las de la plaza, con los de su tablón. */
+export const porCobrar = (p: ProyeccionJugador, dueno: DuenoCadena): number => cumplidas(p, dueno) + (dueno === 'heroe' ? cumplidas(p, 'tablon') : dueno === 'plaza' ? cobrablesDeTablon(p, tablonDePlaza(p)).length : 0);
 /** Lo que avisa el estandarte de Misiones. */
-export const misionesPorReclamar = (p: ProyeccionJugador): number => porCobrar(p, 'heroe') + porCobrar(p, 'plaza') + porCobrar(p, 'faccion');
+export const misionesPorReclamar = (p: ProyeccionJugador): number => DUENOS.reduce((n, d) => n + cumplidas(p, d), 0);
 
 /** Lo hecho de una misión, de 0 a 1. */
 export const parteHecha = (m: Pick<MisionVista, 'condiciones'>): number => (m.condiciones.length ? m.condiciones.reduce((s, c) => s + Math.min(1, c.avance / Math.max(1, c.umbral)), 0) / m.condiciones.length : 1);
@@ -161,8 +165,8 @@ export function actualizarSeguimiento(p: ProyeccionJugador, avisar: (texto: stri
     if ((m.dueno === 'heroe' || m.dueno === 'tablon') && previo.seguidas.length < MAX_SEGUIDAS) previo.seguidas.push(m.clave);
   }
   // se dejan las cobradas y las de un tablón a la vista que ya no están (las que no se ven ahora siguen siendo tuyas); una de tablón se puede volver a coger: se olvida
-  const viva = new Set(vivas.map((m) => m.clave)), vistos = new Set([tablonDePlaza(p)?.id, tablonDeFaccion(p)?.id]);
-  const fuera = (k: string): boolean => !viva.has(k) && (k.startsWith('tablon:') ? vistos.has(k.split(':')[1]) : todas.some((m) => m.clave === k));
+  const viva = new Set(vivas.map((m) => m.clave)), vistos = new Set(tablones(p).map((d) => d.id));
+  const fuera = (k: string): boolean => !viva.has(k) && (k.startsWith('tablon:') ? vistos.has(k.split(':')[1]!) : todas.some((m) => m.clave === k));
   previo.seguidas = previo.seguidas.filter((k) => !fuera(k));
   previo.conocidas = previo.conocidas.filter((k) => !k.startsWith('tablon:') || !fuera(k));
   if (JSON.stringify(previo) !== antes) guardarSeguimiento();

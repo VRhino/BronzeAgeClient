@@ -1,6 +1,6 @@
 // La 0.206.0 (motor 457c278, datos de `pruebas/plaza/datos.json`): el equipo de siete huecos, la mochila y el almacén de objetos, lo que se puede
-// hacer con cada pieza según dónde está el héroe (D2 y D22), las cifras de una forjada, los avisos de botín y de objeto usado, los objetos de la
-// diaria individual y de una recompensa de misión, y las cinco órdenes. Sin DOM.
+// hacer con cada pieza según dónde está el héroe (D2 y D22), las cifras de una forjada, los avisos de botín y de objeto usado, los objetos de un
+// encargo y de una recompensa de misión, y las cinco órdenes. Sin DOM.
 import { beforeAll, describe, expect, test, vi } from 'vitest';
 import datos from './plaza/datos.json';
 import type { ProyeccionJugador } from '../src/apiCliente';
@@ -12,7 +12,7 @@ vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => datos })
 const { bloqueDeDatos } = await import('../src/apiCliente');
 const { fichaDeObjeto } = await import('../src/ui/clasesHeroe');
 const o = await import('../src/ui/objetosHeroe');
-const { premiosDeDiaria, premiosDeMision } = await import('../src/ui/recompensasMision');
+const { premiosDeEncargo, premiosDeMision } = await import('../src/ui/recompensasMision');
 const { traducirOrden } = await import('../src/motor/ordenes');
 const { explicarError } = await import('../src/ui/erroresServidor');
 
@@ -131,8 +131,8 @@ describe('los avisos', () => {
 });
 
 describe('los premios de objeto', () => {
-  test('la diaria individual da además lo de `BOTIN_OBJETOS.misionDiaria`', () => {
-    expect(premiosDeDiaria().map((x) => x.nombre)).toEqual(['Crisol', 'Medalla de tropa pequeña', 'Medalla del héroe muy pequeña']);
+  test('los de un encargo: la participación de siempre y lo que ponga su paga', () => {
+    expect(premiosDeEncargo({ monedas: 50, medallasHeroe: 1, medallasUnidad: 0, planos2: 2, planos3: 0 }).map((x) => `${x.cifra} ${x.nombre}`)).toEqual(['10 de participación', '50 monedas', '1 Medalla del héroe muy pequeña', '2 Plano de tier II']);
   });
 
   test('una recompensa de tipo objeto, con su nombre y a dónde va', () => {

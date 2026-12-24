@@ -80,7 +80,7 @@ export function pintarMapa(ctx: Ctx, mapa: MapaGenerado, p: ProyeccionJugador, e
   const pon = (dibujo: string, tinta: string, x: number, y: number, parte: number, c: Partial<Cosa> = {}): number => {
     const q = marca(dibujo, tinta, parte, dpr, o.alLlegar);
     if (!q) return 0;
-    if (c.sel && !c.encima && elegida?.id === c.sel.id) {
+    if (c.sel && !c.encima && !c.prendido && elegida?.id === c.sel.id) {
       ctx.beginPath(); ctx.ellipse(x, y, q.w * 0.56, q.w * 0.27, 0, 0, 7);
       ctx.fillStyle = '#ffe08a66'; ctx.fill(); ctx.strokeStyle = '#fff0b8'; ctx.lineWidth = 3; ctx.stroke();
     }
@@ -129,11 +129,13 @@ export function pintarMapa(ctx: Ctx, mapa: MapaGenerado, p: ProyeccionJugador, e
       [x, y] = [a + (x - a) * aparta, b + (y - b) * aparta];
     }
     if (c.encima) y -= 80 * e;
+    if (c.prendido) { x += 25 * e; y -= 26 * e; }
     if (fuera(x, y)) continue;
     if (c.menuda && escala < LEJOS && c.tono !== 'mal') { disco(ctx, x, y, 4, c.color); continue; }
-    pie.push([c.encima ? Infinity : c.tono === 'tu' ? 1e6 : y, () => {
+    pie.push([c.encima || c.prendido ? Infinity : c.tono === 'tu' ? 1e6 : y, () => {
       const bajo = pon(c.dibujo, c.color, x, y, e * c.parte, c), texto = escala > CERCA ? c.texto : c.deLejos;
-      if (texto) rotulos.push([texto, x, c.encima ? y - 46 * e : y + bajo + 7, c.tono === 'tu' ? { fondo: ORO, letra: '#2a1608', px: 12, fijo: true } : c.tono === 'mal' ? { fondo: c.encima ? '#8f2413' : '#7c1f14f2', letra: '#ffe6d8', fijo: c.encima } : c.tono === 'suyo' ? { lado: c.color } : {}]);
+      if (texto && c.prendido) rotulos.push([texto, x + 10 * e, y + 2 * e, { fijo: true }]);
+      else if (texto) rotulos.push([texto, x, c.encima ? y - 46 * e : y + bajo + 7, c.tono === 'tu' ? { fondo: ORO, letra: '#2a1608', px: 12, fijo: true } : c.tono === 'mal' ? { fondo: c.encima ? '#8f2413' : '#7c1f14f2', letra: '#ffe6d8', fijo: c.encima } : c.tono === 'suyo' ? { lado: c.color } : {}]);
     }]);
   }
   const nombres: (() => void)[] = [];

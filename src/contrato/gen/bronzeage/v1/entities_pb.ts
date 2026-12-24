@@ -1434,6 +1434,8 @@ export type EncargoDeTablon = Message<"bronzeage.v1.EncargoDeTablon"> & {
   puestos: number;
 
   /**
+   * abierto, cuándo vence; cerrado, hasta cuándo se cobra lo cumplido
+   *
    * @generated from field: int64 hasta_ms = 5;
    */
   hastaMs: bigint;

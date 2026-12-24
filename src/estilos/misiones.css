@@ -1,4 +1,4 @@
-/* Misiones (maqueta aprobada por Víctor): su ventana (`ui/ventanaMisiones.ts`), el tablón que comparte con la de Facción (`ui/tablon.ts`, clases fa-) y el rollo de las que sigues (`ui/misionesEnPantalla.ts`). */
+/* Misiones (maqueta aprobada por Víctor): su ventana (`ui/ventanaMisiones.ts`), lo que comparte con el tablón y con la de Facción (medallones, barras y premios) y el rollo de las que sigues (`ui/misionesEnPantalla.ts`). */
 .vp .ms-dos { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 12px; padding: 0 14px; }
 .vp :is(.ms-carta, .ms-senda) { position: relative; background: linear-gradient(100deg, #f0dcaa, #fbf1d2 30% 80%, #ecd6a0); box-shadow: 0 0 0 1.5px #8a5a34, 0 3px 6px #3d1a0c55; }
 .vp :is(.ms-carta, .ms-senda).ms-ya { box-shadow: 0 0 0 2.5px #d9a01e, 0 0 12px #e0a43c99; }
@@ -21,7 +21,6 @@
 .vp .ms-band:is(:hover, [aria-pressed=true]) { opacity: 1; }
 .vp .ms-band:hover { background: #fff3d0; }
 .vp .ms-band:disabled { opacity: 0.35; filter: grayscale(1); }
-.vp .fa-mis > .ms-band { align-self: flex-end; margin-top: auto; }
 
 /* una que sigues: el camino, con tu héroe andando hacia lo que pide */
 .vp .ms-senda { margin: 0 14px 13px; }
@@ -57,12 +56,6 @@
 .vp .ms-van small { max-width: 190px; font-size: 12.5px; line-height: 1.25; }
 
 /* en el tablón, lo que nadie ha cogido: en tiras, más pequeñas */
-.vp .fa-corcho > .ms-tiras { grid-template-columns: repeat(3, 1fr); gap: 13px 10px; }
-.vp .fa-corcho > div + .ms-tiras { margin-top: 16px; }
-.vp .ms-tira { gap: 4px; padding: 12px 9px 8px; font-size: 12.5px; }
-.vp .ms-tira h4 { padding: 0; font-size: 13.5px; }
-.vp .ms-tira .vp-liso { min-height: 32px; padding: 2px 6px; font-size: 13px; }
-.vp .ms-tira .fa-mot { margin-top: auto; font-size: 12px; line-height: 1.25; }
 
 /* ---- las que sigues, en pantalla: un rollo junto a los estandartes; en pantallas pequeñas, aros bajo el blasón ---- */
 .ms-rollo { position: fixed; z-index: 2; top: 112px; right: 98px; width: 226px; box-sizing: border-box; padding: 11px 9px; color: var(--tinta-barro); background: var(--barro-claro); box-shadow: 0 5px 14px #0009, inset 0 0 0 1px #8a5a34; pointer-events: auto; }
@@ -116,7 +109,6 @@
   .ciudad-screen:has(.pz-barra[hidden]) .ms-rollo { bottom: 122px; }
   .ciudad-screen .ms-aro:nth-child(n + 2) { display: none; }
   .vp .ms-dos { grid-template-columns: 1fr; }
-  .vp .fa-corcho > .ms-tiras { grid-template-columns: repeat(2, 1fr); }
 }
 @media (max-height: 520px) {
   .ms-rollo { zoom: 1.35; }

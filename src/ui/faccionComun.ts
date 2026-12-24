@@ -4,18 +4,14 @@ import { dibujoA } from '../dibujos/dibujos';
 import { svgSigilo } from '../sigilo/sigilo';
 import { ligaDe } from '../sigilo/imperio';
 import { colorDeFaccion, laFaccion, nombreDeFaccion, tratoCon, type Lazo } from './faccionLogica';
-import type { Ejecutar } from './panelCarro';
 import { escapar } from './piezas';
+import type { ContextoTablon } from './tablon';
 import type { Pintado } from './ventanaPlaza';
 
 export type PestanaFaccion = 'reino' | 'ciudades' | 'gente' | 'diplomacia' | 'saber' | 'tablon';
 
 /** Lo que la ventana pide fuera de ella (lo pone `main.ts`). */
-export interface ContextoFaccion {
-  proyeccion: ProyeccionJugador;
-  cuerpo: HTMLElement;
-  ejecutar: Ejecutar;
-  repintar: () => void;
+export interface ContextoFaccion extends ContextoTablon {
   cerrar: () => void;
   /** Cierra la ventana y centra el mapa en ese punto. */
   verEnMapa: (punto: { x: number; y: number }) => void;

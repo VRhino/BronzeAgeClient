@@ -32,6 +32,10 @@ export interface Eleccion {
   suelo(ctx: Ctx, escala: number): void;
   encima(ctx: Ctx, escala: number): void;
   carta(punto: Point): string;
+  /** Las capas del mapa mientras se elige; sin ellas, las de construir. */
+  capas?: ReadonlySet<string>;
+  /** Al elegirlo o dejarlo, con el mapa ya cerrado. */
+  alCerrar?(): void;
   /** Se ha pulsado en la carta algo que no es marcar ni elegir otro punto. */
   tocar?(que: string): void;
   /** El error del motor, o `null` si salió bien. */

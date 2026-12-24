@@ -27,18 +27,19 @@ export const gruposDeCapas = (cultivos: readonly Cultivo[], cargo: boolean): Gru
     { id: 'pueblos', nombre: 'Pueblos y aldeas', dibujo: 'o-aldea', deSerie: true }, { id: 'otros', nombre: 'Mercenarios, alijos y aedas', dibujo: 'mercenarios', deSerie: true }, { id: 'nodos', nombre: 'Yacimientos', dibujo: 'n-cobre' },
     ...cultivos.map(deCultivo), { id: 'parcelas', nombre: 'Parcelas de bosque', dibujo: 'bosque' },
   ] },
+  { nombre: 'Marcas', dibujo: 'objetivo', capas: [{ id: 'encargos', nombre: 'Encargos del tablón', dibujo: 'encargo', deSerie: true }] },
 ].map((g): GrupoDeCapas => ({ ...g, capas: (g.capas as Capa[]).filter((c) => cargo || !c.cargo) }));
 
 /** Las vistas: con un toque, solo lo que hace falta para mirar una cosa. `Todo`, lo de serie. */
 export const VISTAS: Record<string, { dibujo: string; capas: string[] | null }> = {
   Todo: { dibujo: 'territorio', capas: null },
-  Guerra: { dibujo: 'batalla', capas: ['territorios', 'relaciones', 'ejercitos', 'enemigos', 'batallas', 'bandidos', 'avanzadas'] },
-  Comercio: { dibujo: 'caravana', capas: ['territorios', 'circuitos', 'riesgo', 'caravanas', 'bandidos', 'pueblos'] },
+  Guerra: { dibujo: 'batalla', capas: ['territorios', 'relaciones', 'ejercitos', 'enemigos', 'batallas', 'bandidos', 'avanzadas', 'encargos'] },
+  Comercio: { dibujo: 'caravana', capas: ['territorios', 'circuitos', 'riesgo', 'caravanas', 'bandidos', 'pueblos', 'encargos'] },
   Plazas: { dibujo: 'ciudad3', capas: ['territorios', 'orden', 'comida', 'levantamientos', 'pueblos'] },
   Limpio: { dibujo: 'relieve', capas: ['territorios'] },
 };
 
-const CLAVE = 'bronzeage.mapa.capas';
+const CLAVE = 'bronzeage.mapa.capas2';
 const DE_SERIE = gruposDeCapas([], true).flatMap((g) => g.capas).filter((c) => c.deSerie).map((c) => c.id);
 let puestas: Set<string> | null = null;
 

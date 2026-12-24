@@ -11,9 +11,13 @@ const { actualizarSeguimiento, alternarSeguida, misionesPorReclamar, seguidas, s
 const { cablearVentanaMisiones, elegirMision, htmlMisiones } = await import('../src/ui/ventanaMisiones');
 
 const m = (id: string, estado = 'activa', extra: object = {}) => ({ id, titulo: `Misión ${id}`, texto: 'Hazlo', estado, condiciones: [{ contador: 'bandidos', umbral: 4, avance: 1 }], recompensas: [], participacion: 0, recompensaExperiencia: 0, ...extra });
-/** Una individual del tablón de tu plaza, que tú ya has cogido. */
-const cogida = (id: string) => ({ definicion: { id, tipo: 'individual', duracion: 'diaria', titulo: `Tablón ${id}`, texto: 'Hazlo', explicacion: '', limiteSemanal: 0, recompensas: [], participacion: 0, experiencia: 0 }, estado: 'activa', hasta: 1e9, aceptadasSemana: 1, aportes: {}, condiciones: [], aceptaciones: [{ heroeId: 'h', estado: 'en_curso', condiciones: [{ contador: 'bandidos', umbral: 2, avance: 0 }] }] });
-const proy = (heroe: object[], tablon: object[] = [], heroeId = 'h'): ProyeccionJugador => contextoDe({ tablon: { misiones: tablon, renovacionDiaria: 1e6, renovacionSemanal: 1e7, catalogo: [], conEleccion: false, diariasIds: [], semanalesIds: [], elegidasDiariasIds: [], elegidasSemanalesIds: [] } as never }, { heroeId, misiones: { heroe, plaza: [], faccion: [], plazaId: 'as-1' } as never }).proyeccion;
+/** Un encargo del tablón de tu plaza, que tú ya has cogido. */
+const cogido = (id: string) => ({ id, objetivo: { tipo: 'material', objetivoId: 'as-1', recurso: 'madera' }, cantidad: 100, puestos: 1, hasta: 1e9, paga: { monedas: 50, medallasHeroe: 0, medallasUnidad: 0, planos2: 0, planos3: 0 }, texto: '', cerrado: false, aceptaciones: [{ heroeId: 'h', avance: 20, cumplida: false, cobrada: false, sacado: 0 }] });
+function proy(heroe: object[], encargos: object[] = [], heroeId = 'h'): ProyeccionJugador {
+  const x = contextoDe({ encargos: { encargos, abiertosMaximo: 7, borradores: [] } as never }, { heroeId, asentamientosConocidos: [], misiones: { heroe, plaza: [], faccion: [], plazaId: 'as-1' } as never });
+  x.proyeccion.asentamientos = [x.asentamiento];
+  return x.proyeccion;
+}
 const claves = (p: ProyeccionJugador): string[] => seguidas(p).map((x) => x.clave), avisar = vi.fn();
 let n = 0;
 beforeEach(() => { guardado.clear(); avisar.mockClear(); n++; });
@@ -30,9 +34,9 @@ test('la primera vez se siguen tres tuyas sin avisar; las nuevas avisan y solo e
   alternarSeguida(p, 'heroe:D');
   expect(seguimientoDe(p, 'heroe:E')).toEqual({ seguida: false, lleno: true, nueva: true });
 });
-test('la que coges de un tablón sale en pantalla, y se va cuando el tablón se renueva', () => {
+test('el encargo que coges sale en pantalla, y se va cuando ya no es tuyo', () => {
   actualizarSeguimiento(proy([m('A')]), avisar);
-  const con = proy([m('A')], [cogida('T1')]);
+  const con = proy([m('A')], [cogido('T1')]);
   actualizarSeguimiento(con, avisar);
   expect(claves(con)).toEqual(['heroe:A', 'tablon:as-1:T1']);
   const sin = proy([m('A')]);
@@ -44,7 +48,7 @@ test('la ventana recoge el premio de las tuyas; las hechas van en coronas, al fi
   expect(misionesPorReclamar(p)).toBe(1);
   expect(texto(h)).toMatch(/Misión A.*Recoger.*Hechas: 1/);
   const b = botones();
-  cablearVentanaMisiones({ proyeccion: p, cuerpo: b.cuerpo, ejecutar, repintar: () => {}, cerrar: () => {}, abrirTablonDeFaccion: () => {} });
+  cablearVentanaMisiones({ proyeccion: p, cuerpo: b.cuerpo, ejecutar, repintar: () => {}, cerrar: () => {}, abrirTablonDeFaccion: () => {}, verCosa: () => {}, buscarEnMapa: () => {} });
   await b.tocar('data-mision-cobrar', 'heroe:A');
   expect(ejecutar).toHaveBeenCalledWith('reclamarRecompensa', { duenoId: 'h', misionId: 'A' });
   elegirMision(p, 'heroe:B');

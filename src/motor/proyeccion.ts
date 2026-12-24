@@ -6,7 +6,7 @@
 // Lo que el contrato no trae, o aún no está traducido, sale vacío (listas) o ausente (opcionales): los paneles ya lo toleran porque el
 // backend viejo tampoco lo mandaba siempre.
 import type { Almacen, Cuerpo, CuerpoDe } from '../contrato/almacen';
-import type { Punto, Ritmo, Cantidades, ParadaEncargo, ObjetivoMercenario } from '../contrato/gen/bronzeage/v1/common_pb';
+import type { Punto, Ritmo, Cantidades, ObjetivoDeEncargo, ParadaEncargo, ObjetivoMercenario } from '../contrato/gen/bronzeage/v1/common_pb';
 import { TipoEntidad } from '../contrato/gen/bronzeage/v1/common_pb';
 import * as pb from '../contrato/gen/bronzeage/v1/entities_pb';
 import { EstadoBatalla, LadoId, TipoEstructuraOcupable, type Batalla, type ContextoContraRebeldes, type ContextoIntentoOcupacion, type ContextoLevantamiento, type ContextoRetoma } from '../contrato/gen/bronzeage/v1/battle_pb';
@@ -151,6 +151,23 @@ function sigilo(s: pb.Faccion['sigilo']): d.Sigilo {
   };
 }
 
+const objetivoDeEncargo = (o: ObjetivoDeEncargo | undefined): d.ObjetivoEncargo => ({ tipo: (o?.tipo ?? 'material') as d.TipoEncargo, objetivoId: o?.objetivoId ?? '', recurso: o?.recurso, origenId: o?.origenId });
+/** Milésimas en lo que se carga; minutos o veces en lo demás. */
+const cantidadDeEncargo = (o: ObjetivoDeEncargo | undefined, n: bigint): number => (o?.tipo === 'porte' || o?.tipo === 'material' ? mil(n) : Number(n));
+
+function tablonDeEncargos(t: pb.TablonDeEncargos): d.TablonDeEncargos {
+  return {
+    abiertosMaximo: t.abiertosMaximo,
+    encargos: t.encargos.map((e) => ({
+      id: e.id, objetivo: objetivoDeEncargo(e.objetivo), cantidad: cantidadDeEncargo(e.objetivo, e.cantidad), puestos: e.puestos, hasta: instante(e.hastaMs)!, texto: e.texto, autorId: e.autorId, cargo: e.cargo, cerrado: e.cerrado,
+      paga: { monedas: Number(e.paga?.monedas ?? 0), medallasHeroe: e.paga?.medallasHeroe ?? 0, medallasUnidad: e.paga?.medallasUnidad ?? 0, planos2: e.paga?.planos2 ?? 0, planos3: e.paga?.planos3 ?? 0 },
+      aceptaciones: e.aceptaciones.map((a) => ({ heroeId: a.heroeId, avance: cantidadDeEncargo(e.objetivo, a.avance), cumplida: a.cumplida, cobrada: a.cobrada, sacado: mil(a.sacado), desde: instante(a.desdeMs) })),
+    })),
+    borradores: t.borradores.map((b) => ({ objetivo: objetivoDeEncargo(b.objetivo), cantidad: cantidadDeEncargo(b.objetivo, b.cantidad), puestos: b.puestos })),
+    cupo: t.cupo ? { medallasHeroe: t.cupo.medallasHeroe, medallasUnidad: t.cupo.medallasUnidad, planos2: t.cupo.planos2, planos3: t.cupo.planos3 } : undefined,
+  };
+}
+
 function faccion(f: pb.Faccion, ahora: number): d.Faccion {
   return {
     id: f.id, nombre: f.nombre, sigilo: sigilo(f.sigilo), reyId: f.reyId ?? null, embajadorId: f.embajadorId ?? null, nivel: f.nivel,
@@ -162,7 +179,7 @@ function faccion(f: pb.Faccion, ahora: number): d.Faccion {
     capacidad: f.capacidad ? { miembros: f.capacidad.miembros, miembrosMaximo: f.capacidad.miembrosMaximo, permanentes: f.capacidad.permanentes, permanentesMaximo: f.capacidad.permanentesMaximo } : undefined,
     capFundacion: f.capFundacion ? { cap: f.capFundacion.cap, plazas: f.capFundacion.plazas, caravanas: f.capFundacion.caravanas } : undefined,
     cuposDeNivel: f.cuposDeNivel.length ? f.cuposDeNivel.map((c) => ({ nivel: c.nivel, cupo: c.cupo, ocupadas: c.ocupadas })) : undefined,
-    prestigio: Number(f.prestigio), topeAlianzas: f.topeAlianzas,
+    encargos: f.encargos && tablonDeEncargos(f.encargos), prestigio: Number(f.prestigio), topeAlianzas: f.topeAlianzas,
     acuerdosComerciales: f.acuerdosComerciales.length ? f.acuerdosComerciales.map((x) => ({ faccionId: x.faccionId, desde: instante(x.desdeMs)! })) : undefined,
     informesRegion: f.informesRegion.length
       ? f.informesRegion.map((x) => ({ region: x.region, tipo: x.tipo === 'ordenes' ? 'ordenes' : 'plazas', compradoEn: instante(x.compradoEnMs)!, caducaEn: instante(x.caducaEnMs), libreEn: instante(x.libreEnMs)! }))
@@ -310,6 +327,7 @@ function asentamiento(a: pb.Asentamiento, ahora: number): d.Asentamiento {
     viaRapida: a.viaRapida || undefined,
     relevos: a.relevos.length ? Object.fromEntries(a.relevos.map((x) => [x.cargo, instante(x.enMs)!])) : undefined,
     participacion: Object.keys(a.participacion).length ? Object.fromEntries(Object.entries(a.participacion).map(([k, v]) => [k, Number(v)])) : undefined,
+    encargos: a.encargos && tablonDeEncargos(a.encargos),
     guarnicionIds: a.guarnicionIds.length ? a.guarnicionIds : undefined,
     cupoGuarnicion: a.cupoGuarnicion,
     guarnicion: a.guarnicion.length ? a.guarnicion.map((g) => ({ tropaId: g.tropaId, cantidad: g.cantidad, heroeId: g.heroeId })) : undefined,
@@ -585,6 +603,7 @@ function heroe(h: pb.Heroe, escuadrones: pb.Escuadron[], ahora: number): d.Heroe
     cupoGuarnicion: h.cupoGuarnicion,
     guarnicionOcupada: propias.filter((e) => e.enGuarnicion).reduce((s, e) => s + e.cantidad, 0),
     heridoHasta: instante(h.heridoHastaMs),
+    medallasDeEncargosHoy: h.medallasDeEncargosHoy,
     medalla: h.medallaExperienciaPct && h.medallaVenceEnMs !== undefined ? { pct: h.medallaExperienciaPct, hasta: instante(h.medallaVenceEnMs)! } : undefined,
     contratado: h.contratado,
     sequito: h.sequito.length ? h.sequito.map(contrato) : undefined,

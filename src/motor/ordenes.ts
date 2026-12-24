@@ -2,7 +2,7 @@
 // del backend TypeScript) convertido a una `Orden` del contrato 05. Los nombres casan solos: el `tipo` de siempre es el caso del `oneof`
 // de `Orden` (`marcharA` ↔ `marchar_a`), y sus parámetros, los campos del mensaje. Lo que cambia se traduce aquí, con el descriptor generado:
 //  * cantidades y coordenadas: unidades → milésimas (los `sint64` del contrato, `Punto`, `Cantidades`);
-//  * instantes: ms de época Unix → ms desde 2026-01-01 (los campos `*_ms` menos `duracion_ms`, que en el REST no llevaban el sufijo);
+//  * instantes: ms de época Unix → ms desde 2026-01-01 (los campos `*_ms` menos `duracion_ms` y `plazo_ms`, que en el REST no llevaban el sufijo);
 //  * los objetivos `{ tipo: 'asentamiento', id }` → el caso del `oneof` (`asentamientoId`).
 // Lo que no case se queda fuera y el servidor lo rechaza con su código.
 import { ScalarType, type DescEnum, type DescField, type DescMessage, type DescOneof } from '@bufbuild/protobuf';
@@ -107,10 +107,10 @@ function escalar(t: ScalarType, nombre: string, v: unknown): unknown {
     case ScalarType.UINT64:
     case ScalarType.FIXED64:
     case ScalarType.SFIXED64:
-      return nombre.endsWith('Ms') && nombre !== 'duracionMs' ? aContrato(Number(v)) : BigInt(Math.round(Number(v)));
-    // Salvo los índices (`carroIndice`), que el motor lee como entero tal cual, y los instantes `salirEn` y `salirEnMs` (el del encargo).
+      return nombre.endsWith('Ms') && nombre !== 'duracionMs' && nombre !== 'plazoMs' ? aContrato(Number(v)) : BigInt(Math.round(Number(v)));
+    // Salvo los índices (`carroIndice`) y las monedas, que el motor lee como entero tal cual, y los instantes `salirEn` y `salirEnMs` (el del encargo).
     case ScalarType.SINT64:
-      if (nombre.endsWith('Indice')) return BigInt(Math.round(Number(v)));
+      if (nombre.endsWith('Indice') || nombre === 'monedas') return BigInt(Math.round(Number(v)));
       // El precio de una orden de mercado y los topes de las líneas de un encargo van en millonésimas de oro por unidad (`OrdenMercado.precio_unitario`, ppm).
       if (nombre === 'precio' || nombre === 'precioMax' || nombre === 'precioMin') return BigInt(Math.round(Number(v) * 1_000_000));
       if (nombre === 'salirEn' || nombre.endsWith('Ms')) return aContrato(Number(v));

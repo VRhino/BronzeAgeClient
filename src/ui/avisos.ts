@@ -39,6 +39,7 @@ import { anotarFinal } from './cercoFinal';
 import { avisoDeTramo, reglas } from './ordenPublico';
 import { avisarDeConvocatoriaDeOrden, avisarDeConvocatoriaDeSaqueo, pilaDeAvisos } from './prisa';
 import { nombreDeEstructura } from './saqueo';
+import { avisoDeEncargo } from './tablonLogica';
 import { TEXTO_DE_LIBERACION } from './ordenPublico';
 
 /** Los eventos de «alguien te ha mirado»: el backend los emite sin decir quién. */
@@ -264,18 +265,6 @@ function avisoDeRelacion(e: EventoDominio): { texto: string; pideDecision: boole
 }
 
 /** Anota un evento del backend en el historial (y avisa si es nuevo). `silencioso`: lo ocurrido mientras no mirabas, sin toast ni briefing. */
-/** El título de una misión recurrente si está en algún tablón a la vista (el de tu plaza o el de tu Facción). */
-function tituloRecurrente(id: string): string | undefined {
-  const p = estadoCliente.proyeccionUltima;
-  if (!p || !id) return undefined;
-  const tablones = [...p.asentamientos.map((a) => a.tablon), ...p.facciones.map((f) => f.tablon)];
-  for (const t of tablones) {
-    const x = t?.catalogo.find((d) => d.id === id) ?? t?.misiones.find((m) => m.definicion.id === id)?.definicion;
-    if (x) return x.titulo || x.id;
-  }
-  return undefined;
-}
-
 /** Los de descontento que se han visto en la proyección: al dispersarse ya no están en ella y el hecho no dice su origen. */
 const descontentosVistos = new Set<string>();
 
@@ -417,13 +406,16 @@ export function procesar(e: EventoDominio, heroeId: string, modo: Modo): void {
     if (texto) anotar({ ...base, texto, clase: 'mirada', titulo: e.codigo === 'asentamiento.forja_configurada' ? 'Forja' : 'Armería', categoria: 'economia', urgente: false, clave: `${e.codigo}|${e.version}` }, modo);
     return;
   }
+  if (e.codigo.startsWith('encargo.')) {
+    const q = (e.payload ?? {}) as { encargoId?: string; heroeId?: string }, proy = estadoCliente.proyeccionUltima, x = proy && avisoDeEncargo(proy, e.codigo, q);
+    if (x) anotar({ ...base, ...x, clase: 'mirada', categoria: 'economia', clave: `${e.codigo}|${q.encargoId ?? ''}` }, modo);
+    return;
+  }
   if (e.codigo === 'mision.cumplida' || e.codigo === 'mision.reclamada') {
     // Misiones (motor, mecánica 49): `mision` y `dueno` (`heroe-N`, `as-N`, `f-N`). Al reclamar (recompensas flexibles, motor 168a3be), solo
     // lo que se dio: `participacion` (la de cada uno), `xp` y `oro` en milésimas, `recursos` ([recurso, milésimas]) y `escuadras` ([tropa, soldados, id]).
-    const p = e.payload as { mision?: string; titulo?: string; dueno?: string; participacion?: number; oro?: number; xp?: number; recursos?: [string, number][]; escuadras?: [string, number, string][] } | undefined;
-    // Una recurrente (mecánica 55) trae su título en el hecho (motor 0.98, 2026-12-11); antes solo viajaba en el catálogo del tablón.
-    const recurrente = p?.titulo || tituloRecurrente(p?.mision ?? '');
-    const titulo = recurrente ?? textoDeMision(p?.mision ?? '').titulo;
+    const p = e.payload as { mision?: string; dueno?: string; participacion?: number; oro?: number; xp?: number; recursos?: [string, number][]; escuadras?: [string, number, string][] } | undefined;
+    const { titulo } = textoDeMision(p?.mision ?? '');
     const deQuien = p?.dueno?.startsWith('as-') ? ' de la plaza' : p?.dueno?.startsWith('f-') ? ' de la Facción' : '';
     const cumplida = e.codigo === 'mision.cumplida';
     const dado = [
@@ -434,7 +426,7 @@ export function procesar(e: EventoDominio, heroeId: string, modo: Modo): void {
       ...(p?.escuadras ?? []).map(([t, n]) => `+${n} ${tropasReclutables()?.find((x) => x.id === t)?.nombre ?? t} en tu campamento`),
     ];
     const premio = dado.join(', ') || 'Recompensa';
-    const texto = cumplida ? `¡Misión${deQuien} cumplida: ${titulo}! Reclama la recompensa en ${recurrente ? 'el Tablón' : 'Misiones'}.` : `${premio} por la misión${deQuien} «${titulo}».`;
+    const texto = cumplida ? `¡Misión${deQuien} cumplida: ${titulo}! Reclama la recompensa en Misiones.` : `${premio} por la misión${deQuien} «${titulo}».`;
     anotar({ ...base, texto, clase: 'mirada', titulo: cumplida ? 'Misión cumplida' : 'Recompensa de misión', categoria: 'economia', urgente: cumplida, clave: `${e.codigo}|${p?.dueno ?? ''}|${p?.mision ?? ''}` }, modo);
     return;
   }
