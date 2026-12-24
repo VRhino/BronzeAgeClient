@@ -4,8 +4,6 @@
 .vp .fa-pal { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; white-space: nowrap; }
 .vp .fa-efs { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; padding: 6px 14px 0; }
 .vp .fa-cabe { font: 500 12.5px Inter, sans-serif; color: #6b4a2c; }
-.vp .fa-cond { display: grid; gap: 8px; padding: 4px 18px 6px; }
-.vp .fa-cond > div { display: grid; gap: 3px; }
 .vp .losa-lengua.fa-pes button { flex: 1; }
 .vp .fa-pie { padding: 7px 18px; text-align: center; font-size: 13.5px; line-height: 1.4; }
 .vp .fa-nadie { padding: 10px 18px; text-align: center; font-style: italic; color: #6b4a2c; }

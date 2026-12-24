@@ -764,7 +764,7 @@
   .vp.vp-carta.pz-base { right: auto; left: 346px; }
 }
 @media (min-width: 761px) and (min-height: 521px) {
-  body:has(.chat-raiz.abierto) .vp.vp-carta.pz-base { left: 456px; }
+  body:has(.chat-raiz.abierto) .vp.vp-carta.pz-base { left: 502px; }
 }
 @media (max-width: 760px) and (min-height: 521px) {
   .vp.vp-carta { left: 12px; right: 12px; width: auto; z-index: 6; }

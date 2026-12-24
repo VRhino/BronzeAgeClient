@@ -18,12 +18,12 @@ await new Promise<void>((listo) => { if (bloqueDeDatos('BATALLA', listo)) listo(
 const { Almacen } = await import('../src/contrato/almacen');
 const { proyectar, EPOCA_CONTRATO } = await import('../src/motor/proyeccion');
 const { convocatoriaDelHecho, esSaqueo, faseDelAviso, fraccionQueQueda, impideUnirseASaqueo, reloj, saqueoDeCaravana, segundosParaEntrar, textoAsaltada, textoDelAviso, veElAviso } = await import('../src/ui/saqueo');
-const { htmlAvisoSaqueo } = await import('../src/ui/avisoSaqueo');
+const { avisarDeConvocatoriaDeSaqueo, placasDe } = await import('../src/ui/prisa');
+const { estadoCliente } = await import('../src/ui/estadoCliente');
 const { htmlFichaBatalla } = await import('../src/ui/panelBatalla');
 const { htmlCaravanas } = await import('../src/ui/mercadoFlota');
 
 const AHORA = EPOCA_CONTRATO + 1_000_000;
-const e = (s: string): string => s;
 const batalla = (o: Partial<BatallaVisible> = {}): BatallaVisible => ({
   battleId: 'b-1', estado: 'convocando', contexto: { tipo: 'saqueo_caravana', campamentoId: 'band-1', nivel: 2, origen: 'exterior', caravanaIds: ['car-1'] }, punto: { x: 20, y: 20 },
   bandos: { atacante: { faccionId: null, heroes: 0, capacidadMaxima: 0 }, defensor: { faccionId: 'f-1', heroes: 0, capacidadMaxima: 5 } },
@@ -106,17 +106,17 @@ describe('el aviso urgente', () => {
     expect(textoDelAviso(proy([batalla()]), 'car-9')).toBe('Asaltan una caravana de tu Facción');
   });
 
-  test('el aviso lleva el medallón, el reloj con los segundos y «Unirse»; pasada la convocatoria, «Entrar» sin reloj', () => {
-    const h = htmlAvisoSaqueo('Asaltan tu caravana de Eretria', { fase: 'convocatoria', segundos: 24, fraccion: 0.8 }, e);
-    expect(h).toContain('🔥');
-    expect(h).toContain('¡Bandidos!');
-    expect(h).toContain('Asaltan tu caravana de Eretria');
-    expect(h).toContain('<b>24</b>');
-    expect(h).toContain('stroke-dasharray="85.5 106.8"');
-    expect(h).toContain('⚔ Unirse');
-    const t = htmlAvisoSaqueo('x', { fase: 'entrar' }, e);
-    expect(t).toContain('⚔ Entrar');
-    expect(t).not.toContain('class="rl"');
+  test('el aviso lleva el reloj con los segundos y «Unirse»; pasada la convocatoria, «Entrar» sin reloj', () => {
+    const nodo = { innerHTML: '', querySelector: () => nodo, querySelectorAll: () => [] } as unknown as HTMLElement;
+    vi.stubGlobal('document', { querySelector: () => nodo, querySelectorAll: () => [] });
+    estadoCliente.proyeccionUltima = proy([batalla()], { ejercitosAvistados: [] });
+    avisarDeConvocatoriaDeSaqueo({ caravanaId: 'car-1', battleId: 'b-1', empiezaEn: 0 });
+    const [a] = placasDe(proy([batalla()], { ejercitosAvistados: [] }), AHORA);
+    expect(a).toMatchObject({ titulo: '¡Bandidos!', texto: 'Asaltan tu caravana de Eretria.', roja: true, reloj: { segundos: 24, parte: 0.8 }, si: { texto: 'Unirse', orden: 'unirseABatalla', params: { heroeId: 'h', battleId: 'b-1' } } });
+    const [b] = placasDe(proy([batalla({ estado: 'en_curso', convocatoriaHasta: AHORA - 1_000 })], { ejercitosAvistados: [] }), AHORA);
+    expect(b?.si?.texto).toBe('Entrar');
+    expect(b?.reloj).toBeUndefined();
+    vi.unstubAllGlobals();
   });
 });
 

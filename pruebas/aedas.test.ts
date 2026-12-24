@@ -80,9 +80,9 @@ describe('frases de la crónica', () => {
 
   test('con los nombres de lo que se conoce', () => {
     expect(fraseDeCronica(entrada('fundacion.asentamiento_fundado', { faccionIds: ['f-2'], asentamientoId: 'as-9' }), p).texto).toMatch(/Ilión/);
-    expect(fraseDeCronica(entrada('titulo.nace', { faccionIds: ['f-1'], titulo: 'mecenas' }), p).texto).toBe('Nace el título «Mecenas de los Aedas»: lo gana Casa de Micenas (la tuya).');
-    expect(fraseDeCronica(entrada('asentamiento.nivel_subio', { faccionIds: ['f-3'], asentamientoId: 'as-77', nivel: 4 }), p).texto).toBe('una plaza lejana, de Hatti, es la primera plaza del mundo en llegar al nivel 4.');
-    expect(fraseDeCronica(entrada('aedas.canta_descubrimiento', { faccionIds: ['f-2'], tecnologia: 'bronce' }), p).icono).toBe('📜');
+    expect(fraseDeCronica(entrada('titulo.nace', { faccionIds: ['f-1'], titulo: 'mecenas' }), p).texto).toBe('Nace el título «Mecenas de los Aedas»: lo gana Casa de Micenas.');
+    expect(fraseDeCronica(entrada('asentamiento.nivel_subio', { faccionIds: ['f-3'], asentamientoId: 'as-77', nivel: 4 }), p).texto).toBe('Una plaza lejana, de Hatti, es la primera plaza del mundo en llegar al nivel 4.');
+    expect(fraseDeCronica(entrada('aedas.canta_descubrimiento', { faccionIds: ['f-2'], tecnologia: 'bronce' }), p).dibujo).toBe('aedaCanta');
   });
 
   test('la variante es siempre la misma para la misma entrada', () => {

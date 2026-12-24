@@ -3,10 +3,12 @@
 import { expect, test } from 'vitest';
 import type { ProyeccionJugador } from '../src/apiCliente';
 import type { EventoDominio } from '../src/tiposDominio';
+import { texto } from './plaza/contexto';
 
 // `apiCliente` lee `location` al cargar
 (globalThis as Record<string, unknown>).location = { protocol: 'http:', host: 'x', hostname: 'x', search: '' };
-const { htmlInforme, informeDeEvento } = await import('../src/ui/informeCombate');
+const { informeDeEvento } = await import('../src/ui/informeCombate');
+const { htmlParte } = await import('../src/ui/parteCombate');
 
 const proyeccion = {
   heroeId: 'heroe-1', facciones: [], directorioFacciones: [], ejercitos: [], asentamientos: [], asentamientosAvistados: [], nombresDeCompaneros: {}, heroesVisibles: [],
@@ -23,20 +25,18 @@ test('ganar a unos bandidos en el navegador da su informe: el rival, las bajas p
   const i = informeDeEvento(cierre({}), 'heroe-1', proyeccion)!;
   expect(i).toMatchObject({ tipo: 'bandidos', resultado: 'victoria', teAtacaron: false, rivalNombre: 'Bandidos de nivel 2', jugada: true, quedasHerido: false });
   expect(i.propio.bajas).toEqual([{ escuadronId: 'escuadra-4', tropaId: 'milicia_lanceros', antes: 25, despues: 19 }]);
-  const html = htmlInforme(i, proyeccion, (s) => s);
-  expect(html).toContain('Victoria · Evento: campamento de bandidos');
-  expect(html).toContain('Lanceros del río');
-  expect(html).toContain('30 de madera');
-  expect(html).not.toContain('Poder');
+  const html = htmlParte(proyeccion, i);
+  expect(html).toContain('data-nombre="Lanceros del río"');
+  expect(html).toContain('data-nombre="Madera"');
+  expect(texto(html)).toMatch(/^Victoria.*Caen 6 de 25 .*Bandidos de nivel 2.*Botín.*30/);
+  expect(texto(html)).not.toContain('Fuerza');
 });
 
 test('perderla: derrota, lo que sale del carro y el héroe herido, sin botín', () => {
   const i = informeDeEvento(cierre({ ganaSuBando: 0, herido: 1, monedas: 0, botin: [], perdidoDelCarro: [['trigo', 20_000]] }), 'heroe-1', proyeccion)!;
   expect(i).toMatchObject({ resultado: 'derrota', cargaPerdida: 20, quedasHerido: true });
   expect(i.botin).toBeUndefined();
-  const html = htmlInforme(i, proyeccion, (s) => s);
-  expect(html).toContain('20 de carga');
-  expect(html).toContain('Quedas herido');
+  expect(texto(htmlParte(proyeccion, i))).toMatch(/^Derrota.*Quedas herido.*Pierdes del carro/);
 });
 
 test('el cierre de otro héroe no es tuyo', () => {
