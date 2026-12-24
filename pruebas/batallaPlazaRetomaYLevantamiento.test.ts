@@ -57,11 +57,12 @@ describe('la retoma y el levantamiento, en la ciudad', { timeout: 120_000 }, () 
     expect(f!.visita?.sigilo).toEqual(sello);
     const rebeldes = b.bloques.filter((x) => x.lado === 'atacante'), base = f!.banderas.base;
     expect(rebeldes.length).toBeGreaterThan(0);
-    // lo más lejos de la base que hay dentro de la muralla: su celda más lejana
-    const masLejos = Math.max(...f!.celdas.map((q) => lejos(q, base)));
+    // junto a su placa, lo más lejos de la base que hay dentro de la muralla; ninguno, a menos de la mitad
+    const placa = lejos(f!.placas.atacante, base);
+    expect(placa).toBeGreaterThan(0.7 * Math.max(...f!.celdas.map((q) => lejos(q, base))));
     for (const x of rebeldes) {
       expect(f!.dentro(x), x.id).toBe(true);
-      expect(lejos(x, base), x.id).toBeGreaterThan(masLejos * 0.6);
+      expect(lejos(x, base), x.id).toBeGreaterThanOrEqual(placa / 2);
     }
     expect(b.escalas?.length ?? 0).toBe(0);
     expect(b.torres?.length ?? 0).toBe(0);

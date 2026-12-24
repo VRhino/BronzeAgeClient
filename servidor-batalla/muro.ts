@@ -118,10 +118,12 @@ function alzarMuro(batalla: Batalla, o: Obra & { escaleras?: Caja[] }, dentro: P
   for (const c of o.subidas) {
     // desde el muro se pisa la subida menos lo de abajo; arriba, su rellano, hasta el muro de al lado
     enCaja(muro, c, (k, u) => ((subida[k] = 1), u >= o.tope - c.ancho / 2 && libre(k)));
-    const ux = Math.cos(c.giro), uy = Math.sin(c.giro), lado = [1, -1].find((l) => o.muros.some((m) => aCaja(m, { x: c.x - uy * l * (c.fondo / 2 + 1.5), y: c.y + ux * l * (c.fondo / 2 + 1.5) }) === 0)) ?? 0;
-    enCaja(muro, { x: c.x + ux * (c.ancho / 2 - o.tope / 2) - uy * lado * 0.75, y: c.y + uy * (c.ancho / 2 - o.tope / 2) + ux * lado * 0.75, ancho: o.tope, fondo: c.fondo + 1.5, giro: c.giro }, (k) => ((subida[k] = 1), libre(k)));
+    const ux = Math.cos(c.giro), uy = Math.sin(c.giro), arriba = (c.ancho - o.tope) / 2, b = c.fondo / 2 + 1.5;
+    // el muro, a un lado del rellano o, en la que sube de frente, a su final
+    const lado = [1, -1].find((l) => o.muros.some((m) => aCaja(m, { x: c.x + ux * arriba - uy * l * b, y: c.y + uy * arriba + ux * l * b }) === 0)) ?? 0, u = arriba + (lado ? 0 : 0.75);
+    enCaja(muro, { x: c.x + ux * u - uy * lado * 0.75, y: c.y + uy * u + ux * lado * 0.75, ancho: o.tope + (lado ? 0 : 1.5), fondo: c.fondo + (lado ? 1.5 : 0), giro: c.giro }, (k) => ((subida[k] = 1), libre(k)));
   }
-  // la escalera de dentro del torreón de cada puerta (la plaza): una subida sin rampa, al pie de su cara de dentro
+  // la subida al torreón de cada puerta (la plaza), sin rampa: la boca de dentro de su paso
   for (const c of o.escaleras ?? []) enCaja(muro, c, (k) => ((subida[k] = 1), libre(k)));
   for (const t of o.torres) enCaja(muro, t, (k) => void (celdas[k] = SUELO.noSePisa), 0.5);
   const clase = new Uint8Array(celdas.length), enlace = new Uint8Array(celdas.length);
