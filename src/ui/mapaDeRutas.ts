@@ -3,7 +3,7 @@ import type { ProyeccionJugador } from '../apiCliente';
 import { dibujoA, medidaDe } from '../dibujos/dibujos';
 import { relacionCon } from '../mundo/relacion';
 import { caminoSabido } from '../mundo/tiempoDeMarcha';
-import { pintarTerreno } from '../render';
+import { pintarFondo } from '../mapa/pintar';
 import type { Caravana } from '../tiposDominio';
 import { estadoCliente } from './estadoCliente';
 import { datosCiudad } from './etiquetaCiudad';
@@ -239,9 +239,10 @@ function montar(ventana: HTMLElement): NonNullable<typeof mesa> {
     suelo.width = Math.round(w * 1.5);
     suelo.height = Math.round(h * 1.5);
     ctx.setTransform(1, 0, 0, 1, -x * cam.k, -y * cam.k);
-    pintarTerreno(ctx, mapa, p, cam.k, false);
+    const falta = pintarFondo(ctx, mapa, p, cam.k);
     pintado = { x, y, k: cam.k, niebla };
     situarSuelo();
+    if (falta) requestAnimationFrame(() => { pintado = null; pintarSuelo(); });
   }
   function situarSuelo(): void {
     if (!pintado) return;

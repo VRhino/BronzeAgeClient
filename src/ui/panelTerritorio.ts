@@ -2,7 +2,7 @@
 import { bloqueDeDatos } from '../apiCliente';
 import { dibujoA, dibujoDeNodo } from '../dibujos/dibujos';
 import type { Cultivo } from '../mundo/fertilidad';
-import { pintarTerreno } from '../render';
+import { pintarFondo } from '../mapa/pintar';
 import type { AvanzadaDeMapa, ObraDeMapa, Point, PuebloDeMapa } from '../tiposDominio';
 import { dibujoDeAvanzada, nombreDeEtapa, reglasDeObra } from './avanzadas';
 import { estadoCliente } from './estadoCliente';
@@ -89,7 +89,8 @@ function ponerSuelo(c: ContextoPlaza): void {
     if (!ctx) return;
     const escala = lienzo.width / m.ancho;
     ctx.setTransform(1, 0, 0, 1, -m.x * escala, -m.y * escala);
-    pintarTerreno(ctx, mapa, c.proyeccion, escala);
+    const pinta = (): void => { if (pintarFondo(ctx, mapa, c.proyeccion, escala)) requestAnimationFrame(pinta); };
+    pinta();
     suelo = { clave, lienzo };
   }
   hueco.replaceWith(suelo.lienzo);

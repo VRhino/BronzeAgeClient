@@ -310,8 +310,6 @@ No son de una mecánica concreta; condicionan a todas las demás.
       `asentamientosAvistados` si no) antes de que un selector tenga algo consistente que ofrecer.
 - [ ] **Aprovechar la respuesta autosuficiente.** La Fase C6 diseñó `POST /comandos` para devolver la
       proyección ya actualizada; el cliente la descarta y encadena un `GET` de más tras cada acción.
-- [ ] **Terreno con `region`.** Documentado en `src/terreno/elevacion.ts`: una partida creada con `region` se
-      renderiza mal, porque la copia local del evaluador no interpreta regiones geográficas.
 
 ## 5. Orden sugerido
 

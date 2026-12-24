@@ -14,8 +14,9 @@ Novedades:
 - Si tienes un cargo, ves las rutas de la Facción, dónde corren peligro y el orden de cada plaza, y puedes mandar volver a las caravanas de tu plaza.
 - El minimapa es nuevo: las ciudades de tu Facción que quedan lejos salen en su borde.
 - Al elegir el sitio de una aldea ves de entrada toda la tierra donde cabe.
+- El mapa de las rutas, el de la taberna y el de Territorio tienen el mismo suelo dibujado.
 
-Cliente: el mapa lo pinta `src/mapa/` y sus paneles son de `ui/mapaGrande.ts` (`estilos/mapa.css`). Las capas del mapa van aparte de las del mundo (`bronzeage.mapa.capas`). Fuera, el pintor anterior: marcas, capas temáticas y rótulos de `render.ts`, `iconosMapa`, `sigilo/lienzo`, `minimapaMundo` y el botón de capas. Mismo motor.
+Cliente: el mapa lo pinta `src/mapa/` y sus paneles son de `ui/mapaGrande.ts` (`estilos/mapa.css`). Las capas del mapa van aparte de las del mundo (`bronzeage.mapa.capas`). Fuera, el pintor anterior: marcas, capas temáticas y rótulos de `render.ts`, `iconosMapa`, `sigilo/lienzo`, `minimapaMundo` y el botón de capas. El suelo de las rutas, la taberna y Territorio sale de `pintarFondo`; con eso se van `pintarTerreno`, su niebla y el evaluador de ruido de `src/terreno/`, que solo servía para mapas sin artefacto. Mismo motor.
 
 ## [0.271.114] — 2026-12-24 · Arreglos pequeños
 

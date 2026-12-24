@@ -15,7 +15,7 @@ escalas y la cámara se decidieron con la mesa de escalas 3D del motor (`Conside
   cosas bajo el clic, primero se elige una en una lista (0.93.0, ver «Selección»).
 - **La altura se dibuja tal cual**, la del paquete de relieve. La exageración vive en el generador; así las pendientes que se ven son las que
   usa el servidor para decidir por dónde se anda.
-- **La niebla sigue siendo una regla.** Cada capa conserva su lado de la niebla, como en `render.ts`: lo que hoy va debajo (suelo, bosque,
+- **La niebla sigue siendo una regla.** Cada capa conserva su lado de la niebla: lo que hoy va debajo (suelo, bosque,
   ríos, caminos, fronteras ajenas, plazas recordadas) se oscurece en el sombreado con los tres estados (sin ver, recordado, visible); lo
   propio y lo que se ve ahora va encima. La rejilla es la de `proyeccion.exploracion` (celdas de 5 u, 534 × 400).
 
@@ -110,7 +110,7 @@ y la tesela va con zstd. La semilla 42 ocupa 8,6 MB.
   y especies de árbol»). Bajo el agua, el fondo: de arena junto a la orilla a oscuro donde cubre mucho; el agua es una
   lámina aparte (ver «El agua»).
 - **Niebla.** La rejilla de `proyeccion.exploracion` es una textura (rojo: explorado; verde: se ve ahora) que el sombreado del suelo mezcla con
-  el color de `NIEBLA` (`paletas.ts`) con sus tres alfas, igual que `render.ts`. La columna propia, la ruta y el destino van encima.
+  el color de `NIEBLA` (`paletas.ts`) con sus tres alfas. La columna propia, la ruta y el destino van encima.
 - **Cámara.** `distanciaDeEncuadre` busca la distancia a la que el círculo de «en pantalla» cabe entero en la pantalla con la inclinación de
   ahora; desde arriba es el lado corto, como en el 2D. La cámara no baja del suelo.
 - **Clic.** Un rayo desde la cámara avanza hasta tocar el relieve. La vista da el centro de todo lo que tiene ese punto en su zona de clic (lo
