@@ -3,6 +3,14 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.116] — 2026-12-24 · La cara de los tuyos
+
+Novedades:
+- Los héroes de tu grupo y de tu Facción salen siempre con su clase, aunque no los tengas a la vista. Antes se veían en sombra.
+- La ficha de un amigo que está en el mundo también enseña su clase.
+
+- Contrato 0.84.0 (`MiembroGrupo.clase`, `MiembroFaccion.clase` y `FichaDeHeroe.clase`). `proyeccion.clasesDeCompaneros` junta las del grupo y la Facción, y `persona` (`ui/ventanaPlaza.ts`) las usa cuando el héroe no se ve. Con un motor anterior siguen en sombra. Tocar a un amigo pide siempre su ficha: al deshacerse el grupo se quedaba sin nivel ni Facción.
+
 ## [0.271.115] — 2026-12-24 · El mapa grande
 
 Novedades:

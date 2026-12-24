@@ -63,13 +63,15 @@ export const contador = (n: number, clave: string, cosa: string, tope: number): 
 /** Una fila: dibujo, título, texto (HTML) y lo que vaya al final. */
 export const fila = (imagen: string, titulo: string, texto: string, fin = '', clase = ''): string => `<div class="vp-fila ${clase}">${imagen}<span>${titulo && `<b>${escapar(titulo)}</b>`}${texto}</span>${fin}</div>`;
 
-/** El muñeco de un héroe por su id, con el color de su Facción si es otra; si no se ve su clase, su sombra. */
+/** La clase de los amigos cuya ficha se ha pedido. */
+export const clasesDeAmigos = new Map<string, string>();
+/** El muñeco de un héroe por su id, con el color de su Facción si es otra; si no se sabe su clase, su sombra. */
 export function persona(p: ProyeccionJugador, heroeId: string, alto: number, papel: '' | 'm' = ''): string {
   if (heroeId === p.heroeId) return heroe(p.heroe.classDefinitionId, alto, 'y');
-  const h = p.heroesVisibles.find((x) => x.heroeId === heroeId);
-  if (!h) return `<span class="vp-sombra">${heroe('lanza_escudo_redondo', alto)}</span>`;
+  const clase = p.heroesVisibles.find((x) => x.heroeId === heroeId)?.classDefinitionId ?? p.clasesDeCompaneros?.[heroeId] ?? clasesDeAmigos.get(heroeId);
+  if (!clase) return `<span class="vp-sombra">${heroe('lanza_escudo_redondo', alto)}</span>`;
   const otra = p.facciones.find((f) => f.id !== p.faccionId && f.ciudadanosIds?.includes(heroeId));
-  return otra ? `<span style="--faccion:${faccionColor(otra.id, p.facciones)}">${heroe(h.classDefinitionId, alto, papel)}</span>` : heroe(h.classDefinitionId, alto, papel);
+  return otra ? `<span style="--faccion:${faccionColor(otra.id, p.facciones)}">${heroe(clase, alto, papel)}</span>` : heroe(clase, alto, papel);
 }
 export const nombre = (p: ProyeccionJugador, heroeId: string): string => escapar(nombreDeHeroe(p, heroeId));
 

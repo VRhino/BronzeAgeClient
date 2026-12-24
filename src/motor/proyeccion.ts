@@ -997,6 +997,7 @@ export function proyectar(c: Contexto): ProyeccionJugador | PartidaSinHeroe {
     })(),
     heroesVisibles: heroesAjenos.map(heroePublico),
     nombresDeCompaneros: nombres,
+    clasesDeCompaneros: Object.fromEntries([...deAmbito('HEROE:', 'grupo').flatMap((g) => g.miembros), ...deAmbito('FACCION:', 'faccion').flatMap((f) => f.miembros)].filter((m) => m.clase).map((m) => [m.heroeId, m.clase])),
     nombresDeDirigentes: {},
     misiones: {
       heroe: h.misiones.map(mision),
