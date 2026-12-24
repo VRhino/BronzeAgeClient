@@ -303,3 +303,5 @@ Cifras en `servidor-batalla/torres.ts` (`TORRE`, por ajustar jugando); lo demás
 20 hombres a 1 m/s y 10 más despacio; cuántas hay y solo en un sitio marcado y libre; por el puente de 5 en fondo y arriba en formación; si
 huye su escuadra se queda y otra la coge; si cae, muere la mitad de los de dentro; y la IA del defensor. En la mesa, `?tipo=fuerte` y
 `?tipo=ciudadela` (y `&lado=defensor`).
+Coste, 15 contra 15 en el fuerte (1200 s), medido a la vez que la fase 2 en el mismo PC: 13,4 ms por paso de media y p95 40,3 contra
+14,6 y 44,1 sin torres, así que no cuesta más.
