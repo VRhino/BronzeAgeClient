@@ -1,8 +1,15 @@
 // El tablero de los puentes de la plaza (`tableroDe`, `src/batalla/campo/plaza.ts`): por encima del agua en toda su huella, y a la altura de la calle
 // en sus dos puntas.
+import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
-import { alturaDelCampo, generarCampo, recortar, type Mundo } from '../src/batalla/campo/generador';
-import { alturaDePuente } from '../src/batalla/campo/plaza';
+import { create, fromBinary } from '@bufbuild/protobuf';
+import { BattleTicketSchema } from '../src/contrato/gen/bronzeage/v1/battle_pb';
+import { AsentamientoSchema } from '../src/contrato/gen/bronzeage/v1/entities_pb';
+import { alturaDelCampo, crearTicket, generarCampo, PARAMETROS, recortar, type Mundo } from '../src/batalla/campo/generador';
+import { alturaDePuente, plazaEnCampo, tableroDe } from '../src/batalla/campo/plaza';
+import { campoDelTicket } from '../src/batalla/campo/ticket';
+import { enElPueblo } from '../src/batalla/vistaCampo';
+import { fotoDeAsentamiento, MESAS, recorteDelLugar } from './batalla/tickets';
 
 test('el agua no pasa por encima del puente, aunque el río baje de un lado al otro y las orillas queden más bajas que el agua', { timeout: 30_000 }, () => {
   // un río que cruza el campo de norte a sur, cuesta abajo
@@ -21,4 +28,21 @@ test('el agua no pasa por encima del puente, aunque el río baje de un lado al o
   for (const q of cerca) expect(alturaDePuente(f, q.x, q.y, campo)! - q.agua).toBeGreaterThan(0.3);
   for (const x of [x0 + 0.01, x1 - 0.01]) expect(Math.abs(alturaDePuente(f, x, 0, campo)! - alturaDelCampo(campo, x, 0))).toBeLessThan(1);
   expect(alturaDePuente(f, x0 - 5, 0, campo)).toBeNull();
+});
+
+test('en una ciudad con puente se entra en él sin escalón, aunque la orilla vaya de lado, y no hay árboles en el muro ni en las calles', { timeout: 60_000 }, () => {
+  // el río de 93 m al norte de la ciudad, que baja con el terreno hacia el este
+  const mundo: Mundo = {
+    ancho: 200, alto: 200, alturaEn: (x) => 500 - (x - 100) * 4, aguaEn: () => false, marEn: () => false, celda: 4, terrenoCelda: () => 3, bosqueCelda: () => 255, fertilidadCelda: () => 128,
+    rios: [{ puntos: [{ x: 0, y: 97.9 }, { x: 100, y: 97.9 }, { x: 200, y: 97.9 }], vados: [], anchos: [1.24, 1.24, 1.24] }],
+  };
+  const lugar = crearTicket(mundo, { x: 100, y: 100 }, { atacante: null, defensor: null }, 'puente', PARAMETROS, { tipo: 'campo_abierto', solitarios: false });
+  const foto = Object.assign(fotoDeAsentamiento(fromBinary(AsentamientoSchema, readFileSync('pruebas/ciudad3d/ciudades/nueva-rio-3.bin'))), { centro: { x: 100_000n, y: 100_000n }, recorte: recorteDelLugar(lugar) });
+  const t = create(BattleTicketSchema, { contextoEstrategico: { tipo: MESAS.asedio!.contexto as never }, mapa: { case: 'mapaAsentamiento', value: foto } });
+  const c = campoDelTicket(t), f = plazaEnCampo(t, c.spawns!)!;
+  expect(f.puentes).toHaveLength(1);
+  const b = f.puentes[0]!, alto = tableroDe(b, c), ux = Math.cos(b.giro), uy = Math.sin(b.giro);
+  for (const s of [-b.ancho / 2, b.ancho / 2]) for (const l of [-10, 0, 10]) expect(Math.abs(alto(s) - alturaDelCampo(c, b.x + ux * s - uy * l, b.y + uy * s + ux * l))).toBeLessThan(0.3);
+  const sinArboles = enElPueblo({ plaza: f } as never);
+  expect([...f.muros, ...f.calles].filter((m) => !sinArboles(m.x, m.y))).toEqual([]);
 });

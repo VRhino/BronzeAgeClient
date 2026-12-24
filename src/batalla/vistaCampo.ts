@@ -583,14 +583,14 @@ export function alzarPiezas(lista: readonly Pieza[], c: CiudadEnVista, alturaEn:
 
 /** ¿Cae (x, z) del campo en el pueblo `t` (el círculo de su planta o, sin ella, hasta su casa o cerca más lejana del centro, y 5 m más) o
  * dentro de uno de sus campamentos? */
-function enElPueblo(t: Trazado): (x: number, z: number) => boolean {
-  // en la plaza: dentro de su muralla o a menos de 15 m de una casa (una rejilla de 5 m, hecha una vez: se pregunta por cada árbol y mata)
+export function enElPueblo(t: Trazado): (x: number, z: number) => boolean {
+  // en la plaza: dentro de su muralla o a menos de 15 m de una casa o del muro o a 4 m de una calle o un camino (una rejilla de 5 m, hecha una vez: se pregunta por cada árbol y mata)
   const pl = t.plaza;
   if (pl) {
     const R = 5, marcadas = new Set<number>(), llave = (i: number, j: number) => i * 4096 + j;
-    for (const c of pl.casas) {
-      const r = Math.hypot(c.ancho, c.fondo) / 2 + 15;
-      for (let i = Math.floor((c.x - r) / R); i <= Math.floor((c.x + r) / R); i++) for (let j = Math.floor((c.y - r) / R); j <= Math.floor((c.y + r) / R); j++) marcadas.add(llave(i, j));
+    for (const [cajas, m] of [[pl.casas, 15], [pl.muros, 15], [pl.calles, 4]] as const) for (const c of cajas) {
+      const cos = Math.abs(Math.cos(c.giro)), sin = Math.abs(Math.sin(c.giro)), rx = (cos * c.ancho + sin * c.fondo) / 2 + m, ry = (sin * c.ancho + cos * c.fondo) / 2 + m;
+      for (let i = Math.floor((c.x - rx) / R); i <= Math.floor((c.x + rx) / R); i++) for (let j = Math.floor((c.y - ry) / R); j <= Math.floor((c.y + ry) / R); j++) marcadas.add(llave(i, j));
     }
     return (x, z) => marcadas.has(llave(Math.floor(x / R), Math.floor(z / R))) || pl.dentro({ x, y: z });
   }
