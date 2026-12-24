@@ -375,7 +375,7 @@ export function textoDeHechoMercenario(codigo: string, d: Record<string, unknown
     }
     case 'sequito.repuesto': {
       const soldados = ((d.escuadras ?? []) as [string, number][]).reduce((n, [, k]) => n + k, 0);
-      return `Repones la tropa de ${quien}: +${soldados.toLocaleString('es-ES')} soldados por 💰 ${Number(d.monedas ?? 0).toLocaleString('es-ES')} monedas.`;
+      return `Repones la tropa de ${quien}: +${soldados.toLocaleString('es-ES')} soldados por ${Number(d.monedas ?? 0).toLocaleString('es-ES')} monedas.`;
     }
     case 'mercenarios.mudado': return `${quien} se muda a otra plaza.`;
     case 'mercenarios.mando_xp': return `Ganas ${String(d.xp ?? 0)} de Mando con tu Séquito (llevas ${Number(d.total ?? 0).toLocaleString('es-ES')}).`;

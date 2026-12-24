@@ -1075,7 +1075,7 @@ body:has(.asent-ocupacion:not([hidden])) .eleccion-clic { top: calc(var(--pie-fi
 /* En batalla (`#batalla`, a pantalla completa) no se ve nada del mundo encima: avisos, cargas ni paneles (Víctor, 2026-12-14). Solo el aviso de
    sesión reemplazada (otra pestaña con la misma cuenta), el panel de rendimiento (F10), la pantalla de carga al entrar y al salir,
    el chat, con sus canales de batalla y bando, y el letrero de lo que hay bajo el ratón. */
-body:has(> #batalla) > :not(#batalla, #sesion-reemplazada, .rendimiento-panel:not(.panel-admin), .pantalla-carga, .chat-raiz, .tip-ficha) { visibility: hidden; }
+body:has(> #batalla) > :not(#batalla, #sesion-reemplazada, #servidor-reiniciando, .rendimiento-panel:not(.panel-admin), .pantalla-carga, .chat-raiz, .tip-ficha) { visibility: hidden; }
 
 /* El rebaño de la aldea ganadera como un vaso micénico (2026-12-17, maqueta «Rebaño de la aldea ganadera») */
 .rebano-vaso { margin: 10px 0 4px; border-top: 5px solid #5a2412; border-bottom: 5px solid #5a2412; background: radial-gradient(ellipse at 50% 40%, #f2dcb2 0, transparent 70%), #e7cfa0; color: #4a1c0e; padding: 10px 12px; font-size: 0.78rem; line-height: 1.35; }

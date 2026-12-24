@@ -229,18 +229,25 @@ export function montarMapaDeNacer(caja: HTMLElement, alrededor: { ficha: HTMLEle
   }
 
   // arrastrar mueve el mapa y no elige lo que hay debajo
-  let arrastre: { x: number; y: number; cx: number; cy: number } | null = null, movido = false;
+  const dedos = new Map<number, { x: number; y: number }>();
+  let movido = false;
   const alMover = (ev: PointerEvent): void => {
-    if (!arrastre || !mapa) return;
-    const dx = ev.clientX - arrastre.x, dy = ev.clientY - arrastre.y;
-    if (Math.hypot(dx, dy) > 6) movido = true;
-    if (!movido) return;
+    const a = dedos.get(ev.pointerId), b = { x: ev.clientX, y: ev.clientY };
+    if (!a || !mapa || (!movido && Math.hypot(b.x - a.x, b.y - a.y) <= 6)) return;
+    movido = true;
     vuelo = null;
-    camara.x = topa(arrastre.cx - dx / camara.escala, 0, mapa.config.ancho);
-    camara.y = topa(arrastre.cy - dy / camara.escala, 0, mapa.config.alto);
+    const otro = [...dedos].find(([id]) => id !== ev.pointerId)?.[1];
+    if (otro) {
+      const r = caja.getBoundingClientRect();
+      acercar(Math.hypot(b.x - otro.x, b.y - otro.y) / (Math.hypot(a.x - otro.x, a.y - otro.y) || 1), (b.x + otro.x) / 2 - r.left, (b.y + otro.y) / 2 - r.top);
+    } else {
+      camara.x = topa(camara.x - (b.x - a.x) / camara.escala, 0, mapa.config.ancho);
+      camara.y = topa(camara.y - (b.y - a.y) / camara.escala, 0, mapa.config.alto);
+    }
+    dedos.set(ev.pointerId, b);
   };
-  const alSoltar = (): void => { arrastre = null; };
-  caja.addEventListener('pointerdown', (ev) => { movido = false; if (ev.target !== mini) arrastre = { x: ev.clientX, y: ev.clientY, cx: camara.x, cy: camara.y }; });
+  const alSoltar = (ev: PointerEvent): void => { dedos.delete(ev.pointerId); };
+  caja.addEventListener('pointerdown', (ev) => { if (!dedos.size) movido = false; if (ev.target !== mini) dedos.set(ev.pointerId, { x: ev.clientX, y: ev.clientY }); });
   window.addEventListener('pointermove', alMover);
   window.addEventListener('pointerup', alSoltar);
   window.addEventListener('pointercancel', alSoltar);

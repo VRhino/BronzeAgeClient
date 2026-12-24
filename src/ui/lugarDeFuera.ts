@@ -51,7 +51,7 @@ export function ventanaDePieza(p: ProyeccionJugador, x: Estructura, tipo: string
 export function htmlBlasonDeFuera(p: ProyeccionJugador, x: Estructura): string {
   const tuya = esDeTuFaccion(x), nivel = esPueblo(x) ? romano(nivelDePueblo(x)) : '', de = `de ${escapar(madreDe(p, x).nombre)}`;
   return `<span class="pz-escudo">${dibujo(dibujoDe(x))}</span>${nivel ? `<button type="button" class="pz-nivel" data-abrir="base"${letrero(`Nivel ${nivel}`, ['Toca para ver qué da cada nivel.'])}>${nivel}</button>` : ''}
-    <h1>${escapar(tituloDeLugar(x))}</h1><small>${esPueblo(x) && x.nombre ? `${escapar(tipoSinNivel(x))} ${de}` : !esPueblo(x) && x.enRuinas ? `En ruinas, ${de}` : `D${de.slice(1)}`}</small><b class="st-estas${tuya ? ' si' : ''}">${tuya ? 'De tu Facción' : 'Estás de visita'}</b>`;
+    <h1>${escapar(tituloDeLugar(x))}</h1><small>${esPueblo(x) && tituloDeLugar(x) !== tipoSinNivel(x) ? `${escapar(tipoSinNivel(x))} ${de}` : !esPueblo(x) && x.enRuinas ? `En ruinas, ${de}` : `D${de.slice(1)}`}</small><b class="st-estas${tuya ? ' si' : ''}">${tuya ? 'De tu Facción' : 'Estás de visita'}</b>`;
 }
 
 /** Lo que guarda y, en una aldea ganadera, el rebaño; en un fuerte o una ciudadela, tus víveres, que se llenan de su trigo al tocarlos. Nada si no guarda nada. */
