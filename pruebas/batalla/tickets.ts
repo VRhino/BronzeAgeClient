@@ -3,7 +3,9 @@
 // `pruebas/plaza/datos.json`). El héroe que llevas es siempre `yo`; los demás los lleva la IA del servidor de batallas.
 // shortcut: todos en campo llano (sin recorte del mundo); con un recorte de muestra del mundo real (como la mesa `campo3d`), el relieve de verdad
 import { create, type MessageInitShape } from '@bufbuild/protobuf';
-import { BattleTicketSchema, ClaseCaravana, LadoId, ModalidadCaravana, TipoEstructuraOcupable, type BattleTicket } from '../../src/contrato/gen/bronzeage/v1/battle_pb';
+import { BattleTicketSchema, ClaseCaravana, FaseDeAsalto, LadoId, ModalidadCaravana, SettlementBattleSnapshotSchema, TipoEstructuraOcupable, type BattleTicket, type SettlementBattleSnapshot } from '../../src/contrato/gen/bronzeage/v1/battle_pb';
+import { ClaseCelda, EstadoEdificio } from '../../src/contrato/gen/bronzeage/v1/entities_pb';
+import plazas from './plazas.json';
 import { trazadoDeMina } from '../../src/batalla/campo/mina';
 
 type Init = MessageInitShape<typeof BattleTicketSchema>;
@@ -43,6 +45,8 @@ const carros = (prefijo: string, n: number) => Array.from({ length: n }, (_, i) 
 export interface Mesa {
   nombre: string;
   contexto: Contexto;
+  /** La foto de la plaza (el asedio). */
+  mapa?: () => SettlementBattleSnapshot;
   atacante: () => Bando;
   defensor: () => Bando;
 }
@@ -191,8 +195,9 @@ export const MESAS: Record<string, Mesa> = {
     defensor: () => ({ participantes: [rival()] }),
   },
   asedio: {
-    nombre: 'Asedio (sin murallas aún)',
-    contexto: { case: 'asedio', value: { asentamientoId: 'plaza-mesa' } },
+    nombre: 'Asedio de una plaza (con &plaza=1..5 y &brechas=0..3)',
+    contexto: { case: 'asedio', value: { asentamientoId: 'plaza-mesa', cercoId: 'cerco-mesa', fase: FaseDeAsalto.UNICA, conMuralla: true, puertaAbierta: false } },
+    mapa: () => fotoDePlaza(3),
     atacante: () => ({ capacidadMaxima: 15, participantes: [tu()] }),
     defensor: () => ({ capacidadMaxima: 15, participantes: [rival()], escuadrasSinHeroe: [escuadra(undefined, 1, 'milicia_lanceros', 40)] }),
   },
@@ -251,7 +256,30 @@ export function ticketDe(tipo: string, battleId = 'mesa'): BattleTicket {
   if (!m) throw new Error(`no hay mesa «${tipo}»: ${Object.keys(MESAS).join(', ')}`);
   return create(BattleTicketSchema, {
     battleId, ticketRevision: 1, atacante: m.atacante(), defensor: m.defensor(),
-    contextoEstrategico: { tipo: m.contexto }, reglas: { duracionMaximaSegundos: 1800 },
+    contextoEstrategico: { tipo: m.contexto }, reglas: { duracionMaximaSegundos: 1800 }, ...(m.mapa && { mapa: { case: 'mapaAsentamiento' as const, value: m.mapa() } }),
+  });
+}
+
+const CLASE: Record<string, ClaseCelda> = { m: ClaseCelda.CELDA_MURO, p: ClaseCelda.CELDA_PUERTA, t: ClaseCelda.CELDA_TORRE };
+/** La foto de la plaza de muestra de nivel `nivel` (1 a 5, `plazas.json`: ciudades de las pruebas del crate `trazado` del motor, con su
+ * recinto: ninguno, empalizada, piedra, adarve y adarve), con `brechas` brechas de 4 celdas repartidas por el anillo, en celdas seguidas que
+ * se tocan y sin puertas; un edificio de cada once, dañado. */
+export function fotoDePlaza(nivel: number, brechas = 0): SettlementBattleSnapshot {
+  const p = plazas[String(Math.min(5, Math.max(1, nivel))) as keyof typeof plazas] as { nivelRecinto: number; edificios: [string, number, number, number, number][]; muro: [number, number, string][] };
+  const celdas = p.muro.map(([col, fila, c]) => ({ col, fila, clase: CLASE[c]! })), n = celdas.length;
+  const sirve = (d: number) => [0, 1, 2, 3].every((i) => celdas[(d + i) % n]!.clase !== ClaseCelda.CELDA_PUERTA && d + i < n)
+    && [0, 1, 2].every((i) => Math.max(Math.abs(celdas[d + i]!.col - celdas[d + i + 1]!.col), Math.abs(celdas[d + i]!.fila - celdas[d + i + 1]!.fila)) === 1);
+  const tramos: { desde: number; celdas: number }[] = [];
+  for (let i = 0; i < brechas && n; i++) {
+    let d = Math.floor(((i + 0.5) * n) / brechas);
+    while (d < n - 4 && !sirve(d)) d++;
+    if (sirve(d)) tramos.push({ desde: d, celdas: 4 });
+  }
+  const mil = (v: number) => BigInt(Math.round(v * 1000));
+  return create(SettlementBattleSnapshotSchema, {
+    settlementId: 'plaza-mesa', layoutVersion: 1, unidadesPorCelda: 3,
+    edificios: p.edificios.map(([tipo, u, v, ancho, alto], i) => ({ edificioId: `edificio-${i}`, tipo, posicion: { x: mil(u), y: mil(v) }, ancho, alto, nivelInterno: 1, estado: EstadoEdificio.EDIFICIO_ACTIVO, danado: i % 11 === 5 })),
+    recintos: p.nivelRecinto ? [{ recintoId: 'recinto-mesa', nivel: p.nivelRecinto, celdas, brechas: tramos }] : [],
   });
 }
 

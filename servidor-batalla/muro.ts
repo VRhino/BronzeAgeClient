@@ -2,6 +2,7 @@
 // juntan en las subidas; sus puertas, que empiezan cerradas, se abren y se cierran, se toman con su torreón y se rompen; y las escalas y las
 // torres de asedio del atacante, que apoyadas o arrimadas son una subida más.
 import { obraDeFuerte, trazadoDeFuerte, type Etapa } from '../src/batalla/campo/fuerte';
+import { PLAZA, type Plaza } from '../src/batalla/campo/plaza';
 import type { Spawns } from '../src/batalla/campo/generador';
 import { estampar, SUELO, type Caja, type Rejilla, type Trazado } from '../src/batalla/campo/pueblo';
 import type { Lado } from './protocolo';
@@ -69,11 +70,35 @@ function enCaja(r: Rejilla, c: Caja, f: (k: number, u: number) => void, mas = 0)
   }
 }
 
+/** Lo de arriba de un muro: el del fuerte (`obraDeFuerte`) o el de una plaza (`plaza.ts`). */
+type Obra = ReturnType<typeof obraDeFuerte>;
+
 /** Pone en la batalla del fuerte (con su suelo ya puesto) el piso del muro y las puertas, cerradas y del defensor. */
 export function ponerMuro(batalla: Batalla, spawns: Spawns, etapa: Etapa = 2): void {
+  const t = trazadoDeFuerte(spawns, etapa), clave = etapa === 3 ? 'ciudadela' : 'fuerte';
+  alzarMuro(batalla, obraDeFuerte(spawns, etapa), t.banderas.defensor, t.banderas.atacante, ESCALA.juegos[clave], TORRE.torres[clave]);
+}
+
+/** Pone en la batalla de la plaza `f` (con su suelo ya puesto) su muro, sus puertas y su empalizada en pie; las escalas y las torres, las de su
+ * nivel. Con la puerta abierta (`puertaAbierta`), la principal, abierta; en el interior (la segunda fase del nivel 5), el muro es del
+ * atacante, con sus puertas abiertas y sin escalas ni torres. */
+export function ponerMuroDePlaza(batalla: Batalla, f: Plaza): void {
+  const interior = f.fase === 'interior', clave = f.nivel >= 3 ? 'adarve' : 'piedra', sin = interior || f.nivel < 2;
+  batalla.estacas = f.estacas.map((e) => ({ ...e, vida: PLAZA.estacas }));
+  alzarMuro(batalla, f, f.banderas.base, f.banderas.atacante, sin ? 0 : ESCALA.juegos[clave], sin ? 0 : TORRE.torres[clave]);
+  batalla.puertas!.forEach((p, i) => {
+    if (interior) [p.abierta, p.dueno] = [true, 'atacante'];
+    else if (i === 0 && f.puertaAbierta) p.abierta = true;
+  });
+  if (interior || f.puertaAbierta) rehacer(batalla);
+}
+
+/** El piso del muro de la obra `o`, sus puertas (cerradas y del defensor, con su base en `dentro`) y, delante de la bandera del atacante
+ * (`base`), sus `juegos` de escalas y sus `torres` torres de asedio. */
+function alzarMuro(batalla: Batalla, o: Obra, dentro: P, base: P, juegos: number, cuantas: number): void {
   const r = batalla.noSePisa, s = batalla.solidos;
   if (!r || !s) return;
-  const o = obraDeFuerte(spawns, etapa), celdas = new Uint8Array(r.n * r.n).fill(SUELO.noSePisa), subida = new Uint8Array(r.n * r.n);
+  const celdas = new Uint8Array(r.n * r.n).fill(SUELO.noSePisa), subida = new Uint8Array(r.n * r.n);
   const muro: Rejilla = { lado: r.lado, celda: r.celda, n: r.n, celdas }, libre = (k: number) => void (celdas[k] = SUELO.libre);
   for (const m of [...o.muros, ...o.torreones]) enCaja(muro, m, libre);
   for (const c of o.subidas) {
@@ -89,11 +114,9 @@ export function ponerMuro(batalla: Batalla, spawns: Spawns, etapa: Etapa = 2): v
     clase[k] = g0 && g1 ? (subida[k] ? CLASE.subida : CLASE.bajoTorreon) : g0 ? CLASE.suelo : g1 ? CLASE.muro : CLASE.nada;
     enlace[k] = clase[k] === CLASE.subida ? 1 : 0;
   }
-  const t = trazadoDeFuerte(spawns, etapa), dentro = t.banderas.defensor, base = t.banderas.atacante;
   batalla.pisos = { muro, solidosMuro: solidosDe(null, muro), clase, enlace, muros: o.muros, subidas: o.subidas, suelo: { noSePisa: r, solidos: s }, obra: o, dentro };
   // los juegos de escalas, en fila delante de la bandera del atacante, de cara al fuerte
   const d = Math.hypot(dentro.x - base.x, dentro.y - base.y), hx = (dentro.x - base.x) / d, hy = (dentro.y - base.y) / d;
-  const juegos = ESCALA.juegos[etapa === 3 ? 'ciudadela' : 'fuerte'];
   batalla.escalas = Array.from({ length: juegos }, (_, i) => {
     const k = (i - (juegos - 1) / 2) * 9;
     return { id: `escala-${i}`, x: base.x + hx * 14 - hy * k, y: base.y + hy * 14 + hx * k, rumbo: Math.atan2(hy, hx), estado: 'suelo' as const, caidas: 0, t: 0 };
@@ -102,7 +125,7 @@ export function ponerMuro(batalla: Batalla, spawns: Spawns, etapa: Etapa = 2): v
   for (const e of batalla.escalas) alPisable(batalla, e, base);
   // y las torres de asedio, si el plano tiene dónde arrimarlas: cada una frente a su sitio (repartidas), a `TORRE.salida` m de él por su carril
   // o lo más lejos que quepa en el campo y se pise, sin bajar de `TORRE.fueraDeTiro`
-  const torres = o.asedio.length ? TORRE.torres[etapa === 3 ? 'ciudadela' : 'fuerte'] : 0, borde = batalla.jugable / 2 - 10;
+  const torres = o.asedio.length ? cuantas : 0, borde = batalla.jugable / 2 - 10;
   batalla.torres = Array.from({ length: torres }, (_, i) => {
     const s = o.asedio[i % o.asedio.length]!;
     let p = fueraDe(s, s.cara + TORRE.fueraDeTiro);
@@ -127,7 +150,7 @@ export function ponerMuro(batalla: Batalla, spawns: Spawns, etapa: Etapa = 2): v
 /** El suelo con las puertas cerradas y las escalas apoyadas (en él, lo de la cara del muro se pisa): lo que no se pisa y los sólidos; los caminos
  * de antes ya no valen (`Batalla.obras`). */
 function rehacer(batalla: Batalla): void {
-  const p = batalla.pisos!, cerradas = batalla.puertas!.filter((x) => !x.abierta).map((x) => x.hoja);
+  const p = batalla.pisos!, cerradas = [...batalla.puertas!.filter((x) => !x.abierta).map((x) => x.hoja), ...(batalla.estacas ?? []).filter((e) => e.vida > 0).flatMap((e) => e.cajas)];
   const r = { ...p.suelo.noSePisa, celdas: p.suelo.noSePisa.celdas.slice() };
   estampar({ casas: cerradas, extraccion: null, cerca: [], campamentos: { atacante: { tramos: [] }, defensor: { tramos: [] } } } as unknown as Trazado, r);
   for (const e of batalla.escalas ?? []) if (e.estado === 'puesta') enCaja(r, e.sitio!, (k) => void (r.celdas[k] = SUELO.libre));
@@ -197,7 +220,24 @@ export function puertear(batalla: Batalla, dt: number): void {
       if (!p.vida) [p.rota, p.abierta, cambio] = [true, true, true];
     }
   }
-  if (cambio) rehacer(batalla);
+  if (estaquear(batalla, dt) || cambio) rehacer(batalla);
+}
+
+/** Un paso de la empalizada de una plaza: cada celda en pie pierde vida por cada hombre de a pie del atacante (ni de tiro ni montado) de una
+ * escuadra que la tiene al alcance (la escuadra entera, como en una puerta), hasta caer. Devuelve si cayó alguna. */
+function estaquear(batalla: Batalla, dt: number): boolean {
+  let cayo = false;
+  const golpean = batalla.estacas?.length ? batalla.bloques.filter((b) => b.lado === 'atacante' && activo(b) && b.hombres && !esDeTiro(b.tropa) && b.tropa.velocidad < VELOCIDAD_CABALLERIA && !b.sinFuerza) : [];
+  for (const e of golpean.length ? batalla.estacas! : []) {
+    if (e.vida <= 0) continue;
+    let golpes = 0;
+    for (const b of golpean) {
+      if (!e.cajas.some((c) => Math.abs(c.x - b.x) + Math.abs(c.y - b.y) < 60)) continue;
+      if (b.hombres!.some((h) => (h.piso ?? 1) & 1 && e.cajas.some((c) => cerca(c, h, PUERTA.alcance + 0.3)))) golpes += b.hombres!.length;
+    }
+    if (golpes && (e.vida = Math.max(0, e.vida - golpes * dt)) === 0) cayo = true;
+  }
+  return cayo;
 }
 
 // ─────────────────────────── las escalas ───────────────────────────

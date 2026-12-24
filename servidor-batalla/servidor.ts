@@ -16,7 +16,8 @@ import {
 } from '../src/contrato/gen/bronzeage/v1/battle_pb';
 import { hiloDeCampos } from './campoAparte';
 import { etapaDePlano } from '../src/batalla/campo/fuerte';
-import { arrimarTorre, cogerEscala, empujarTorre, escalarMuro, mandarPuerta, ponerMuro, PUERTA } from './muro';
+import { arrimarTorre, cogerEscala, empujarTorre, escalarMuro, mandarPuerta, ponerMuro, ponerMuroDePlaza, PUERTA } from './muro';
+import { plazaEnCampo } from '../src/batalla/campo/plaza';
 import { TORRE } from './torres';
 import { ESCALA } from './escalas';
 import { alSeco, bajasPorEscuadra, crearBatalla, escuadrasDeLaSalida, incorporar, participantesDe, type DatosDeBatalla, PREPARACION_S, resultadoDe, VERSION_SERVIDOR } from './batalla';
@@ -144,6 +145,7 @@ export async function arrancarServidor(puerto: number, secreto: string, registro
     ...(s.batalla.escalas && { escalas: s.batalla.escalas.map((e) => ({ id: e.id, x: e.x, y: e.y, rumbo: e.rumbo, estado: e.estado, caidas: e.caidas, ...(e.lleva && { lleva: e.lleva }), ...(e.sitio && { sitio: e.sitio }),
       ...(e.estado === 'apoyando' && { apoyo: Math.round((e.t / ESCALA.apoyar) * 100) / 100 }), ...(e.estado === 'puesta' && e.t > 0 && { empuje: Math.round((e.t / ESCALA.tirar) * 100) / 100 }) })) }),
     ...(s.batalla.torres?.length && { torres: s.batalla.torres.map((t) => ({ id: t.id, x: t.x, y: t.y, rumbo: t.rumbo, estado: t.estado, vida: Math.round((t.vida / TORRE.vida) * 100) / 100, ...(t.lleva && { lleva: t.lleva }), ...(t.sitio !== undefined && { sitio: t.sitio }) })) }),
+    ...(s.batalla.estacas?.length && { estacas: s.batalla.estacas.filter((e) => e.vida <= 0).map((e) => e.celda) }),
     ...(s.batalla.puertas && { puertas: s.batalla.puertas.map((p) => ({ id: p.id, nombre: p.nombre, x: p.hoja.x, y: p.hoja.y, abierta: p.abierta, rota: p.rota, dueno: p.dueno, ...(p.toma && { toma: { lado: p.toma.lado, progreso: Math.round((p.toma.t / PUERTA.toma) * 100) / 100 } }) })) }),
   });
 
@@ -180,7 +182,10 @@ export async function arrancarServidor(puerto: number, secreto: string, registro
     alSeco(sala.batalla, campo.spawns);
     // el muro de piedra, en el fuerte y la ciudadela; la atalaya tiene empalizada
     const etapa = etapaDePlano(ticket);
+    // y el de la plaza de un asedio, con su empalizada o su muro (`campo/plaza.ts`)
+    const plaza = plazaEnCampo(ticket, campo.spawns);
     if (etapa === 2 || etapa === 3) ponerMuro(sala.batalla, campo.spawns, etapa);
+    else if (plaza?.nivel) ponerMuroDePlaza(sala.batalla, plaza);
     registro(`${id}: abierta (${campo.tipo}, ${sala.batalla.bloques.length} bloques, ${sala.tokens.size} humanos)`);
     return sala;
   }
@@ -369,7 +374,9 @@ export async function arrancarServidor(puerto: number, secreto: string, registro
     const escuadras = bajasPorEscuadra(sala.ticket, sala.incorporaciones, sala.batalla, sala.salidos), carros = repartoDeCarros(sala.batalla, ganador);
     sala.fin = { ganador, razon, escuadras, carros };
     [sala.fase, sala.plazo] = ['acabada', null];
-    sala.resultado = resultadoDe(sala.ticket, sala.asignacion, sala.incorporaciones, ganador, razon, escuadras, sala.inicioMs, Date.now(), VERSION_SERVIDOR, carros, sala.salidos);
+    // la bandera del Tesoro de una plaza va como el objetivo `tesoro`, con quien la tiene (Batalla_Unity_Ciclo.md)
+    const tesoro = sala.batalla.banderas?.find((f) => f.id === 'tesoro'), objetivos = tesoro?.dueno ? [...carros, { id: 'tesoro', lado: tesoro.dueno }] : carros;
+    sala.resultado = resultadoDe(sala.ticket, sala.asignacion, sala.incorporaciones, ganador, razon, escuadras, sala.inicioMs, Date.now(), VERSION_SERVIDOR, objetivos, sala.salidos);
     registro(`${id}: acabada, ${ganador ? `gana el ${ganador}` : 'empate'} (${razon}, ${Math.round(sala.batalla.t)} s)`);
     for (const ws of sala.jugadores.values()) enviar(ws, { v: VERSION, fin: sala.fin });
     enviar(sala.rele, { resultado: b64(toBinary(BattleResultSchema, sala.resultado)) });

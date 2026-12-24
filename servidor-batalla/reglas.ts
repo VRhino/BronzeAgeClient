@@ -277,6 +277,8 @@ export interface Batalla {
   /** En el fuerte (`muro.ts`): el piso del muro, sus puertas y las veces que han cambiado lo que se pisa (al abrirse o cerrarse una). */
   pisos?: Pisos;
   puertas?: Puerta[];
+  /** En una plaza con empalizada (`muro.ts`): cada celda, sus trozos y lo que le queda de vida (en hombres × s; a 0, caída). */
+  estacas?: { celda: number; cajas: Caja[]; vida: number }[];
   /** Los juegos de escalas del atacante (`escalas.ts`). */
   escalas?: Escala[];
   /** Las torres de asedio del atacante (`torres.ts`). */
@@ -328,8 +330,10 @@ export interface Bandera extends Suministro {
   base: boolean;
   bloqueada: boolean;
   centro?: boolean;
-  /** En la ciudadela: no se toma hasta que caiga alguna de estas (ids de banderas del mismo bando). */
+  /** En la ciudadela: no se toma hasta que caiga alguna de estas (ids de banderas del mismo bando); con `trasTodas` (la base de una plaza),
+   * hasta que caigan todas. */
   tras?: string[];
+  trasTodas?: boolean;
 }
 
 /** ¿Se puede pisar (x, y) en `r`? Fuera de la rejilla, sí (el borde lo decide el área jugable). */
@@ -1956,7 +1960,10 @@ function suministrar(bs: Bloque[], s: Suministro, dt: number): void {
  * bando no tenga el centro. */
 export function bloqueada(banderas: Bandera[], f: Bandera): boolean {
   // con `tras`, hasta que caiga alguna de ellas; la que ya cayó se puede recuperar
-  if (f.tras) return f.dueno === f.de && banderas.every((o) => !f.tras!.includes(o.id) || o.dueno === o.de);
+  if (f.tras) {
+    const suyas = banderas.filter((o) => f.tras!.includes(o.id)), enPie = (o: Bandera) => o.dueno === o.de;
+    return f.dueno === f.de && (f.trasTodas ? suyas.some(enPie) : suyas.every(enPie));
+  }
   const centro = banderas.find((o) => o.centro);
   if (centro) return f.base && centro.dueno !== otroLado(f.de);
   return f.base && banderas.some((o) => o.de === f.de && !o.base && o.dueno === f.de);

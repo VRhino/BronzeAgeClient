@@ -160,6 +160,8 @@ export interface Paso {
   heroes?: HeroeVisto[];
   /** Las puertas del fuerte; en el resto, ninguna. */
   puertas?: PuertaVisto[];
+  /** En una plaza con empalizada: las celdas de su anillo ya caídas (`Plaza.celdas`). */
+  estacas?: number[];
   /** Los juegos de escalas del fuerte; en el resto, ninguno. */
   escalas?: EscalaVisto[];
   /** Las torres de asedio del fuerte y la ciudadela; en el resto, ninguna. */

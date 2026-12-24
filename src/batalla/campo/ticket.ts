@@ -6,6 +6,7 @@ import type { Punto } from '../../contrato/gen/bronzeage/v1/common_pb';
 import { aplanar, distanciaDeArranque } from './aldea';
 import { alzarFuerte, distanciaDePlano, etapaDePlano } from './fuerte';
 import { alzarBandidos, DISTANCIA_BANDIDOS, esBandidos1, sirveParaBandidos } from './bandidos';
+import { distanciaDePlaza, planoDePlaza } from './plaza';
 import { generarCampo, leerTicket, medidasDe, PARAMETROS, type Campo, type P, type Procedencias, type Recorte, type RejillaDelTicket, type TicketDelLugar } from './generador';
 
 /** Las cifras de la mesa con los spawns más cerca (§3.1): a 275 m del centro hay 6 min de marcha hasta el contacto; a 100 (150 en la grande), uno. */
@@ -116,7 +117,9 @@ export function campoDelTicket(t: BattleTicket): Campo {
   // en una aldea con su planta, las placas fuera de ella, con holgura, y el campo llano debajo (`aldea.ts`)
   // en una avanzada y en el campamento de bandidos de nivel 1, las placas, las de su plano, y el campo, el suyo (`fuerte.ts`, con su cerro;
   // `bandidos.ts`, con agua honda o acantilado bajo el plano, sobre el llano)
-  const etapa = etapaDePlano(t), bandidos = esBandidos1(t), d = etapa ? distanciaDePlano(etapa) : bandidos ? DISTANCIA_BANDIDOS : pueblo ? distanciaDeArranque(pueblo, id) : null;
+  // en el asalto a una plaza, las placas, las de su plano (`plaza.ts`), sobre el llano
+  const etapa = etapaDePlano(t), bandidos = esBandidos1(t), plaza = planoDePlaza(t);
+  const d = etapa ? distanciaDePlano(etapa) : bandidos ? DISTANCIA_BANDIDOS : plaza ? distanciaDePlaza(plaza) : pueblo ? distanciaDeArranque(pueblo, id) : null;
   const parametros = c?.case === 'caravana' ? PARAMETROS_CARAVANA : d ? { ...PARAMETROS_BATALLA, distancia_pequena: d, distancia_grande: d } : PARAMETROS_BATALLA;
   let campo = generarCampo(r.recorte, r.procedencias, parametros);
   if (bandidos && !sirveParaBandidos(campo)) {
@@ -125,6 +128,6 @@ export function campoDelTicket(t: BattleTicket): Campo {
   }
   if (etapa) alzarFuerte(campo, etapa);
   else if (bandidos) alzarBandidos(campo);
-  else if (d) aplanar(campo, pueblo!, id);
+  else if (d && pueblo) aplanar(campo, pueblo, id);
   return campo;
 }

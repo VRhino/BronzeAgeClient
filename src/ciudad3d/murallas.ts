@@ -41,6 +41,10 @@ interface Tramo {
   k: number;
 }
 
+/** Lo alto del paso del muro de la Era I por nivel (ul): el de la piedra y el adobe (2) y el de la ciclópea (3); la empalizada no se pisa. La
+ * batalla de la plaza pone a sus hombres a esa altura (`batalla/campo/plaza.ts`). */
+export const ALTO_DE_ADARVE = [0, 0, 2.2, 3.0];
+
 const LADOS = [[1, 0], [0, 1], [-1, 0], [0, -1]] as const;
 const DIAGONALES = [[1, 1], [-1, 1], [-1, -1], [1, -1]] as const;
 
@@ -132,6 +136,7 @@ const giroDe = (v: V): number => Math.atan2(v.y, v.x);
  * dentro (−`n`). De tablas, con `bandas` bandas cruzadas de `banda` (de bronce en la piedra).
  */
 function hoja(p: Piezas, bisagra: V, t: V, n: V, s: number, largo: number, alto: number, y: number, color: number, banda: number, bandas: number): void {
+  if (!conHojas) return;
   const c = Math.cos(Math.PI / 3), si = Math.sin(Math.PI / 3);
   const dx = -t.x * s * c - n.x * si, dy = -t.y * s * c - n.y * si, g = Math.atan2(dy, dx);
   const x = bisagra.x + (dx * largo) / 2, z = bisagra.y + (dy * largo) / 2;
@@ -147,6 +152,8 @@ export interface Blason { x: number; z: number; y: number; ancho: number; alto: 
 
 /** Lo que llevan los pendones mientras se monta la muralla de una plaza con dueño: el color del paño y los blasones que se van anotando. */
 let estandarte: { panio: number; blasones: Blason[] } | null = null;
+/** ¿Con las hojas de las puertas? (`montarMurallas`, `sinHojas`). */
+let conHojas = true;
 
 /** El paño de los pendones de una Facción: el color de su campo, algo oscurecido, para que su escudo no se pierda. */
 export function colorDePanio(sigilo: Sigilo): number {
@@ -330,7 +337,7 @@ function torreDeMadera(p: Piezas, x: number, z: number, lado: number, alto: numb
 
 function piedraYAdobe(p: Piezas, tr: Tramo, flanco = false): void {
   const { c } = tr, g = giroDe(tr.t), adobe = mezclar(COLOR.adobe, COLOR.barro, 0.25);
-  const H0 = 0.7, H = 2.2, paso = c.clase === 'puerta' ? 0.5 : 0;
+  const H0 = 0.7, H = ALTO_DE_ADARVE[2]!, paso = c.clase === 'puerta' ? 0.5 : 0;
   if (!paso) {
     p.caja(COLOR.piedra, c.x, c.y, 1.3, 1.3, H0, g);
     p.caja(adobe, c.x, c.y, 1.1, 1.1, H - H0, g, H0);
@@ -380,7 +387,7 @@ function piedraYAdobe(p: Piezas, tr: Tramo, flanco = false): void {
 // ───────────────────────────── Nivel 3: ciclópea ─────────────────────────────
 
 function ciclopea(p: Piezas, tr: Tramo, flanco = false): void {
-  const { c } = tr, g = giroDe(tr.t), H = 3.0, puerta = c.clase === 'puerta';
+  const { c } = tr, g = giroDe(tr.t), H = ALTO_DE_ADARVE[3]!, puerta = c.clase === 'puerta';
   const color = (k: number): number => mezclar(COLOR.piedra, COLOR.piedraOscura, 0.15 + 0.5 * hash3(Math.round(c.x * 7), Math.round(c.y * 7), k));
   if (!puerta) p.caja(color(0), c.x, c.y, 2.0, 2.0, H, g);
   tr.hacia.forEach((h, j) => {
@@ -601,10 +608,12 @@ const ALTO_NIVEL = [0, 2.0, 2.5, 3.5];
 /**
  * Monta todos los recintos de la plaza en `p`. Con el `sigilo` de la Facción dueña, los pendones de las puertas van del color de su campo y se
  * devuelven los blasones que la vista pone encima (`Blason`); sin él, los pendones rojos de siempre y ningún blasón. `pasoAbierto`: las puertas de
- * empalizada sin hojas y con el paso de toda la celda (los campamentos de la batalla).
+ * empalizada sin hojas y con el paso de toda la celda (los campamentos de la batalla). `sinHojas`: ninguna puerta con sus hojas (la batalla de
+ * la plaza pinta las suyas, que se abren, se cierran y se rompen).
  */
-export function montarMurallas(p: Piezas, recintos: readonly RecintoEnVista[], sigilo?: Sigilo, pasoAbierto = false): Blason[] {
+export function montarMurallas(p: Piezas, recintos: readonly RecintoEnVista[], sigilo?: Sigilo, pasoAbierto = false, sinHojas = false): Blason[] {
   estandarte = sigilo ? { panio: colorDePanio(sigilo), blasones: [] } : null;
+  conHojas = !sinHojas;
   for (const r of recintos) {
     const ts = tramos(r), pasos = pasosDePuerta(ts), era = Math.max(1, Math.min(5, Math.floor(r.epoca ?? 1)));
     const flancos = new Set(pasos.flatMap((x) => x.flancos.flatMap((f) => (f ? [f.k] : []))));

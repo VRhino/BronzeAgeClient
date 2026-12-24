@@ -9,11 +9,11 @@ interface P {
   y: number;
 }
 
-/** Las cifras de las escalas (Víctor, 2026-12-23), por ajustar jugando. `juegos`: cuántas hay en cada batalla con muro (la ciudadela, cuando lo
- * tenga). Un juego son 4 escalas juntas, `ancho` m; apoyado, su pie queda `fuera` m por fuera de la cara del muro y su cabeza `dentro` m sobre el
+/** Las cifras de las escalas (Víctor, 2026-12-23), por ajustar jugando. `juegos`: cuántas hay en cada batalla con muro (y en la plaza, por su
+ * recinto: el de piedra y el de adarve; Víctor, 2026-12-24). Un juego son 4 escalas juntas, `ancho` m; apoyado, su pie queda `fuera` m por fuera de la cara del muro y su cabeza `dentro` m sobre el
  * paso. `apoyar` y `tirar`, s; `trepa`, los m/s de quien va por ella (unos 25 hombres arriba en 25 s); `dano`, lo que recibe de más quien
  * trepa; `caidas`, las que aguanta antes de romperse. */
-export const ESCALA = { juegos: { fuerte: 3, ciudadela: 4 }, ancho: 6, fuera: 4, dentro: 2, apoyar: 5, tirar: 5, trepa: 0.6, dano: 1.5, caidas: 2 };
+export const ESCALA = { juegos: { fuerte: 3, ciudadela: 4, piedra: 4, adarve: 5 }, ancho: 6, fuera: 4, dentro: 2, apoyar: 5, tirar: 5, trepa: 0.6, dano: 1.5, caidas: 2 };
 
 /** Un juego de escalas: tirado en el suelo, a cuestas de una escuadra (`lleva`), apoyándose (`t`, lo que lleva), apoyado en el muro (`sitio`,
  * la caja de la subida; `t`, lo que lleva el defensor empujándola) o roto. `lado`, el bando que la apoyó. */

@@ -15,7 +15,7 @@ interface P {
  * hombres pegados a ella, cada uno `golpe` por s): una escuadra de 20 arqueros le quita unos 480 por s y la tiene a tiro los últimos ~28 m, así
  * que con una llega con la mitad y con dos cae a unos 4 m del muro; 20 hombres pegados la rompen en unos 2 min. `muere`, la parte de los de dentro que
  * muere si cae. */
-export const TORRE = { torres: { fuerte: 1, ciudadela: 2 }, lado: 8, alto: 12, puente: 3.4, entra: 2.5, carril: 42, salida: 150, fueraDeTiro: 100, velocidad: 1, vida: 26000, golpe: 11, muere: 0.5 };
+export const TORRE = { torres: { fuerte: 1, ciudadela: 2, piedra: 1, adarve: 2 }, lado: 8, alto: 12, puente: 3.4, entra: 2.5, carril: 42, salida: 150, fueraDeTiro: 100, velocidad: 1, vida: 26000, golpe: 11, muere: 0.5 };
 
 /** Una torre: parada (sin nadie que la empuje), empujada por `lleva` (hacia el sitio `sitio`, si se le mandó), arrimada al muro en el suyo, o
  * rota. `vida`, lo que le queda. */

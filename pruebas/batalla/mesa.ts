@@ -3,12 +3,12 @@
 // panel del ticket (`panel.ts`), y lo que se cambia en él se guarda en el navegador y se juega desde la batalla siguiente. Cada carga de la
 // página, también la recarga de Vite al guardar, abre una batalla nueva con el ticket guardado.
 import { fromBinary, toBinary } from '@bufbuild/protobuf';
-import { BattleTicketSchema, type BattleTicket } from '../../src/contrato/gen/bronzeage/v1/battle_pb';
+import { BattleTicketSchema, FaseDeAsalto, type BattleTicket } from '../../src/contrato/gen/bronzeage/v1/battle_pb';
 import { abrirBatalla } from '../../src/batalla/vista';
 import { montarPanelRendimiento } from '../../src/ui/panelRendimiento';
 import { datosDeMuestra } from './datosDeMuestra';
 import { montarPanel } from './panel';
-import { idConTrazado, ticketDe, YO } from './tickets';
+import { fotoDePlaza, idConTrazado, ticketDe, YO } from './tickets';
 import { claveDeConsejos } from '../../src/batalla/consejos';
 
 datosDeMuestra();
@@ -22,6 +22,7 @@ const aB64 = (t: BattleTicket) => btoa(String.fromCharCode(...toBinary(BattleTic
 // de mina, el trazado A o el B2 (`campo/mina.ts`), con una id de pueblo que lo saca (el servidor lo saca de ella también). `&plaza=1..5`: en un
 // levantamiento o una retoma, el nivel de la plaza
 const tipo = new URLSearchParams(location.search).get('tipo'), lado = new URLSearchParams(location.search).get('lado'), trazado = new URLSearchParams(location.search).get('mina'), plaza = Number(new URLSearchParams(location.search).get('plaza'));
+const q = new URLSearchParams(location.search);
 // `&consejos=1`: los consejos del campamento de bandidos de nivel 1, otra vez desde el primero
 if (new URLSearchParams(location.search).get('consejos')) localStorage.removeItem(claveDeConsejos(YO));
 // y se quita de la URL: la recarga de Vite sigue con lo que edites
@@ -34,6 +35,14 @@ const ticket = guardado ? fromBinary(BattleTicketSchema, Uint8Array.from(atob(gu
 const enPueblo = ticket.contextoEstrategico?.tipo.value as { puebloId?: string; nivelPlaza?: number } | undefined;
 if ((trazado === 'a' || trazado === 'b') && enPueblo && 'puebloId' in enPueblo) enPueblo.puebloId = idConTrazado(trazado);
 if (plaza >= 1 && plaza <= 5 && enPueblo && 'nivelPlaza' in enPueblo) enPueblo.nivelPlaza = plaza;
+// en un asedio, `&plaza=1..5` es la plaza de muestra (`fotoDePlaza`) y `&brechas=0..3`, sus brechas; `&fase=murallas` o `&fase=interior`, la
+// fase del nivel 5, y `&abierta=1`, con la puerta principal abierta
+const asedio = ticket.contextoEstrategico?.tipo.case === 'asedio' ? ticket.contextoEstrategico.tipo.value : null;
+if (tipo && asedio) {
+  if (plaza >= 1 && plaza <= 5) ticket.mapa = { case: 'mapaAsentamiento', value: fotoDePlaza(plaza, Number(q.get('brechas') ?? 0)) };
+  asedio.fase = { murallas: FaseDeAsalto.MURALLAS, interior: FaseDeAsalto.INTERIOR }[q.get('fase') ?? ''] ?? FaseDeAsalto.UNICA;
+  asedio.puertaAbierta = q.get('abierta') === '1';
+}
 // `&lado=defensor`: con `?tipo=`, juegas en el bando que defiende (tu héroe y el rival cambian de bando)
 if (tipo && lado === 'defensor' && ticket.atacante && ticket.defensor)
   [ticket.atacante.participantes, ticket.defensor.participantes] = [ticket.defensor.participantes, ticket.atacante.participantes];
