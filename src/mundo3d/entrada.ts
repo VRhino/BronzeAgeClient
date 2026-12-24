@@ -8,7 +8,7 @@ export interface Entrada {
   destruir(): void;
 }
 
-export function instalarEntrada(lienzo: HTMLCanvasElement, camara: CamaraDeJuego, alClicar: (evento: PointerEvent) => void, alZoom: () => void): Entrada {
+export function instalarEntrada(lienzo: HTMLCanvasElement, camara: CamaraDeJuego, alClicar: (evento: PointerEvent) => void, alPasar: (evento: PointerEvent) => void): Entrada {
   let arrastre: { x: number; y: number } | null = null, pulsado: { x: number; y: number } | null = null;
   const pulsadas = new Set<string>();
   const abajo = (e: PointerEvent): void => {
@@ -17,7 +17,8 @@ export function instalarEntrada(lienzo: HTMLCanvasElement, camara: CamaraDeJuego
     lienzo.setPointerCapture(e.pointerId);
   };
   const mueve = (e: PointerEvent): void => {
-    if (!arrastre) return;
+    if (!arrastre) return alPasar(e);
+    if (pulsado && Math.hypot(e.clientX - pulsado.x, e.clientY - pulsado.y) > 5) lienzo.style.cursor = 'var(--cursor-agarrar)';
     camara.giro -= (e.clientX - arrastre.x) * 0.006;
     camara.inclinar((e.clientY - arrastre.y) * 0.25);
     arrastre = { x: e.clientX, y: e.clientY };
@@ -27,6 +28,7 @@ export function instalarEntrada(lienzo: HTMLCanvasElement, camara: CamaraDeJuego
     const p = pulsado;
     pulsado = null;
     if (p && Math.hypot(e.clientX - p.x, e.clientY - p.y) <= 5) alClicar(e);
+    else alPasar(e);
   };
   const cancela = (): void => { arrastre = pulsado = null; };
   // Un giro de rueda (o un gesto del trackpad, que manda muchos eventos seguidos) es un solo paso de zoom.
@@ -35,7 +37,7 @@ export function instalarEntrada(lienzo: HTMLCanvasElement, camara: CamaraDeJuego
     e.preventDefault();
     if (!e.deltaY || performance.now() - ultimoPaso < 280) return;
     ultimoPaso = performance.now();
-    if (camara.pasoDeZoom(e.deltaY > 0 ? 1 : -1)) alZoom();
+    camara.pasoDeZoom(e.deltaY > 0 ? 1 : -1);
   };
   const tecla = (e: KeyboardEvent): void => {
     if (!['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'w', 'a', 's', 'd'].includes(e.key)) return;

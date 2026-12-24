@@ -3,6 +3,15 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.109] — 2026-12-24 · Los cursores del juego
+
+Novedades:
+- El ratón ya no es la flecha de siempre. Normalmente es una punta de lanza, y una mano sobre lo que se puede pulsar.
+- En el mundo y en la batalla te dice qué pasará al hacer clic: el estandarte del color de tu Facción si vas a marchar, la espada si vas a atacar y el arco si tus tiradores tienen al enemigo a tiro.
+- Al mover el mapa salen cuatro puntas de lanza; al elegir un sitio, una mira de bronce; si algo no se puede, una lanza rota; y si hay que esperar un momento, un reloj de agua.
+
+Cliente: los nueve dibujos están en `dibujos/cursores.css` (`--cursor-…`), que sale de la maqueta como `dibujos.svg`; `dibujos/estandarte.ts` pone el color de la Facción. En el mundo lo eligen `mundo3d/vista` (`pasar`) y `mundo3d/entrada`, y en la batalla `batalla/vista`, donde sobran `CURSOR_ESPADA` y `CURSOR_ARCO`. `pruebas/cursores.test.ts` no deja pedir un cursor del sistema. Salen las reglas sin uso `.pendiente` y `.mapa-fundacion-activo`. El mismo motor, sin partida nueva.
+
 ## [0.271.108] — 2026-12-23 · Taberna, Aedas, mercenarios y Salir al mundo
 
 Novedades:

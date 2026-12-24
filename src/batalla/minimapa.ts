@@ -30,7 +30,7 @@ export class Minimapa {
     const LADO_PX = lado;
     this.escala = LADO_PX / campo.jugable;
     for (const c of [this.lienzo, this.fondo]) [c.width, c.height] = [LADO_PX, LADO_PX];
-    this.lienzo.style.cssText = `position:absolute;top:8px;right:8px;width:${LADO_PX}px;height:${LADO_PX}px;border:2px solid #0009;border-radius:4px;cursor:pointer`;
+    this.lienzo.style.cssText = `position:absolute;top:8px;right:8px;width:${LADO_PX}px;height:${LADO_PX}px;border:2px solid #0009;border-radius:4px;cursor:var(--cursor-pulsar)`;
     this.pintarFondo();
     this.lienzo.onclick = (e) => {
       const r = this.lienzo.getBoundingClientRect();

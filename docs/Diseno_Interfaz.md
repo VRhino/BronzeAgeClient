@@ -284,7 +284,10 @@ remata cabeceras y paneles con la moldura clásica. `opacity: .5` para que sea s
 6. **Sin `backdrop-filter`** en los paneles nuevos (los marcos de bronce son opacos).
 7. Colores de estado: `--oro` = bien/destacado, `--terracota` = aviso, rojo (`--danger`) solo para
    destructivo real.
-8. Verifica en vivo en login + facción + mapa + asentamiento antes de dar por buena una regla
+8. **Los cursores son los del juego** (`src/dibujos/cursores.css`, 2026-12-24; elegidos por Víctor en la maqueta): `--cursor-normal`, `pulsar`, `marchar`
+   (el estandarte de tu Facción), `atacar`, `disparar`, `agarrar`, `colocar`, `esperar` y `nada`. Botones y apagados ya los llevan; uno del
+   sistema no pasa `pruebas/cursores.test.ts`. El de escribir texto sí es el del sistema.
+9. Verifica en vivo en login + facción + mapa + asentamiento antes de dar por buena una regla
    compartida — es fácil que un selector agrupado pise el `position` de otro.
 
 ## 7. Dónde vive en el código

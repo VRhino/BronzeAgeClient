@@ -15,7 +15,7 @@
 }
 .plaza-3d .asent-riel::before { top: 3px; }
 .plaza-3d .asent-riel::after { bottom: 3px; }
-.asent-riel-boton { position: relative; z-index: 1; width: 50px; height: 48px; display: grid; place-items: center; padding: 0; background: none; border: 0; color: var(--oro); --relleno: rgba(205, 160, 90, 0.2); cursor: pointer; }
+.asent-riel-boton { position: relative; z-index: 1; width: 50px; height: 48px; display: grid; place-items: center; padding: 0; background: none; border: 0; color: var(--oro); --relleno: rgba(205, 160, 90, 0.2); cursor: var(--cursor-pulsar); }
 .asent-riel-boton + .asent-riel-boton { border-left: 1px solid rgba(169, 121, 63, 0.45); }
 .asent-riel-boton:hover, .asent-riel-boton:focus-visible { color: var(--oro-claro); outline: none; }
 .asent-riel-boton.activo { color: #fff2c0; --relleno: rgba(255, 230, 160, 0.35); background: radial-gradient(circle at 50% 40%, rgba(138, 106, 52, 0.53), transparent 70%); }

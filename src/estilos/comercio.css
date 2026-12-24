@@ -87,7 +87,7 @@
 .vp .me-regla { display: flex; align-items: center; gap: 10px; padding: 6px 2px; flex: 1 1 200px; }
 .vp .me-regla button { flex: none; width: 36px; height: 36px; border-radius: 50%; text-align: center; font: 700 19px/36px var(--fuente-titulo); color: #fff0cc; background: linear-gradient(#7a5227, #4c3014); box-shadow: 0 0 0 1.5px #1a1008, 0 0 0 3px #d8b878; }
 .vp .me-regla > .dibujo { min-width: 28px; }
-.vp .me-regla input[type="range"] { flex: 1; height: 34px; margin: 0; background: none; appearance: none; -webkit-appearance: none; cursor: grab; touch-action: pan-y; }
+.vp .me-regla input[type="range"] { flex: 1; height: 34px; margin: 0; background: none; appearance: none; -webkit-appearance: none; touch-action: pan-y; }
 .vp .me-regla input[type="range"]::-webkit-slider-runnable-track { height: 13px; border-radius: 7px; background: linear-gradient(90deg, #d99a3a var(--l), #5a241233 var(--l)); box-shadow: inset 0 0 0 1.5px #5a2412; }
 .vp .me-regla input[type="range"]::-moz-range-track { height: 13px; border-radius: 7px; background: linear-gradient(90deg, #d99a3a var(--l), #5a241233 var(--l)); box-shadow: inset 0 0 0 1.5px #5a2412; }
 .vp .me-regla input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 27px; height: 27px; margin-top: -7px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff0b8, #d9a63e 55%, #8a5a1c); box-shadow: 0 0 0 2px #1a1008, 0 2px 4px #0007; }
@@ -343,8 +343,8 @@
 }
 
 /* ---- las rutas sobre el mapa ---- */
-.ru-mapa { position: fixed; inset: 0; z-index: 5; overflow: hidden; background: #27507c; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; }
-.ru-mapa:active { cursor: grabbing; }
+.ru-mapa { position: fixed; inset: 0; z-index: 5; overflow: hidden; background: #27507c; touch-action: none; user-select: none; -webkit-user-select: none; }
+.ru-mapa:active { cursor: var(--cursor-agarrar); }
 .ru-mapa > canvas { position: absolute; max-width: none; filter: sepia(0.32) saturate(0.86) brightness(0.94); }
 .ru-mapa > svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; stroke-linejoin: round; stroke-linecap: round; }
 .ru-mapa::after { content: ""; position: absolute; inset: 0; pointer-events: none; box-shadow: inset 0 0 120px 30px #1a0f06aa; }
@@ -359,7 +359,7 @@
 .vp .losa-lengua:has(> :nth-child(5)) button { flex: 1 1 auto; }
 .ru-mapa ~ .mu-ventana > .losa-lengua button { padding-inline: 1px; font-size: 13px; }
 .ru-cosas { position: absolute; inset: 0; }
-.ru-k { position: absolute; display: block; padding: 0; cursor: pointer; }
+.ru-k { position: absolute; display: block; padding: 0; cursor: var(--cursor-pulsar); }
 .ru-ban { pointer-events: none; opacity: 0.9; }
 span.ru-v { pointer-events: none; }
 .ru-k > .dibujo { position: absolute; inset: 0; width: 100% !important; height: 100% !important; }

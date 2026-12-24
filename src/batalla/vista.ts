@@ -968,9 +968,11 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     } else if (!llevar) pintarHuellas(null);
     const enemigo = info && paso ? bloqueEn(e.clientX, e.clientY) : undefined;
     // el cursor, según lo que toca: sobre un enemigo (su huella o su bandera), el arco si alguna elegida le va a disparar y si no la espada; la
-    // mano sobre una tuya
+    // mano sobre una tuya; en el suelo, el estandarte si hay a quién mandar; las cuatro
+    // puntas al girar la cámara
     const tira = () => vaADisparar(paso!.bloques.filter((b) => elegidos.has(b.id)), e.altKey);
-    lienzo.style.cursor = !enemigo ? '' : enemigo.lado !== info!.lado ? (tira() ? CURSOR_ARCO : CURSOR_ESPADA) : info!.tuyos.includes(enemigo.id) ? 'pointer' : '';
+    const cual = e.buttons & 4 ? 'agarrar' : enemigo ? (enemigo.lado !== info!.lado ? (tira() ? 'disparar' : 'atacar') : info!.tuyos.includes(enemigo.id) ? 'pulsar' : 'normal') : elegidos.size ? 'marchar' : 'normal';
+    lienzo.style.cursor = `var(--cursor-${cual})`;
     const tiradores = enemigo && enemigo.lado !== info!.lado ? paso!.bloques.filter((b) => elegidos.has(b.id) && deTiro(b.tropaId)) : [];
     aTiro.hidden = !tiradores.length;
     if (!tiradores.length) return;
@@ -1401,13 +1403,6 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
   }
   return cerrar;
 }
-
-/** El cursor sobre un enemigo: una espada de bronce, con la punta arriba a la izquierda (donde apunta). */
-const CURSOR_ESPADA = `url("data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 28 28"><g stroke="#2a1a0c" stroke-width="1.5" stroke-linejoin="round"><path d="M2 2 L6 2 L19 15 L15 19 L2 6 Z" fill="#e8c27a"/><path d="M14 20 L20 14 L22 16 L16 22 Z" fill="#8a5a26"/><path d="M18 20 L20 18 L26 24 L24 26 Z" fill="#6b4a29"/></g></svg>')}") 2 2, crosshair`;
-
-/** El cursor sobre un enemigo al que le van a disparar: un arco de madera con su flecha, la punta de bronce arriba a la izquierda (donde apunta),
- * el arco curvado hacia ella y la cuerda y las plumas detrás. */
-const CURSOR_ARCO = `url("data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 28 28"><g stroke="#2a1a0c" stroke-linejoin="round" stroke-linecap="round"><path d="M6 25 Q6 6 25 6" fill="none" stroke-width="4"/><path d="M6 25 Q6 6 25 6" fill="none" stroke="#8a5a26" stroke-width="2.2"/><path d="M6 25 L25 6" fill="none" stroke="#e8d8b0" stroke-width="0.8"/><path d="M15 15 L13 19 L19 25 L21 21 Z M15 15 L19 13 L25 19 L21 21 Z" fill="#d8cdb0" stroke-width="1"/><path d="M3 3 L22 22" stroke-width="2.6"/><path d="M3 3 L22 22" stroke="#6b4a29" stroke-width="1.2"/><path d="M2 2 L9 4 L4 9 Z" fill="#e8c27a" stroke-width="1.2"/></g></svg>')}") 2 2, crosshair`;
 
 /** Lo que espera la pantalla del final antes de volver al mapa sola. */
 const VOLVER_EN_S = 10;

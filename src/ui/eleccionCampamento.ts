@@ -714,10 +714,10 @@ export function montarEleccionCampamento(raiz: HTMLElement, o: OpcionesEleccion)
   lienzo.addEventListener('pointerdown', (ev) => { arrastre = { x: ev.clientX, y: ev.clientY, cx: camara.x, cy: camara.y, movido: false }; lienzo.setPointerCapture(ev.pointerId); });
   lienzo.addEventListener('pointermove', (ev) => {
     const r = lienzo.getBoundingClientRect();
-    if (!arrastre) { lienzo.style.cursor = campamentoEn(ev.clientX - r.left, ev.clientY - r.top, 26, aPantalla) >= 0 ? 'pointer' : 'grab'; return; }
+    if (!arrastre) { lienzo.style.cursor = campamentoEn(ev.clientX - r.left, ev.clientY - r.top, 26, aPantalla) >= 0 ? 'var(--cursor-pulsar)' : ''; return; }
     const dx = ev.clientX - arrastre.x, dy = ev.clientY - arrastre.y;
     if (Math.hypot(dx, dy) > 4) arrastre.movido = true;
-    if (arrastre.movido) { vuelo = null; camara.x = arrastre.cx - dx / camara.escala; camara.y = arrastre.cy - dy / camara.escala; lienzo.style.cursor = 'grabbing'; }
+    if (arrastre.movido) { vuelo = null; camara.x = arrastre.cx - dx / camara.escala; camara.y = arrastre.cy - dy / camara.escala; lienzo.style.cursor = 'var(--cursor-agarrar)'; }
   });
   lienzo.addEventListener('pointerup', (ev) => {
     const a = arrastre;

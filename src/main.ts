@@ -64,6 +64,7 @@ import { cargarDibujos, dibujo } from './dibujos/dibujos';
 import { edificioBajoCursor, pintarAsentamiento, pintarMiradas, pintarPrevisualizacionFundacion, pintarTerreno, trazarContorno, type CapasTematicas } from './render';
 import { capasDelMapa, colorDeFertilidad, distanciaDeCarga, fijarCultivoDeLaCapa, type CapasDelMapa } from './mundo/capasDelMapa';
 import { cablearCapas, cablearVista, cultivoVisible, htmlCapas, htmlVista } from './ui/capasMapa';
+import { tenirEstandarte } from './dibujos/estandarte';
 import { EDIFICIO_NOMBRE, RECURSO_NOMBRE, faccionColor } from './paletas';
 import type { Alijo, Asentamiento, AsentamientoAvistado, AvanzadaDeMapa, CampamentoBandido, CampamentoMercenarios, CampamentoParaElegir, Edificio, EscenaCampamento, Faccion, ParamsCrearHeroe, Point, PuebloDeMapa } from './tiposDominio';
 import { svgSigilo } from './sigilo/sigilo';
@@ -914,6 +915,11 @@ function resolverClic(proy: ProyeccionJugador, objetos: readonly ObjetoBajoElCli
   else abrirEleccionClic(proy, objetos, elegir, posicionDelHeroe(proy));
 }
 
+/** Por qué tu columna no va a donde le mandes; vacío si va. Un ejército lo dirige su Líder con sus clics (backend 2026-10-08); una formación sin 3 héroes no se mueve. */
+function impideMarchar(p: ProyeccionJugador, mia = miColumna(p)): string {
+  return mia?.formacion ? 'Una formación espera a ser un ejército (hacen falta 3 héroes): no se mueve.' : mia?.tipo === 'ejercito' && mia.liderId !== p.heroeId ? 'Solo el Líder decide a dónde va el ejército.' : '';
+}
+
 /** `destino`: cómo se llama aquello a lo que vas, si no es un punto del suelo. */
 async function marcharAObjetivo(objetivo: Objetivo, destino: string | null = null): Promise<void> {
   const proyeccion = estadoCliente.proyeccionUltima;
@@ -921,9 +927,7 @@ async function marcharAObjetivo(objetivo: Objetivo, destino: string | null = nul
   // dentro del campamento de un cerco se mira, no se marcha
   if (cercoActual(proyeccion)) return;
   dejarDeSeguir(); // una orden del jugador corta el seguimiento
-  // Un ejército lo dirige su Líder con sus clics (backend 2026-10-08); una formación sin 3 héroes no se mueve. Si el clic abrió una ficha, no se avisa.
-  const mia = miColumna(proyeccion);
-  const impide = mia?.formacion ? 'Una formación espera a ser un ejército (hacen falta 3 héroes): no se mueve.' : mia?.tipo === 'ejercito' && mia.liderId !== proyeccion.heroeId ? 'Solo el Líder decide a dónde va el ejército.' : '';
+  const impide = impideMarchar(proyeccion); // si el clic abrió una ficha, no se avisa
   if (impide) { if (seleccionMapa === null) avisoMapa(impide); return; }
   try {
     const respuesta = await ejecutarComando(estadoCliente.gameIdActivo, 'marcharA', { heroeId: proyeccion.heroeId, objetivo });
@@ -1530,7 +1534,7 @@ function pintarAlertas(barra: HTMLElement, p: ProyeccionJugador): void {
     alerta.textContent = quien && `Te ${sigue.length === 1 ? 'persigue' : 'persiguen'} ${quien}`;
     alerta.title = 'Una columna ajena va tras la tuya. En el mapa, púlsalo para abrir su ficha (huir o plantar cara).';
     // En el mapa el aviso lleva a la ficha de quien te persigue (`ui/interaccionAjena.ts`).
-    alerta.style.cursor = sigue.length === 0 ? '' : 'pointer';
+    alerta.style.cursor = sigue.length === 0 ? '' : 'var(--cursor-pulsar)';
     alerta.onclick = sigue.length === 0 ? null : () => { if (!document.querySelector('.mu-carta')) return; seleccionMapa = { tipo: 'ejercitoAjeno', id: sigue[0]!.id }; renderSeleccionMapa(); };
   }
   const misiones = barra.querySelector<HTMLElement>('.misiones-badge');
@@ -1880,6 +1884,7 @@ function renderHudMundo(p: ProyeccionJugador): void {
   pintar(cinta, sinViveres);
   pintar(pieza('.pz-riel'), cerco ? htmlRepisaCerco(p, cerco, panelMapaAbierto) : htmlRepisaMundo(p, columna, panelMapaAbierto, Boolean(alPieDe(p))));
   pieza('.pz-salir').hidden = !cerco;
+  pieza('.mapa-lienzo').classList.toggle('no-marcha', Boolean(cerco || impideMarchar(p, columna)));
   const mapa = estadoCliente.mapaCache?.mapa, donde = posicionDelHeroe(p);
   if (mapa && donde) pintarMinimapa(pantalla.querySelector<HTMLCanvasElement>('.asent-minimapa canvas')!, mapa, p, donde);
 }
@@ -2806,6 +2811,7 @@ async function refrescarDatosJuego(): Promise<void> {
   estadoCliente.proyeccionUltima = respuesta.sinHeroe ? null : respuesta;
   if (respuesta.sinHeroe) campamentosParaElegir = respuesta.campamentos ?? [];
   if (!respuesta.sinHeroe) {
+    tenirEstandarte(colorMio(respuesta));
     abrirPresencia(estadoCliente.gameIdActivo);
     // El Líder de un ejército «decide yo» tiene 10 s para contestar: se le avisa por sondeo hasta que el backend le mande el evento (`columna.union_pedida`).
     for (const x of peticionesPorAvisar(respuesta)) {
