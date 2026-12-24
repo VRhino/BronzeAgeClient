@@ -1,6 +1,7 @@
 // Lo que corre prisa, en pantalla y con su reloj: las batallas que se convocan (`saqueo.ts`), quien te persigue, quien pide entrar en tu ejército y las preguntas con plazo que hace el motor. Se
 // calcula de la proyección en cada pasada; de los hechos en vivo solo se guardan las convocatorias. Lo que se contesta con «no» es lo que pasa si no se elige. Su CSS, en `estilos/avisos.css`.
-import { instanteDeMundo, type ProyeccionJugador } from '../apiCliente';
+import { datosSociales, instanteDeMundo, type ProyeccionJugador } from '../apiCliente';
+import type { Social } from '../contrato/social';
 import { dibujoEn } from '../dibujos/dibujos';
 import { peticionesVivas, tropaDe } from './ejercitos';
 import { estadoCliente } from './estadoCliente';
@@ -10,7 +11,7 @@ import { nombreDeHeroe } from './nombres';
 import type { Ejecutar } from './panelCarro';
 import { cuantos, escapar } from './piezas';
 import { convocatoriaDelHecho, convocatoriaDeOrden, faseDelAviso, faseDelLanzador, segundosParaEntrar, textoDelAviso, textoDeOrden, veElAviso, veElAvisoDeOrden, type ConvocatoriaDeOrden, type ConvocatoriaDeSaqueo, type FaseDelAviso } from './saqueo';
-import { alTocar } from './ventanaPlaza';
+import { alTocar, persona } from './ventanaPlaza';
 
 type Boton = { texto: string } & ({ orden: string; params: object } | { hacer: () => void });
 export interface Placa {
@@ -20,6 +21,10 @@ export interface Placa {
   faccionId?: string;
   titulo: string;
   texto: string;
+  /** En vez del dibujo, el muñeco de alguien (HTML). */
+  figura?: string;
+  /** Es de tu gente: sale también en Compañía. */
+  gente?: boolean;
   /** Es un ataque: en rojo. */
   roja?: boolean;
   /** Los segundos que quedan y qué parte del plazo es (0 a 1); sin él, no lleva reloj. */
@@ -54,10 +59,10 @@ function deBatalla(p: ProyeccionJugador, ahora: number, battleId: string, c: { s
   };
 }
 
-/** El plazo entero de las preguntas del motor, en ms de mundo: solo para el dibujo del reloj. */
+/** El plazo entero de las preguntas del motor y de las invitaciones, en ms de mundo: solo para el dibujo del reloj. */
 const PLAZO = 60_000;
 /** Las placas de ahora mismo, de la que antes acaba a la que más dura. */
-export function placasDe(p: ProyeccionJugador, ahora: number): Placa[] {
+export function placasDe(p: ProyeccionJugador, ahora: number, social: Social | null = null): Placa[] {
   const l: Placa[] = [], h = p.heroe, quien = (id: string): string => nombreDeHeroe(p, id);
   const reloj = (hasta: number, plazo = PLAZO): Placa['reloj'] => ({ segundos: segundosParaEntrar(hasta, ahora), parte: Math.min(1, (hasta - ahora) / plazo) });
   if (tuBatalla) {
@@ -82,6 +87,11 @@ export function placasDe(p: ProyeccionJugador, ahora: number): Placa[] {
   };
   if (mio?.liderId === p.heroeId) for (const x of peticionesVivas(mio, ahora)) pide(x.heroeId, x.pedidoEn, x.expiraEn, 'responderPeticionDeUnion', { ejercitoId: mio.id });
   if (junta?.soyLider) for (const x of junta.peticiones) if (x.expiraEn > ahora) pide(x.heroeId, x.pedidoEn, x.expiraEn, 'responderPeticionDeConvocatoria', { convocatoriaId: junta.id });
+  const llama = (clave: string, quienId: string, titulo: string, texto: string, faltaMs: number, orden: string, params: object): void => {
+    l.push({ clave, dibujo: 'compania', figura: persona(p, quienId, 54), gente: true, titulo, texto, reloj: reloj(ahora + faltaMs), si: { texto: 'Sí', orden, params: { ...params, si: true } }, no: { texto: 'No', orden, params: { ...params, si: false } } });
+  };
+  for (const x of social?.invitaciones ?? []) llama(`invita:${x.grupoId}`, x.deId, `${x.deNombre} te invita a su grupo`, 'Hasta cinco héroes, de cualquier Facción.', x.faltaMs, 'responderInvitacionGrupo', { grupoId: x.grupoId });
+  for (const x of social?.grupo?.solicitudes ?? []) llama(`entra:${x.id}`, x.id, `${x.nombre} quiere entrar en tu grupo`, `Es de nivel ${x.nivel}.`, x.faltaMs, 'responderSolicitudGrupo', { heroeId: x.id });
   const m = h.mudanzaAlFundar;
   if (m && m.yaContestado === undefined && m.venceEn > ahora) {
     const params = (mudarse: boolean): object => ({ heroeId: p.heroeId, mudarse });
@@ -99,23 +109,27 @@ export function placasDe(p: ProyeccionJugador, ahora: number): Placa[] {
       si: { texto: 'Que siga conmigo', orden: 'responderLlamadaDeCaravana', params: params(false) }, no: { texto: 'Que vuelva', orden: 'responderLlamadaDeCaravana', params: params(true) },
     });
   }
+  // lo que el motor ya ha retirado se olvida: si vuelve a preguntarlo, sale otra vez
+  for (const c of contestadas) if (!l.some((x) => x.clave === c)) contestadas.delete(c);
   return l.filter((x) => !contestadas.has(x.clave)).sort((a, b) => (a.reloj?.segundos ?? 0) - (b.reloj?.segundos ?? 0));
 }
 
 const htmlReloj = (x: Placa): string => (x.reloj ? `<span class="av-reloj" data-reloj="${escapar(x.clave)}" style="--v:${Math.round(x.reloj.parte * 100)}%"><b>${x.reloj.segundos}</b></span>` : '');
-const htmlPlaca = (p: ProyeccionJugador, x: Placa): string => `<div class="av-placa${x.roja ? ' r' : ''}">${dibujoEn(x.dibujo, 46, colorDeFaccion(p, x.faccionId ?? p.faccionId ?? ''))}<span><b>${escapar(x.titulo)}</b>${escapar(x.texto)}${fallos.has(x.clave) ? `<em role="alert">${escapar(fallos.get(x.clave)!)}</em>` : ''}</span>${htmlReloj(x)}<div>${
-  x.no ? `<button type="button" class="vp-liso" data-prisa-no="${escapar(x.clave)}">${escapar(x.no.texto)}</button>` : ''}${x.si ? `<button type="button" class="vp-liso fa-si" data-prisa-si="${escapar(x.clave)}">${escapar(x.si.texto)}</button>` : ''}${x.ver ? `<button type="button" class="vp-liso" data-prisa-ver="${escapar(x.ver)}">Verlo</button>` : ''}</div></div>`;
+/** Lo pintado, para saber qué manda cada botón. */
+const pintadas = new Map<string, Placa>();
+export const htmlPlaca = (p: ProyeccionJugador, x: Placa): string => (pintadas.set(x.clave, x), `<div class="av-placa${x.roja ? ' r' : ''}${x.gente ? ' av-gente' : ''}">${x.figura ?? dibujoEn(x.dibujo, 46, colorDeFaccion(p, x.faccionId ?? p.faccionId ?? ''))}<span><b>${escapar(x.titulo)}</b>${escapar(x.texto)}${fallos.has(x.clave) ? `<em role="alert">${escapar(fallos.get(x.clave)!)}</em>` : ''}</span>${htmlReloj(x)}<div>${
+  x.no ? `<button type="button" class="vp-liso" data-prisa-no="${escapar(x.clave)}">${escapar(x.no.texto)}</button>` : ''}${x.si ? `<button type="button" class="vp-liso fa-si" data-prisa-si="${escapar(x.clave)}">${escapar(x.si.texto)}</button>` : ''}${x.ver ? `<button type="button" class="vp-liso" data-prisa-ver="${escapar(x.ver)}">Verlo</button>` : ''}</div></div>`);
 
 /** Lo que pone `main.ts`: mandar la orden (devuelve el rechazo o `null`), ver en el mapa a quien te persigue y abrir Avisos. */
 let enlaces: { ejecutar: Ejecutar; verEjercito: (id: string) => void; abrirAvisos: () => void; alCambiar: () => void } | null = null;
 export function cablearPrisa(e: NonNullable<typeof enlaces>): void { enlaces = e; }
 
-const placasDeAhora = (p: ProyeccionJugador): Placa[] => placasDe(p, instanteDeMundo() ?? p.instante);
-/** Las placas, para lo alto de la ventana de Avisos, donde salen todas. */
-export const htmlPlacas = (p: ProyeccionJugador): string => { const l = placasDeAhora(p); return l.length ? `<div class="av-prisa">${l.map((x) => htmlPlaca(p, x)).join('')}</div>` : ''; };
+const placasDeAhora = (p: ProyeccionJugador): Placa[] => placasDe(p, instanteDeMundo() ?? p.instante, datosSociales());
+/** Las placas, para lo alto de la ventana de Avisos, donde salen todas, y de la de Compañía. */
+export const htmlPlacas = (p: ProyeccionJugador, cuales: (x: Placa) => boolean = () => true): string => { const l = placasDeAhora(p).filter(cuales); return l.length ? `<div class="av-prisa">${l.map((x) => htmlPlaca(p, x)).join('')}</div>` : ''; };
 export function cablearPlacas(raiz: HTMLElement): void {
   const contesta = async (clave: string, si: boolean, b: HTMLElement): Promise<void> => {
-    const p = estadoCliente.proyeccionUltima, x = p && placasDeAhora(p).find((y) => y.clave === clave), boton = si ? x?.si : x?.no;
+    const x = pintadas.get(clave), boton = si ? x?.si : x?.no;
     if (!boton || !enlaces) return;
     if ('hacer' in boton) return boton.hacer();
     b.toggleAttribute('disabled', true);
@@ -124,6 +138,7 @@ export function cablearPlacas(raiz: HTMLElement): void {
     if (fallo) fallos.set(clave, fallo); else contestadas.add(clave);
     b.toggleAttribute('disabled', false);
     pintarPrisa();
+    enlaces.alCambiar();
   };
   alTocar(raiz, 'data-prisa-si', (clave, b) => void contesta(clave, true, b));
   alTocar(raiz, 'data-prisa-no', (clave, b) => void contesta(clave, false, b));

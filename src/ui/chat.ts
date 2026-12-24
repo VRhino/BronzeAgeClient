@@ -1,50 +1,37 @@
-// El chat por canales: un botón con sello de no leídos y, abierto, una tablilla con pestañas, entrada de una línea y las lentejas de la ráfaga.
-// Se suscribe él mismo al chat en tiempo real; lo que no hace por sí mismo (grupo, amistad, bloqueo) lo pide por `AccionesDeNombre`.
-// Maqueta aprobada: secciones 1-4 y 8 de grupos-amigos-chat.html. Estilos: `estilos/chat.css`. Lógica sin DOM: `chatLogica.ts`.
-import { alChatTiempoReal, datosSociales, hablarEnChat, pedirFichaDeHeroe } from '../apiCliente';
+// El chat por canales: un botón con la cuenta de lo no leído y, abierto, una tablilla de cera con los canales en la hoja de la izquierda. Tocar un nombre abre su tarjeta, con lo que se puede hacer.
+// Se suscribe él mismo al chat en tiempo real; lo de grupos, amistad y bloqueo son órdenes. Estilos: `estilos/chat.css`. Lógica sin DOM: `chatLogica.ts`.
+import { alChatTiempoReal, datosSociales, hablarEnChat } from '../apiCliente';
 import { CanalChat } from '../contrato/gen/bronzeage/v1/session_pb';
-import { medallonNivel } from './juegoVisual';
+import { dibujoA } from '../dibujos/dibujos';
 import {
   CuboDeRitmo, HistorialChat, MAX_LETRAS, canalesDisponibles, cargarHistorial, claveDeCanal, guardarHistorial,
   type ContextoChat, type PestanaChat,
 } from './chatLogica';
+import { fichaPublica, pedirFicha, puedeInvitar } from './compania';
+import { escapar, letrero } from './piezas';
+import { pintar as pintarSiCambia } from './repintado';
 
-export interface AccionesDeNombre {
-  invitarAGrupo(nombre: string): void;
-  pedirEntrarEnGrupo(nombre: string): void;
-  pedirAmistad(nombre: string): void;
-  quitarAmistad(heroeId: string): void;
-  bloquear(nombre: string): void;
-  esAmigo(heroeId: string): boolean;
-  soyLider(): boolean;
-  enGrupo(): boolean;
-}
-
-type ContextoDeMontaje = ContextoChat & { yoId: string; yoNombre: string; regionNombre?: string; lugarNombre?: string };
-interface Opciones { contexto: () => ContextoDeMontaje; acciones: AccionesDeNombre; escapar: (s: string) => string }
+type ContextoDeMontaje = ContextoChat & { yoId: string; regionNombre?: string };
+interface Opciones { contexto: () => ContextoDeMontaje; ordenar: (tipo: string, params: object) => void }
 
 /** Bajo estas medidas (móvil apaisado) el chat arranca cerrado. */
 const PANTALLA_CHICA = '(max-height: 820px), (max-width: 820px)';
 const AVISO_MS = 6000;
-const ICONO_CHAT = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 5h16v11H11l-5 4v-4H4z" stroke-linejoin="round"/><path d="M8 9h8M8 12h5" stroke-linecap="round"/></svg>';
 const hora = (ms: number): string => new Date(ms).toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' });
-const sello = (n: number): string => (n > 0 ? `<span class="chat-sello">${n > 9 ? '9+' : n}</span>` : '');
+const cuenta = (n: number): string => (n > 0 ? `<u>${n > 9 ? '9+' : n}</u>` : '');
 
 export function montarChat(raiz: HTMLElement, op: Opciones): { actualizar(): void; susurrarA(id: string, nombre: string): void; destruir(): void } {
-  const { acciones, escapar: e } = op;
   raiz.classList.add('chat-raiz');
   raiz.innerHTML = `
-    <button type="button" class="chat-boton" title="Chat (Intro)" aria-label="Abrir el chat"></button>
-    <section class="chat-tablilla" aria-label="Chat">
-      <div class="chat-cab"><div class="chat-pestanas" role="tablist"></div><button type="button" class="chat-cerrar" title="Cerrar el chat (Esc)" aria-label="Cerrar el chat">✕</button></div>
-      <div class="chat-cuerpo" role="log" aria-live="polite"></div>
-      <div class="chat-aviso" role="alert" hidden></div>
-      <div class="chat-entrada"><span class="chat-canal"></span><input class="chat-texto" type="text" autocomplete="off" spellcheck="false" placeholder="Escribe y pulsa Intro…" aria-label="Mensaje"><span class="chat-cuenta"></span><span class="chat-rafaga" title="Mensajes que puedes mandar seguidos"></span></div>
-    </section>`;
+    <button type="button" class="chat-boton"></button>
+    <section class="ch-tabla" aria-label="Chat"><nav aria-label="Canales"></nav><div class="ch-cera">
+      <header><b></b><button type="button" class="ch-x" data-ch-cierra aria-label="Cerrar el chat">✕</button></header>
+      <div class="ch-dichos" role="log" aria-live="polite" tabindex="0"></div><div class="ch-con" hidden></div><p class="ch-falla" role="alert" hidden></p>
+      <div class="ch-di"><span${letrero('Mensajes seguidos', ['Cada uno gasta una ficha. Vuelven solas.'])}></span><input type="text" autocomplete="off" spellcheck="false" placeholder="Escribe aquí"><small></small><button type="button" data-ch-di aria-label="Enviar">${dibujoA('voz', 24)}</button></div>
+    </div></section>`;
   const $ = <T extends HTMLElement>(s: string): T => raiz.querySelector<T>(s)!;
-  const boton = $('.chat-boton'), pestanasEl = $('.chat-pestanas'), cuerpo = $('.chat-cuerpo');
-  const avisoEl = $('.chat-aviso'), canalEl = $('.chat-canal'), entrada = $<HTMLInputElement>('.chat-texto'), cuentaEl = $('.chat-cuenta'), rafagaEl = $('.chat-rafaga');
-  boton.innerHTML = ICONO_CHAT;
+  const boton = $('.chat-boton'), canalesEl = $('nav'), cera = $('.ch-cera'), titulo = $('header b'), cuerpo = $('.ch-dichos'), tarjeta = $('.ch-con');
+  const avisoEl = $('.ch-falla'), entrada = $<HTMLInputElement>('.ch-di input'), cuentaEl = $('.ch-di small'), rafagaEl = $('.ch-di span');
 
   let abierto = !matchMedia(PANTALLA_CHICA).matches;
   let yoId = '';
@@ -58,7 +45,8 @@ export function montarChat(raiz: HTMLElement, op: Opciones): { actualizar(): voi
   let ultimoCanal: CanalChat | null = null;
   let temporizadorAviso = 0;
   let temporizadorRecarga = 0;
-  let menu: HTMLElement | null = null;
+  /** De quién es la tarjeta abierta. `seguro`: ya se ha tocado «Bloquear» una vez. */
+  let con: { id: string; nombre: string; seguro?: boolean } | null = null;
 
   const bloqueados = (): Set<string> => new Set(datosSociales()?.bloqueados.map((p) => p.id));
   const guardar = (): void => { if (yoId) guardarHistorial(yoId, historial); };
@@ -71,36 +59,46 @@ export function montarChat(raiz: HTMLElement, op: Opciones): { actualizar(): voi
     if (texto) temporizadorAviso = window.setTimeout(() => aviso(''), AVISO_MS);
   }
 
-  function pintarPestanas(): void {
-    pestanasEl.innerHTML = pestanas.map((p) => `<button type="button" role="tab" class="faccion-pestana chat-pestana${p.clave === activa ? ' activo' : ''}" data-clave="${e(p.clave)}" style="--c:${p.color}" aria-selected="${p.clave === activa}">${e(p.nombre)}${sello(historial.noLeidos(p.clave))}</button>`).join('');
+  function pintarCanales(): void {
+    const p = pestanaActiva();
+    cera.style.setProperty('--co', p?.color ?? '');
+    titulo.textContent = p?.nombre ?? '';
+    entrada.setAttribute('aria-label', `Escribir en ${p?.nombre ?? 'el chat'}`);
+    pintarSiCambia(canalesEl, pestanas.map((x) => `<button type="button" data-ch-canal="${escapar(x.clave)}" aria-pressed="${x.clave === activa}" style="--co:${x.color}"><i></i><span>${escapar(x.nombre)}</span>${cuenta(historial.noLeidos(x.clave))}</button>`).join(''));
   }
 
   function pintarMensajes(): void {
-    const ocultos = bloqueados();
-    const color = pestanaActiva()?.color ?? '';
+    const ocultos = bloqueados(), alFinal = cuerpo.dataset.canal !== activa || cuerpo.scrollHeight - cuerpo.scrollTop - cuerpo.clientHeight < 40;
+    cuerpo.dataset.canal = activa;
     cuerpo.innerHTML = historial.mensajes(activa).filter((m) => !ocultos.has(m.autorId)).map((m) => (m.sistema
-      ? `<div class="chat-msg chat-sistema">${e(m.texto)}</div>`
-      : `<div class="chat-msg"><time>${hora(m.horaMs)}</time><b class="chat-nombre" style="color:${color}" data-id="${e(m.autorId)}" data-nombre="${e(m.autorNombre)}">${e(m.autorNombre)}</b> ${e(m.texto)}</div>`)).join('');
-    cuerpo.scrollTop = cuerpo.scrollHeight;
+      ? `<p class="ch-sis">${escapar(m.texto)}</p>`
+      : `<p><time>${hora(m.horaMs)}</time>${m.autorId === yoId ? `<b>${escapar(m.autorNombre)}</b>` : `<button type="button" data-ch-con="${escapar(m.autorId)}">${escapar(m.autorNombre)}</button>`} ${escapar(m.texto)}</p>`)).join('') || '<p class="ch-sis">Nadie ha dicho nada todavía.</p>';
+    if (alFinal) cuerpo.scrollTop = cuerpo.scrollHeight;
+  }
+
+  function pintarTarjeta(): void {
+    const s = datosSociales();
+    tarjeta.hidden = !con || !s;
+    if (!con || !s) return;
+    const { id } = con, b = (accion: string, texto: string, clase = ''): string => `<button type="button" class="${clase}" data-ch-hace="${accion}">${texto}</button>`;
+    tarjeta.innerHTML = `<b>${escapar(con.nombre)}</b><small>${fichaPublica(id)}</small><button type="button" class="ch-x" data-ch-suelta aria-label="Cerrar">✕</button><div>${b('susurra', 'Susurrar')}${
+      puedeInvitar(s, yoId) && !s.grupo?.miembros.some((m) => m.id === id) ? b('invitarAGrupo', 'Invitar al grupo') : ''}${s.grupo ? '' : b('pedirEntrarEnGrupo', 'Entrar en su grupo')}${
+      s.amigos.some((a) => a.id === id) ? b('quitarAmistad', 'Quitar amistad') : s.solicitudesEnviadas.some((a) => a.id === id) ? '' : b('pedirAmistad', 'Pedir amistad')}${b('bloquear', con.seguro ? '¿Seguro? Toca otra vez' : 'Bloquear', 'mal')}</div>`;
   }
 
   function pintarEntrada(): void {
-    const p = pestanaActiva();
-    canalEl.textContent = p?.interlocutorId ? `Privado: ${p.nombre}` : (p?.nombre ?? '');
-    canalEl.style.color = p?.color ?? '';
-    const n = [...entrada.value].length;
-    cuentaEl.textContent = n >= MAX_LETRAS - 40 ? `${n}/${MAX_LETRAS}` : '';
-    cuentaEl.classList.toggle('al', n > MAX_LETRAS);
+    const p = pestanaActiva(), quedan = MAX_LETRAS - [...entrada.value].length;
+    cuentaEl.textContent = quedan <= 40 ? String(quedan) : '';
     if (!p) return;
     const { lentejas, tope, faltaMs } = cubo.estado(p.canal);
-    rafagaEl.innerHTML = Array.from({ length: tope }, (_, i) => `<s${i < lentejas ? '' : ' class="v"'}></s>`).join('');
+    rafagaEl.innerHTML = Array.from({ length: tope }, (_, i) => `<i${i < lentejas ? ' class="si"' : ''}></i>`).join('');
     clearTimeout(temporizadorRecarga);
     if (faltaMs > 0) temporizadorRecarga = window.setTimeout(pintarEntrada, faltaMs + 30);
   }
 
   function pintarBoton(): void {
     const sinLeer = historial.totalNoLeidos(pestanas.map((p) => p.clave));
-    boton.innerHTML = ICONO_CHAT + sello(sinLeer);
+    boton.innerHTML = dibujoA('voz', 34) + cuenta(sinLeer);
     boton.setAttribute('aria-label', sinLeer ? `Abrir el chat, ${sinLeer} sin leer` : 'Abrir el chat');
   }
 
@@ -109,13 +107,15 @@ export function montarChat(raiz: HTMLElement, op: Opciones): { actualizar(): voi
     pintarBoton();
     if (!abierto) return;
     historial.marcarLeido(activa);
-    pintarPestanas();
+    pintarCanales();
     pintarMensajes();
+    pintarTarjeta();
     pintarEntrada();
   }
 
   function elegir(clave: string): void {
     activa = clave;
+    con = null;
     pintar();
   }
 
@@ -130,12 +130,13 @@ export function montarChat(raiz: HTMLElement, op: Opciones): { actualizar(): voi
     guardar();
     sincronizar();
     activa = claveDeCanal(CanalChat.CANAL_PRIVADO, id);
+    con = null;
     abierto = true;
     pintar();
     entrada.focus();
   }
   function cerrar(): void {
-    cerrarMenu();
+    con = null;
     abierto = false;
     if (document.activeElement instanceof HTMLElement && raiz.contains(document.activeElement)) document.activeElement.blur();
     pintar();
@@ -154,7 +155,7 @@ export function montarChat(raiz: HTMLElement, op: Opciones): { actualizar(): voi
     enBatalla = c.lugar === 'batalla';
     pestanas = canalesDisponibles(c, historial.privados());
     if (!pestanas.some((p) => p.clave === activa)) activa = pestanas[0]?.clave ?? '';
-    const llegada = c.lugar === 'mapa' ? (c.regionNombre ? `Entras en la región de ${c.regionNombre}` : '') : `Entras en ${c.lugarNombre ?? (c.lugar === 'batalla' ? 'la batalla' : 'la plaza')}`;
+    const llegada = c.lugar === 'mapa' ? (c.regionNombre ? `Entras en la región de ${c.regionNombre}` : '') : `Entras en ${c.lugar === 'batalla' ? 'la batalla' : c.dentro ?? 'la plaza'}`;
     if (llegada && pestanas[0] && `${c.lugar}:${llegada}` !== sitio) {
       sitio = `${c.lugar}:${llegada}`;
       // al recargar con lo guardado, la misma llegada no se repite
@@ -194,79 +195,34 @@ export function montarChat(raiz: HTMLElement, op: Opciones): { actualizar(): voi
     return true;
   }
 
-  // ---- menú de nombre y tarjeta ----
-  function cerrarMenu(): void { menu?.remove(); menu = null; }
-
-  function colocar(el: HTMLElement, x: number, y: number): void {
-    raiz.append(el);
-    el.style.left = `${Math.max(4, Math.min(x, innerWidth - el.offsetWidth - 4))}px`;
-    el.style.top = `${Math.max(4, Math.min(y - el.offsetHeight, innerHeight - el.offsetHeight - 4))}px`;
-    menu = el;
-  }
-
-  function abrirMenu(id: string, nombre: string, x: number, y: number): void {
-    cerrarMenu();
-    const sociales = datosSociales();
-    const deMiGrupo = !!sociales?.grupo?.miembros.some((m) => m.id === id);
-    const items: [string, string, string][] = [['susurrar', '✉', 'Susurrar']];
-    if (!deMiGrupo && (acciones.soyLider() || !acciones.enGrupo())) items.push(['invitar', '⚑', 'Invitar al grupo']);
-    if (!acciones.enGrupo()) items.push(['pedirEntrar', '⤷', 'Pedir entrar en su grupo']);
-    if (acciones.esAmigo(id)) items.push(['quitarAmistad', '✂', 'Quitar amistad']);
-    else if (!sociales?.solicitudesEnviadas.some((p) => p.id === id)) items.push(['pedirAmistad', '✚', 'Pedir amistad']);
-    items.push(['bloquear', '⊘', 'Bloquear']);
-    const el = document.createElement('div');
-    el.className = 'chat-menu';
-    el.dataset.id = id;
-    el.dataset.nombre = nombre;
-    el.innerHTML = `<div class="chat-menu-cab">${e(nombre)}</div>${items.map(([a, i, t]) => `<button type="button" class="chat-menu-it" data-accion="${a}"><span class="ic">${i}</span>${t}</button>`).join('')}`;
-    colocar(el, x, y);
-  }
-
-  function hacer(accion: string, id: string, nombre: string, it: HTMLElement): void {
-    if (accion === 'bloquear' && !it.classList.contains('confirmar')) {
-      // bloquear no avisa a la otra parte y no se deshace al vuelo: pide un segundo clic
-      it.classList.add('confirmar');
-      it.innerHTML = '<span class="ic">⊘</span>¿Seguro? Otro clic para bloquear';
-      return;
-    }
-    cerrarMenu();
-    if (accion === 'susurrar') susurrarA(id, nombre);
-    else if (accion === 'invitar') acciones.invitarAGrupo(nombre);
-    else if (accion === 'pedirEntrar') acciones.pedirEntrarEnGrupo(nombre);
-    else if (accion === 'pedirAmistad') acciones.pedirAmistad(nombre);
-    else if (accion === 'quitarAmistad') acciones.quitarAmistad(id);
-    else if (accion === 'bloquear') { acciones.bloquear(nombre); pintar(); }
-  }
-
-  function abrirTarjeta(id: string, nombre: string, x: number, y: number): void {
-    // si no se puede (no conectado), el servidor ya manda su rechazo por el chat y sale en el aviso
-    pedirFichaDeHeroe(id).then((f) => {
-      cerrarMenu();
-      const el = document.createElement('div');
-      el.className = 'chat-menu chat-tarjeta';
-      el.innerHTML = `${medallonNivel(f.nivel)}<div><h4>${e(f.nombre || nombre)}</h4><div>${f.faccionNombre ? `Facción: <b>${e(f.faccionNombre)}</b>` : 'Sin Facción'}</div><div>Nivel ${f.nivel}</div></div>`;
-      colocar(el, x, y);
-    }, () => {});
+  /** Lo que se hace desde la tarjeta de un nombre. Bloquear no se deshace al vuelo: pide tocarlo dos veces. */
+  function hacer(accion: string): void {
+    if (!con) return;
+    const { id, nombre, seguro } = con;
+    if (accion === 'susurra') return susurrarA(id, nombre);
+    if (accion === 'bloquear' && !seguro) { con.seguro = true; return pintarTarjeta(); }
+    op.ordenar(accion, accion === 'quitarAmistad' ? { heroeId: id } : { nombre });
+    con = null;
+    pintarTarjeta();
   }
 
   // ---- eventos ----
   raiz.addEventListener('click', (ev) => {
-    const t = ev.target as HTMLElement;
-    const pestana = t.closest<HTMLElement>('.chat-pestana');
-    const nombre = t.closest<HTMLElement>('.chat-nombre');
-    const item = t.closest<HTMLElement>('.chat-menu-it');
-    if (t.closest('.chat-boton')) abrir();
-    else if (t.closest('.chat-cerrar')) cerrar();
-    else if (pestana) { cerrarMenu(); elegir(pestana.dataset.clave!); }
-    else if (item && menu) hacer(item.dataset.accion!, menu.dataset.id!, menu.dataset.nombre!, item);
-    else if (nombre && nombre.dataset.id !== yoId) {
-      if (ev.shiftKey) abrirTarjeta(nombre.dataset.id!, nombre.dataset.nombre!, ev.clientX, ev.clientY);
-      else abrirMenu(nombre.dataset.id!, nombre.dataset.nombre!, ev.clientX, ev.clientY);
+    const b = (ev.target as HTMLElement).closest('button'), d = b?.dataset;
+    if (!b || !d) return;
+    if (b === boton) abrir();
+    else if (d.chCierra !== undefined) cerrar();
+    else if (d.chCanal) elegir(d.chCanal);
+    else if (d.chDi !== undefined) { if (enviar() && enBatalla) cerrar(); }
+    else if (d.chHace) hacer(d.chHace);
+    else if (d.chSuelta !== undefined) { con = null; pintarTarjeta(); }
+    else if (d.chCon) {
+      con = con?.id === d.chCon ? null : { id: d.chCon, nombre: b.textContent! };
+      pintarTarjeta();
+      // si no se puede (no está en el mundo), el servidor lo dice por el chat y sale debajo
+      if (con) pedirFicha(con.id, pintarTarjeta);
     }
   });
-  // el menú y la tarjeta se van con un clic fuera
-  const clicFuera = (ev: PointerEvent): void => { if (menu && !menu.contains(ev.target as Node) && !(ev.target as HTMLElement).closest('.chat-nombre')) cerrarMenu(); };
-  document.addEventListener('pointerdown', clicFuera);
 
   // mientras se escribe, ninguna tecla llega al juego
   for (const tipo of ['keydown', 'keyup', 'keypress'] as const) entrada.addEventListener(tipo, (ev) => ev.stopPropagation());
@@ -284,7 +240,7 @@ export function montarChat(raiz: HTMLElement, op: Opciones): { actualizar(): voi
 
   const teclas = (ev: KeyboardEvent): void => {
     if (ev.defaultPrevented || ev.ctrlKey || ev.metaKey || ev.altKey) return;
-    if (ev.key === 'Escape' && (abierto || menu)) { if (menu) cerrarMenu(); else cerrar(); }
+    if (ev.key === 'Escape' && abierto) { if (con) { con = null; pintarTarjeta(); } else cerrar(); }
     else if (ev.key === 'Enter') {
       const a = document.activeElement;
       // en batalla, Intro es siempre del chat, también con el foco en un botón de la batalla (que si no lo pulsaría)
@@ -309,11 +265,9 @@ export function montarChat(raiz: HTMLElement, op: Opciones): { actualizar(): voi
     susurrarA,
     destruir(): void {
       quitarEscucha();
-      document.removeEventListener('pointerdown', clicFuera);
       document.removeEventListener('keydown', teclas);
       clearTimeout(temporizadorAviso);
       clearTimeout(temporizadorRecarga);
-      cerrarMenu();
       raiz.classList.remove('chat-raiz', 'abierto');
       raiz.innerHTML = '';
     },

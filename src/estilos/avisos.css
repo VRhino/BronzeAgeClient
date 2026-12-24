@@ -146,7 +146,8 @@
   .av-pila .av-otros[data-m="0"] { display: block; }
 }
 /* donde no cabe al lado de una ventana, solo queda el reloj; en la de Avisos ya están todas */
-body:has(.jugador-panel:not([hidden]) > .av) .av-placas { display: none; }
+body:has(.jugador-panel:not([hidden]) > .av) .av-placas,
+body:has(.jugador-panel:not([hidden]) > .cp) :is(.av-placas:not(:has(.av-placa:not(.av-gente))), .av-pila .av-gente) { display: none; }
 @media (min-width: 1400px) and (min-height: 521px) {
   body:has(.jugador-panel:not([hidden]) > *) .av-pila { left: 345px; width: 385px; transform: none; }
   body:has(:is(.pz-losa, .mu-ventana, .asent-ventana):not([hidden])) .av-pila { left: 594px; width: 385px; transform: none; }
@@ -158,6 +159,7 @@ body:has(.jugador-panel:not([hidden]) > .av) .av-placas { display: none; }
   body:has(:is(.jugador-panel:not([hidden]) > *, .pz-losa:not([hidden]), .mu-ventana:not([hidden]), .asent-ventana:not([hidden]))) .av-placas > :not(.av-solo) { display: none; }
   body:has(:is(.jugador-panel:not([hidden]) > *, .pz-losa:not([hidden]), .mu-ventana:not([hidden]), .asent-ventana:not([hidden]))) .av-solo { display: block; }
 }
+@media (min-width: 761px) and (max-width: 1190px) and (min-height: 521px) { .av-pila { left: calc(50% + 116px); } }
 @media (max-width: 760px) and (min-height: 521px) {
   .av-pila { top: 8px; left: 8px; width: calc(100vw - 92px); transform: none; }
   body:has(:is(.jugador-panel:not([hidden]) > *, .pz-losa:not([hidden]), .mu-ventana:not([hidden]), .asent-ventana:not([hidden]))) .av-pila { left: auto; right: 62px; top: 10px; width: auto; }

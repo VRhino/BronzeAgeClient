@@ -117,8 +117,8 @@ import { VistaMundo3D } from './mundo3d/vista';
 import { navegacionDesdeGrafo, type Navegacion } from './mundo3d/rejilla';
 import { guardarVistaMapa, leerVistaMapa } from './ui/vistaMapaGuardada';
 import { reiniciarCronica } from './ui/cronica';
-import { actualizarCapaSocial, cambiarLugarDelChat, quitarCapaSocial, susurrarAAmigo } from './ui/capaSocial';
-import { cablearCompania, htmlCompania, pendientesDeCompania, type PestanaCompania } from './ui/compania';
+import { actualizarCapaSocial, cambiarLugarDelChat, quitarCapaSocial, susurrarA } from './ui/capaSocial';
+import { ambitoCompania, cablearCompania, elegirEnCompania, htmlCompania, pendientesDeCompania } from './ui/compania';
 import { alCambiarAvisos, alLlegarInforme, avisarDeEventos, avisosNoLeidos, hayPeligroSinLeer, mostrar as mostrarAviso, reiniciarAvisos } from './ui/avisos';
 import { ambitoAvisos, cablearAvisos, elegirEnAvisos, htmlAvisos, type ContextoAvisos } from './ui/ventanaAvisos';
 import { cablearColumna, htmlColumna } from './ui/panelColumna';
@@ -1417,7 +1417,6 @@ function aplicarRejilla(): void {
 /** El menú del jugador abierto (la barra es la misma en el mapa, el campamento y el asentamiento). Se cierra al cambiar de pantalla. */
 let panelJugador: PanelJugador | null = null;
 /** La pestaña abierta de la ventana Compañía (grupo, amigos, bloqueados). */
-let pestanaCompania: PestanaCompania = 'grupo';
 /** ¿Está abierto el mapa «desde dentro» (botón Mapa de la barra) sobre el campamento o el asentamiento? */
 let vistaMapaAbierta = false;
 let controlVistaMapa: ControlMapa | null = null;
@@ -1439,7 +1438,7 @@ function renderPanelJugador(forzar = false): void {
   const barra = document.querySelector<HTMLElement>('.jugador-barra');
   const panel = document.querySelector<HTMLElement>('.jugador-panel');
   if (!barra || !panel || !proyeccion) return;
-  actualizarCapaSocial(proyeccion, { ejecutar: ejecutarYRefrescar, escapar: escaparHtml });
+  actualizarCapaSocial(proyeccion, { ejecutar: ejecutarYRefrescar, verCompanero: (id) => { elegirEnCompania(id); panelJugador = 'compania'; renderPanelJugador(true); } });
   barra.querySelectorAll<HTMLButtonElement>('[data-panel-jugador]').forEach((boton) => {
     boton.classList.toggle('activo', boton.dataset.panelJugador === panelJugador);
   });
@@ -1450,13 +1449,11 @@ function renderPanelJugador(forzar = false): void {
   panel.hidden = false;
   if (forzar) invalidar(panel);
   if (panelJugador === 'compania') {
-    // La ventana Compañía (`ui/compania.ts`): el grupo, los amigos y los bloqueados.
     const social = datosSociales();
     if (!social) return;
-    pintar(panel, htmlCompania(social, { pestana: pestanaCompania, yoId: proyeccion.heroeId, conectados: amigosEnElMundo(), nombreDePlaza: (id) => proyeccion.asentamientos.find((a) => a.id === id)?.nombre ?? 'una plaza' }, escaparHtml), () => cablearCompania(panel, {
-      ejecutar: ejecutarYRefrescar, susurrar: (nombre) => { panelJugador = null; renderPanelJugador(true); susurrarAAmigo(nombre); },
-      cambiarPestana: (x) => { pestanaCompania = x; renderPanelJugador(true); }, repintar: () => renderPanelJugador(true), cerrar: () => { panelJugador = null; renderPanelJugador(true); },
-    }), `compania-${pestanaCompania}`);
+    const datos = { proyeccion, social, conectados: amigosEnElMundo() }, cerrar = (): void => { panelJugador = null; renderPanelJugador(true); };
+    panel.style.setProperty('--faccion', faccionColor(proyeccion.faccionId ?? '', proyeccion.facciones));
+    pintar(panel, htmlCompania(datos), () => cablearCompania({ ...datos, cuerpo: panel, ejecutar: ejecutarYRefrescar, repintar: () => renderPanelJugador(true), cerrar, susurrar: (id, nombre) => { cerrar(); susurrarA(id, nombre); } }), ambitoCompania());
     return;
   }
   if (panelJugador === 'avisos') {

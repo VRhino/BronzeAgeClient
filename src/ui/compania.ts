@@ -1,233 +1,176 @@
-// «Compañía»: la ventana del grupo de hasta 5 héroes y de amigos y bloqueados, la tira del grupo (a la izquierda, a media altura) y los avisos de
-// invitación y solicitud (Docs/Mechanics/Grupos_Y_Chat.md del motor, §3 y §5; maqueta aprobada por Víctor). Piezas puras que reciben `e` (escapar
-// HTML) y `cablear…` que pone los eventos. En la interfaz el `jefe` del contrato se llama «líder». Estilos: `estilos/compania.css`.
-import type { MiembroDeGrupo, Social } from '../contrato/social';
-import { insigniaDeRango, medallonNivel } from './juegoVisual';
-
-type Escapar = (valor: string) => string;
-/** Lanza una orden; devuelve el mensaje de error legible del servidor o `null` si salió bien (y ya refresca la pantalla). */
-type Ejecutar = (tipo: string, params: object) => Promise<string | null>;
+// Compañía (Docs/Mechanics/Grupos_Y_Chat.md del motor, §3 y §5): la ventana del grupo, los amigos y los bloqueados, y la tira del grupo en pantalla. En la interfaz el `jefe` del contrato se llama «Líder».
+// Las invitaciones, con su reloj, son placas de `prisa.ts`. Su CSS, en `estilos/compania.css`.
+import { pedirFichaDeHeroe, type ProyeccionJugador } from '../apiCliente';
+import type { MiembroDeGrupo, PersonaSocial, Social } from '../contrato/social';
+import { dibujoA } from '../dibujos/dibujos';
+import { mostrar } from './avisos';
+import { nombrePlaza } from './baseComun';
+import { colorDeFaccion } from './faccionLogica';
+import { nombreDelRango } from './mercenarios';
+import type { Ejecutar } from './panelCarro';
+import { acto, banda, cabecera, cinta, cuantos, escapar, letrero } from './piezas';
+import { cablearPlacas, htmlPlaca, htmlPlacas } from './prisa';
+import { pintar } from './repintado';
+import { alTocar, cuerpoConFicha, mandar, nada, persona, type Pintado } from './ventanaPlaza';
 
 export type PestanaCompania = 'grupo' | 'amigos' | 'bloqueados';
-
-const MAX_GRUPO = 5;
-const MAX_LISTA = 100;
-/** Lo que viven una invitación y una solicitud (`GRUPO.invitacionSegundos`), para el anillo. */
-const VIDA_MS = 60_000;
-const COLOR_AZUL = '#5a9bc2', COLOR_VERDE = '#7fc25a', COLOR_ROJO = '#cf5330', COLOR_GRIS = '#6f6350';
-const PESTANAS: [PestanaCompania, string][] = [['grupo', 'Grupo'], ['amigos', 'Amigos'], ['bloqueados', 'Bloqueados']];
-
-/** El punto de color de cada pestaña: Grupo azul si estoy en uno; Amigos verde si alguno está conectado; Bloqueados siempre rojo. */
-export function coloresDePestanas(social: Social, conectados: ReadonlySet<string>): Record<PestanaCompania, string> {
-  return {
-    grupo: social.grupo ? COLOR_AZUL : COLOR_GRIS,
-    amigos: social.amigos.some((a) => conectados.has(a.id)) ? COLOR_VERDE : COLOR_GRIS,
-    bloqueados: COLOR_ROJO,
-  };
+export interface ContextoCompania {
+  proyeccion: ProyeccionJugador; social: Social; conectados: ReadonlySet<string>; cuerpo: HTMLElement; ejecutar: Ejecutar; repintar: () => void; cerrar: () => void; susurrar: (id: string, nombre: string) => void;
 }
+type Datos = Pick<ContextoCompania, 'proyeccion' | 'social' | 'conectados'>;
 
-/** Lo que espera respuesta: invitaciones, solicitudes de entrada (solo las trae el motor al líder) y peticiones de amistad. Es la insignia de la barra. */
+const MAX_GRUPO = 5, MAX_LISTA = 100;
+const vista: { pestana: PestanaCompania; sel: string; busca: string } = { pestana: 'grupo', sel: '', busca: '' };
+export const ambitoCompania = (): string => `compania-${vista.pestana}`;
+/** Lleva la ventana a un compañero de tu grupo. */
+export function elegirEnCompania(id: string): void { Object.assign(vista, { pestana: 'grupo', sel: id, busca: '' }); }
+
+/** Lo que espera respuesta: invitaciones, solicitudes de entrada (solo las trae el motor al Líder) y peticiones de amistad. Es la cuenta de su estandarte. */
 export const pendientesDeCompania = (s: Social): number => s.invitaciones.length + (s.grupo?.solicitudes.length ?? 0) + s.solicitudesRecibidas.length;
+const miembro = (s: Social, id: string): MiembroDeGrupo | undefined => s.grupo?.miembros.find((m) => m.id === id);
+/** Invita el Líder, mientras quede sitio, y quien va por su cuenta. */
+export const puedeInvitar = (s: Social, yoId: string): boolean => !s.grupo || (s.grupo.liderId === yoId && s.grupo.miembros.length < MAX_GRUPO);
 
-const puedeInvitar = (s: Social, yoId: string): boolean => !s.grupo || (s.grupo.liderId === yoId && s.grupo.miembros.length < MAX_GRUPO);
+/** Nivel y Facción de quien está en el mundo: los da el servidor si se piden. */
+const fichas = new Map<string, string>();
+export const fichaPublica = (id: string): string => fichas.get(id) ?? '';
+export const pedirFicha = (id: string, alLlegar: () => void): void => void pedirFichaDeHeroe(id).then((x) => { fichas.set(id, `${x.faccionNombre ? escapar(x.faccionNombre) : 'Sin Facción'}, nivel ${x.nivel}`); alLlegar(); }, () => {});
 
-// --- Piezas ------------------------------------------------------------------------------------------------------------------------------------
+/** El yelmo de alguien, del color de su Facción si se sabe. */
+const yelmo = (p: ProyeccionJugador, id: string, alto: number): string => {
+  const suya = id === p.heroeId ? p.faccionId : p.facciones.find((f) => f.ciudadanosIds?.includes(id))?.id;
+  return dibujoA('casco', alto, suya ? colorDeFaccion(p, suya) : '#8f897b');
+};
+const donde = (p: ProyeccionJugador, m: MiembroDeGrupo): [string, string] => (m.batallaId ? ['batalla', 'En batalla'] : m.plazaId ? ['ciudad2', plazaConNombre(p, m.plazaId)] : ['mapa', 'Por el mundo']);
+const plazaConNombre = (p: ProyeccionJugador, id: string): string => { const n = nombrePlaza(p, id); return n === id ? 'En una plaza' : `En ${n}`; };
+const lugar = (p: ProyeccionJugador, m: MiembroDeGrupo): string => { const [d, t] = donde(p, m); return `<small class="cp-lugar${m.batallaId ? ' cp-lid' : ''}">${dibujoA(d, 16)}${escapar(t)}</small>`; };
+const rango = (r: number): string => `<i class="cp-ran">${r}</i>`;
+const campo = (orden: string, texto: string, boton: string): string =>
+  `<div class="fa-busca cp-campo"><input type="text" maxlength="40" autocomplete="off" spellcheck="false" value="${escapar(vista.busca)}" placeholder="${texto}" aria-label="${texto}" data-cp-nombre="${orden}"><button type="button" class="vp-liso fa-si" data-cp-pide="${orden}">${boton}</button></div>`;
 
-const CORONA = '<svg class="compania-corona" width="16" height="12" viewBox="0 0 24 18" fill="#9db84a" role="img" aria-label="Líder del grupo"><title>Líder del grupo</title><path d="M3 15C-1 9 1 3 6 1M21 15c4-6 2-12-3-14" fill="none" stroke="#9db84a" stroke-width="1.5"/><ellipse cx="3" cy="11" rx="2.4" ry="1.2" transform="rotate(-60 3 11)"/><ellipse cx="4" cy="6" rx="2.4" ry="1.2" transform="rotate(-30 4 6)"/><ellipse cx="21" cy="11" rx="2.4" ry="1.2" transform="rotate(60 21 11)"/><ellipse cx="20" cy="6" rx="2.4" ry="1.2" transform="rotate(30 20 6)"/></svg>';
+const SUELO = '<svg viewBox="0 0 600 210" preserveAspectRatio="none" aria-hidden="true"><path d="M0 104Q90 62 190 96T390 84T600 90V210H0Z" fill="#b9bf8a"/><path d="M0 128Q160 98 330 122T600 112V210H0Z" fill="#a3ad6c"/><path d="M0 150Q200 136 400 147T600 142V210H0Z" fill="#c9a466"/><path d="M0 176Q200 162 400 172T600 166V188Q400 194 200 186T0 198Z" fill="#e2c78e"/></svg>';
+const VENTAJAS = `<div class="cp-pros"><span${letrero('+10 % de experiencia', ['La ganan el héroe y sus tropas cuando peleáis juntos.'])} tabindex="0">${dibujoA('laurel', 30)}+10 % de experiencia</span><span>${dibujoA('halcon', 30)}Os veis en el mapa</span><span>${dibujoA('defensa', 30)}No os atacáis</span></div>`;
 
-/** Dónde está un compañero: en batalla, en una plaza (con su nombre si se sabe) o en el mapa. */
-function dondeEsta(m: MiembroDeGrupo, nombreDePlaza: ((id: string) => string) | undefined): string {
-  if (m.batallaId) return '⚔ En batalla';
-  if (!m.plazaId) return 'En el mapa';
-  const nombre = nombreDePlaza?.(m.plazaId);
-  return nombre ? `En ${nombre}` : 'En una plaza';
+/** Tus amigos que están en el mundo y no van contigo, para invitarlos de un toque. */
+function atajos({ proyeccion: p, social: s, conectados }: Datos): string {
+  const CABEN = 12, l = s.amigos.filter((a) => conectados.has(a.id) && !miembro(s, a.id));
+  return l.length ? `<div class="cp-ataj">${l.slice(0, CABEN).map((a) => `<button type="button" data-cp-invita="${escapar(a.nombre)}">${yelmo(p, a.id, 24)}${escapar(a.nombre)}</button>`).join('')}${l.length > CABEN ? `<small>y ${l.length - CABEN} más: escribe su nombre</small>` : ''}</div>` : '';
 }
 
-const medallon = (m: { nivel: number; batallaId?: string | null }): string => medallonNivel(m.nivel, m.batallaId ? 'en-batalla' : '');
-
-/** El anillo de 60 s que se vacía (animación CSS con `faltaMs` de duración) y el número, que lleva `animarRelojes`. */
-function reloj(faltaMs: number): string {
-  const ini = (94 * (1 - Math.min(1, faltaMs / VIDA_MS))).toFixed(1);
-  return `<span class="compania-reloj" data-falta-ms="${Math.round(faltaMs)}" title="Caduca solo"><svg viewBox="0 0 36 36" aria-hidden="true"><circle class="pista" cx="18" cy="18" r="15"/><circle class="vida" cx="18" cy="18" r="15" style="--ini:${ini};--dur:${Math.round(faltaMs)}ms"/></svg><b>${Math.ceil(faltaMs / 1000)}</b></span>`;
-}
-
-const botonesDeRespuesta = (atributo: string, id: string, e: Escapar): string =>
-  `<span class="compania-acc"><button class="btn-primary" type="button" ${atributo}="${e(id)}" data-si="1">Aceptar</button><button class="btn-secondary" type="button" ${atributo}="${e(id)}" data-si="0">Rechazar</button></span>`;
-
-const kicker = (texto: string, cinta = ''): string => `<div class="compania-kicker"><span>${texto}</span>${cinta ? `<span class="compania-cinta">${cinta}</span>` : ''}</div>`;
-
-const campo = (clave: string, etiqueta: string, boton: string): string =>
-  `<div class="compania-campo"><input type="text" maxlength="40" autocomplete="off" spellcheck="false" placeholder="${etiqueta}" aria-label="${etiqueta}" data-compania-nombre="${clave}"><button class="btn-primary" type="button" data-compania-enviar="${clave}">${boton}</button></div>`;
-
-// --- Pestaña Grupo -----------------------------------------------------------------------------------------------------------------------------
-
-function htmlGrupo(social: Social, o: { yoId: string; conectados: ReadonlySet<string>; nombreDePlaza?: (id: string) => string }, e: Escapar): string {
-  const g = social.grupo;
-  const invitar = (): string => {
-    if (!puedeInvitar(social, o.yoId)) return '';
-    const enGrupo = new Set(g?.miembros.map((m) => m.id));
-    const atajos = social.amigos.filter((a) => o.conectados.has(a.id) && !enGrupo.has(a.id));
-    return `${campo('invitar', 'Invitar a… (nombre de alguien conectado)', 'Invitar')}${atajos.length ? `<p class="compania-nota">Amigos conectados: ${atajos.map((a) => `<button class="compania-atajo" type="button" data-compania-atajo="${e(a.nombre)}">${e(a.nombre)}</button>`).join(' · ')}</p>` : ''}`;
-  };
+function grupo(d: Datos): string {
+  const { proyeccion: p, social: s } = d, g = s.grupo, placas = htmlPlacas(p, (x) => x.gente === true), invitar = `${campo('invitarAGrupo', 'Nombre de un héroe', 'Invitar')}${atajos(d)}`;
   if (!g) {
-    return `<p class="compania-nota">Aún no tienes grupo. Hasta cinco héroes, de cualquier Facción: juntos no se atacan, veis las columnas de los demás y ganáis más experiencia peleando uno al lado de otro.</p>${invitar()}${campo('entrar', 'Pedir entrar en el grupo de… (nombre de un miembro)', 'Pedir')}`;
+    return `${placas}<div class="cp-sala cp-solo">${SUELO}<div><span class="cp-uno">${persona(p, p.heroeId, 96)}<b>Vas por tu cuenta</b></span></div></div>${VENTAJAS}
+      ${cinta('Junta un grupo')}${invitar}<div class="bp-lin"><button type="button" class="vp-liso" data-cp-pide="pedirEntrarEnGrupo">Pedir entrar en el suyo</button></div>`;
   }
-  const soyLider = g.liderId === o.yoId;
-  const filas = g.miembros.map((m) => {
-    const yo = m.id === o.yoId;
-    const acciones = soyLider && !yo
-      ? `<span class="compania-acc"><button class="btn-secondary" type="button" data-compania-mando="${e(m.id)}" title="Pasar el mando" aria-label="Pasar el mando a ${e(m.nombre)}">♛</button><button class="btn-secondary" type="button" data-compania-expulsar="${e(m.id)}" title="Expulsar" aria-label="Expulsar a ${e(m.nombre)}">✕</button></span>`
-      : '';
-    return `<div class="compania-fila">${medallon(m)}<div class="compania-f"><div class="compania-nm">${e(m.nombre)}${yo ? ' <small>(tú)</small>' : ''}${m.id === g.liderId ? ` ${CORONA}` : ''}</div><div class="compania-sub">${m.id === g.liderId ? 'Líder · ' : ''}${e(dondeEsta(m, o.nombreDePlaza))}</div></div>${acciones}</div>`;
-  }).join('');
-  const solicitudes = soyLider && g.solicitudes.length
-    ? `<div class="compania-sep"></div>${kicker('Piden entrar')}${g.solicitudes.map((s) => `<div class="compania-fila">${medallonNivel(s.nivel)}<div class="compania-f"><div class="compania-nm">${e(s.nombre)}</div><div class="compania-sub">Pide unirse</div></div>${reloj(s.faltaMs)}${botonesDeRespuesta('data-compania-solicitud', s.id, e)}</div>`).join('')}`
-    : '';
-  return `${kicker('Tu grupo', `${g.miembros.length} de ${MAX_GRUPO}`)}${filas}<div class="compania-sep"></div>
-    <div class="compania-bono"><span class="compania-bono-cifra">+10 %</span><span class="compania-nota">de experiencia por estar en grupo (héroe y tropas)</span></div>${solicitudes}${soyLider ? invitar() : ''}
-    <div class="compania-pie"><button class="btn-secondary" type="button" data-compania-salir>Salir del grupo</button></div>`;
+  const mando = g.liderId === p.heroeId, sitios = MAX_GRUPO - g.miembros.length, hueco = '<u></u><b>Sitio libre</b>';
+  return `${placas}<div class="cp-sala">${SUELO}<div>${g.miembros.map((m) => `<button type="button" class="cp-uno" ${abre(m.id)}>${m.id === g.liderId ? `<i class="cp-cor">${dibujoA('corona', 24)}</i>` : ''}<span>${persona(p, m.id, 104)}<em>${m.nivel}</em></span><b>${
+    m.id === p.heroeId ? 'Tú' : escapar(m.nombre)}</b>${lugar(p, m)}<span class="cp-sus">${m.mercenarios.map((x) => rango(x.rango)).join('')}</span></button>`).join('')}${
+    (mando ? `<button type="button" class="cp-uno cp-hue" data-cp-mira>${hueco}</button>` : `<span class="cp-uno cp-hue">${hueco}</span>`).repeat(sitios)}</div></div>${VENTAJAS}
+    ${!mando ? `<p class="fa-pie">Invita ${escapar(miembro(s, g.liderId)?.nombre ?? 'el Líder')}, que es el Líder.</p>` : sitios ? `${cinta('Invitar')}${invitar}` : '<p class="fa-pie">El grupo está lleno.</p>'}`;
 }
 
-// --- Pestañas Amigos y Bloqueados --------------------------------------------------------------------------------------------------------------
-
-function htmlAmigos(social: Social, yoId: string, conectados: ReadonlySet<string>, e: Escapar): string {
-  const invitable = puedeInvitar(social, yoId);
-  const enGrupo = new Set(social.grupo?.miembros.map((m) => m.id));
-  const peticiones = social.solicitudesRecibidas.length
-    ? `${kicker('Piden tu amistad')}${social.solicitudesRecibidas.map((p) => `<div class="compania-fila"><div class="compania-f"><div class="compania-nm">${e(p.nombre)}</div></div>${botonesDeRespuesta('data-compania-amistad', p.id, e)}</div>`).join('')}<div class="compania-sep"></div>`
-    : '';
-  // los conectados primero (el orden dentro de cada mitad es el del servidor)
-  const amigos = [...social.amigos.filter((a) => conectados.has(a.id)), ...social.amigos.filter((a) => !conectados.has(a.id))];
-  const filas = amigos.map((a) => {
-    const on = conectados.has(a.id);
-    const acciones = `${on ? `<button class="btn-secondary" type="button" data-compania-susurrar="${e(a.nombre)}">Susurrar</button>` : ''}${on && invitable && !enGrupo.has(a.id) ? `<button class="btn-secondary" type="button" data-compania-invitar="${e(a.nombre)}">Invitar al grupo</button>` : ''}<button class="btn-secondary" type="button" data-compania-quitar="${e(a.id)}">Quitar amistad</button>`;
-    return `<div class="compania-fila${on ? '' : ' fuera'}"><i class="compania-lampara${on ? '' : ' apagada'}" aria-hidden="true"></i><div class="compania-f"><div class="compania-nm">${e(a.nombre)}</div><div class="compania-sub">${on ? 'En el mundo' : 'Fuera del mundo'}</div></div><span class="compania-acc">${acciones}</span></div>`;
-  }).join('');
-  const esperando = social.solicitudesEnviadas.length ? `<p class="compania-nota">Esperando respuesta de: ${social.solicitudesEnviadas.map((p) => e(p.nombre)).join(', ')}.</p>` : '';
-  return `${peticiones}${kicker('Tus amigos', `${social.amigos.length} de ${MAX_LISTA}`)}${filas || '<p class="compania-nota">Aún no tienes amigos: pide amistad por su nombre.</p>'}${esperando}${campo('amistad', 'Pedir amistad a… (nombre)', 'Pedir')}`;
+function amigos({ proyeccion: p, social: s, conectados }: Datos): string {
+  const q = vista.busca.trim().toLowerCase(), l = s.amigos.filter((a) => a.nombre.toLowerCase().includes(q)), si = l.filter((a) => conectados.has(a.id)), no = l.filter((a) => !conectados.has(a.id));
+  const piden = s.solicitudesRecibidas.map((x) => htmlPlaca(p, {
+    clave: `amistad:${x.id}`, dibujo: 'reunion', figura: persona(p, x.id, 54), titulo: `${x.nombre} quiere ser tu amigo`, texto: 'Os veréis en esta lista.',
+    si: { texto: 'Sí', orden: 'responderAmistad', params: { heroeId: x.id, si: true } }, no: { texto: 'No', orden: 'responderAmistad', params: { heroeId: x.id, si: false } },
+  }));
+  return `${piden.length ? `<div class="av-prisa">${piden.join('')}</div>` : ''}${campo('pedirAmistad', 'Nombre de un héroe', 'Pedir amistad')}${s.solicitudesEnviadas.length ? `<p class="cp-env">Aún no han contestado: ${s.solicitudesEnviadas.map((x) => escapar(x.nombre)).join(', ')}.</p>` : ''}
+    ${si.length ? `${cinta(`En el mundo: ${si.length}`)}<div class="cp-ami">${si.map((a) => `<div><button type="button" ${abre(a.id)}><span class="av-med">${yelmo(p, a.id, 28)}</span><b>${escapar(a.nombre)}</b></button><button type="button" class="cp-voz" data-cp-susurra="${escapar(a.id)}" aria-label="Susurrar a ${escapar(a.nombre)}"${letrero('Susurrar', ['Solo lo lee esa persona.'])}>${dibujoA('voz', 24)}</button></div>`).join('')}</div>` : ''}
+    ${no.length ? `${cinta(`Fuera del mundo: ${no.length}`)}<div class="cp-lejos">${no.map((a) => `<button type="button" ${abre(a.id)}>${yelmo(p, a.id, 22)}${escapar(a.nombre)}</button>`).join('')}</div>` : ''}
+    ${!s.amigos.length ? nada('reunion', 'Aún no tienes amigos', 'Escribe el nombre de un héroe y pídeselo.') : !l.length ? '<p class="fa-pie">Ningún amigo se llama así.</p>' : `<p class="fa-pie">${s.amigos.length} de ${MAX_LISTA} amigos</p>`}`;
 }
 
-function htmlBloqueados(social: Social, e: Escapar): string {
-  const filas = social.bloqueados.map((b) => `<div class="compania-fila fuera"><div class="compania-f"><div class="compania-nm">${e(b.nombre)}</div></div><span class="compania-acc"><button class="btn-secondary" type="button" data-compania-desbloquear="${e(b.id)}">Desbloquear</button></span></div>`).join('');
-  return `${kicker('Bloqueados', `${social.bloqueados.length} de ${MAX_LISTA}`)}<p class="compania-nota">No ves nada suyo en el chat, no te escriben, no te piden amistad ni grupo. El juego sigue igual: os seguís viendo en el mapa. Él no lo sabe.</p>${filas || '<p class="compania-nota">No tienes a nadie bloqueado.</p>'}`;
+const bloqueados = ({ proyeccion: p, social: s }: Datos): string => (s.bloqueados.length
+  ? `<p class="fa-pie">No ves lo que escriben ni pueden escribirte. En el mundo todo sigue igual, y no lo saben.</p><div class="cp-blo">${s.bloqueados.map((b) => `<span>${yelmo(p, b.id, 30)}<b>${escapar(b.nombre)}</b><button type="button" class="vp-liso" data-cp-libra="${escapar(b.id)}">Desbloquear</button></span>`).join('')}</div><p class="fa-pie">${s.bloqueados.length} de ${MAX_LISTA}</p>`
+  : nada('candado', 'No has bloqueado a nadie', 'Para bloquear, toca un nombre en el chat.'));
+
+const abre = (id: string): string => `data-cp-ver="${escapar(id)}" aria-pressed="${vista.sel === id}"`;
+/** La ficha de un compañero o de un amigo, con lo que puedes hacer. */
+function ficha({ proyeccion: p, social: s, conectados }: Datos): string | undefined {
+  const m = miembro(s, vista.sel), amigo = s.amigos.find((a) => a.id === vista.sel), x: PersonaSocial | undefined = m ?? amigo;
+  if (!x) return undefined;
+  const yo = x.id === p.heroeId, mando = s.grupo?.liderId === p.heroeId, on = Boolean(m) || conectados.has(x.id), id = escapar(x.id);
+  const boton = (atributo: string, texto: string, clase = ''): string => `<button type="button" class="vp-liso ${clase}" ${atributo}="${id}">${texto}</button>`;
+  return `<div class="bp-fc"><span class="bp-gra">${persona(p, x.id, 84)}</span><span><b>${escapar(x.nombre)}</b>${m ? `${m.faccionNombre ? escapar(m.faccionNombre) : 'Sin Facción'}, nivel ${m.nivel}` : on ? fichaPublica(x.id) : ''}${m && x.id === s.grupo!.liderId ? ', Líder del grupo' : ''}<small>${
+    m ? `${escapar(donde(p, m)[1])}.` : on ? 'En el mundo.' : 'Fuera del mundo.'}</small></span></div>
+    ${m?.mercenarios.length ? `<div class="cp-mer">${m.mercenarios.map((c) => `<span${letrero(c.nombre, [`${nombreDelRango(c.rango)}, nivel ${c.nivel}.`])} tabindex="0">${rango(c.rango)}<b>${escapar(c.nombre)}</b>nivel ${c.nivel}</span>`).join('')}</div>` : ''}
+    <div class="bp-act">${yo ? '' : `${on ? boton('data-cp-susurra', 'Susurrar', 'fa-si') : ''}${m && mando ? `${boton('data-cp-manda', 'Darle el mando')}${boton('data-cp-echa', 'Echarlo', 'mal')}` : ''}${!m && on && puedeInvitar(s, p.heroeId) ? `<button type="button" class="vp-liso" data-cp-invita="${escapar(x.nombre)}">Invitar al grupo</button>` : ''}${
+      amigo ? boton('data-cp-deja', 'Quitar amistad', 'mal') : s.solicitudesEnviadas.some((a) => a.id === x.id) ? '<span class="fa-mot">Aún no ha contestado</span>' : `<button type="button" class="vp-liso" data-cp-amista="${escapar(x.nombre)}">Pedir amistad</button>`}`}</div>`;
 }
 
-// --- La ventana --------------------------------------------------------------------------------------------------------------------------------
-
-/** El último rechazo del servidor, para que sobreviva a un repintado y se vaya al cambiar de pestaña, acertar o cerrar. */
-let avisoGuardado = '';
-
-export function htmlCompania(social: Social, o: { pestana: PestanaCompania; yoId: string; conectados: ReadonlySet<string>; nombreDePlaza?: (id: string) => string; aviso?: string }, e: Escapar): string {
-  const colores = coloresDePestanas(social, o.conectados);
-  const sellos: Record<PestanaCompania, number> = { grupo: social.grupo?.liderId === o.yoId ? social.grupo.solicitudes.length : 0, amigos: social.solicitudesRecibidas.length, bloqueados: 0 };
-  const pestanas = PESTANAS.map(([id, nombre]) => `<button type="button" role="tab" class="faccion-pestana${id === o.pestana ? ' activo' : ''}" aria-selected="${id === o.pestana}" data-compania-pestana="${id}" style="--c:${colores[id]}">${nombre}${sellos[id] ? ` <span class="faccion-aviso">${sellos[id]}</span>` : ''}</button>`).join('');
-  const cuerpo = o.pestana === 'grupo' ? htmlGrupo(social, o, e) : o.pestana === 'amigos' ? htmlAmigos(social, o.yoId, o.conectados, e) : htmlBloqueados(social, e);
-  const aviso = o.aviso ?? avisoGuardado;
-  return `<div class="compania" role="dialog" aria-label="Compañía">
-    <div class="asent-ventana-cab"><div class="asent-ventana-titulo"><h2>Compañía</h2></div><button class="asent-ventana-cerrar" type="button" data-cerrar-compania aria-label="Cerrar">✕</button></div>
-    <nav class="faccion-pestanas" role="tablist">${pestanas}</nav>
-    <div class="compania-cuerpo">${cuerpo}<p class="compania-aviso" role="alert" data-compania-aviso>${e(aviso)}</p></div></div>`;
+const CERRAR = 'data-cp-cerrar';
+const PESTANAS: [PestanaCompania, string, string][] = [['grupo', 'Grupo', 'compania'], ['amigos', 'Amigos', 'reunion'], ['bloqueados', 'Bloqueados', 'candado']];
+export function htmlCompania(d: Datos): string {
+  const s = d.social, cuentas: Record<PestanaCompania, number> = { grupo: s.invitaciones.length + (s.grupo?.solicitudes.length ?? 0), amigos: s.solicitudesRecibidas.length, bloqueados: 0 };
+  const x: Pintado = { html: { grupo, amigos, bloqueados }[vista.pestana](d), ficha: vista.pestana === 'bloqueados' ? undefined : ficha(d) };
+  return `<section class="losa vp bp fa cp" role="dialog" aria-label="Compañía">${cabecera('Compañía', CERRAR, 'compania')}${banda}
+    <nav class="losa-lengua bp-pes fa-pes">${PESTANAS.map(([id, nombre, dibujo]) => `<button type="button" data-cp-ir="${id}" aria-pressed="${id === vista.pestana}">${dibujoA(dibujo, 30)}<span>${nombre}</span>${cuentas[id] ? `<i>${cuentas[id]}</i>` : ''}</button>`).join('')}</nav>
+    ${cuerpoConFicha(x)}${s.grupo && vista.pestana === 'grupo' ? `<div class="losa-pie">${acto('Salir del grupo', 'data-cp-sale')}</div>` : ''}${banda}</section>`;
 }
 
-const relojes = new WeakMap<HTMLElement, number>();
-
-/** Pone al día los números de los anillos de `raiz` cada segundo; el temporizador se limpia solo cuando `raiz` ya no está en el documento o no queda ningún anillo. */
-function animarRelojes(raiz: HTMLElement): void {
-  const tic = (): void => {
-    const quedan = raiz.querySelectorAll<HTMLElement>('[data-falta-ms]');
-    if (!raiz.isConnected || quedan.length === 0) { clearInterval(relojes.get(raiz)); relojes.delete(raiz); return; }
-    quedan.forEach((el) => {
-      const hasta = (el.dataset.hasta ??= String(Date.now() + Number(el.dataset.faltaMs)));
-      const b = el.querySelector('b');
-      if (b) b.textContent = String(Math.max(0, Math.ceil((Number(hasta) - Date.now()) / 1000)));
-    });
+/** Lo que se dice al pedir algo por su nombre. */
+const HECHO: Record<string, (nombre: string) => string> = {
+  invitarAGrupo: (n) => `Invitación enviada: ${n} tiene un minuto para contestar.`, pedirEntrarEnGrupo: (n) => `Petición enviada: decide quien lleve el grupo de ${n}.`, pedirAmistad: (n) => `Petición enviada: espera a que ${n} conteste.`,
+};
+export function cablearCompania(c: ContextoCompania): void {
+  const ve = (cambio: Partial<typeof vista>): void => { Object.assign(vista, cambio); c.repintar(); }, elNombre = c.cuerpo.querySelector<HTMLInputElement>('[data-cp-nombre]');
+  const pide = async (orden: string, nombre: string, b: HTMLElement): Promise<void> => {
+    if (!nombre) return elNombre?.focus();
+    if (await mandar(c, b, orden, { nombre })) { mostrar(HECHO[orden]!(nombre)); ve({ busca: '' }); }
   };
-  if (!relojes.has(raiz)) relojes.set(raiz, window.setInterval(tic, 1000));
-  tic();
-}
-
-/** Cablea la ventana pintada en `panel`. Una orden con error lo enseña en la propia ventana, sin cerrarla. */
-export function cablearCompania(panel: HTMLElement, op: { ejecutar: Ejecutar; susurrar: (nombre: string) => void; cambiarPestana: (p: PestanaCompania) => void; repintar: () => void; cerrar: () => void }): void {
-  animarRelojes(panel);
-  const aviso = panel.querySelector<HTMLElement>('[data-compania-aviso]');
-  /** Lanza la orden desde un botón; con error lo muestra, y con éxito olvida el aviso. */
-  const lanzar = async (boton: HTMLButtonElement, tipo: string, params: object): Promise<void> => {
-    boton.disabled = true;
-    const error = await op.ejecutar(tipo, params);
-    avisoGuardado = error ?? '';
-    if (aviso) aviso.textContent = avisoGuardado;
-    boton.disabled = false;
-    if (!error) op.repintar();
-  };
-  const alPulsar = (selector: string, atributo: string, hacer: (b: HTMLButtonElement, valor: string) => void): void =>
-    panel.querySelectorAll<HTMLButtonElement>(selector).forEach((b) => b.addEventListener('click', () => hacer(b, b.getAttribute(atributo) ?? '')));
-  panel.querySelector('[data-cerrar-compania]')?.addEventListener('click', () => { avisoGuardado = ''; op.cerrar(); });
-  alPulsar('[data-compania-pestana]', 'data-compania-pestana', (_, p) => { avisoGuardado = ''; op.cambiarPestana(p as PestanaCompania); });
-  alPulsar('[data-compania-susurrar]', 'data-compania-susurrar', (_, nombre) => op.susurrar(nombre));
-  alPulsar('[data-compania-invitar]', 'data-compania-invitar', (b, nombre) => void lanzar(b, 'invitarAGrupo', { nombre }));
-  alPulsar('[data-compania-quitar]', 'data-compania-quitar', (b, heroeId) => void lanzar(b, 'quitarAmistad', { heroeId }));
-  alPulsar('[data-compania-desbloquear]', 'data-compania-desbloquear', (b, heroeId) => void lanzar(b, 'desbloquear', { heroeId }));
-  alPulsar('[data-compania-mando]', 'data-compania-mando', (b, heroeId) => void lanzar(b, 'pasarMandoDelGrupo', { heroeId }));
-  alPulsar('[data-compania-expulsar]', 'data-compania-expulsar', (b, heroeId) => void lanzar(b, 'expulsarDelGrupo', { heroeId }));
-  alPulsar('[data-compania-salir]', 'data-compania-salir', (b) => void lanzar(b, 'salirDelGrupo', {}));
-  alPulsar('[data-compania-solicitud]', 'data-compania-solicitud', (b, heroeId) => void lanzar(b, 'responderSolicitudGrupo', { heroeId, si: b.dataset.si === '1' }));
-  alPulsar('[data-compania-amistad]', 'data-compania-amistad', (b, heroeId) => void lanzar(b, 'responderAmistad', { heroeId, si: b.dataset.si === '1' }));
-  alPulsar('[data-compania-atajo]', 'data-compania-atajo', (_, nombre) => {
-    const c = panel.querySelector<HTMLInputElement>('[data-compania-nombre="invitar"]');
-    if (c) { c.value = nombre; c.focus(); }
+  const manda = (atributo: string, orden: string): void => alTocar(c.cuerpo, atributo, (heroeId, b) => void mandar(c, b, orden, { heroeId }).then((si) => { if (si) ve({ sel: '' }); }));
+  alTocar(c.cuerpo, CERRAR, c.cerrar);
+  alTocar(c.cuerpo, 'data-cp-ir', (x) => ve({ pestana: x as PestanaCompania, sel: '', busca: '' }));
+  alTocar(c.cuerpo, 'data-cp-ver', (x) => {
+    ve({ sel: vista.sel === x ? '' : x });
+    if (vista.sel && !miembro(c.social, x) && c.conectados.has(x)) pedirFicha(x, c.repintar);
   });
-  const ordenDeCampo: Record<string, string> = { invitar: 'invitarAGrupo', entrar: 'pedirEntrarEnGrupo', amistad: 'pedirAmistad' };
-  panel.querySelectorAll<HTMLInputElement>('[data-compania-nombre]').forEach((c) => {
-    const boton = panel.querySelector<HTMLButtonElement>(`[data-compania-enviar="${c.dataset.companiaNombre}"]`);
-    const enviar = (): void => {
-      const nombre = c.value.trim();
-      if (boton && nombre) void lanzar(boton, ordenDeCampo[c.dataset.companiaNombre ?? '']!, { nombre }).then(() => { if (!avisoGuardado) c.value = ''; });
-    };
-    boton?.addEventListener('click', enviar);
-    c.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') enviar(); });
-  });
+  alTocar(c.cuerpo, 'data-ficha-x', () => ve({ sel: '' }));
+  alTocar(c.cuerpo, 'data-cp-mira', () => elNombre?.focus());
+  alTocar(c.cuerpo, 'data-cp-pide', (orden, b) => void pide(orden, elNombre?.value.trim() ?? '', b));
+  alTocar(c.cuerpo, 'data-cp-invita', (nombre, b) => void pide('invitarAGrupo', nombre, b));
+  alTocar(c.cuerpo, 'data-cp-amista', (nombre, b) => void pide('pedirAmistad', nombre, b));
+  alTocar(c.cuerpo, 'data-cp-susurra', (id) => { const x = miembro(c.social, id) ?? c.social.amigos.find((a) => a.id === id); if (x) c.susurrar(id, x.nombre); });
+  manda('data-cp-manda', 'pasarMandoDelGrupo');
+  manda('data-cp-echa', 'expulsarDelGrupo');
+  manda('data-cp-deja', 'quitarAmistad');
+  manda('data-cp-libra', 'desbloquear');
+  alTocar(c.cuerpo, 'data-cp-sale', (_, b) => void mandar(c, b, 'salirDelGrupo', {}));
+  elNombre?.addEventListener('input', () => { vista.busca = elNombre.value; if (vista.pestana === 'amigos') c.repintar(); });
+  elNombre?.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') void pide(elNombre.dataset.cpNombre!, elNombre.value.trim(), elNombre); });
+  cablearPlacas(c.cuerpo);
 }
 
 // --- La tira del grupo -------------------------------------------------------------------------------------------------------------------------
 
-/** Una ficha por integrante, uno mismo incluido, y debajo, sangrados, los mercenarios que manda (escudo de su rango, nombre y nivel): escudo de nivel (aro rojo en batalla), nombre (con corona si es el líder), dónde está y su lámpara. Vacía sin grupo. */
-export function htmlTiraDelGrupo(social: Social, e: Escapar): string {
-  const g = social.grupo;
-  if (!g) return '';
-  const mercenario = (x: MiembroDeGrupo['mercenarios'][number]): string =>
-    `<div class="compania-merc">${insigniaDeRango(x.rango, 18)}<span class="compania-nm">${e(x.nombre)}</span><small>Nv ${x.nivel}</small></div>`;
-  const fichas = g.miembros.map((m) =>
-    `<div class="compania-ficha${m.batallaId ? ' en-batalla' : ''}">${medallon(m)}<div class="compania-f"><div class="compania-nm">${e(m.nombre)}${m.id === g.liderId ? ` ${CORONA}` : ''}</div>${m.batallaId ? '<div class="compania-sub">⚔ En batalla</div>' : ''}</div><i class="compania-lampara" aria-hidden="true"></i></div>${m.mercenarios.map(mercenario).join('')}`).join('');
-  return `<div class="compania-tira" aria-label="Tu grupo">${fichas}</div>`;
+/** Una ficha por integrante, uno mismo incluido, y debajo, sangrados, los mercenarios que manda. Solo se dice dónde está quien combate. */
+export function htmlTira(p: ProyeccionJugador, s: Social): string {
+  return (s.grupo?.miembros ?? []).map((m) => `<section${m.batallaId ? ' class="cp-lid"' : ''}><button type="button" data-tira-ver="${escapar(m.id)}"><span class="cp-ava">${yelmo(p, m.id, 28)}<i>${m.nivel}</i></span><span><b>${escapar(m.nombre)}</b>${m.batallaId ? '<em>En batalla</em>' : ''}</span>${
+    m.id === s.grupo!.liderId ? dibujoA('corona', 18) : ''}</button>${m.mercenarios.map((x) => `<span class="cp-sub"${letrero(x.nombre, [`${nombreDelRango(x.rango)}, nivel ${x.nivel}.`])}>${rango(x.rango)}${escapar(x.nombre)}<small>${x.nivel}</small></span>`).join('')}</section>`).join('');
 }
 
-// --- Los avisos: invitaciones recibidas y solicitudes de entrada -----------------------------------------------------------------------------
-
-/** Lo que el servidor contestó mal a cada aviso (por su clave), para que sobreviva a un repintado. */
-const erroresDeAviso = new Map<string, string>();
-
-/** Arriba al centro: una placa por invitación recibida y por solicitud de entrada (el motor solo se las manda al líder), con su anillo de 60 s. */
-export function htmlAvisosSociales(social: Social, e: Escapar): string {
-  const placa = (clave: string, anillo: string, texto: string, sub: string, botones: string): string =>
-    `<div class="compania-aviso-placa" role="alert">${anillo}<div class="compania-aviso-texto"><div>${texto}</div><div class="compania-sub">${sub}</div>${botones}<p class="compania-aviso" data-aviso-error="${e(clave)}">${e(erroresDeAviso.get(clave) ?? '')}</p></div></div>`;
-  const invitaciones = social.invitaciones.map((i) => placa(`inv:${i.grupoId}`, reloj(i.faltaMs), `<b>${e(i.deNombre)}</b> te invita a su grupo`, 'Hasta cinco héroes, de cualquier Facción', botonesDeRespuesta('data-aviso-invitacion', i.grupoId, e)));
-  const solicitudes = (social.grupo?.solicitudes ?? []).map((s) => placa(`sol:${s.id}`, reloj(s.faltaMs), `<b>${e(s.nombre)}</b> pide entrar en tu grupo`, `Nivel ${s.nivel}`, botonesDeRespuesta('data-aviso-solicitud', s.id, e)));
-  return [...invitaciones, ...solicitudes].join('');
-}
-
-export function cablearAvisosSociales(contenedor: HTMLElement, ejecutar: Ejecutar): void {
-  animarRelojes(contenedor);
-  const alPulsar = (selector: string, prefijo: string, tipo: string, parametro: string): void =>
-    contenedor.querySelectorAll<HTMLButtonElement>(selector).forEach((b) => b.addEventListener('click', async () => {
-      const id = b.getAttribute(selector.slice(1, -1)) ?? '';
-      const clave = `${prefijo}:${id}`;
-      b.disabled = true;
-      const error = await ejecutar(tipo, { [parametro]: id, si: b.dataset.si === '1' });
-      if (error) erroresDeAviso.set(clave, error); else erroresDeAviso.delete(clave);
-      const linea = Array.from(contenedor.querySelectorAll<HTMLElement>('[data-aviso-error]')).find((l) => l.dataset.avisoError === clave);
-      if (linea) linea.textContent = error ?? '';
-      b.disabled = false;
-    }));
-  alPulsar('[data-aviso-invitacion]', 'inv', 'responderInvitacionGrupo', 'grupoId');
-  alPulsar('[data-aviso-solicitud]', 'sol', 'responderSolicitudGrupo', 'heroeId');
+const CLAVE_PLEGADA = 'bronzeage.tiraGrupo.plegada';
+/** Pinta (o quita) la tira en la columna de la izquierda. El asa la pliega y se recuerda en este navegador. */
+export function pintarTira(p: ProyeccionJugador, s: Social, ver: (id: string) => void): void {
+  const sitio = document.querySelector<HTMLElement>('.asent-izq, .mu-izq'), html = htmlTira(p, s);
+  let el = document.querySelector<HTMLElement>('.cp-tira');
+  if (!sitio || !html) { el?.remove(); return; }
+  if (!el) {
+    el = document.createElement('aside');
+    el.className = 'cp-tira vp';
+    el.setAttribute('aria-label', 'Tu grupo');
+    sitio.append(el);
+  }
+  let plegada = false;
+  try { plegada = localStorage.getItem(CLAVE_PLEGADA) === '1'; } catch { /* sin almacenamiento: abierta */ }
+  const raiz = el;
+  pintar(raiz, `<button type="button" class="cp-asa" data-tira-asa aria-expanded="${!plegada}" aria-label="${plegada ? 'Desplegar' : 'Plegar'} el grupo, de ${cuantos(s.grupo!.miembros.length, 'héroe')}">${dibujoA('compania', 28)}</button>${plegada ? '' : `<div>${html}</div>`}`, () => {
+    alTocar(raiz, 'data-tira-ver', ver);
+    alTocar(raiz, 'data-tira-asa', () => {
+      try { localStorage.setItem(CLAVE_PLEGADA, plegada ? '0' : '1'); } catch { /* sin almacenamiento: no se pliega */ }
+      pintarTira(p, s, ver);
+    });
+  });
 }
