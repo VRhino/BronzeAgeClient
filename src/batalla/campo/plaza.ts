@@ -12,7 +12,8 @@ import type { Sigilo } from '../../contrato/gen/bronzeage/v1/common_pb';
 import { ClaseCelda, type CeldaMuro, type EstadoEdificio, type EstiloEpoca, type RectLocal } from '../../contrato/gen/bronzeage/v1/entities_pb';
 import { CIUDAD3D } from '../../ciudad3d/config';
 import { ALTO_DE_ADARVE, ejeDePuerta, enRampa, GRUESO, MEDIO_PASO, vecinasDeMuro } from '../../ciudad3d/murallas';
-import type { P, Spawns } from './generador';
+import { PARAMETROS, type P, type Spawns } from './generador';
+import { anchoJunto } from '../../terreno/tipos';
 import type { Caja, Trazado } from './pueblo';
 import { TORRE, type SitioDeTorre } from '../../../servidor-batalla/torres';
 import { ESCALA } from '../../../servidor-batalla/escalas';
@@ -96,6 +97,8 @@ export interface Plaza {
   escaleras: Caja[];
   /** Las calles y los caminos de la visita (`visita`), que se pisan siempre, aunque caigan en cuesta (`abrirCalles`, `pueblo.ts`). */
   calles: Caja[];
+  /** Los puentes: las calles de la visita que caen en el agua, de orilla a orilla (también en `calles`, que se pisan). */
+  puentes: Caja[];
   /** Donde cabe una subida: por dentro de cada celda recta del muro (las de siempre) y en el resto de la cara de dentro. */
   subidasPosibles: Caja[];
   tope: number;
@@ -205,14 +208,18 @@ function hacerPlano(m: Extract<BattleTicket['mapa'], { case: 'mapaAsentamiento' 
   }));
   const vecinas = vecinasDeMuro(crudas, CELDA);
 
-  // dentro: lo que no se alcanza desde fuera de la caja del anillo sin cruzar una celda suya (de lado a lado: un paso en diagonal del anillo
-  // no deja pasar). Con el anillo abierto (a medias), nada queda dentro: lo de dentro es lo que queda del lado del centro
+  // dentro: lo que no se alcanza desde el borde de la caja del anillo sin cruzar una celda suya (de lado a lado: un paso en diagonal del anillo
+  // no deja pasar) ni el agua del recorte (3), que cierra el anillo abierto a un río o al mar. Con el anillo abierto (a medias), nada queda
+  // dentro: lo de dentro es lo que queda del lado del centro
   const cols = crudas.map((q) => q.col), filas = crudas.map((q) => q.fila);
-  const c0 = Math.min(...cols, 0) - 2, f0 = Math.min(...filas, 0) - 2, nc = Math.max(...cols, 0) + 3 - c0, nf = Math.max(...filas, 0) + 3 - f0;
+  // (con agua, la caja, 8 celdas más ancha: la tierra que el anillo deja abierta hacia el agua y el agua cierra queda dentro)
+  const agua = aguaDelPlano(m), h = agua ? 8 : 2;
+  const c0 = Math.min(...cols, 0) - h, f0 = Math.min(...filas, 0) - h, nc = Math.max(...cols, 0) + h + 1 - c0, nf = Math.max(...filas, 0) + h + 1 - f0;
   const marca = new Uint8Array(nc * nf);
+  if (agua) for (let b = 0; b < nf; b++) for (let a = 0; a < nc; a++) if (agua({ x: (a + c0 + 0.5) * CELDA, y: (b + f0 + 0.5) * CELDA })) marca[b * nc + a] = 3;
   for (const q of crudas) marca[(q.fila - f0) * nc + (q.col - c0)] = 2;
-  const pila = [0];
-  marca[0] = 1;
+  const pila: number[] = [];
+  for (let i = 0; i < nc * nf; i++) if (!marca[i] && (i % nc === 0 || i % nc === nc - 1 || i < nc || i >= nc * (nf - 1))) { marca[i] = 1; pila.push(i); }
   while (pila.length) {
     const i = pila.pop()!, x = i % nc, y = (i - x) / nc;
     for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
@@ -224,7 +231,7 @@ function hacerPlano(m: Extract<BattleTicket['mapa'], { case: 'mapaAsentamiento' 
   const enCelda = (p: P) => { const a = Math.floor(p.x / CELDA) - c0, b = Math.floor(p.y / CELDA) - f0; return a < 0 || b < 0 || a >= nc || b >= nf ? 1 : marca[b * nc + a]!; };
   // ¿mira hacia fuera la normal `n` en `q`? A una y a dos celdas; sin anillo cerrado, lo que se aparta del centro
   const fuera = (q: P, n: P): boolean => {
-    if (cerrado) for (const d of [1, 1.6, 2.2]) { const e = enCelda(sum(q, n, d * CELDA)); if (e !== 2) return e === 1; }
+    if (cerrado) for (const d of [1, 1.6, 2.2]) { const e = enCelda(sum(q, n, d * CELDA)); if (e < 2) return e === 1; }
     return (q.x - centro.x) * n.x + (q.y - centro.y) * n.y > 0;
   };
   const celdas: CeldaDePlaza[] = crudas.map((q, i) => {
@@ -387,9 +394,10 @@ function hacerPlano(m: Extract<BattleTicket['mapa'], { case: 'mapaAsentamiento' 
   const tesoro = edificios.find((e) => e.tipo === 'tesoro');
   const llegan = frente?.fuera && new Set(frente.fuera);
   const alcanza = (q: P): boolean => !llegan || llegan.has(celdas.reduce((m, c, i) => (lejos(c, q) < lejos(celdas[m]!, q) ? i : m), 0));
+  const puentes = agua && tz ? puentesDe([...tz.calles, ...tz.caminos], agua) : [];
   const plano: Plaza = {
     id: m.settlementId, nivel, fase, levantamiento: ctx.levantamiento, puertaAbierta: ctx.puertaAbierta, edificios, casas, celdas, lienzos, muros, estacas, torreones, pilares, torres, subidas, subidasPosibles, escaleras,
-    calles: tz ? [...tz.calles, ...tz.caminos].map((r) => ({ x: (r.x + r.ancho / 2) * k, y: (r.y + r.alto / 2) * k, ancho: r.ancho * k, fondo: r.alto * k, giro: 0 })) : [],
+    calles: tz ? [...tz.calles, ...tz.caminos].map((r) => ({ x: (r.x + r.ancho / 2) * k, y: (r.y + r.alto / 2) * k, ancho: r.ancho * k, fondo: r.alto * k, giro: 0 })).concat(puentes) : [], puentes,
     tope: PLAZA.subida.tope, puertas, asedio: asedio.filter(alcanza).slice(0, 4), masAsedio: asedio.filter(alcanza).slice(4), arriba: (ALTO_DE_ADARVE[nivel] ?? 0) * k,
     banderas: { base, a, b, atacante, ...(tesoro && { tesoro: abierto({ x: tesoro.u * k, y: tesoro.v * k }, 40, true, [base, a, b], 25) }) },
     suministros: { base: abierto(base, 40, true, [base], 15), a: abierto(a, 40, true, [a, base], 15), b: abierto(b, 40, true, [b, base, a], 15), atacante: abierto(atacante, 40, fase === 'interior', [atacante], 15) },
@@ -403,6 +411,65 @@ function hacerPlano(m: Extract<BattleTicket['mapa'], { case: 'mapaAsentamiento' 
     } }),
   };
   return plano;
+}
+
+/** El ancho del tablero de un puente (m): dos celdas. */
+export const ANCHO_DE_PUENTE = 27;
+
+/** Los puentes de las calles `calles` (ul del plano): cada grupo de las que caen en el `agua`, por su eje (el de sus esquinas), alargado hasta
+ * pisar tierra firme a cada lado y unos metros más. */
+function puentesDe(calles: RectLocal[], agua: (q: P) => boolean): Caja[] {
+  const mojadas = calles.map((r) => ({ x0: r.x * k, y0: r.y * k, x1: (r.x + r.ancho) * k, y1: (r.y + r.alto) * k })).filter((r) => agua({ x: (r.x0 + r.x1) / 2, y: (r.y0 + r.y1) / 2 }));
+  const grupo = mojadas.map((_, i) => i), raiz = (i: number): number => (grupo[i] === i ? i : (grupo[i] = raiz(grupo[i]!)));
+  for (let i = 0; i < mojadas.length; i++) for (let j = i + 1; j < mojadas.length; j++) {
+    const a = mojadas[i]!, b = mojadas[j]!;
+    if (Math.max(a.x0 - b.x1, b.x0 - a.x1, a.y0 - b.y1, b.y0 - a.y1) < 1) grupo[raiz(i)] = raiz(j);
+  }
+  const grupos = new Map<number, P[]>();
+  mojadas.forEach((r, i) => grupos.set(raiz(i), [...(grupos.get(raiz(i)) ?? []), { x: r.x0, y: r.y0 }, { x: r.x1, y: r.y0 }, { x: r.x0, y: r.y1 }, { x: r.x1, y: r.y1 }]));
+  // un puente cruza: en su medio, agua a los dos lados (una calle de la orilla que cae en el agua, no)
+  return [...grupos.values()].flatMap((qs) => {
+    const c = qs.reduce((s, q) => sum(s, q, 1 / qs.length), { x: 0, y: 0 });
+    let xx = 0, yy = 0, xy = 0;
+    for (const q of qs) { xx += (q.x - c.x) ** 2; yy += (q.y - c.y) ** 2; xy += (q.x - c.x) * (q.y - c.y); }
+    const g = 0.5 * Math.atan2(2 * xy, xx - yy), u = { x: Math.cos(g), y: Math.sin(g) }, s = qs.map((q) => (q.x - c.x) * u.x + (q.y - c.y) * u.y);
+    // de cada punta, hacia fuera hasta la tierra firme (y 4 m más sin agua), y 7 m de apoyo
+    const orilla = (d: number, v: number) => { while (Math.abs(d) < 400 && (agua(sum(c, u, d)) || agua(sum(c, u, d + 4 * v)))) d += v; return d + 7 * v; };
+    const a = orilla(Math.min(...s), -1), b = orilla(Math.max(...s), 1), m = sum(c, u, (a + b) / 2), n = { x: -u.y, y: u.x };
+    return agua(sum(m, n, ANCHO_DE_PUENTE)) && agua(sum(m, n, -ANCHO_DE_PUENTE)) ? [{ ...m, ancho: b - a, fondo: ANCHO_DE_PUENTE, giro: g }] : [];
+  });
+}
+
+/** La altura (m del campo) del tablero de un puente de `f` (en el campo) en (x, y), de la orilla de una punta a la de la otra, con el `suelo`
+ * del campo; null fuera de los puentes. */
+export function alturaDePuente(f: Pick<Plaza, 'puentes'>, x: number, y: number, suelo: (x: number, y: number) => number): number | null {
+  const c = f.puentes.find((p) => aCajaDePlaza(p, { x, y }) === 0);
+  if (!c) return null;
+  const ux = Math.cos(c.giro), uy = Math.sin(c.giro), h = c.ancho / 2 - 2;
+  const a = suelo(c.x - ux * h, c.y - uy * h), b = suelo(c.x + ux * h, c.y + uy * h), t = ((x - c.x) * ux + (y - c.y) * uy) / c.ancho + 0.5;
+  return a + (b - a) * Math.min(1, Math.max(0, t)) + 0.6;
+}
+
+/** ¿Hay agua en el punto `q` (m) del plano de la plaza `m`? La del recorte de su foto: lago o mar (la muestra más cercana) o un río, con su
+ * ancho. Null sin recorte. */
+export function aguaDelPlano(m: Extract<BattleTicket['mapa'], { case: 'mapaAsentamiento' }>['value']): ((q: P) => boolean) | null {
+  const rel = m.recorte?.relieve;
+  if (!rel || !m.centro) return null;
+  const u = (v: bigint | undefined) => Number(v ?? 0n) / 1000, e = PARAMETROS.escala_campo, cx = u(m.centro.x), cy = u(m.centro.y), ox = u(rel.origen?.x), oy = u(rel.origen?.y), paso = rel.paso / 1000;
+  const rios = m.recorte!.rios.map((r) => ({ puntos: r.puntos.map((q) => ({ x: u(q.x), y: u(q.y) })), anchos: r.anchos.map((v) => v / 1000), navegable: r.navegable }));
+  const aRio = (r: (typeof rios)[number], x: number, y: number) => {
+    let d = Infinity;
+    for (let k = 0; k + 1 < r.puntos.length; k++) {
+      const a = r.puntos[k]!, b = r.puntos[k + 1]!, dx = b.x - a.x, dy = b.y - a.y, t = Math.max(0, Math.min(1, ((x - a.x) * dx + (y - a.y) * dy) / (dx * dx + dy * dy || 1)));
+      d = Math.min(d, Math.hypot(a.x + dx * t - x, a.y + dy * t - y));
+    }
+    return d;
+  };
+  return (q) => {
+    const x = cx + q.x / e, y = cy + q.y / e, i = Math.round((x - ox) / paso), j = Math.round((y - oy) / paso);
+    if (i >= 0 && j >= 0 && i < rel.columnas && j < rel.filas && (rel.agua[(j * rel.columnas + i) >> 2]! >> (2 * ((j * rel.columnas + i) & 3))) & 3) return true;
+    return rios.some((r) => aRio(r, x, y) < anchoJunto(r, x, y) / 2);
+  };
 }
 
 /** La plaza `f` en la vista de la visita (`ciudadEnVista`), en ul de su plano, con lo mismo que le da la visita (`main.ts`, `plazaDeContrato`)
@@ -514,7 +581,7 @@ export function plazaEnCampo(t: BattleTicket, spawns: Spawns): (Plaza & { centro
   const mapa = <T extends Record<string, P | undefined>>(o: T): T => Object.fromEntries(Object.entries(o).map(([q, v]) => [q, v && en(v)])) as T;
   const plaza = {
     ...p, centro, giro,
-    casas: p.casas.map(caja), lienzos: p.lienzos.map(caja), muros: p.muros.map(caja), torreones: p.torreones.map(caja), pilares: p.pilares.map(caja), torres: p.torres.map(caja), subidas: p.subidas.map(caja), subidasPosibles: p.subidasPosibles.map(caja), calles: p.calles.map(caja), escaleras: p.escaleras.map(caja),
+    casas: p.casas.map(caja), lienzos: p.lienzos.map(caja), muros: p.muros.map(caja), torreones: p.torreones.map(caja), pilares: p.pilares.map(caja), torres: p.torres.map(caja), subidas: p.subidas.map(caja), subidasPosibles: p.subidasPosibles.map(caja), calles: p.calles.map(caja), puentes: p.puentes.map(caja), escaleras: p.escaleras.map(caja),
     estacas: p.estacas.map((e) => ({ celda: e.celda, cajas: e.cajas.map(caja) })),
     celdas: p.celdas.map((q) => ({ ...q, ...en(q), n: vec(q.n) })),
     puertas: p.puertas.map((q) => ({ ...q, a: en(q.a), b: en(q.b), centro: en(q.centro), n: vec(q.n) })),

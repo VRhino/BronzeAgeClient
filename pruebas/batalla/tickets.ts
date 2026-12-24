@@ -314,7 +314,7 @@ export function recorteDelLugar(t: TicketDelLugar): NonNullable<SettlementBattle
     relieve: { origen: punto(a.origen), paso: Math.round(a.paso * 1000), columnas: a.columnas, filas: a.filas, alturas, agua },
     bosque: rejilla(r.bosque),
     fertilidad: rejilla(r.fertilidad),
-    rios: r.rios.map((rio) => ({ puntos: rio.puntos.map(punto), vados: rio.vados.map(punto), navegable: rio.navegable, anchos: [] })),
+    rios: r.rios.map((rio) => ({ puntos: rio.puntos.map(punto), vados: rio.vados.map(punto), navegable: rio.navegable, anchos: (rio.anchos ?? []).map((v) => Math.round(v * 1000)) })),
     procedenciaAtacante: { punto: punto(r.procedencia_atacante.punto), quieto: r.procedencia_atacante.quieto },
     procedenciaDefensor: { punto: punto(r.procedencia_defensor.punto), quieto: r.procedencia_defensor.quieto },
   });

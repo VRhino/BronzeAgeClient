@@ -110,12 +110,18 @@ function recorteLlano(centro: P, grande = false): { recorte: Recorte; procedenci
   return leerTicket(json, PARAMETROS_BATALLA);
 }
 
-/** El recorte `r` de la plaza `p` con su centro entre sus dos placas y los bandos llegando por ellas: el campo sale con el eje del plano y sin
- * girar (si las placas caen en seco), y la plaza, con su centro donde está en el mundo. */
+/** El centro del campo de la plaza `p` (m del plano): el de la caja de su muralla (sin ella, de sus casas) y del atacante `A`. */
+function centroDeCampo(p: Plaza, A: P = p.placas.atacante): P {
+  const qs = [...(p.celdas.length ? p.celdas : p.casas), A], xs = qs.map((q) => q.x), ys = qs.map((q) => q.y);
+  return { x: (Math.min(...xs) + Math.max(...xs)) / 2, y: (Math.min(...ys) + Math.max(...ys)) / 2 };
+}
+
+/** El recorte `r` de la plaza `p` con su centro en el del campo (`centroDeCampo`) y los bandos llegando por sus placas: el campo sale con el eje
+ * del plano y sin girar (si las placas caen en seco), y la plaza, con su centro donde está en el mundo. */
 function alSitioDeLaPlaza(r: { recorte: Recorte; procedencias: Procedencias }, p: Plaza): { recorte: Recorte; procedencias: Procedencias } {
   const e = PARAMETROS_BATALLA.escala_campo, c = r.recorte.centro, { atacante: A, defensor: D } = p.placas;
   const mundo = (q: P): P => ({ x: c.x + q.x / e, y: c.y + q.y / e });
-  return { recorte: { ...r.recorte, centro: mundo({ x: (A.x + D.x) / 2, y: (A.y + D.y) / 2 }) }, procedencias: { atacante: mundo(A), defensor: mundo(D) } };
+  return { recorte: { ...r.recorte, centro: mundo(centroDeCampo(p)) }, procedencias: { atacante: mundo(A), defensor: mundo(D) } };
 }
 
 /** Delante de qué puerta de la plaza nace el atacante, sobre el terreno del `campo` (con el origen del plano de `p` en `o`, m del campo, sin
@@ -141,14 +147,14 @@ function frenteDePlaza(campo: Campo, t: BattleTicket, p: Plaza, o: P): { frente:
   const muro = p.celdas.length > 0, fuera = (q: P, m: P) => en({ x: q.x + m.x * 20, y: q.y + m.y * 20 }), D = en(p.placas.defensor);
   const bocas = p.puertas.length ? p.puertas.map((q) => fuera(q.centro, q.n)) : muro ? p.celdas.filter((q) => q.brecha).map((q) => fuera(q, q.n)) : [D];
   // ¿a qué bocas se llega a pie desde `A`, por fuera de la muralla, sin pisar agua honda, acantilado ni lo construido (en una rejilla de 2 m,
-  // como el suelo del servidor, `sueloDe`) y sin salir del área jugable del campo que quedaría (centrado entre `A` y la base)?
+  // como el suelo del servidor, `sueloDe`) y sin salir del área jugable del campo que quedaría (`centroDeCampo` con `A`)?
   const fc = plazaEnCampo(t, campo.spawns!)!, suelo = sueloDePlaza(campo, fc), m2 = suelo.n;
   if (muro) for (let k = 0; k < m2 * m2; k++) if (fc.dentro({ x: -L / 2 + (k % m2) * 2 + 1, y: -L / 2 + Math.floor(k / m2) * 2 + 1 })) suelo.celdas[k] = SUELO.noSePisa;
   const en2 = (q: P) => { const i = Math.floor((q.x + L / 2) / 2), j = Math.floor((q.y + L / 2) / 2); return i < 0 || j < 0 || i >= m2 || j >= m2 ? -1 : j * m2 + i; };
   const visto = new Int32Array(m2 * m2), cola = new Int32Array(m2 * m2), h = campo.jugable / 2 - 2;
   let vez = 0;
   const llegaA = (A: P): ((g: P) => boolean) => {
-    const m = { x: (A.x + D.x) / 2, y: (A.y + D.y) / 2 }, i0 = Math.max(0, Math.floor((m.x - h + L / 2) / 2)), i1 = Math.min(m2 - 1, Math.floor((m.x + h + L / 2) / 2));
+    const m = en(centroDeCampo(p, { x: A.x - o.x, y: A.y - o.y })), i0 = Math.max(0, Math.floor((m.x - h + L / 2) / 2)), i1 = Math.min(m2 - 1, Math.floor((m.x + h + L / 2) / 2));
     const j0 = Math.max(0, Math.floor((m.y - h + L / 2) / 2)), j1 = Math.min(m2 - 1, Math.floor((m.y + h + L / 2) / 2)), k0 = en2(A), esta = ++vez;
     const llegado = (g: P) => { const k = en2(g); return k >= 0 && visto[k] === esta; };
     if (k0 < 0 || suelo.celdas[k0] !== SUELO.libre) return () => false;
@@ -280,10 +286,13 @@ export function campoDelTicket(t: BattleTicket): Campo {
   // en el asalto a una plaza, las placas, las de su plano (`plaza.ts`), sobre su terreno (`asentarPlaza`) o, sin él, el llano
   const etapa = etapaDePlano(t), bandidos = esBandidos1(t);
   const d = etapa ? distanciaDePlano(etapa) : bandidos ? DISTANCIA_BANDIDOS : plaza ? distanciaDePlaza(plaza) : pueblo ? distanciaDeArranque(pueblo, id) : null;
-  const parametros = c?.case === 'caravana' ? PARAMETROS_CARAVANA : d ? { ...PARAMETROS_BATALLA, distancia_pequena: d, distancia_grande: d } : PARAMETROS_BATALLA;
+  // el lado jugable del campo grande, el que deja el recorte (con el anillo de alrededor): 1000 m en el de siempre, más en una ciudad grande
+  const lado = t.mapa.case === 'mapaReferencia' || t.mapa.case === 'mapaAsentamiento' ? (t.mapa.value.recorte?.lado ?? 0) : 0;
+  const base = lado >= LADO_GRANDE ? { ...PARAMETROS_BATALLA, ...(enSuSitio && { fondo_del_valle: 0 }), lado_grande: Math.max(PARAMETROS.lado_grande, Math.round((lado / 1000) * PARAMETROS.escala_campo - 2 * PARAMETROS.anillo_fondo)) } : PARAMETROS_BATALLA;
+  const parametros = c?.case === 'caravana' ? PARAMETROS_CARAVANA : d ? { ...base, distancia_pequena: d, distancia_grande: d } : base;
   // en la plaza, sus placas, las del plano (con el atacante delante de la principal), puestas
   const fijasDe = (f: Plaza, frente?: Frente) => {
-    const { atacante: A, defensor: D } = f.placas, m = { x: (A.x + D.x) / 2, y: (A.y + D.y) / 2 };
+    const { atacante: A, defensor: D } = f.placas, m = centroDeCampo(f);
     return { atacante: { x: A.x - m.x, y: A.y - m.y }, defensor: { x: D.x - m.x, y: D.y - m.y }, ...(frente && { frente }) };
   };
   let campo = generarCampo(r.recorte, r.procedencias, parametros, false, enSuSitio ? fijasDe(plaza!) : undefined);
@@ -295,7 +304,7 @@ export function campoDelTicket(t: BattleTicket): Campo {
   // atacante delante de la puerta que caiga en tierra (`frenteDePlaza`): si no es la principal, el campo otra vez, centrado entre sus placas
   if (enSuSitio) {
     asentarPlaza(campo, t);
-    const { atacante: A, defensor: D } = plaza!.placas, elegido = frenteDePlaza(campo, t, plaza!, { x: -(A.x + D.x) / 2, y: -(A.y + D.y) / 2 });
+    const m = centroDeCampo(plaza!), elegido = frenteDePlaza(campo, t, plaza!, { x: -m.x, y: -m.y });
     if (elegido && elegido.plano !== plaza) {
       const dm = distanciaDePlaza(elegido.plano);
       r = alSitioDeLaPlaza(real!, elegido.plano);

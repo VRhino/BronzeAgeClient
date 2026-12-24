@@ -23,7 +23,7 @@ import { pintarBandidos } from './vistaBandidos';
 import { coloresDeRelieve } from '../ciudad3d/relieve';
 import { CIUDAD3D, COLOR } from '../ciudad3d/config';
 import { hash3, type CiudadEnVista } from '../ciudad3d/estado';
-import { ciudadDePlaza, dePlano as deCampo } from './campo/plaza';
+import { alturaDePuente, ciudadDePlaza, dePlano as deCampo } from './campo/plaza';
 import { mezclar } from '../ciudad3d/piezas';
 
 const COLOR_ZONA: Record<number, number> = {
@@ -445,6 +445,14 @@ function pintarPlaza(c: Campo, f: NonNullable<Trazado['plaza']>, base: number): 
   calzada.actualizar(ciudad);
   alzarMalla(plano.malla, 'plaza', altura);
   alzarMalla(calzada.malla, 'plaza', altura);
+  // el suelo de la ciudad y sus calles, no sobre el agua: se ve el río o el mar (y, en la calle que lo cruza, su puente)
+  const n = c.nAlturas, cg = Math.cos(f.giro), sg = Math.sin(f.giro);
+  const mojado = (x: number, z: number) => {
+    const i = Math.round((f.centro.x + (x * cg - z * sg) * k + c.lado / 2) / c.pasoAlturas), j = Math.round((f.centro.y + (x * sg + z * cg) * k + c.lado / 2) / c.pasoAlturas);
+    return i >= 0 && j >= 0 && i < n && j < n && !Number.isNaN(c.lamina[j * n + i]!);
+  };
+  sinAgua(plano.malla, mojado);
+  sinAgua(calzada.malla, mojado);
   const llano = new THREE.Group();
   llano.add(plano.malla, calzada.malla);
   llano.position.y = 0.03;
@@ -470,7 +478,36 @@ function pintarPlaza(c: Campo, f: NonNullable<Trazado['plaza']>, base: number): 
     }
   });
   poner(new MallasDePiezas(alzarPiezas(p.lista, ciudad, altura), new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true })).grupo);
+  // los puentes: el tablero de madera a trozos de pila a pila (cada `PILAS` m), a la altura de las orillas, sobre pilas de piedra que bajan
+  // al lecho, con su pretil bajo a cada lado
+  const pp = new Piezas(), PILAS = 13, suelo = (x: number, y: number) => alturaDelCampo(c, x, y);
+  for (const b of f.puentes) {
+    const ux = Math.cos(b.giro), uy = Math.sin(b.giro), tramos = Math.max(1, Math.round(b.ancho / PILAS)), largo = b.ancho / tramos, g = b.giro - f.giro;
+    const en = (s: number) => ({ x: b.x + ux * s, y: b.y + uy * s });
+    for (let i = 0; i < tramos; i++) {
+      const m = en(-b.ancho / 2 + (i + 0.5) * largo), arriba = alturaDePuente(f, m.x, m.y, suelo)!, q = deCampo(f, m), y = (arriba - h0) / k;
+      pp.caja(COLOR.madera, q.x / k, q.y / k, (largo + 0.3) / k, b.fondo / k, 0.8 / k, g, y - 0.8 / k);
+      for (const lado of [-1, 1]) {
+        const o = { x: q.x - Math.sin(g) * lado * (b.fondo / 2 - 0.4), y: q.y + Math.cos(g) * lado * (b.fondo / 2 - 0.4) };
+        pp.caja(COLOR.maderaOscura, o.x / k, o.y / k, largo / k, 0.5 / k, 1 / k, g, y);
+      }
+      if (i === 0) continue;
+      const pie = en(-b.ancho / 2 + i * largo), qp = deCampo(f, pie), fondo = suelo(pie.x, pie.y) - 1;
+      pp.caja(COLOR.piedra, qp.x / k, qp.y / k, 3 / k, (b.fondo - 3) / k, (arriba - 0.8 - fondo) / k, g, (fondo - h0) / k);
+    }
+  }
+  poner(new MallasDePiezas(pp.lista, new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true })).grupo);
   return grupo;
+}
+
+/** Quita de la malla `m` (del suelo de una ciudad) los triángulos con un vértice `mojado` (x, z en ul de la ciudad). */
+function sinAgua(m: THREE.Mesh, mojado: (x: number, z: number) => boolean): void {
+  const g = m.geometry, p = g.getAttribute('position') as THREE.BufferAttribute, v = new THREE.Vector3();
+  m.updateMatrix();
+  const seco = Array.from({ length: p.count }, (_, i) => { v.fromBufferAttribute(p, i).applyMatrix4(m.matrix); return !mojado(v.x, v.z); });
+  const indice = g.index ? Array.from(g.index.array) : Array.from({ length: p.count }, (_, i) => i), quedan: number[] = [];
+  for (let t = 0; t + 2 < indice.length; t += 3) if (seco[indice[t]!] && seco[indice[t + 1]!] && seco[indice[t + 2]!]) quedan.push(indice[t]!, indice[t + 1]!, indice[t + 2]!);
+  if (quedan.length < indice.length) g.setIndex(quedan);
 }
 
 /** Lleva al terreno una malla del suelo de una ciudad (la pintada, las calzadas), vértice a vértice, con `alturaEn` (x, z en ul de la ciudad):
