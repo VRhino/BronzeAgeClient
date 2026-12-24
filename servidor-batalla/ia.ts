@@ -131,7 +131,7 @@ function vigilar(batalla: Batalla, b: Bloque, enemigos: Bloque[]): void {
   poner(b, mide(b, v.puesto) > IA.tolerancia || angulo(b.rumbo - v.rumbo) > 0.3 ? { mover: copia(v.puesto), rumbo: v.rumbo } : { quieto: true });
 }
 
-/** A quién dio el defensor cada sitio del fuerte (una escala, una torre, una puerta). */
+/** A quién se dio cada sitio del fuerte: el defensor, una escala, una torre o una puerta; el atacante, la subida de una escala o una torre. */
 const guardianes = new WeakMap<object, string>();
 /** La escuadra de `libres` que ya guardaba `sitio`; si no, la más cercana a `p`, que se lo queda: si se eligiera cada vez la más cercana, dos se
  * lo cambiarían sin fin (la que va de camino a una escalera se aleja en planta). */
@@ -415,8 +415,8 @@ function asaltar(batalla: Batalla, libres: Bloque[], tareas: Map<Bloque, Tarea>)
     }
   }
   const subidas = [
-    ...(batalla.escalas ?? []).flatMap((e) => (e.estado === 'puesta' && e.lado !== 'defensor' ? [{ pie: pieDe(e.sitio!), arriba: cabezaDe(e.sitio!) }] : [])),
-    ...(batalla.torres ?? []).flatMap((t) => (t.estado === 'arrimada' ? [{ pie: { x: t.x, y: t.y }, arriba: fueraDe(asedio[t.sitio!]!, -3) }] : [])),
+    ...(batalla.escalas ?? []).flatMap((e) => (e.estado === 'puesta' && e.lado !== 'defensor' ? [{ de: e as object, pie: pieDe(e.sitio!), arriba: cabezaDe(e.sitio!) }] : [])),
+    ...(batalla.torres ?? []).flatMap((t) => (t.estado === 'arrimada' ? [{ de: t as object, pie: { x: t.x, y: t.y }, arriba: fueraDe(asedio[t.sitio!]!, -3) }] : [])),
   ];
   // arriba: con defensores cerca, a por ellos; si no, al torreón de la puerta de fuera más cercana que no es suya
   const cerradas = (batalla.puertas ?? []).filter((p) => p.fuera && !p.rota && p.dueno !== 'atacante');
@@ -429,7 +429,7 @@ function asaltar(batalla: Batalla, libres: Bloque[], tareas: Map<Bloque, Tarea>)
   }
   // abajo: por cada subida suya (escala puesta o torre arrimada), la escuadra de a pie más cercana, si está a mano, sube a lo alto del muro
   for (const s of subidas) {
-    const b = mejorPor(aPie().filter((x) => pisoDe(x) !== 2 && !aTorreon(x) && mide(x, s.pie) <= ASALTO.subir), (x) => mide(x, s.pie));
+    const b = guardian(s.de, aPie().filter((x) => pisoDe(x) !== 2 && !aTorreon(x) && mide(x, s.pie) <= ASALTO.subir), s.pie);
     if (b) tomar(b, { meta: s.arriba, radio: 15, piso: 2 });
   }
   // la caballería, fuera, junto a su bandera, mientras no haya una puerta de fuera abierta o rota

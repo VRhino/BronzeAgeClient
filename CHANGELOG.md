@@ -3,6 +3,13 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.118] — 2026-12-24 · La misma escuadra a la misma escala
+
+Novedades:
+- Al asaltar, las escuadras de la máquina ya no se turnan una escala a medio camino: la que va a subir por ella, sube.
+
+Servidor: `servidor-batalla/ia.ts` (`asaltar`): cada subida (escala puesta o torre arrimada) conserva su escuadra con `guardian`, como los sitios del defensor; antes, la más cercana en cada decisión. Prueba en `pruebas/batallaAsalto.test.ts`.
+
 ## [0.271.117] — 2026-12-24 · De camino, sin cambiar de idea
 
 Novedades:
