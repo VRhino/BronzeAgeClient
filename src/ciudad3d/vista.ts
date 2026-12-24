@@ -249,7 +249,7 @@ export class VistaCiudad3D {
       textura.needsUpdate = true;
       material.visible = true;
     };
-    // un SVG suelto pide su espacio de nombres (como en `sigilo/lienzo.ts`)
+    // un SVG suelto pide su espacio de nombres
     img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svgSigilo(sigilo, 160).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" '))}`;
     this.materialesBlason.set(clave, (m = material));
     return m;

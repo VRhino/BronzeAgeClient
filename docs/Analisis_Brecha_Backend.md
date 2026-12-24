@@ -64,7 +64,7 @@ autorizado en el servidor**, esperando interfaz.
 | Campos de la proyección | `src/session/proyecciones/jugador.ts`, interfaz `ProyeccionJugador` |
 
 Y en este repositorio: `src/apiCliente.ts` (qué se llama), `src/main.ts` y `src/ui/*` (qué se cablea),
-`src/render.ts` (qué se pinta).
+`src/mapa/` y `src/mundo3d/` (qué se pinta).
 
 **Criterio para marcar `[x]`**: existe una interacción de la interfaz que construye la llamada, la invoca y
 gestiona su respuesta o su error. Tener el wrapper en `apiCliente.ts`, o el tipo en `tiposDominio.ts`, no
@@ -310,8 +310,6 @@ No son de una mecánica concreta; condicionan a todas las demás.
       `asentamientosAvistados` si no) antes de que un selector tenga algo consistente que ofrecer.
 - [ ] **Aprovechar la respuesta autosuficiente.** La Fase C6 diseñó `POST /comandos` para devolver la
       proyección ya actualizada; el cliente la descarta y encadena un `GET` de más tras cada acción.
-- [ ] **Terreno con `region`.** Documentado en `src/terreno/elevacion.ts`: una partida creada con `region` se
-      renderiza mal, porque la copia local del evaluador no interpreta regiones geográficas.
 
 ## 5. Orden sugerido
 

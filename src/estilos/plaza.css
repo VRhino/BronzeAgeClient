@@ -145,8 +145,6 @@ body:has(.ciudad-screen) .chat-raiz.abierto { --chat-izq: 16px; --chat-abajo: 14
 body:has(.chat-raiz.abierto):not(:has(.ciudad-screen .jugador-panel:not([hidden]))) .ciudad-screen.plaza-3d .asent-izq { max-height: calc(100% - 490px); }
 
 /* ---- el marco de las ventanas: cabecera de barniz y bandas de espirales; por dentro, lo de cada una ---- */
-.hud-barro .asent-ventana-cerrar { width: 38px; height: 38px; font-size: 18px; border: 0; background: none; color: var(--oro-claro); }
-.hud-barro .asent-ventana-cerrar:hover { color: #fff3d4; }
 /* los paneles de los estandartes: Base y Facción, a toda la altura; los pequeños, junto a la columna */
 .hud-barro :where(.jugador-panel) { left: 350px; top: calc(var(--pie-fin, 0px) + 14px); }
 

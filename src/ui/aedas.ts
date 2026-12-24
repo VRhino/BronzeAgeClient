@@ -1,6 +1,6 @@
 // Los AEDAS en el mundo (Tecnologia_Aedas §6-7), fuera de Facción › Saber (`faccionSaber.ts`):
-//   mapa     los itinerantes que se ven (`aedasAvistados`, de la VISTA como una columna ajena: posición y tramo de su plan) se pintan en el modo
-//            mapa con una lira (`dibujarAedasEnMapa`) y en el mundo 3D con su figura (`mundo3d/figuras.ts`); uno parado en una plaza no anda
+//   mapa     los itinerantes que se ven (`aedasAvistados`, de la VISTA como una columna ajena: posición y tramo de su plan) se pintan en el mapa
+//            (`mapa/cosas.ts`) y en el mundo 3D con su figura (`mundo3d/figuras.ts`); uno parado en una plaza no anda
 //            por ella: se ve en el cartel de la plaza. Un clic los selecciona (`aedasBajoElClic`) y abre su ficha (`FICHA_AEDA`).
 //   ficha    quién es, si va de camino o dónde está parado y, parado en una plaza de tu Facción en la que puedes comprarle (Rey o Gobernador,
 //            presente), lo que te vende.
@@ -15,7 +15,7 @@ import { htmlFicha, lejania } from './fichaMundo';
 import { miles } from './juegoVisual';
 import { acto, escapar, letrero, recursos } from './piezas';
 import { dibujo } from '../dibujos/dibujos';
-import { COLOR_AEDA, nombreDeAeda } from '../mundo/aedas';
+import { nombreDeAeda } from '../mundo/aedas';
 
 type Punto = { x: number; y: number };
 
@@ -139,33 +139,3 @@ export function textoDeHechoAeda(e: EventoDominio, p: ProyeccionJugador | null):
   return null;
 }
 
-// --- Modo mapa ------------------------------------------------------------------------------------------------------------------------------
-
-/** Una lira de `lado` px centrada en (x, y): dos brazos curvos, el yugo y tres cuerdas, con halo oscuro. */
-function lira(ctx: CanvasRenderingContext2D, x: number, y: number, lado: number, color: string): void {
-  const s = lado / 2;
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.lineCap = 'round';
-  const trazo = (): void => {
-    ctx.beginPath();
-    // los brazos se abren desde la caja y se curvan hacia fuera arriba, como cuernos
-    ctx.moveTo(-0.3 * s, 0.75 * s); ctx.bezierCurveTo(-1.0 * s, 0.4 * s, -0.25 * s, -0.4 * s, -0.75 * s, -0.95 * s);
-    ctx.moveTo(0.3 * s, 0.75 * s); ctx.bezierCurveTo(1.0 * s, 0.4 * s, 0.25 * s, -0.4 * s, 0.75 * s, -0.95 * s);
-    ctx.moveTo(-0.62 * s, -0.6 * s); ctx.lineTo(0.62 * s, -0.6 * s);
-    ctx.moveTo(-0.42 * s, 0.85 * s); ctx.lineTo(0.42 * s, 0.85 * s);
-    for (const cx of [-0.2, 0, 0.2]) { ctx.moveTo(cx * s, -0.6 * s); ctx.lineTo(cx * s, 0.8 * s); }
-  };
-  trazo(); ctx.strokeStyle = '#1b1a17'; ctx.lineWidth = Math.max(2.5, s * 0.45); ctx.stroke();
-  trazo(); ctx.strokeStyle = color; ctx.lineWidth = Math.max(1.2, s * 0.2); ctx.stroke();
-  ctx.restore();
-}
-
-/** Los Aedas que se ven, en el modo mapa: el que va de camino, una lira donde está; el parado en una plaza, una lira pequeña a su lado. */
-export function dibujarAedasEnMapa(ctx: CanvasRenderingContext2D, p: ProyeccionJugador, escala: number, k: number): void {
-  for (const a of p.aedasAvistados ?? []) {
-    const x = a.posicion.x * escala, y = a.posicion.y * escala;
-    if (a.enAsentamientoId) lira(ctx, x + 15 * k, y - 15 * k, 13 * k, COLOR_AEDA);
-    else lira(ctx, x, y, 17 * k, COLOR_AEDA);
-  }
-}

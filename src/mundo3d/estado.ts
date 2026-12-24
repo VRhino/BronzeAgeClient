@@ -14,7 +14,7 @@ import type { TropaDeColumna } from './figuras';
 import type { Emblema, EstadoPlaza } from './maquetas';
 import { circulo, suavizarCamino } from './lineas';
 import { partirFronteras, sentidoDe, type Contornos, type ZonaDeFaccion } from '../mundo/fronteras';
-import { zonasDeLoRecordado } from '../mundo/zonasRecordadas';
+import { zonasConocidas } from '../mundo/zonasRecordadas';
 import { etiquetasDeFundar, etiquetasDesdeProyeccion, type EtiquetaEnVista } from './carteles';
 
 type Punto = { x: number; y: number };
@@ -413,21 +413,15 @@ export function mundoDesdeProyeccion(p: ProyeccionJugador, reglas: ReglasDeVista
   // Las zonas de una misma Facción, fusionadas (`mundo/fronteras.ts`): frontera por fuera y una línea tenue entre sus provincias. La frontera
   // exterior de lo tuyo la traza la zona fusionada, encima; de ti solo salen aquí las líneas entre provincias, también encima.
   const conZonaPropia = (p.zonasFusionadas ?? []).some((z) => z.faccionId === p.faccionId && z.contornos.length > 0);
-  const zonas: (ZonaDeFaccion & { recordada: boolean })[] = [];
   for (const a of p.asentamientosAvistados ?? []) {
     const zona = a.zona ?? [], radioZona = zona.length ? radioDelContorno(a.posicion, zona) : reglas.radioZonaInicial;
     plazas.push({ id: a.id, posicion: a.posicion, radioCiudad: radioZona * FRACCION_CIUDAD, color: color(a.faccionId), emblema: emblema(a.faccionId), recordada: false, nivel: a.nivel ?? 1, muralla: a.tieneMuralla, estado: estadoDePlaza(a) });
-    if (zona.length) zonas.push({ faccionId: a.faccionId || `sin-${a.id}`, contornos: zona, recordada: false });
   }
-  // lo que solo se recuerda: el disco de su radio recortado por los de otras Facciones que se conocen, como lo recorta el motor
-  // (`zonasRecordadas.ts`); con el trazo de lo que se ve
-  const recordadas = zonasDeLoRecordado(p.asentamientosAvistados, p.asentamientosConocidos, [...(p.asentamientos ?? []), ...(p.plazasPropias ?? [])]);
   for (const c of p.asentamientosConocidos ?? []) {
-    const radioZona = c.radioPotencial ?? reglas.radioZonaInicial, zona = recordadas.get(c.asentamientoId);
+    const radioZona = c.radioPotencial ?? reglas.radioZonaInicial;
     plazas.push({ id: c.asentamientoId, posicion: c.posicion, radioCiudad: radioZona * FRACCION_CIUDAD, color: color(c.faccionId), emblema: emblema(c.faccionId), recordada: true, nivel: c.nivel ?? 1 });
-    if (zona) zonas.push({ faccionId: c.faccionId || `sin-${c.asentamientoId}`, contornos: [zona], recordada: false });
   }
-  trazos.push(...trazosDeFronteras(zonas, color, p.faccionId, conZonaPropia));
+  trazos.push(...trazosDeFronteras(zonasConocidas(p).map((z) => ({ ...z, recordada: false })), color, p.faccionId, conZonaPropia));
   // encima: la zona propia y el anillo de protección de los campamentos de mercenarios
   for (const z of p.zonasFusionadas ?? []) for (const c of z.contornos) if (c.length >= 3) trazos.push({ puntos: [...c, c[0]!], ancho: ANCHOS.zona, color: color(z.faccionId), bajoNiebla: false, tipo: 'zona', haciaDentro: sentidoDe(z.contornos) });
   const campamentos = (p.campamentosMercenarios ?? []).map((c) => ({ id: c.id, posicion: c.posicion, radioProteccion: reglas.radioProteccion }));

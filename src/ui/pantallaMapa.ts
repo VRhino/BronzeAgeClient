@@ -13,20 +13,20 @@ import { acotar, aMundo, arrastrar, desdeElCentro, escalaDeVision, escalaMinima,
 /** Radio de visión de un héroe solo (`VISION.jugadorSolo`) hasta que lleguen los datos de juego del servidor. */
 const RADIO_VISION_POR_DEFECTO = 15;
 
+/** Lo que tapan los paneles por cada lado, en px. */
+export interface Margenes { izq: number; der: number; arriba: number; abajo: number }
+
 export interface ControlMapa {
   /** +1 acerca, -1 aleja (botones +/−); el zoom con rueda va por su cuenta. */
   zoomHacia(direccion: 1 | -1): void;
-  /** Fija un punto de MUNDO que la vista debe mantener centrado (la columna del jugador). Da igual llamarlo antes de que el mapa haya
-   * cargado: se aplica en cuanto se conocen el tamaño del lienzo y el del mundo. Arrastrar o hacer zoom con rueda lo suelta. */
-  centrar(puntoMundo: { x: number; y: number }, anchoMundo: number, altoMundo: number): void;
+  /** Lleva la vista a que se vean `puntos` en el hueco que dejan los `margenes` (px); si es uno solo, a su centro y a `escala` o más cerca. */
+  encuadrar(puntos: readonly { x: number; y: number }[], margenes: Margenes, escala: number): void;
   /** El tamaño del mundo (el del motor es 2.667 × 2.000). */
   fijarMundo(anchoMundo: number, altoMundo: number): void;
   /** El radio de visión del héroe, que fija el zoom máximo (y el inicial). */
   fijarRadioVision(radio: number): void;
   /** La cámara actual (para guardar la vista). */
   estado(): Camara;
-  /** ¿Sigue la vista un punto fijado con `centrar`? (hasta que se arrastra o se hace zoom con la rueda). */
-  siguiendo(): boolean;
   /** Lo que se ve del mundo ahora (u); `null` hasta que se conocen el lienzo y el mundo. */
   zonaVisible(): { minX: number; minY: number; maxX: number; maxY: number } | null;
   /** El punto del mundo bajo un evento del puntero. */
@@ -46,13 +46,10 @@ export function instalarZoomPan(
     alClicar?: (evento: PointerEvent) => void;
     /** La cámara cambió (zoom, arrastre, tamaño): hay que repintar. Agrupado por `requestAnimationFrame`. */
     alCambiar?: () => void;
-    /** Sin `camaraInicial`: el zoom de arranque como fracción de la escala de visión (por defecto, 1). */
-    factorInicial?: number;
   } = {}
 ): ControlMapa {
   const canvas = lienzo.querySelector('canvas')!;
   let camara: Camara | null = opciones.camaraInicial ?? null;
-  let foco: { x: number; y: number } | null = null;
   let mundo = { ancho: 0, alto: 0 };
   let radioVision = RADIO_VISION_POR_DEFECTO;
 
@@ -80,15 +77,15 @@ export function instalarZoomPan(
     if (canvas.width !== w) canvas.width = w;
     if (canvas.height !== h) canvas.height = h;
     const [min, max] = topes();
-    const base = camara ?? { escala: max * (opciones.factorInicial ?? 1), cx: mundo.ancho / 2, cy: mundo.alto / 2 };
-    camara = acotar(foco ? { ...base, cx: foco.x, cy: foco.y } : base, t, mundo, min, max);
+    const base = camara ?? { escala: max, cx: mundo.ancho / 2, cy: mundo.alto / 2 };
+    camara = acotar(base, t, mundo, min, max);
     fijarEscalaDeAgarre(camara.escala);
     avisar();
   }
 
   function zoomA(factor: number, focoX: number, focoY: number): void {
     if (!camara) return;
-    camara = foco ? { ...camara, escala: camara.escala * factor } : zoomHacia(camara, factor, focoX, focoY);
+    camara = zoomHacia(camara, factor, focoX, focoY);
     aplicar();
   }
 
@@ -99,27 +96,35 @@ export function instalarZoomPan(
   const onWheel = (evento: WheelEvent): void => {
     evento.preventDefault();
     evento.stopPropagation(); // el modo mapa se abre DENTRO de la pantalla del mundo: que su rueda no mueva también el zoom de debajo
-    foco = null;
     const [x, y] = desdeCentro(evento);
     zoomA(evento.deltaY < 0 ? 1.15 : 1 / 1.15, x, y);
   };
 
-  let arrastrando = false;
+  const dedos = new Map<number, { clientX: number; clientY: number }>();
   let ultimoX = 0;
   let ultimoY = 0;
   let inicioX = 0;
   let inicioY = 0;
+  let pellizcado = false;
   const onPointerDown = (evento: PointerEvent): void => {
-    arrastrando = true;
+    dedos.set(evento.pointerId, evento);
+    pellizcado = dedos.size > 1;
+    lienzo.setPointerCapture?.(evento.pointerId);
+    if (pellizcado) return;
     inicioX = ultimoX = evento.clientX;
     inicioY = ultimoY = evento.clientY;
     lienzo.classList.add('arrastrando');
-    lienzo.setPointerCapture?.(evento.pointerId);
   };
   const onPointerMove = (evento: PointerEvent): void => {
-    if (!arrastrando || !camara) return;
+    if (!dedos.has(evento.pointerId) || !camara) return;
+    if (pellizcado) {
+      const separados = (): number => { const [a, b] = [...dedos.values()]; return a && b ? Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) : 0; }, antes = separados();
+      dedos.set(evento.pointerId, evento);
+      const [a, b] = [...dedos.values()];
+      if (a && b && antes) zoomA(separados() / antes, ...desdeCentro({ clientX: (a.clientX + b.clientX) / 2, clientY: (a.clientY + b.clientY) / 2 }));
+      return;
+    }
     if (Math.hypot(evento.clientX - inicioX, evento.clientY - inicioY) < 5) return; // aún puede ser un clic
-    foco = null;
     const k = pxDeLienzo(contenedor.clientWidth, contenedor.getBoundingClientRect().width);
     camara = arrastrar(camara, (evento.clientX - ultimoX) * k, (evento.clientY - ultimoY) * k);
     ultimoX = evento.clientX;
@@ -127,16 +132,17 @@ export function instalarZoomPan(
     aplicar();
   };
   const onPointerUp = (evento: PointerEvent): void => {
-    arrastrando = false;
+    dedos.delete(evento.pointerId);
     lienzo.classList.remove('arrastrando');
     lienzo.releasePointerCapture?.(evento.pointerId);
-    if (Math.hypot(evento.clientX - inicioX, evento.clientY - inicioY) < 5) opciones.alClicar?.(evento);
+    if (evento.type === 'pointerup' && !pellizcado && Math.hypot(evento.clientX - inicioX, evento.clientY - inicioY) < 5) opciones.alClicar?.(evento);
   };
 
   contenedor.addEventListener('wheel', onWheel, { passive: false });
   lienzo.addEventListener('pointerdown', onPointerDown);
   lienzo.addEventListener('pointermove', onPointerMove);
   lienzo.addEventListener('pointerup', onPointerUp);
+  lienzo.addEventListener('pointercancel', onPointerUp);
 
   // El contenedor puede no estar maquetado aún (innerHTML recién asignado): el observer dispara en cuanto tiene tamaño y en cada cambio.
   const observer = new ResizeObserver(() => aplicar());
@@ -144,11 +150,11 @@ export function instalarZoomPan(
 
   return {
     estado: () => camara ?? { escala: 1, cx: mundo.ancho / 2, cy: mundo.alto / 2 },
-    siguiendo: () => foco !== null,
     zoomHacia: (direccion) => zoomA(direccion === 1 ? 1.4 : 1 / 1.4, 0, 0),
-    centrar: (puntoMundo, anchoMundo, altoMundo) => {
-      foco = puntoMundo;
-      mundo = { ancho: anchoMundo, alto: altoMundo };
+    encuadrar: (puntos, m, minima) => {
+      const t = tamano(), xs = puntos.map((q) => q.x), ys = puntos.map((q) => q.y), a = Math.min(...xs), b = Math.max(...xs), c = Math.min(...ys), d = Math.max(...ys);
+      const escala = puntos.length > 1 ? Math.min((t.ancho - m.izq - m.der) / (b - a + 1), (t.alto - m.arriba - m.abajo) / (d - c + 1)) : Math.max(camara?.escala ?? 0, minima);
+      camara = { escala, cx: (a + b) / 2 - (m.izq - m.der) / 2 / escala, cy: (c + d) / 2 - (m.arriba - m.abajo) / 2 / escala };
       aplicar();
     },
     fijarMundo: (anchoMundo, altoMundo) => {
@@ -189,6 +195,7 @@ export function instalarZoomPan(
       lienzo.removeEventListener('pointerdown', onPointerDown);
       lienzo.removeEventListener('pointermove', onPointerMove);
       lienzo.removeEventListener('pointerup', onPointerUp);
+      lienzo.removeEventListener('pointercancel', onPointerUp);
     },
   };
 }

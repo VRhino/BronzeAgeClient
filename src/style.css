@@ -130,14 +130,6 @@ body {
   border-color: rgba(239, 68, 68, 0.3);
 }
 
-.faction-kicker {
-  color: var(--accent-gold);
-  font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-}
-
 .faction-error {
   color: #fca5a5;
   font-size: 0.82rem;
@@ -206,41 +198,6 @@ pre#proyeccion {
   padding: 24px;
   text-align: center;
   color: var(--text-secondary);
-}
-
-.mapa-zoom {
-  position: absolute;
-  right: 16px;
-  bottom: 20px;
-  z-index: 3;
-  display: flex;
-  flex-direction: column;
-  border: 1px solid var(--border-glass);
-  border-radius: var(--radius-sm);
-  overflow: hidden;
-  background: var(--bg-glass);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-}
-
-.mapa-zoom button {
-  width: 38px;
-  height: 38px;
-  border: none;
-  background: transparent;
-  color: var(--text-primary);
-  font-size: 1.2rem;
-  cursor: var(--cursor-pulsar);
-  transition: var(--transition);
-}
-
-.mapa-zoom button:first-child {
-  border-bottom: 1px solid var(--border-glass);
-}
-
-.mapa-zoom button:hover {
-  background: rgba(255, 255, 255, 0.08);
-  color: var(--accent-gold);
 }
 
 .mapa-aviso[hidden] {
@@ -437,30 +394,6 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-/* --- Tipografía de titular --- */
-.faction-kicker {
-  font-family: var(--fuente-titulo);
-  font-weight: 600;
-  letter-spacing: 0.03em;
-}
-
-.faction-kicker {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 0.68rem;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.22em;
-  color: var(--oro);
-}
-.faction-kicker::before {
-  content: "";
-  width: 14px;
-  height: 2px;
-  background: var(--bronce);
-}
-
 /* --- Botones --- */
 .btn-primary {
   font-family: var(--fuente-titulo);
@@ -487,8 +420,7 @@ body {
   box-shadow: inset 0 2px 5px rgba(60, 40, 12, 0.5), 0 1px 0 var(--tinta);
 }
 
-.btn-secondary,
-.mapa-zoom button {
+.btn-secondary {
   font-family: 'Inter', system-ui, sans-serif;
   background: linear-gradient(180deg, #241c14, #17110c);
   border: 1px solid var(--bronce-osc);
@@ -496,8 +428,7 @@ body {
   box-shadow: inset 0 1px 0 rgba(241, 220, 174, 0.08);
   transition: var(--transition);
 }
-.btn-secondary:hover,
-.mapa-zoom button:hover {
+.btn-secondary:hover {
   border-color: var(--bronce);
   color: var(--oro-claro);
   background: linear-gradient(180deg, #322618, #201811);
@@ -523,13 +454,6 @@ body {
 }
 
 /* --- PANTALLA MAPA --- */
-.mapa-zoom {
-  background: linear-gradient(180deg, var(--marco-bg-alt), var(--marco-bg));
-  border: 1px solid var(--bronce);
-  box-shadow: var(--placa-sutil);
-}
-.mapa-zoom button { color: var(--pergamino); }
-.mapa-zoom button:first-child { border-bottom: 1px solid var(--bronce-osc); }
 .mapa-avatar {
   background: radial-gradient(circle at 35% 30%, var(--oro-claro), var(--oro) 55%, #8a6531);
   border: 2px solid #6b4a29;
@@ -621,7 +545,6 @@ kbd {
   height: 100vh;
   z-index: 40;
 }
-.mapa-interior-cerrar { position: absolute; top: 14px; right: 16px; z-index: 3; }
 
 /* Campamento: la planta ocupa el centro como el trazado de una plaza, con su leyenda debajo. */
 .interior-lienzo { background: #93c26b; }
@@ -658,7 +581,9 @@ kbd {
 .ciudad-texto small { font-size: 0.7rem; font-weight: 400; color: var(--text-secondary, #b9a98a); opacity: 0.8; }
 
 /* --- Pueblos y aldea agrícola --- */
-.mapa-eleccion { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); z-index: 4; max-width: min(560px, calc(100% - 32px)); padding: 8px 14px; background: rgba(20, 16, 12, 0.92); border: 1px solid var(--oro); border-radius: 4px; color: var(--pergamino); font-size: 0.85rem; text-align: center; }
+.mapa-eleccion { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); z-index: 4; width: max-content; max-width: min(560px, calc(100% - 32px)); }
+.mapa-eleccion > p { padding: 8px 14px; }
+.mapa-eleccion .faction-error { padding-top: 0; color: #8f2413; font-size: inherit; }
 .mapa-eleccion .faction-error:empty { display: none; }
 .mapa-interior:has(.mapa-eleccion) canvas { cursor: var(--cursor-colocar); }
 .eleccion-carta { position: absolute; z-index: 5; width: 340px; max-width: calc(100% - 16px); }
@@ -865,8 +790,6 @@ body:has(.asent-ocupacion:not([hidden])) .eleccion-clic { top: calc(var(--pie-fi
 /* Las ventanas de la plaza: a media pantalla, junto a la columna izquierda y entre la barra de arriba y la de abajo, sin tapar el resto de la
    ciudad (se sigue viendo y se puede tocar). Una sola abierta; se cierra con ✕, Esc o su icono del riel. Mercado y Reclutamiento van más
    anchas; la subida de nivel, más estrecha. */
-.asent-ventana-cerrar { flex: none; width: 30px; height: 30px; background: rgba(20, 15, 10, 0.9); border: 1px solid var(--bronce-osc); border-radius: 3px; color: var(--oro); cursor: var(--cursor-pulsar); }
-.asent-ventana-cerrar:hover { border-color: var(--oro); color: var(--oro-claro); }
 /* Arriba, la barra va apretada siempre (cabe en una fila desde ~1600 px de ancho con 8 recursos), y algo más en pantallas medianas. */
 .plaza-3d .asent-pie { gap: 16px 6px; }
 .plaza-3d .asent-pie-grupo { padding: 5px 5px 11px; }
@@ -905,38 +828,10 @@ body:has(.asent-ocupacion:not([hidden])) .eleccion-clic { top: calc(var(--pie-fi
    ===================================================================================== */
 .plaza-3d.sin-3d .asent-mapa { display: grid; place-items: center; }
 
-/* Botón de capas del mapa (0.109.0), encima del zoom: nombres de los nodos; en el modo mapa también fertilidad y parcelas de bosque. */
-.mapa-capas { position: absolute; right: 16px; bottom: 108px; z-index: 3; }
-/* Zoom del mundo con botones, solo en el móvil (encima del de capas); en el resto, la rueda */
+/* Zoom del mundo con botones, solo en el móvil; en el resto, la rueda */
 .mapa-zoom-movil { display: none; position: absolute; left: 16px; bottom: 64px; z-index: 3; flex-direction: column; gap: 4px; }
 .mapa-zoom-movil button { width: 40px; height: 40px; padding: 0; border: 0; border-radius: 3px; color: #fff0cc; background: linear-gradient(#7a5227, #4c3014); box-shadow: 0 0 0 1px #1a1008, 0 0 0 2px #a9793f; font-size: 1.4rem; line-height: 1; cursor: var(--cursor-pulsar); }
 .mapa-zoom-movil button:disabled { opacity: 0.4; }
-.mapa-capas-boton {
-  width: 40px; height: 40px; display: grid; place-items: center; cursor: var(--cursor-pulsar); border-radius: 3px;
-  background: linear-gradient(180deg, var(--marco-bg-alt), var(--marco-bg)); border: 1px solid var(--bronce); color: var(--pergamino);
-  box-shadow: var(--placa-sutil); transition: var(--transition);
-}
-.mapa-capas-boton:hover, .mapa-capas-boton.activo { color: var(--oro-claro); border-color: var(--oro); }
-.mapa-capas-lista {
-  position: absolute; right: 48px; bottom: 0; width: 248px; max-height: calc(100vh - 220px); overflow-y: auto;
-  display: flex; flex-direction: column; gap: 6px; padding: 10px 12px;
-  background: linear-gradient(180deg, var(--marco-bg-alt), var(--marco-bg)); border: 1px solid var(--bronce); border-radius: 3px;
-  box-shadow: var(--placa-sutil); color: var(--pergamino); font-size: 0.82rem;
-}
-.mapa-capas-lista[hidden] { display: none; }
-.mapa-capas-fila { display: flex; align-items: center; gap: 8px; cursor: var(--cursor-pulsar); padding: 3px 0; }
-.mapa-capas-fila input { accent-color: var(--oro); width: 15px; height: 15px; margin: 0; }
-.mapa-capas-leyenda { display: flex; flex-direction: column; gap: 4px; padding: 0 0 4px 23px; }
-.mapa-capas-leyenda[hidden] { display: none; }
-.mapa-capas-rampa { position: relative; display: block; height: 9px; border-radius: 2px; border: 1px solid var(--bronce-osc); }
-.mapa-capas-rampa i { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; background: var(--pergamino); }
-.mapa-capas-extremos { display: flex; justify-content: space-between; gap: 6px; font-size: 0.7rem; color: var(--text-secondary); }
-.mapa-capas-muestra { display: flex; align-items: center; gap: 7px; font-size: 0.74rem; }
-.mapa-capas-muestra i { width: 11px; height: 11px; border-radius: 50%; border: 1.5px solid var(--c); background: color-mix(in srgb, var(--c) 45%, transparent); }
-.mapa-capas-nota { margin: 0; font-size: 0.7rem; color: var(--text-secondary); }
-/* La fertilidad, una casilla por cultivo desbloqueado (0.192.0; antes, 0.190.0, unos botones en la leyenda): cada uno tiene su tierra buena. */
-.mapa-capas-fertilidad { display: flex; flex-direction: column; }
-.mapa-capas-fila-icono { display: inline-block; width: 1.3em; text-align: center; margin-right: 3px; }
 
 /* Diplomacia: el constructor de la propuesta y el panel derecho (0.143.0) */
 .propuesta { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border: 1px solid var(--bronce-osc); border-radius: 4px; background: rgba(0, 0, 0, 0.22); }
@@ -1016,8 +911,6 @@ body:has(.asent-ocupacion:not([hidden])) .eleccion-clic { top: calc(var(--pie-fi
 .plano-avanzada .plano-edificio { fill: #d8c29b; stroke: #3c2f20; stroke-width: 0.4; }
 .plano-avanzada .plano-edificio.caido { fill: #6f655a; }
 
-.mapa-screen > .mapa-capas { left: 16px; right: auto; bottom: 16px; }
-.mapa-screen > .mapa-capas .mapa-capas-lista { left: 48px; right: auto; }
 
 /* Plaza, campamento, pueblos y avanzadas en un móvil apaisado (667×375 / 844×390, pantalla completa): todo el HUD pensado para escritorio se
    reduce de golpe con `zoom` (Víctor, 2026-11-17), en vez de rehacer cada medida. */
@@ -1038,8 +931,7 @@ body:has(.asent-ocupacion:not([hidden])) .eleccion-clic { top: calc(var(--pie-fi
   }
   /* con el zoom, 100vw y 100vh quedarían al 60 %: el mundo se estira a la pantalla con los bordes */
   .mapa-interior { zoom: 1.6667; } /* va dentro de una pantalla que ya está al 60 % */
-  .mapa-screen { right: 0; bottom: 0; width: auto; height: auto; --vh6: calc(100vh / 0.6); }
-  .mapa-screen > .mapa-capas .mapa-capas-lista { max-height: calc(var(--vh6) - 76px); scrollbar-width: none; }
+  .mapa-screen { right: 0; bottom: 0; width: auto; height: auto; }
   .mapa-screen > .mapa-zoom-movil { display: flex; }
 }
 

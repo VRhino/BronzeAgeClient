@@ -26,7 +26,7 @@ const { historialDeAvisos, procesar } = await import('../src/ui/avisos');
 const { produce, nivelAlcanzadoEnLaFaccion, cultivosPosibles, sitiosDeLaPlaza, capaQueFalta } = await import('../src/ui/pueblos');
 const { sitiosDeAldea, fertilidadEn } = await import('../src/mundo/fertilidad');
 const { mapaDesdeArtefacto } = await import('../src/mundo/artefacto');
-const { htmlCapas, htmlVista } = await import('../src/ui/capasMapa');
+const { htmlVista } = await import('../src/ui/capasMapa');
 const { cultivoDeLaCapa, fijarCapa, fijarCultivoDeLaCapa } = await import('../src/mundo/capasDelMapa');
 
 beforeAll(async () => {
@@ -138,26 +138,16 @@ describe('la tierra de la cebada y del sésamo', () => {
 describe('la capa de fertilidad, por cultivo', () => {
   test('una casilla por cultivo desbloqueado, y se recuerda el elegido (0.192.0)', () => {
     const cinco = ['trigo', 'vid', 'oliva', 'cebada', 'sesamo'] as const;
-    const html = htmlCapas(0.3, cinco);
-    expect([...html.matchAll(/data-capa-fertilidad=/g)]).toHaveLength(5);
+    expect([...htmlVista(0.3, cinco).matchAll(/data-ver-cultivo=/g)]).toHaveLength(5);
     fijarCultivoDeLaCapa('sesamo');
     expect(cultivoDeLaCapa()).toBe('sesamo');
     fijarCapa('fertilidad', true);
-    expect(htmlCapas(0.3, cinco)).toContain('data-capa-fertilidad="sesamo" checked');
-    // sin el sésamo desbloqueado no sale su casilla, y la capa pinta el trigo
-    expect(htmlCapas(0.3, ['trigo', 'vid'])).not.toContain('data-capa-fertilidad="sesamo"');
-    expect(htmlCapas(0.3, ['trigo', 'vid'])).toContain('data-capa-fertilidad="trigo" checked');
-    // la ventana «Vista» del mundo enseña lo mismo
     expect(htmlVista(0.3, cinco)).toContain('data-ver-cultivo="sesamo" aria-pressed="true"');
+    // sin el sésamo desbloqueado no sale, y la capa pinta el trigo
+    expect(htmlVista(0.3, ['trigo', 'vid'])).not.toContain('data-ver-cultivo="sesamo"');
     expect(htmlVista(0.3, ['trigo', 'vid'])).toContain('data-ver-cultivo="trigo" aria-pressed="true"');
     fijarCapa('fertilidad', false);
     fijarCultivoDeLaCapa('trigo');
-  });
-
-  test('de serie, solo el trigo', () => {
-    const html = htmlCapas(0.3);
-    expect([...html.matchAll(/data-capa-fertilidad=/g)]).toHaveLength(1);
-    expect(html).toContain('Fertilidad del trigo');
   });
 });
 

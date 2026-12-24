@@ -15,7 +15,7 @@ escalas y la cámara se decidieron con la mesa de escalas 3D del motor (`Conside
   cosas bajo el clic, primero se elige una en una lista (0.93.0, ver «Selección»).
 - **La altura se dibuja tal cual**, la del paquete de relieve. La exageración vive en el generador; así las pendientes que se ven son las que
   usa el servidor para decidir por dónde se anda.
-- **La niebla sigue siendo una regla.** Cada capa conserva su lado de la niebla, como en `render.ts`: lo que hoy va debajo (suelo, bosque,
+- **La niebla sigue siendo una regla.** Cada capa conserva su lado de la niebla: lo que hoy va debajo (suelo, bosque,
   ríos, caminos, fronteras ajenas, plazas recordadas) se oscurece en el sombreado con los tres estados (sin ver, recordado, visible); lo
   propio y lo que se ve ahora va encima. La rejilla es la de `proyeccion.exploracion` (celdas de 5 u, 534 × 400).
 
@@ -81,7 +81,7 @@ del héroe solo (`radioDeVision`); el 3D tiene que seguir a la de la columna. El
    fronteras y caminos.
 4. **Lo ajeno y lo que falta (hecho, 0.64.0):** columnas avistadas, caravanas, bandidos, alijos, batallas y formaciones; Miradas; nombres y
    selección; la vista previa de fundación. La elección del sitio de una aldea o de una avanzada sigue en el modo mapa, que es 2D.
-5. **Cierre (hecho, 0.65.0):** se retira el pintor 2D del modo mundo (`render.ts` sigue para el modo mapa y `#/legacy`), una pasada de
+5. **Cierre (hecho, 0.65.0):** se retira el pintor 2D del modo mundo (el 2D sigue para el modo mapa y `#/legacy`), una pasada de
    rendimiento y la documentación. La rama ya pinta todo lo que pintaba el 2D; su paso a `main` lo decide el autor.
 
 ## El paquete de relieve
@@ -110,7 +110,7 @@ y la tesela va con zstd. La semilla 42 ocupa 8,6 MB.
   y especies de árbol»). Bajo el agua, el fondo: de arena junto a la orilla a oscuro donde cubre mucho; el agua es una
   lámina aparte (ver «El agua»).
 - **Niebla.** La rejilla de `proyeccion.exploracion` es una textura (rojo: explorado; verde: se ve ahora) que el sombreado del suelo mezcla con
-  el color de `NIEBLA` (`paletas.ts`) con sus tres alfas, igual que `render.ts`. La columna propia, la ruta y el destino van encima.
+  el color de `NIEBLA` (`paletas.ts`) con sus tres alfas. La columna propia, la ruta y el destino van encima.
 - **Cámara.** `distanciaDeEncuadre` busca la distancia a la que el círculo de «en pantalla» cabe entero en la pantalla con la inclinación de
   ahora; desde arriba es el lado corto, como en el 2D. La cámara no baja del suelo.
 - **Clic.** Un rayo desde la cámara avanza hasta tocar el relieve. La vista da el centro de todo lo que tiene ese punto en su zona de clic (lo
@@ -194,7 +194,7 @@ suelo, luego el paisaje, los árboles y la vegetación baja. Lo que se aleja se 
   disponible en su plaza o la que espera en una parada no se ven (Víctor, 2026-11-03: el acarreo, hasta que sale lleno). Igual en el modo mapa.
 - **Aedas itinerantes** (0.169.0): el que va de camino, a pie (manto claro con banda ocre, la capucha a la espalda, bastón y lira de bronce)
   con su burro de alforjas al lado (`figurasDeAeda`), y encima su marca con su nombre (lo pone el cliente, `mundo/aedas.ts`). Andan su
-  plan como una columna ajena. El parado en una plaza no se pinta dentro: la marca de la plaza lleva su dibujo. En el modo mapa, una lira.
+  plan como una columna ajena. El parado en una plaza no se pinta dentro: la marca de la plaza lleva su dibujo. En el modo mapa, su figura, junto a la plaza si está parado en ella.
 - **Bandidos, alijos y batallas** son maquetas, encima de la niebla:
   - bandidos: tiendas oscuras en corro, más cuanto más nivel, con su hoguera y su bandera roja;
   - alijo: fardos y un cofre con el oro;
@@ -228,7 +228,7 @@ El modo mundo ya no pasa por el lienzo `#mapa` ni por la cámara 2D. Se quitaron
 - el parámetro `modoMundo` de `pintarTerreno` (`render.ts`);
 - las baldosas del suelo de `mundo/pintarArtefacto.ts`.
 
-`render.ts` sigue pintando el modo mapa y la ruta de depuración `#/legacy` (el mundo entero en 2D).
+El modo mapa y la ruta de depuración `#/legacy` (el mundo entero en 2D) los pinta `src/mapa/` desde 0.271.115.
 
 ## Rendimiento (fase 5)
 
@@ -272,12 +272,11 @@ casi 1 u.
 
 ## Capas que se ponen y quitan (0.109.0)
 
-Pedido de Víctor del 2026-11-03. En el modo mapa, encima del zoom, hay un botón de capas (`ui/capasMapa.ts`) que abre una lista de casillas; en el mundo es la ventana «Vista». Lo marcado se
-recuerda en este navegador (`bronzeage.capas`, `mundo/capasDelMapa.ts`) y vale para las dos pantallas.
+Pedido de Víctor del 2026-11-03. En el mundo es la ventana «Vista» (`ui/capasMapa.ts`; se recuerda en este navegador, `bronzeage.capas`, `mundo/capasDelMapa.ts`). Desde 0.271.115 el modo mapa
+tiene las suyas, en sellos (`mapa/capas.ts`, `bronzeage.mapa.capas`): están en `docs/Diseno_Interfaz.md`, «El mapa grande».
 
-- **Nombres de los nodos** (modo mundo y modo mapa; puestos de serie). Quitados, en el 3D no se ponen los nombres de los nodos cercanos, salvo
-  los de la zona de la vista previa de fundar, que son parte de ella. En el modo mapa se quitan los que salen de cerca bajo cada icono.
-- **Fertilidad del suelo** (solo modo mapa). El raster `fertilidad` del artefacto (celdas de 4 u) en una capa de color: de óxido a ocre por
+- **Nombres de los nodos** (de serie). Quitados, en el 3D no se ponen los nombres de los nodos cercanos, salvo los de la zona de la vista previa de fundar, que son parte de ella.
+- **Fertilidad del suelo**. El raster `fertilidad` del artefacto (celdas de 4 u) en una capa de color: de óxido a ocre por
   debajo de la fertilidad mínima de la aldea agrícola (`reglasDeAldea`, 0,3 sin datos) y, desde ella, de paja a verde hondo. El salto de color
   en el corte es a propósito: se ve dónde cabe una aldea. La leyenda lleva la rampa con el corte marcado. El agua va sin color.
   **Desde 0.192.0** (Víctor, 2026-11-10) va **una casilla por cultivo** («Fertilidad del trigo», «de la vid», «del olivo», «de la cebada»,

@@ -3,7 +3,7 @@ import type { ProyeccionJugador } from '../apiCliente';
 import { dibujoA, medidaDe } from '../dibujos/dibujos';
 import { relacionCon } from '../mundo/relacion';
 import { caminoSabido } from '../mundo/tiempoDeMarcha';
-import { pintarTerreno } from '../render';
+import { pintarFondo } from '../mapa/pintar';
 import type { Caravana } from '../tiposDominio';
 import { estadoCliente } from './estadoCliente';
 import { datosCiudad } from './etiquetaCiudad';
@@ -55,7 +55,7 @@ interface Marca { el: HTMLElement; donde: Punto; id: string; plaza?: string; anc
 interface Tramo { linea: Punto[]; elegida: boolean; mal: boolean; posible: boolean; letrero?: HTMLElement }
 
 /** Un camino para dibujarlo: sin los puntos que apenas se apartan de los de al lado y con los codos de la rejilla redondeados. */
-function aligerar(l: Punto[]): Punto[] {
+export function aligerar(l: Punto[]): Punto[] {
   let q = l.filter((_, i) => !i || i === l.length - 1 || i % 3 === 0);
   for (let n = 0; n < 6; n++) q = q.map((x, i) => (i && i < q.length - 1 ? { x: (q[i - 1]!.x + 2 * x.x + q[i + 1]!.x) / 4, y: (q[i - 1]!.y + 2 * x.y + q[i + 1]!.y) / 4 } : x));
   return q;
@@ -239,9 +239,10 @@ function montar(ventana: HTMLElement): NonNullable<typeof mesa> {
     suelo.width = Math.round(w * 1.5);
     suelo.height = Math.round(h * 1.5);
     ctx.setTransform(1, 0, 0, 1, -x * cam.k, -y * cam.k);
-    pintarTerreno(ctx, mapa, p, cam.k, false, { soloSuelo: true });
+    const falta = pintarFondo(ctx, mapa, p, cam.k);
     pintado = { x, y, k: cam.k, niebla };
     situarSuelo();
+    if (falta) requestAnimationFrame(() => { pintado = null; pintarSuelo(); });
   }
   function situarSuelo(): void {
     if (!pintado) return;
