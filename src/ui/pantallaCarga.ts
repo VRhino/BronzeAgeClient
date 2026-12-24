@@ -1,6 +1,6 @@
 // PANTALLA DE CARGA (Víctor, 2026-11-02): entre la vista del mundo y las de dentro (plaza, campamento, pueblo), y al entrar en la partida, una
-// imagen a pantalla completa con un consejo del juego en el cuarto inferior (centrado, sobre un fondo opaco que se aclara hacia las orillas) y la
-// barra de carga abajo. Es todo del cliente: el motor no sabe nada de esto.
+// imagen a pantalla completa con un consejo del juego en un rollo y, abajo, tu héroe andando sobre la barra hacia adonde vas. Es todo del cliente: el
+// motor no sabe nada de esto. Su CSS, `estilos/entrada.css`.
 //
 // Los consejos y sus imágenes viven en un archivo del cliente, `public/carga/consejos.json` (se sirve en `<base>/carga/consejos.json`), que se lee
 // en tiempo de ejecución: se puede cambiar sin recompilar, y lo edita la página «Consejos de carga» del cliente de administración. Su forma está en
@@ -9,8 +9,11 @@
 // La pantalla se abre al cambiar de vista (`abrirCarga`) y se cierra cuando la vista nueva está pintada (`cerrarCarga`), con un mínimo para que
 // dé tiempo a leer el consejo y un máximo por si la vista no avisa nunca.
 
-/** Las vistas a las que se entra con pantalla de carga. Un consejo dice en cuáles sale (`vistas`; sin ninguna, en todas). */
-export type VistaDeCarga = 'mundo' | 'asentamiento' | 'campamento' | 'pueblo';
+import { dibujo } from '../dibujos/dibujos';
+import { escapar, heroe } from './piezas';
+
+/** Las vistas a las que se entra con pantalla de carga. Un consejo dice en cuáles sale (`vistas`; sin ninguna, en todas); los de una avanzada son los de los pueblos. */
+export type VistaDeCarga = 'mundo' | 'asentamiento' | 'campamento' | 'pueblo' | 'avanzada';
 
 export interface Consejo {
   id: string;
@@ -80,27 +83,27 @@ export function elegirConsejo(c: CatalogoDeCarga, vista: VistaDeCarga | null, az
 interface Abierta {
   el: HTMLElement;
   desde: number;
-  barra: HTMLElement;
   reloj: ReturnType<typeof setInterval>;
   tope: ReturnType<typeof setTimeout>;
   cerrando: boolean;
 }
 let abierta: Abierta | null = null;
 
-const escapar = (s: string): string => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
+const META: Record<VistaDeCarga, string> = { mundo: 'viaje', asentamiento: 'ciudad4', campamento: 'mercenarios', pueblo: 'o-aldea', avanzada: 'o-avanzada' };
 
 /** ¿Hay una pantalla de carga a la vista? */
 export const cargaAbierta = (): boolean => abierta !== null && !abierta.cerrando;
 
 /**
  * Abre la pantalla de carga hacia una vista (`null`: entrar en la partida, sale cualquier consejo). `titulo` es lo que se lee sobre la barra
- * («Entrando en Pesinunte»); `escena`, el HTML que ocupa el sitio de la imagen (los dos bandos, al entrar en una batalla). Si ya hay una abierta,
- * solo cambia el título: el consejo no salta a mitad de lectura.
+ * («Entrando en Pesinunte»); `clase` y `color`, los de tu héroe, que anda sobre ella; `escena`, el HTML que ocupa el sitio de la imagen (los dos bandos, al entrar en una batalla). Si ya hay una abierta,
+ * solo cambian el título y quién anda: el consejo no salta a mitad de lectura.
  */
-export function abrirCarga(vista: VistaDeCarga | null, titulo: string, escena = ''): void {
+export function abrirCarga(vista: VistaDeCarga | null, titulo: string, { clase, color }: { clase: string; color: string }, escena = ''): void {
+  const quien = `<span style="--faccion:${color}">${heroe(clase, 92, 'y')}</span>`;
   if (abierta && !abierta.cerrando) {
-    const t = abierta.el.querySelector('.carga-titulo');
-    if (t) t.textContent = titulo;
+    abierta.el.querySelector('h1')!.textContent = titulo;
+    abierta.el.querySelector('.carga-anda')!.innerHTML = quien;
     return;
   }
   if (abierta) quitar(abierta);
@@ -109,21 +112,20 @@ export function abrirCarga(vista: VistaDeCarga | null, titulo: string, escena = 
   el.setAttribute('role', 'status');
   el.setAttribute('aria-live', 'polite');
   el.innerHTML = `<div class="carga-imagen"></div><div class="carga-velo"></div>${escena && `<div class="carga-escena">${escena}</div>`}
-    <div class="carga-consejo" hidden><span class="carga-kicker">Consejo</span><p class="carga-texto"></p></div>
-    <div class="carga-pie"><span class="carga-titulo">${escapar(titulo)}</span><div class="carga-barra" role="progressbar" aria-valuemin="0" aria-valuemax="100"><i></i></div></div>`;
+    <div class="carga-pie"><h1>${escapar(titulo)}</h1><blockquote class="ent-rollo carga-consejo" hidden><div><h2>Consejo</h2><p></p></div></blockquote>
+      <div class="carga-camino" role="progressbar" aria-valuemin="0" aria-valuemax="100"><span class="carga-via"><i></i></span><span class="carga-anda">${quien}</span><span class="carga-meta">${dibujo(escena ? 'batalla' : META[vista ?? 'asentamiento'])}</span></div></div>`;
   document.body.appendChild(el);
-  const barra = el.querySelector<HTMLElement>('.carga-barra i')!;
   const desde = performance.now();
   // La barra avanza sola hacia el 90 % mientras se espera (no se sabe cuánto falta); al terminar, se llena.
   const reloj = setInterval(() => {
     const t = (performance.now() - desde) / 1000;
-    poner(barra, 90 * (1 - Math.exp(-t / 1.6)));
+    poner(el, 90 * (1 - Math.exp(-t / 1.6)));
   }, 80);
   const tope = setTimeout(() => cerrarCarga(), MAXIMO_MS);
-  abierta = { el, desde, barra, reloj, tope, cerrando: false };
+  abierta = { el, desde, reloj, tope, cerrando: false };
   const pintarConsejo = (c: CatalogoDeCarga | null): void => {
     if (!c || abierta?.el !== el) return;
-    const consejo = elegirConsejo(c, vista);
+    const consejo = elegirConsejo(c, vista === 'avanzada' ? 'pueblo' : vista);
     const imagen = !escena && consejo?.imagen ? c.imagenes[consejo.imagen] : undefined;
     if (imagen) {
       const fondo = el.querySelector<HTMLElement>('.carga-imagen')!;
@@ -133,7 +135,7 @@ export function abrirCarga(vista: VistaDeCarga | null, titulo: string, escena = 
       if (imagen.descripcion) fondo.setAttribute('aria-label', imagen.descripcion);
     }
     if (consejo) {
-      el.querySelector('.carga-texto')!.textContent = consejo.texto;
+      el.querySelector('.carga-consejo p')!.textContent = consejo.texto;
       el.querySelector<HTMLElement>('.carga-consejo')!.hidden = false;
     }
   };
@@ -141,9 +143,10 @@ export function abrirCarga(vista: VistaDeCarga | null, titulo: string, escena = 
   else void cargarCatalogoDeCarga().then(pintarConsejo);
 }
 
-function poner(barra: HTMLElement, pct: number): void {
-  barra.style.width = `${pct.toFixed(1)}%`;
-  barra.parentElement?.setAttribute('aria-valuenow', String(Math.round(pct)));
+function poner(el: HTMLElement, pct: number): void {
+  const camino = el.querySelector<HTMLElement>('.carga-camino')!;
+  camino.style.setProperty('--v', `${pct.toFixed(1)}%`);
+  camino.setAttribute('aria-valuenow', String(Math.round(pct)));
 }
 
 function quitar(a: Abierta): void {
@@ -162,7 +165,7 @@ export function cerrarCarga(): void {
   const espera = Math.max(0, MINIMO_MS - (performance.now() - a.desde));
   setTimeout(() => {
     clearInterval(a.reloj);
-    poner(a.barra, 100);
+    poner(a.el, 100);
     setTimeout(() => {
       a.el.classList.add('saliendo');
       setTimeout(() => quitar(a), SALIDA_MS);

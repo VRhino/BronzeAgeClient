@@ -461,7 +461,7 @@ export interface PartidaListada {
   nombre?: string;
   estado: string;
   membresia: { jugadorId: string } | null;
-  heroe: { id: string; nombre: string; nivel: number; faccion: { id: string; nombre: string; emblemaId: string; colorEmblemaId: string; /** El sigilo completo de su Facción (backend, a petición); mientras no llegue se dibuja solo el símbolo. */ sigilo?: Sigilo } | null } | null;
+  heroe: { id: string; nombre: string; nivel: number; clase: string; faccion: { id: string; nombre: string; emblemaId: string; colorEmblemaId: string; /** El sigilo completo de su Facción (backend, a petición); mientras no llegue se dibuja solo el símbolo. */ sigilo?: Sigilo } | null } | null;
 }
 
 /** El motor tiene una sola partida: la del servidor. Su tarjeta lleva el héroe si la cuenta ya tiene uno. */
@@ -498,7 +498,7 @@ export async function listarPartidas(): Promise<PartidaListada[]> {
         const f = p.facciones.find((x) => x.id === p.faccionId) ?? p.directorioFacciones?.find((x) => x.id === p.faccionId);
         const faccion = f ? { id: f.id, nombre: f.nombre, emblemaId: f.sigilo.emblemaId, colorEmblemaId: f.sigilo.colorEmblemaId, sigilo: f.sigilo }
           : p.faccionId ? { id: p.faccionId, nombre: 'Facción', emblemaId: '', colorEmblemaId: '' } : null;
-        return { id: p.heroeId, nombre: p.heroe.displayName, nivel: p.heroe.nivel, faccion };
+        return { id: p.heroeId, nombre: p.heroe.displayName, nivel: p.heroe.nivel, clase: p.heroe.classDefinitionId, faccion };
       })()
     : null;
   return [{ gameId: PARTIDA, nombre: 'Mundo', estado: 'activa', membresia: { jugadorId: cuentaIdMemoria ?? usuarioMemoria ?? '' }, heroe }];

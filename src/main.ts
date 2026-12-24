@@ -49,7 +49,7 @@ import {
   type ProyeccionJugador,
   type RespuestaComando,
 } from './apiCliente';
-import { montarEleccionCampamento } from './ui/eleccionCampamento';
+import { montarNacer } from './ui/nacer';
 import { nombreDeCampamento } from './mundo/analisisCampamento';
 import { bandidosEnElMapa } from './mundo/bandidos';
 import { enLaPuerta, salidaDe, type LugarDeSalida } from './ui/salidaLogica';
@@ -230,12 +230,11 @@ const HEROE_PROVISIONAL: Omit<ParamsCrearHeroe, 'displayName' | 'campamentoId' |
 };
 
 /** Pantalla HÉROE: se llega con `sinHeroe` (membresía sin héroe; el backend no admite otro comando que `crearHeroe`). Se elige el campamento de
- * mercenarios donde nace (Doc 1.3) sobre el mapa del mundo, con lo que tiene alrededor (`ui/eleccionCampamento.ts`), y se le pone nombre. */
+ * mercenarios donde nace (Doc 1.3) sobre el mapa del mundo, con lo que tiene alrededor (`ui/nacer.ts`), y se le pone nombre. */
 function montarHeroe(): void {
-  app.innerHTML = `<div class="elegir-raiz"></div><div class="elegir-pie"><button id="btn-partidas" class="text-link" type="button">Cambiar de partida</button> <button id="btn-logout" class="text-link" type="button">Cerrar sesión</button></div>`;
-  document.querySelector('#btn-partidas')?.addEventListener('click', () => volverALasPartidas());
-  document.querySelector('#btn-logout')?.addEventListener('click', () => cerrarSesionYVolverALogin());
-  limpiarPantalla = montarEleccionCampamento(app.querySelector<HTMLElement>('.elegir-raiz')!, {
+  app.innerHTML = '<div></div>';
+  limpiarPantalla = montarNacer(app.firstElementChild as HTMLElement, {
+    partida: estadoCliente.nombrePartidaActiva,
     campamentos: campamentosParaElegir,
     mapa: obtenerMapa(estadoCliente.gameIdActivo, ''),
     edificiosMilitares: () => edificiosMilitaresDeCampamento(),
@@ -244,7 +243,7 @@ function montarHeroe(): void {
     clases: () => clasesDeHeroe(),
     objetos: () => catalogoDeObjetos()?.objetos ?? null,
     crear: (nombre, campamentoId, clase) => crearHeroe({ ...HEROE_PROVISIONAL, displayName: nombre, campamentoId, classDefinitionId: clase }),
-    escapar: escaparHtml,
+    otraPartida: () => void volverALasPartidas(),
     alCargarDatos: (f) => { edificiosMilitaresDeCampamento(f); tropasReclutables(f); catalogoDeTecnologia(f); clasesDeHeroe(f); catalogoDeObjetos(f); },
   });
 }
@@ -1387,11 +1386,7 @@ let vista3dActiva: VistaMundo3D | null = null;
 async function alternarPantallaCompleta(): Promise<void> {
   try {
     if (document.fullscreenElement) await document.exitFullscreen();
-    else {
-      await document.documentElement.requestFullscreen();
-      // en Android, ya en pantalla completa, se puede fijar el horizontal; donde no, se ignora
-      await (screen.orientation as ScreenOrientation & { lock?: (o: string) => Promise<void> }).lock?.('landscape').catch(() => {});
-    }
+    else await document.documentElement.requestFullscreen();
   } catch { /* el navegador la puede negar (sin gesto, iframe): no pasa nada */ }
 }
 
@@ -1629,7 +1624,7 @@ function alternarVistaMapa(abrir: boolean = !vistaMapaAbierta, centro?: { x: num
   pantalla.querySelector('.mapa-interior')?.remove();
   // Desde dentro el mapa estaba en pausa: la pantalla de carga tapa lo visto la última vez hasta que llega lo de ahora (sin saltos).
   cargaDelMapa = abrir && pantallaMontada !== 'mapa';
-  if (cargaDelMapa) abrirCarga('mundo', 'Abriendo el mapa');
+  if (cargaDelMapa) cargar('mundo', 'Abriendo el mapa');
   if (abrir) {
     pantalla.insertAdjacentHTML('beforeend', `<div class="mapa-screen mapa-interior">
       <div class="mapa-lienzo"><canvas id="mapa-interior"></canvas></div>
@@ -2608,8 +2603,8 @@ function cablearTooltipEdificios(contenedor: HTMLElement): void {
 }
 
 function renderVistaLogin(errorMensaje?: string): void {
-  // el acceso no pasa por `montar` (el cierre de sesión lo pinta directo): aquí se suelta la pantalla completa y la orientación fijada
-  ajustarOrientacion('login');
+  // al cerrar sesión, el móvil sale de la pantalla completa
+  if (document.fullscreenElement) void document.exitFullscreen().catch(() => {});
   montarAcceso(app, {
     registrar: (nick, clave, codigo) => registrarCuenta(nick, clave, codigo),
     entrar: async (nick, clave) => {
@@ -2635,7 +2630,6 @@ function montarPantallaPartidas(): void {
     previa: cargarSesionLocal()?.gameId ?? '',
     cerrarSesion: () => cerrarSesionYVolverALogin(),
     mensajeError,
-    escapar: escaparHtml,
     entrar: async (partida) => {
       if (!partida.membresia) {
         try { await unirseAPartida(partida.gameId); } catch (err) { if (!(err instanceof ApiError) || err.status !== 409) throw err; }
@@ -2802,31 +2796,6 @@ function pantallaActual(): Pantalla {
   return 'mapa';
 }
 
-/** El aviso de «gira el móvil»: lo enseña el CSS solo en un móvil en vertical y solo con la clase `en-juego` (todo menos el acceso y las partidas). */
-function asegurarAvisoHorizontal(): void {
-  if (document.querySelector('.pide-horizontal')) return;
-  const aviso = document.createElement('div');
-  aviso.className = 'pide-horizontal';
-  aviso.innerHTML = '<div class="pide-icono" aria-hidden="true">📱</div><strong>Gira el móvil</strong><span>El juego se ve en horizontal. Ponlo apaisado para continuar.</span><button type="button" class="btn-primary pide-pantalla-completa">Pantalla completa</button>';
-  aviso.querySelector('.pide-pantalla-completa')?.addEventListener('click', () => { if (!document.fullscreenElement) void alternarPantallaCompleta(); });
-  document.body.appendChild(aviso);
-}
-
-/** En un móvil ya en pantalla completa (donde el navegador deja fijar la orientación), las partidas van en vertical y el juego en horizontal; el acceso (al cerrar sesión) sale de la pantalla completa y suelta la orientación. Donde no se puede (fuera de pantalla completa, iOS), se ignora. */
-function ajustarOrientacion(pantalla: Pantalla): void {
-  try {
-    // al cerrar sesión (Víctor, 2026-11-18) el acceso sale de la pantalla completa y suelta la orientación fijada: el móvil vuelve a su postura normal
-    if (pantalla === 'login') {
-      if (document.fullscreenElement) void document.exitFullscreen().catch(() => {});
-      (screen.orientation as ScreenOrientation & { unlock?: () => void }).unlock?.();
-      return;
-    }
-    if (!document.fullscreenElement || !window.matchMedia('(pointer: coarse)').matches) return;
-    const o = screen.orientation as ScreenOrientation & { lock?: (o: string) => Promise<void> };
-    void o.lock?.(pantalla === 'partidas' ? 'portrait' : 'landscape').catch(() => {});
-  } catch { /* sin API de orientación: nada que hacer */ }
-}
-
 function desmontarPantalla(): void {
   // Que un fallo al desmontar la pantalla anterior no impida montar la nueva (al entrar, eso devolvía al login).
   try { limpiarPantalla?.(); } catch (e) { console.error(e); }
@@ -2840,14 +2809,11 @@ function desmontarPantalla(): void {
 }
 
 function montar(pantalla: Pantalla): void {
-  asegurarAvisoHorizontal();
-  ajustarOrientacion(pantalla);
-  document.body.classList.toggle('en-juego', pantalla !== 'login' && pantalla !== 'partidas');
   desmontarPantalla();
   switch (pantalla) {
     case 'login': renderVistaLogin(); break;
     case 'partidas': montarPantallaPartidas(); break;
-    case 'cargando': app.innerHTML = '<div class="login-container"><div class="login-card"><p class="login-subtitle">Cargando partida…</p></div></div>'; break;
+    case 'cargando': app.innerHTML = `<div class="ent ent-partidas"><div class="ent-vacio">${dibujo('ciudad3')}<h2>Cargando la partida</h2><i class="ent-gira"></i></div></div>`; break;
     case 'heroe': montarHeroe(); break;
     case 'campamento': montarCampamento(); break;
     case 'mapa': montarMapa(); break;
@@ -2910,14 +2876,16 @@ function refrescarPantalla(pantalla: Pantalla): void {
 // --- PANTALLAS DE CARGA ---------------------------------------------------------------------------
 // Entre el mundo y las vistas de dentro (plaza, campamento, pueblo) y al entrar en la partida (Víctor, 2026-11-02; `ui/pantallaCarga.ts`).
 const EN_PARTIDA = new Set<Pantalla>(['mapa', 'asentamiento', 'campamento', 'pueblo', 'avanzada']);
-const VISTA_DE_PANTALLA: Partial<Record<Pantalla, VistaDeCarga>> = { mapa: 'mundo', asentamiento: 'asentamiento', campamento: 'campamento', pueblo: 'pueblo', avanzada: 'pueblo' };
+const VISTA_DE_PANTALLA: Partial<Record<Pantalla, VistaDeCarga>> = { mapa: 'mundo', asentamiento: 'asentamiento', campamento: 'campamento', pueblo: 'pueblo', avanzada: 'avanzada' };
 /** La promesa de la vista que se acaba de montar, si pinta algo que tarda (el mundo en 3D baja el relieve y arma el terreno). */
 let listoDeLaVista: Promise<unknown> | null = null;
 
-/** Hay pantalla de carga al pasar de una vista de la partida a otra, y al entrar en ella (desde la lista de partidas o la espera de «cargando»). */
-function hayQueCargar(desde: Pantalla | null, hacia: Pantalla): boolean {
-  if (!EN_PARTIDA.has(hacia) && hacia !== 'cargando') return false;
-  return desde === null || desde === 'partidas' || desde === 'cargando' || EN_PARTIDA.has(desde);
+/** Hay pantalla de carga al pasar de una vista de la partida a otra y al entrar en ella: desde la lista de partidas, la espera de «cargando» o recién nacido. */
+const hayQueCargar = (desde: Pantalla | null, hacia: Pantalla): boolean => (EN_PARTIDA.has(hacia) || hacia === 'cargando') && desde !== 'login';
+
+function cargar(vista: VistaDeCarga | null, titulo: string, escena = ''): void {
+  const p = estadoCliente.sinHeroe ? null : estadoCliente.proyeccionUltima;
+  abrirCarga(vista, titulo, { clase: p?.heroe.classDefinitionId ?? '', color: p ? colorMio(p) : '' }, escena);
 }
 
 function tituloDeCarga(hacia: Pantalla): string {
@@ -2927,7 +2895,7 @@ function tituloDeCarga(hacia: Pantalla): string {
     case 'asentamiento': return `Entrando en ${p?.asentamientos[0]?.nombre ?? 'la plaza'}`;
     case 'campamento': return 'Entrando en el campamento';
     case 'pueblo': { const x = p && puebloActual(p); return x ? `Entrando en ${nombreDePueblo(x)}` : 'Entrando en el pueblo'; }
-    case 'avanzada': { const x = p && avanzadaActual(p); return x ? `Entrando en la ${nombreDeEtapa(x.etapa).toLowerCase()}` : 'Entrando en la avanzada'; }
+    case 'avanzada': { const x = p && avanzadaActual(p); const e = nombreDeEtapa(x?.etapa ?? 0).toLowerCase(); return `Entrando en ${e === 'fuerte' ? 'el' : 'la'} ${e}`; }
     default: return 'Cargando la partida';
   }
 }
@@ -2947,7 +2915,7 @@ function enrutar(): void {
   if (destino !== pantallaMontada) {
     ventanaSalidaAbierta = false;
     const conCarga = hayQueCargar(pantallaMontada, destino);
-    if (conCarga) abrirCarga(VISTA_DE_PANTALLA[destino] ?? null, tituloDeCarga(destino));
+    if (conCarga) cargar(VISTA_DE_PANTALLA[destino] ?? null, tituloDeCarga(destino));
     else if (cargaAbierta()) cerrarCarga();
     listoDeLaVista = null;
     montar(destino);
@@ -3003,13 +2971,15 @@ function alEventoDelServidor(): void {
   }, 250);
 }
 
+/** Un aviso grabado en piedra que tapa el juego. Su CSS, `estilos/entrada.css`. */
+const ponerEstela = (id: string, dib: string, titulo: string, texto: string, mas: string): void =>
+  document.body.insertAdjacentHTML('beforeend', `<div id="${id}" class="ent ent-aviso"><div class="ent-estela">${dibujo(dib)}<h1>${titulo}</h1><p>${texto}</p>${mas}</div></div>`);
+
 /** La partida se abrió en otra pestaña con la misma cuenta: el servidor admite una sola sesión por cuenta y cerró esta. Se queda quieta (si se
  * reconectara sola, echaría a la otra, y así sin parar) hasta que el jugador elija seguir aquí, lo que a su vez cierra la otra. */
 function mostrarSesionReemplazada(): void {
   if (document.querySelector('#sesion-reemplazada')) return;
-  document.body.insertAdjacentHTML('beforeend', `<div id="sesion-reemplazada" class="login-container" style="position:fixed;inset:0;z-index:1000;background:rgba(10,8,6,0.85)">
-    <div class="login-card"><p class="login-subtitle">Has abierto la partida en otra pestaña o ventana con esta misma cuenta. El servidor solo admite una a la vez, así que esta se ha desconectado.</p>
-    <button id="btn-seguir-aqui" class="btn-primary" type="button">Jugar en esta pestaña</button></div></div>`);
+  ponerEstela('sesion-reemplazada', 'dos', 'Estás jugando en otra pestaña', 'Solo puede haber una abierta por cuenta, y la última que abres es la que vale.', '<button type="button" id="btn-seguir-aqui" class="acto fuerte ent-gran">Jugar en esta</button>');
   document.querySelector('#btn-seguir-aqui')?.addEventListener('click', () => {
     document.querySelector('#sesion-reemplazada')?.remove();
     retomarSesion();
@@ -3021,8 +2991,7 @@ function mostrarSesionReemplazada(): void {
  * la página tras 0-30 s, que trae el cliente nuevo si lo hay; el azar reparte la vuelta de todos para no tumbar el servidor recién arrancado. */
 function mostrarServidorReiniciando(): void {
   if (document.querySelector('#servidor-reiniciando')) return;
-  document.body.insertAdjacentHTML('beforeend', `<div id="servidor-reiniciando" class="login-container" style="position:fixed;inset:0;z-index:1000;background:rgba(10,8,6,0.85)">
-    <div class="login-card"><p class="login-subtitle">El servidor está en mantenimiento. Tu partida está a salvo: la página se recargará sola cuando vuelva.</p></div></div>`);
+  ponerEstela('servidor-reiniciando', 'o-obra', 'El servidor está en mantenimiento', 'Tu partida está a salvo. Esta página volverá sola en cuanto acabe.', '<span class="ent-tres"><i></i><i></i><i></i></span>');
   const espera = () => 10_000 + Math.random() * 10_000;
   const probar = async (): Promise<void> => {
     if (await servidorDisponible()) setTimeout(() => location.reload(), Math.random() * 30_000);
@@ -3051,7 +3020,7 @@ function abrirLaBatalla(b: Batalla): void {
   if (enBatalla || !b.ticket) return;
   enBatalla = true;
   const nombreFaccion = (id: string | null) => (id && estadoCliente.proyeccionUltima?.facciones.find((f) => f.id === id)?.nombre) || '';
-  abrirCarga(null, 'Entrando en la batalla', htmlEntrar(b.ticket, estadoCliente.proyeccionUltima?.heroeId ?? '', nombreFaccion));
+  cargar(null, 'Entrando en la batalla', htmlEntrar(b.ticket, estadoCliente.proyeccionUltima?.heroeId ?? '', nombreFaccion));
   desmontarPantalla();
   app.innerHTML = '';
   pantallaMontada = null;
