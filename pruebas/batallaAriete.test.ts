@@ -182,7 +182,7 @@ describe('el ariete', { timeout: 300_000 }, () => {
       }
     };
     const b = plaza(3, FaseDeAsalto.UNICA, false, agua, Array.from({ length: 5 }, () => ['milicia_lanceros', 30] as [string, number])), r = b.noSePisa!, seca = (q: P) => r.celdas[Math.floor(q.y + r.lado / 2) * r.n + Math.floor(q.x + r.lado / 2)] === 0;
-    b.bloques.forEach((x) => (x.mando = { ia: x.lado }));
+    b.bloques.forEach((x) => (x.mando = x.lado === 'atacante' ? { ia: x.lado } : ({ humano: 'yo' } as never)));
     let abierta = false, aLaBoca = 0;
     correr(b, 900, () => {
       abierta ||= b.puertas!.some((q) => q.fuera && q.abierta && q.dueno === 'atacante');
