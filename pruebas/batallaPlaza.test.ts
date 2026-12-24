@@ -100,5 +100,8 @@ describe('el asalto a una plaza', { timeout: 600_000 }, () => {
     expect(b.puertas!.every((p) => p.abierta && p.dueno === 'atacante')).toBe(true);
     expect(b.escalas!.length + b.torres!.length).toBe(0);
     for (const x of b.bloques.filter((y) => y.lado === 'atacante')) expect(f.dentro(x), x.id).toBe(true);
+    // y hay calle de por medio: A y B, y el defensor, a 150 m o más del atacante
+    for (const g of [f.banderas.a, f.banderas.b]) expect(lejos(g, f.placas.atacante)).toBeGreaterThanOrEqual(PLAZA.calle - 1);
+    for (const x of b.bloques.filter((y) => y.lado === 'atacante')) for (const y of b.bloques.filter((z) => z.lado === 'defensor')) expect(lejos(x, y)).toBeGreaterThan(150);
   });
 });

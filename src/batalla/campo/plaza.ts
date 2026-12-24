@@ -21,6 +21,8 @@ const k = CIUDAD3D.metrosPorUl, CELDA = 3 * k;
 export const PLAZA = {
   adarve: GRUESO * k, empalizada: 3, torre: 10, torreon: 16.65, pilar: 3, estacas: 40 * 60,
   subida: { largo: 20, ancho: 6, tope: 6, cada: 80 }, fueraDeTiro: 170, dentro: 40,
+  /** En el interior (la segunda fase del nivel 5): lo que hay como poco del despliegue del atacante, ya dentro, a las banderas A y B y al del defensor (m). */
+  calle: 170,
 };
 
 type Clase = 'muro' | 'puerta' | 'torre';
@@ -259,11 +261,11 @@ function hacerPlano(m: Extract<BattleTicket['mapa'], { case: 'mapaAsentamiento' 
   const lejanias = casas.map((c) => lejos(c, centro)).sort((a, b) => a - b), nucleo = (lejanias[Math.floor(lejanias.length * 0.9)] ?? 30) + 20;
   /** El mejor sitio abierto cerca de `q` (a menos de `radio`): el de más holgura, sin alejarse mucho; dentro de la muralla (o, con `dentroSi`
    * false, fuera), a `minimo` m o más de los `lejosDe`. */
-  const abierto = (q: P, radio: number, dentroSi = true, lejosDe: P[] = [], minimo = 0): P => {
+  const abierto = (q: P, radio: number, dentroSi = true, lejosDe: P[] = [], minimo = 0, aparte?: { de: P; m: number }): P => {
     let mejor = q, nota = -Infinity;
     for (let y = -radio; y <= radio; y += 4) for (let x = -radio; x <= radio; x += 4) {
       const s = { x: q.x + x, y: q.y + y }, h = holgura(s), d = Math.hypot(x, y);
-      if (d > radio || h < 5 || (nivel && dentro(s) !== dentroSi) || lejosDe.some((o) => lejos(o, s) < minimo)) continue;
+      if (d > radio || h < 5 || (nivel && dentro(s) !== dentroSi) || lejosDe.some((o) => lejos(o, s) < minimo) || (aparte && lejos(aparte.de, s) < aparte.m)) continue;
       const v = Math.min(h, 18) - d / 6;
       if (v > nota) [nota, mejor] = [v, s];
     }
@@ -286,7 +288,10 @@ function hacerPlano(m: Extract<BattleTicket['mapa'], { case: 'mapaAsentamiento' 
   const r0 = Math.max(40, lejos(boca, base) / 2);
   const haciaA = principal ? { x: (boca.x + base.x) / 2, y: (boca.y + base.y) / 2 } : sum(base, giro(lado, 0.6), r0);
   const haciaB = otra ? { x: (otra.centro.x + base.x) / 2, y: (otra.centro.y + base.y) / 2 } : sum(base, giro(lado, -0.6), r0);
-  const a = abierto(haciaA, 60, true, [base], 50), b = abierto(haciaB, 60, true, [base, a], 50);
+  // en el interior, el atacante ya está dentro: A y B, a `PLAZA.calle` m o más de él (si no, las toma en un minuto), y A más cerca de la base
+  const lejosDelAtacante = fase === 'interior' ? { de: atacante, m: PLAZA.calle } : undefined;
+  const a = abierto(lejosDelAtacante ? { x: boca.x + (base.x - boca.x) * 0.75, y: boca.y + (base.y - boca.y) * 0.75 } : haciaA, 90, true, [base], 50, lejosDelAtacante);
+  const b = abierto(haciaB, 90, true, [base, a], 50, lejosDelAtacante);
   const tesoro = edificios.find((e) => e.tipo === 'tesoro');
   const plano: Plaza = {
     id: m.settlementId, nivel, fase, puertaAbierta: ctx.puertaAbierta, edificios, casas, celdas, lienzos, muros, estacas, torreones, pilares, torres, subidas,
@@ -369,6 +374,11 @@ export function sitiosDePlaza(f: Plaza & { centro: P }, lado: 'atacante' | 'defe
   for (let y = -220; y <= 220; y += 6) for (let x = -220; x <= 220; x += 6) {
     const q = { x: desde.x + x, y: desde.y + y };
     if (lado === 'defensor' ? !f.nivel || f.dentro(q) : !f.nivel || f.fase === 'interior' || !f.dentro(q)) sitios.push(q);
+  }
+  // en el interior, con el atacante ya dentro: el defensor, a `PLAZA.calle` m o más de su placa, y el atacante, no más allá de ella hacia la base
+  if (f.fase === 'interior') {
+    const de = f.placas.atacante, hastaBase = lejos(de, f.banderas.base);
+    for (let i = sitios.length - 1; i >= 0; i--) if (lado === 'defensor' ? lejos(sitios[i]!, de) < PLAZA.calle : lejos(sitios[i]!, f.banderas.base) < hastaBase - 10) sitios.splice(i, 1);
   }
   sitios.sort((a, b) => lejos(a, desde) - lejos(b, desde));
   const cerca = (c: Caja, r: number) => solidos.filter((s) => lejos(s, c) < r + Math.hypot(s.ancho, s.fondo) / 2);

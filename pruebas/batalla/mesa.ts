@@ -2,13 +2,13 @@
 // verdad, con un ticket de muestra (`tickets.ts`) y sin mapa, motor ni convocatoria. `?tipo=caravana` abre la muestra de ese tipo; F9 abre el
 // panel del ticket (`panel.ts`), y lo que se cambia en él se guarda en el navegador y se juega desde la batalla siguiente. Cada carga de la
 // página, también la recarga de Vite al guardar, abre una batalla nueva con el ticket guardado.
-import { fromBinary, toBinary } from '@bufbuild/protobuf';
-import { BattleTicketSchema, FaseDeAsalto, type BattleTicket } from '../../src/contrato/gen/bronzeage/v1/battle_pb';
+import { create, fromBinary, toBinary } from '@bufbuild/protobuf';
+import { BattleParticipantSnapshotSchema, BattleTicketSchema, FaseDeAsalto, type BattleTicket } from '../../src/contrato/gen/bronzeage/v1/battle_pb';
 import { abrirBatalla } from '../../src/batalla/vista';
 import { montarPanelRendimiento } from '../../src/ui/panelRendimiento';
 import { datosDeMuestra } from './datosDeMuestra';
 import { montarPanel } from './panel';
-import { fotoDePlaza, idConTrazado, ticketDe, YO } from './tickets';
+import { fotoDePlaza, heroe, idConTrazado, ticketDe, YO } from './tickets';
 import { claveDeConsejos } from '../../src/batalla/consejos';
 
 datosDeMuestra();
@@ -46,6 +46,15 @@ if (tipo && asedio) {
 // `&lado=defensor`: con `?tipo=`, juegas en el bando que defiende (tu héroe y el rival cambian de bando)
 if (tipo && lado === 'defensor' && ticket.atacante && ticket.defensor)
   [ticket.atacante.participantes, ticket.defensor.participantes] = [ticket.defensor.participantes, ticket.atacante.participantes];
+// `&heroes=N` (hasta 15): con `?tipo=`, cada bando con N héroes, los que faltan de la máquina, con tres escuadras cada uno (como un 15 contra 15
+// de las pruebas del asalto); mandas solo lo tuyo. `&mirar=1`: tu héroe también es de la máquina, y solo miras
+const heroes = Math.min(15, Number(q.get('heroes') ?? 0));
+if (tipo && ticket.atacante && ticket.defensor) {
+  const tropas: [string, number][] = [['hoplitas_ciudadanos', 30], ['arqueros', 20], ['espadachines_bronce', 30]];
+  for (const [k, l] of [['a', ticket.atacante], ['d', ticket.defensor]] as const)
+    for (let i = l.participantes.length; i < heroes; i++) l.participantes.push(create(BattleParticipantSnapshotSchema, heroe(`${k}${i}`, `${k === 'a' ? 'Asaltante' : 'Defensor'} ${i}`, k === 'a' ? 'lanza_escudo_redondo' : 'espada_escudo_mediano', tropas)));
+  if (q.get('mirar') === '1') for (const p of [...ticket.atacante.participantes, ...ticket.defensor.participantes]) p.esBot = true;
+}
 const guardar = (t: BattleTicket) => localStorage.setItem(GUARDADO, aB64(t));
 guardar(ticket);
 
