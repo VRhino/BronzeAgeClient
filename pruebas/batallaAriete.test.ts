@@ -35,7 +35,7 @@ function fuerte(at: [string, number][], de: [string, number][], mesa: 'fuerte' |
   return b;
 }
 /** La plaza de muestra `nivel` (1, sin muro; 2, con empalizada; 3, con muro de piedra) en su fase `fase`. */
-function plaza(nivel: number, fase = FaseDeAsalto.UNICA): Batalla {
+function plaza(nivel: number, fase = FaseDeAsalto.UNICA, porPuerta = true): Batalla {
   const ctx = MESAS.asedio!.contexto as { case: 'asedio'; value: object }, tropas: [string, number][] = [['milicia_lanceros', 30]];
   const t = create(BattleTicketSchema, { battleId: `ariete-${nivel}-${fase}`, ticketRevision: 1, reglas: { duracionMaximaSegundos: 1800 },
     atacante: { participantes: [heroe('a1', 'A1', 'lanza_escudo_redondo', tropas)] }, defensor: { participantes: [heroe('d1', 'D1', 'espada_escudo_mediano', tropas)] },
@@ -45,7 +45,7 @@ function plaza(nivel: number, fase = FaseDeAsalto.UNICA): Batalla {
   b.solidos = s.solidos;
   alSeco(b, c.spawns!);
   const f = plazaEnCampo(t, c.spawns!)!;
-  if (f.nivel) ponerMuroDePlaza(b, f); // como el servidor: sin muro, nada
+  if (f.nivel) ponerMuroDePlaza(b, { ...f, porPuerta }); // como el servidor: sin muro, nada
   return b;
 }
 const de = (b: Batalla, lado: string, n = 0) => b.bloques.filter((x) => x.lado === lado)[n]!;
@@ -82,6 +82,13 @@ describe('el ariete', { timeout: 300_000 }, () => {
     for (const nivel of [2, 3]) expect(arieteDe(plaza(nivel))).toBeDefined();
     expect(arieteDe(plaza(1))).toBeUndefined();
     expect(arieteDe(plaza(5, FaseDeAsalto.INTERIOR))).toBeUndefined();
+  });
+
+  test('sin puerta de fuera a la que se llegue a pie, ninguno, y a cambio un juego de escalas más', () => {
+    const con = plaza(3), sin = plaza(3, FaseDeAsalto.UNICA, false);
+    expect(arieteDe(con)).toBeDefined();
+    expect(arieteDe(sin)).toBeUndefined();
+    expect(sin.escalas!.length).toBe(con.escalas!.length + 1);
   });
 
   test('con 20 hombres va a 1 m/s y rompe la puerta en un minuto; con 10, en dos', () => {

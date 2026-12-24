@@ -3,14 +3,25 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
-## [0.271.123] — 2026-12-24 · El ariete
+## [0.271.124] — 2026-12-24 · El ariete
 
 Novedades:
 - Nuevo: el ariete. En cada asedio con puertas, el atacante tiene uno delante de la puerta principal: una escuadra lo empuja hasta ella y la rompe en un minuto.
 - Su tejado de pieles protege a los que lo empujan de las flechas de la muralla y de las de frente, y las flechas apenas le hacen daño: una escuadra de arqueros no lo para, dos sí. Roto, se queda en el campo hecho un montón de maderos.
 - El defensor le tira desde la muralla y, si tiene otra puerta, sale por ella a por los que lo empujan.
+- Si a ninguna puerta de la ciudad se llega por tierra, no hay ariete: el atacante lleva en su lugar un juego de escalas más.
 
 Servidor: el ariete es una torre más (`Torre.ariete`, cifras en `ARIETE`, `torres.ts`); sale en `alzarMuro` frente a la puerta principal; `embestir` (`muro.ts`, orden `{arrimar:{puerta}}`) lo lleva a una puerta y `torrear` la golpea con él; los tiros de arriba y de frente se los come él, al 30 % (`ARIETE.tiros`, `disparar`, `reglas.ts`); y la IA lo lleva a la puerta (`embestidas`) y sale a por él por otra puerta (`salirAlAriete`, `ia.ts`). Cliente: su figura (`src/batalla/ariete.ts`), su tronco que se balancea al golpear, y el clic derecho en la puerta. Docs §13. Pruebas en `pruebas/batallaAriete.test.ts`.
+
+## [0.271.123] — 2026-12-24 · La ciudad en su sitio, también junto al mar
+
+Novedades:
+- El asedio de una ciudad junto al mar o en cuesta se juega en su sitio, sobre su terreno de verdad, como en la visita, y ya no en un llano.
+- Si delante de la puerta principal no hay sitio en tierra, el atacante llega por delante de otra puerta o, si no, por el punto de tierra más cercano desde el que se puede ir a pie hasta la ciudad.
+- Si a ninguna puerta se llega por tierra, el asalto es por la muralla: las escalas y las torres van solo a los tramos a los que se llega a pie.
+- El suelo que la ciudad allana para sus casas y su muralla se anda en la batalla, aunque antes fuera una ladera empinada.
+
+Cliente: `campoDelTicket` (`campo/ticket.ts`) pone las placas de la plaza (`generarCampo(…, fijas)`, sin buscarlas), la asienta y, sobre ese terreno, elige el frente (`frenteDePlaza`: la puerta principal, otra puerta, tierra a 170 m o más con camino a una puerta o, si no, a dos caras del muro o más, en una rejilla de 2 m con lo construido); si no es el de la principal, rehace el campo centrado entre las placas nuevas. `Frente` (`campo/plaza.ts`) va en `Spawns.frente` y elige el plano (`planoDePlaza(t, frente)`), con `Plaza.alcanza` y `Plaza.porPuerta`. `asentarPlaza` rehace el acantilado de lo aplanado. El llano queda solo como atajo (ningún caso en una muestra de 20 sitios fundables). Prueba en `pruebas/batallaPlazaComoLaVisita.test.ts`.
 
 ## [0.271.122] — 2026-12-24 · Torres en cuesta y batallas que abren antes
 
