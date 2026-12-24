@@ -351,7 +351,7 @@ body:has(:is(.bt-pedir, .bc-carta.arrastrada)) > .tip-ficha { display: none; }
   .bt-meta > .dibujo { width: 25px; height: 24px; }
   .bt-toma { font-size: 11.5px; padding: 2px 8px 4px; }
   .bt-ayuda { margin: 0 10px; }
-  .bt-mandos { left: 10px; top: 219px; flex-direction: column; gap: 13px; }
+  .bt-mandos { left: 10px; top: 212px; flex-direction: column; gap: 5px; }
   .bt-pedir { left: 56px; top: -40px; width: min(270px, calc(100vw - 90px)); }
   .bt-minimapa { right: 14px; top: 166px; }
   .bt-bajo-mini { top: 286px; }
