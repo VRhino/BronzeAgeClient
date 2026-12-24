@@ -35,16 +35,17 @@ function fuerte(at: [string, number][], de: [string, number][], mesa: 'fuerte' |
   return b;
 }
 /** La plaza de muestra `nivel` (1, sin muro; 2, con empalizada; 3, con muro de piedra) en su fase `fase`. */
-function plaza(nivel: number, fase = FaseDeAsalto.UNICA, porPuerta = true): Batalla {
+function plaza(nivel: number, fase = FaseDeAsalto.UNICA, porPuerta = true, antes?: (b: Batalla, f: NonNullable<ReturnType<typeof plazaEnCampo>>) => void, at?: [string, number][]): Batalla {
   const ctx = MESAS.asedio!.contexto as { case: 'asedio'; value: object }, tropas: [string, number][] = [['milicia_lanceros', 30]];
   const t = create(BattleTicketSchema, { battleId: `ariete-${nivel}-${fase}`, ticketRevision: 1, reglas: { duracionMaximaSegundos: 1800 },
-    atacante: { participantes: [heroe('a1', 'A1', 'lanza_escudo_redondo', tropas)] }, defensor: { participantes: [heroe('d1', 'D1', 'espada_escudo_mediano', tropas)] },
+    atacante: { participantes: [heroe('a1', 'A1', 'lanza_escudo_redondo', at ?? tropas)] }, defensor: { participantes: [heroe('d1', 'D1', 'espada_escudo_mediano', tropas)] },
     contextoEstrategico: { tipo: { ...ctx, value: { ...ctx.value, fase } } as never }, mapa: { case: 'mapaAsentamiento', value: fotoDePlaza(nivel, 0) } });
   const c = campoDelTicket(t), s = sueloDe(t, c), b = crearBatalla(t, datos, c.spawns!, c.jugable);
   b.noSePisa = s.noSePisa;
   b.solidos = s.solidos;
   alSeco(b, c.spawns!);
   const f = plazaEnCampo(t, c.spawns!)!;
+  antes?.(b, f);
   if (f.nivel) ponerMuroDePlaza(b, { ...f, porPuerta }); // como el servidor: sin muro, nada
   return b;
 }
@@ -160,5 +161,34 @@ describe('el ariete', { timeout: 300_000 }, () => {
     });
     expect(p.rota).toBe(true);
     expect(salio).toBe(true);
+  });
+
+  test('en la ciudadela, también se lleva a una puerta de dentro y la golpea', () => {
+    const b = fuerte([['milicia_lanceros', 20]], [['milicia_lanceros', 20]], 'ciudadela'), a = de(b, 'atacante'), p = b.puertas!.find((q) => !q.fuera)!;
+    apartar(b, [a]);
+    const t = aLaPuerta(b, a, p, 15), vida = p.vida;
+    correr(b, 60, () => p.vida < vida);
+    expect(t.golpea).toBe(p.id);
+    expect(p.vida).toBeLessThan(vida);
+  });
+
+  test('sin puerta a la que se llegue a pie (agua delante de todas), abierta una desde dentro, los de fuera siguen por el muro: nadie va a la boca de una puerta', () => {
+    // el agua: 12 a 60 m por fuera de cada puerta, de 60 m de ancho
+    const agua = (b: Batalla, f: NonNullable<ReturnType<typeof plazaEnCampo>>) => {
+      const r = b.noSePisa!;
+      for (const p of f.puertas) for (let d = 12; d <= 60; d += 0.5) for (let a = -30; a <= 30; a += 0.5) {
+        const x = p.centro.x + p.n.x * d - p.n.y * a, y = p.centro.y + p.n.y * d + p.n.x * a;
+        r.celdas[Math.floor(y + r.lado / 2) * r.n + Math.floor(x + r.lado / 2)] = 1;
+      }
+    };
+    const b = plaza(3, FaseDeAsalto.UNICA, false, agua, Array.from({ length: 5 }, () => ['milicia_lanceros', 30] as [string, number])), r = b.noSePisa!, seca = (q: P) => r.celdas[Math.floor(q.y + r.lado / 2) * r.n + Math.floor(q.x + r.lado / 2)] === 0;
+    b.bloques.forEach((x) => (x.mando = { ia: x.lado }));
+    let abierta = false, aLaBoca = 0;
+    correr(b, 900, () => {
+      abierta ||= b.puertas!.some((q) => q.fuera && q.abierta && q.dueno === 'atacante');
+      for (const x of b.bloques) if (x.lado === 'atacante' && 'mover' in x.orden && (x.orden.piso ?? 1) === 1 && !seca(x.orden.mover)) aLaBoca++;
+    });
+    expect(abierta).toBe(true);
+    expect(aLaBoca).toBe(0);
   });
 });

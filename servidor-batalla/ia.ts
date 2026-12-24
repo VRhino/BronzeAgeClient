@@ -164,7 +164,8 @@ function repartir(batalla: Batalla, lado: Lado, cuerpos: Bloque[]): Map<Bloque, 
   // shortcut: en línea recta desde el medio de sus escuadras y con 150 m a mano, no por el camino; medirlo por el camino si escoge mal jugando
   const pie = lado === 'atacante' && (huecos.length || batalla.dentroDePlaza) ? aPie() : [], medio = pie.length ? { x: pie.reduce((t, x) => t + x.x, 0) / pie.length, y: pie.reduce((t, x) => t + x.y, 0) / pie.length } : null, aPuerta = medio && fuera.length ? Math.min(...fuera.map((p) => mide(medio, p.hoja))) : Infinity;
   // en una plaza, una puerta de fuera abierta o rota es un hueco más (en el fuerte, la toma `asaltar`)
-  const abiertas = batalla.dentroDePlaza ? fuera.filter((p) => p.abierta || p.rota).map((p) => { const q = dePuerta(p, 1); return { x: p.hoja.x, y: p.hoja.y, nx: q.x - p.hoja.x, ny: q.y - p.hoja.y }; }) : [];
+  // (ninguna si a ninguna se llega a pie: se sigue por el muro)
+  const abiertas = batalla.dentroDePlaza && !batalla.sinPuerta ? fuera.filter((p) => p.abierta || p.rota).map((p) => { const q = dePuerta(p, 1); return { x: p.hoja.x, y: p.hoja.y, nx: q.x - p.hoja.x, ny: q.y - p.hoja.y }; }) : [];
   const porHueco = medio ? [...huecos, ...abiertas].filter((h) => mide(medio, h) <= aPuerta + 150) : [];
   if (lado === 'defensor') salirAlAriete(batalla, libres, tareas);
   // el defensor: una escuadra en Guardia por dentro de cada hueco y de cada trozo de empalizada que golpean, antes que las puertas
@@ -222,7 +223,7 @@ function repartir(batalla: Batalla, lado: Lado, cuerpos: Bloque[]): Map<Bloque, 
     tareas.set(b, { meta: boca, radio: IA.carga });
     libres.splice(libres.indexOf(b), 1);
   }
-  if (romper && lado === 'atacante' && !porHueco.length) {
+  if (romper && lado === 'atacante' && !porHueco.length && !batalla.sinPuerta) {
     // solo los de a pie: la caballería no rompe puertas
     for (const b of libres.filter((x) => x.tropa.velocidad < VELOCIDAD_CABALLERIA)) {
       // pegada a su hoja, por el lado de la escuadra

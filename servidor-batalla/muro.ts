@@ -86,6 +86,7 @@ export function ponerMuroDePlaza(batalla: Batalla, f: Plaza): void {
   const interior = f.fase === 'interior', clave = f.nivel >= 3 ? 'adarve' : 'piedra', sin = interior || f.nivel < 2;
   batalla.estacas = f.estacas.map((e) => ({ ...e, vida: PLAZA.estacas }));
   batalla.dentroDePlaza = f.dentro;
+  batalla.sinPuerta = !f.porPuerta;
   // cada brecha, sus celdas seguidas en el anillo: su centro y su normal media
   const grupos: (typeof f.celdas)[] = [];
   f.celdas.forEach((q, i) => void (q.brecha && (f.celdas[i - 1]?.brecha ? grupos.at(-1)! : grupos[grupos.push([]) - 1]!).push(q)));
@@ -428,12 +429,12 @@ export function arrimarTorre(batalla: Batalla, heroe: string | null, id: string,
   return r;
 }
 
-/** Llevar el ariete que empuja a la puerta de fuera `puerta`, cerrada, hasta tocar su hoja: allí la golpea (`torrear`). */
+/** Llevar el ariete que empuja a la puerta `puerta`, cerrada (de fuera o, en la ciudadela, de dentro), hasta tocar su hoja: allí la golpea (`torrear`). */
 export function embestir(batalla: Batalla, heroe: string | null, id: string, puerta: string): RechazoDeOrden | null {
   const b = bloque(batalla, id), t = torreDe(batalla, id), p = batalla.puertas?.find((x) => x.id === puerta);
   if (!b) return 'no_existe';
   if (!t?.ariete) return 'sin_torre';
-  if (!p || !p.fuera || p.abierta) return 'no_se_arrima';
+  if (!p || p.abierta) return 'no_se_arrima';
   const a = dePuerta(p, 0.5 + ARIETE.largo / 2 + delante(b, t));
   return mandarA(batalla, heroe, id, { mover: a, rumbo: Math.atan2(p.hoja.y - a.y, p.hoja.x - a.x) });
 }

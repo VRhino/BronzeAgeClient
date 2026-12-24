@@ -284,6 +284,8 @@ export interface Batalla {
   /** En una plaza: el centro de cada brecha de su muro y su normal hacia fuera; y si un punto está dentro de su muralla. */
   brechas?: { x: number; y: number; nx: number; ny: number }[];
   dentroDePlaza?: (p: P) => boolean;
+  /** En una plaza, ¿no se llega a pie a ninguna de sus puertas de fuera (`Plaza.porPuerta` falso)? El atacante entra solo por el muro. */
+  sinPuerta?: boolean;
   /** Los juegos de escalas del atacante (`escalas.ts`). */
   escalas?: Escala[];
   /** Las torres de asedio del atacante (`torres.ts`). */
