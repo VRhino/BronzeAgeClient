@@ -95,6 +95,16 @@ describe('la máquina que ataca', { timeout: 300_000 }, () => {
     // en la escala misma, sigue trepando; en una subida lejos de ella, va a la puerta
     expect(lejos(meta(pieDe(c)), cabezaDe(c))).toBeLessThan(1);
     expect(lejos(meta(s), cabezaDe(c))).toBeGreaterThan(5);
+    // y la que ya iba a un torreón por lo alto sigue yendo aunque su camino baje: si no, iba y venía entre él y la puerta de abajo
+    Object.assign(a, { ...pieDe(c), x: s.x + 30, piso: 2, orden: { quieto: true } });
+    b.iaEn = 0;
+    pensarIa(b, 0);
+    const torreon = (a.orden as { mover: P }).mover;
+    expect(b.puertas!.some((p) => lejos(torreon, p.torreon) < 1)).toBe(true);
+    a.piso = 1;
+    b.iaEn = 0;
+    pensarIa(b, 0);
+    expect(lejos((a.orden as { mover: P }).mover, torreon)).toBeLessThan(1);
   });
 
   test('el defensor no cambia de escuadra un sitio porque otra quede más cerca de camino', () => {

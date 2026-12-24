@@ -423,7 +423,9 @@ function asaltar(batalla: Batalla, libres: Bloque[], tareas: Map<Bloque, Tarea>)
   const trepando = (b: Bloque) => pisoDe(b) === 3 && subidas.some((s) => mide(b, s.pie) <= ASALTO.trepando);
   // arriba: con defensores cerca, a por ellos; si no, al torreón de la puerta de fuera más cercana que no es suya
   const cerradas = (batalla.puertas ?? []).filter((p) => p.fuera && !p.rota && p.dueno !== 'atacante');
-  for (const b of aPie().filter((x) => pisoDe(x) & 2 && !trepando(x))) {
+  // y la que ya iba a un torreón sigue hasta él aunque su camino pase por el suelo: si no, abajo la mandaban a la puerta, y volvía
+  const aTorreon = (b: Bloque) => 'mover' in b.orden && b.orden.piso === 2 && cerradas.some((p) => mide((b.orden as { mover: P }).mover, p.torreon) < 1);
+  for (const b of aPie().filter((x) => (pisoDe(x) === 2 || aTorreon(x)) && !trepando(x))) {
     if (batalla.bloques.some((d) => d.lado === 'defensor' && activo(d) && pisoDe(d) & 2 && distancia(b, d) <= ASALTO.cerca)) tomar(b, { radio: ASALTO.cerca + 10 });
     else if (cerradas.length) tomar(b, { meta: copia(mejorPor(cerradas, (p) => mide(b, p.torreon))!.torreon), radio: ASALTO.cerca, piso: 2 });
   }
