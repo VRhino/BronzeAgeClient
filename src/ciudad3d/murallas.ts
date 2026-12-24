@@ -36,6 +36,8 @@ interface Tramo {
   hacia: V[];
   /** Por cada medio tramo, si va hacia otra celda de puerta (el paso sigue: ni estacas ni muro). */
   aPuerta: boolean[];
+  /** Por cada medio tramo, qué trozo de él se levanta (de 0, su centro, a 1): el paso de la puerta queda libre de muro. */
+  trozo: [number, number][];
   /** Sus vecinas (su puesto en la lista del recinto). */
   vecinas: number[];
   t: V;
@@ -126,7 +128,7 @@ const lejos = (a: V, b: V): number => Math.hypot(a.x - b.x, a.y - b.y);
 
 function tramos(r: RecintoEnVista): Tramo[] {
   const vecinas = vecinasDeMuro(r.celdas, ladoDe(r));
-  return r.celdas.map((c, i) => {
+  const ts = r.celdas.map((c, i) => {
     const vs = vecinas[i]!;
     const hacia = vs.map((j) => ({ x: (c.x + r.celdas[j]!.x) / 2, y: (c.y + r.celdas[j]!.y) / 2 }));
     const aPuerta = vs.map((j) => c.clase === 'puerta' && r.celdas[j]!.clase === 'puerta');
@@ -142,17 +144,40 @@ function tramos(r: RecintoEnVista): Tramo[] {
     tx /= l;
     ty /= l;
     if (vs.length === 0) { tx = 1; ty = 0; }
+    // la puerta mira de frente a la calle que la cruza, aunque el muro doble a su lado
+    if (c.clase === 'puerta') {
+      const recta = vs.map((j) => r.celdas[j]!).find((q) => q.x === c.x || q.y === c.y), aLoAncho = recta ? recta.y === c.y : Math.abs(tx) >= Math.abs(ty);
+      [tx, ty] = aLoAncho ? [1, 0] : [0, 1];
+    }
     // hacia fuera: la perpendicular que se aleja del centro de la plaza
     let nx = ty, ny = -tx;
     if (nx * c.x + ny * c.y < 0) { nx = -nx; ny = -ny; }
-    return { c, hacia, aPuerta, vecinas: vs, t: { x: tx, y: ty }, n: { x: nx, y: ny }, k: i };
+    return { c, hacia, aPuerta, trozo: hacia.map((): [number, number] => [0, 1]), vecinas: vs, t: { x: tx, y: ty }, n: { x: nx, y: ny }, k: i };
+  });
+  for (const g of ts) if (g.c.clase === 'puerta') g.vecinas.forEach((j, i) => {
+    // el muro, tan grueso, empieza donde su esquina ya no entra en el paso
+    const o = ts[j]!, dx = o.c.x - g.c.x, dy = o.c.y - g.c.y, l = Math.hypot(dx, dy), cos = Math.abs(dx * g.t.x + dy * g.t.y) / l, sen = Math.sqrt(Math.max(0, 1 - cos * cos));
+    const libre = (MEDIO_PASO + 0.02 + (GRUESO / 2 + 0.06) * sen) / (Math.max(cos, 1e-6) * (l / 2));
+    g.trozo[i] = [Math.min(1, libre), 1];
+    if (o.c.clase !== 'puerta') o.trozo[o.vecinas.indexOf(g.k)] = [0, Math.max(0, Math.min(1, 2 - libre))];
+  });
+  return ts;
+}
+
+/** Donde el muro dobla junto a una puerta, lo que une su jamba con la celda en diagonal: el centro y las medidas de su caja, a lo largo de `t` y de `n`. */
+function rincones({ c, hacia, t, n }: Tramo): { x: number; z: number; ancho: number; fondo: number }[] {
+  return hacia.flatMap((h) => {
+    const u = (h.x - c.x) * t.x + (h.y - c.y) * t.y, v = (h.x - c.x) * n.x + (h.y - c.y) * n.y;
+    if (c.clase !== 'puerta' || Math.abs(u) < 1e-6 || Math.abs(v) < 1e-6) return [];
+    const a = Math.sign(u) * (MEDIO_PASO + 0.85), b = Math.sign(v) * 1.4;
+    return [{ x: c.x + t.x * a + n.x * b, z: c.y + t.y * a + n.y * b, ancho: 1.1, fondo: 1.7 }];
   });
 }
 
 /** Una caja a lo largo de un medio tramo, desplazada `d` hacia fuera. */
-function aLoLargo(p: Piezas, color: number, tr: Tramo, h: V, grueso: number, alto: number, y = 0, d = 0, alarga = 0, desde = 0): void {
-  const lh = Math.hypot(h.x - tr.c.x, h.y - tr.c.y) || 1, f = Math.min(1, desde / lh);
-  const x0 = tr.c.x + (h.x - tr.c.x) * f + tr.n.x * d, z0 = tr.c.y + (h.y - tr.c.y) * f + tr.n.y * d, x1 = h.x + tr.n.x * d, z1 = h.y + tr.n.y * d;
+function aLoLargo(p: Piezas, color: number, tr: Tramo, h: V, grueso: number, alto: number, y = 0, d = 0, alarga = 0, trozo: readonly [number, number] = [0, 1]): void {
+  const dx = h.x - tr.c.x, dy = h.y - tr.c.y, [f, e] = trozo;
+  const x0 = tr.c.x + dx * f + tr.n.x * d, z0 = tr.c.y + dy * f + tr.n.y * d, x1 = tr.c.x + dx * e + tr.n.x * d, z1 = tr.c.y + dy * e + tr.n.y * d;
   const l = Math.hypot(x1 - x0, z1 - z0) + alarga;
   if (l < 0.05) return;
   const g = Math.atan2(z1 - z0, x1 - x0);
@@ -376,14 +401,18 @@ function torreDeMadera(p: Piezas, x: number, z: number, lado: number, alto: numb
 
 function piedraYAdobe(p: Piezas, tr: Tramo, flanco = false): void {
   const { c } = tr, g = giroDe(tr.t), adobe = mezclar(COLOR.adobe, COLOR.barro, 0.25);
-  const H0 = 0.7, H = ALTO_DE_ADARVE[2]!, paso = c.clase === 'puerta' ? 0.5 : 0;
-  if (!paso) {
+  const H0 = 0.7, H = ALTO_DE_ADARVE[2]!;
+  if (c.clase !== 'puerta') {
     p.caja(COLOR.piedra, c.x, c.y, GRUESO + 0.2, GRUESO + 0.2, H0, g);
     p.caja(adobe, c.x, c.y, GRUESO, GRUESO, H - H0, g, H0);
   }
-  for (const h of tr.hacia) {
-    aLoLargo(p, COLOR.piedra, tr, h, GRUESO + 0.2, H0, 0, 0, 0, paso);
-    aLoLargo(p, adobe, tr, h, GRUESO, H - H0, H0, 0, 0, paso);
+  for (const q of rincones(tr)) {
+    p.caja(COLOR.piedra, q.x, q.z, q.ancho, q.fondo, H0, g);
+    p.caja(adobe, q.x, q.z, q.ancho, q.fondo, H - H0, g, H0);
+  }
+  for (const [j, h] of tr.hacia.entries()) {
+    aLoLargo(p, COLOR.piedra, tr, h, GRUESO + 0.2, H0, 0, 0, 0, tr.trozo[j]);
+    aLoLargo(p, adobe, tr, h, GRUESO, H - H0, H0, 0, 0, tr.trozo[j]);
     // almenas en el borde de fuera
     for (const q of puntos(tr, h, 0.5, GRUESO / 2 - 0.13)) p.caja(adobe, q.x, q.y, 0.28, 0.24, 0.3, g, H);
   }
@@ -432,11 +461,12 @@ function ciclopea(p: Piezas, tr: Tramo, flanco = false): void {
   const { c } = tr, g = giroDe(tr.t), H = ALTO_DE_ADARVE[3]!, puerta = c.clase === 'puerta';
   const color = (k: number): number => mezclar(COLOR.piedra, COLOR.piedraOscura, 0.15 + 0.5 * hash3(Math.round(c.x * 7), Math.round(c.y * 7), k));
   if (!puerta) p.caja(color(0), c.x, c.y, GRUESO, GRUESO, H, g);
+  for (const q of rincones(tr)) p.caja(color(0), q.x, q.z, q.ancho, q.fondo, H, g);
   tr.hacia.forEach((h, j) => {
     // tres hiladas de dos bloques, cada uno algo distinto (de grueso y de color): se lee como piedra grande
-    const dx = h.x - c.x, dy = h.y - c.y, l = Math.hypot(dx, dy), t00 = puerta ? Math.min(0.9, 0.5 / (l || 1)) : 0;
+    const dx = h.x - c.x, dy = h.y - c.y, l = Math.hypot(dx, dy), [t00, t11] = tr.trozo[j]!;
     for (let hil = 0; hil < 3; hil++) for (let b = 0; b < 2; b++) {
-      const t0 = Math.max(t00, (b + (hil % 2) * 0.5) / 2), t1 = Math.min(1, (b + (hil % 2) * 0.5) / 2 + 0.5);
+      const t0 = Math.max(t00, (b + (hil % 2) * 0.5) / 2), t1 = Math.min(t11, (b + (hil % 2) * 0.5) / 2 + 0.5);
       if (t1 <= t0) continue;
       const k = j * 10 + hil * 3 + b, ex = 0.04 * hash3(Math.round(c.x * 3), Math.round(c.y * 3), k + 40);
       const x = c.x + dx * ((t0 + t1) / 2), z = c.y + dy * ((t0 + t1) / 2);
@@ -463,8 +493,10 @@ function ciclopea(p: Piezas, tr: Tramo, flanco = false): void {
     const F = GRUESO / 2;
     p.caja(COLOR.losa, c.x, c.y, 2 * MEDIO_PASO, GRUESO + 0.2, 0.05, g);
     for (const s of [-1, 1]) {
-      const [jx, jz] = en(s * (MEDIO_PASO + 0.5), 0), [bx, bz] = en(s * (MEDIO_PASO + 0.55), F + 0.12);
-      p.caja(COLOR.piedraClara, jx, jz, GRUESO + 0.2, 1.0, 3.2, gn);
+      // entre dos celdas de puerta, una sola jamba para los dos pasos
+      const otra = tr.hacia.find((h, j) => tr.aPuerta[j] && s * ((h.x - c.x) * tr.t.x + (h.y - c.y) * tr.t.y) > 0), jamba = otra ? 2 * (lejos(c, otra) - MEDIO_PASO) : 1.0;
+      const [jx, jz] = en(s * (MEDIO_PASO + jamba / 2), 0), [bx, bz] = en(s * (MEDIO_PASO + 0.55), F + 0.12);
+      p.caja(COLOR.piedraClara, jx, jz, GRUESO + 0.2, jamba, 3.2, gn);
       const [hx, hz] = en(s * MEDIO_PASO, F - 0.35);
       hoja(p, { x: hx, y: hz }, tr.t, tr.n, s, MEDIO_PASO - 0.01, 2.4, 0.05, COLOR.maderaOscura, COLOR.bronce, 3);
       brasero(p, bx, bz, 0.8);
@@ -474,7 +506,7 @@ function ciclopea(p: Piezas, tr: Tramo, flanco = false): void {
     p.forma('aguas', COLOR.rocaClara, tx, tz, 0.2, 1.4, 0.8, gn, 3.15);
     p.forma('cilindro', COLOR.rojo, kx, kz, 0.1, 0.1, 0.45, 0, 3.17);
     p.caja(COLOR.negro, kx, kz, 0.18, 0.08, 0.06, g, 3.62);
-    for (const s of [-1, 1]) { const [lx, lz] = en(s * 0.24, 1.07); p.caja(COLOR.piedraOscura, lx, lz, 0.2, 0.05, 0.32, g, 3.17); }
+    for (const s of [-1, 1]) { const [lx, lz] = en(s * 0.24, F + 0.07); p.caja(COLOR.piedraOscura, lx, lz, 0.2, 0.05, 0.32, g, 3.17); }
   }
 }
 
@@ -572,18 +604,22 @@ function torreDeEra(p: Piezas, f: FabricaDeMuro, nivel: number, x: number, z: nu
  */
 function muroDeEra(p: Piezas, tr: Tramo, era: number, nivel: number, flanco: boolean): void {
   const { c } = tr, g = giroDe(tr.t), f = FABRICAS[era]!(c), H = nivel >= 3 ? f.alto3 : f.alto, G = GRUESO, puerta = c.clase === 'puerta';
-  const desde = puerta ? 0.5 : 0;
   if (!puerta) {
     if (f.zocalo) p.caja(f.colorZocalo, c.x, c.y, G + 0.12, G + 0.12, f.zocalo, g);
     p.caja(f.color(0), c.x, c.y, G, G, H - f.zocalo, g, f.zocalo);
     if (f.hiladas) hiladasDe(p, c.x, c.y, G, G, g, f.zocalo, H);
   }
+  for (const q of rincones(tr)) {
+    if (f.zocalo) p.caja(f.colorZocalo, q.x, q.z, q.ancho, q.fondo, f.zocalo, g);
+    p.caja(f.color(0), q.x, q.z, q.ancho, q.fondo, H - f.zocalo, g, f.zocalo);
+  }
   tr.hacia.forEach((h, j) => {
+    const trozo = tr.trozo[j]!, desde = trozo[0] * Math.hypot(h.x - c.x, h.y - c.y);
     if (f.torre === 'tosca') {
       // de piedras: tres hiladas de dos, cada una de su tono y algo más o menos gruesa, y un remate de lajas
-      const dx = h.x - c.x, dy = h.y - c.y, l = Math.hypot(dx, dy), t00 = Math.min(0.9, desde / (l || 1)), gg = Math.atan2(dy, dx);
+      const dx = h.x - c.x, dy = h.y - c.y, l = Math.hypot(dx, dy), [t00, t11] = trozo, gg = Math.atan2(dy, dx);
       for (let hil = 0; hil < 3; hil++) for (let b = 0; b < 2; b++) {
-        const t0 = Math.max(t00, (b + (hil % 2) * 0.5) / 2), t1 = Math.min(1, (b + (hil % 2) * 0.5) / 2 + 0.5);
+        const t0 = Math.max(t00, (b + (hil % 2) * 0.5) / 2), t1 = Math.min(t11, (b + (hil % 2) * 0.5) / 2 + 0.5);
         if (t1 <= t0) continue;
         const k = j * 10 + hil * 3 + b, ex = 0.1 * (hash3(Math.round(c.x * 3), Math.round(c.y * 3), k + 40) - 0.5);
         p.caja(f.color(k + 1), c.x + dx * ((t0 + t1) / 2), c.y + dy * ((t0 + t1) / 2), l * (t1 - t0) + 0.02, G + ex, H / 3, gg, (hil * H) / 3);
@@ -591,22 +627,22 @@ function muroDeEra(p: Piezas, tr: Tramo, era: number, nivel: number, flanco: boo
       for (const q of puntos(tr, h, 0.3, 0)) if (Math.hypot(q.x - c.x, q.y - c.y) >= desde) p.caja(f.color(j * 7 + 50), q.x, q.y, 0.36, G - 0.2, 0.12, g + 0.15, H);
       return;
     }
-    if (f.zocalo) aLoLargo(p, f.colorZocalo, tr, h, G + 0.12, f.zocalo, 0, 0, 0, desde);
-    aLoLargo(p, f.color(j + 1), tr, h, G, H - f.zocalo, f.zocalo, 0, 0, desde);
-    if (f.hiladas) for (let y = f.zocalo + 0.4; y < H - 0.15; y += 0.4) aLoLargo(p, mezclar(COLOR.sillar, COLOR.piedraOscura, 0.3), tr, h, G + 0.02, 0.03, y, 0, 0, desde);
+    if (f.zocalo) aLoLargo(p, f.colorZocalo, tr, h, G + 0.12, f.zocalo, 0, 0, 0, trozo);
+    aLoLargo(p, f.color(j + 1), tr, h, G, H - f.zocalo, f.zocalo, 0, 0, trozo);
+    if (f.hiladas) for (let y = f.zocalo + 0.4; y < H - 0.15; y += 0.4) aLoLargo(p, mezclar(COLOR.sillar, COLOR.piedraOscura, 0.3), tr, h, G + 0.02, 0.03, y, 0, 0, trozo);
     if (f.vigas) {
       // el adobe: la albardilla de piedra sobre el zócalo y las vigas de atado de madera
-      aLoLargo(p, COLOR.piedraClara, tr, h, G + 0.16, 0.08, f.zocalo, 0, 0, desde);
-      for (let y = f.zocalo + 0.45; y < H - 0.2; y += 0.45) aLoLargo(p, COLOR.maderaOscura, tr, h, G + 0.03, 0.06, y, 0, 0, desde);
+      aLoLargo(p, COLOR.piedraClara, tr, h, G + 0.16, 0.08, f.zocalo, 0, 0, trozo);
+      for (let y = f.zocalo + 0.45; y < H - 0.2; y += 0.45) aLoLargo(p, COLOR.maderaOscura, tr, h, G + 0.03, 0.06, y, 0, 0, trozo);
     }
     if (f.almenas) for (const q of puntos(tr, h, 0.4, G / 2 - 0.14)) p.caja(f.color(j + 20), q.x, q.y, 0.24, 0.24, 0.32, g, H);
     // el adarve: el pretil de dentro, por donde se anda
-    if (f.almenas) aLoLargo(p, f.color(j + 30), tr, h, 0.2, 0.22, H, -(G / 2 - 0.1), 0, desde);
+    if (f.almenas) aLoLargo(p, f.color(j + 30), tr, h, 0.2, 0.22, H, -(G / 2 - 0.1), 0, trozo);
   });
   const sale = G / 2 + SALE - f.ladoTorre / 2;
   if (c.clase === 'torre' && !puerta) torreDeEra(p, f, nivel, c.x + tr.n.x * sale, c.y + tr.n.y * sale, g, tr.n);
   else if (flanco) {
-    const q = sitioDeTorre(tr, 0.2), { g: gt, n } = ejesDeTorre(tr), alto = torreDeEra(p, f, nivel, q.x, q.y, gt, n), fuera = f.ladoTorre / 2 + 0.05;
+    const q = sitioDeTorre(tr, Math.max(0.2, G / 2 + 0.24 - f.ladoTorre / 2)), { g: gt, n } = ejesDeTorre(tr), alto = torreDeEra(p, f, nivel, q.x, q.y, gt, n), fuera = f.ladoTorre / 2 + 0.05;
     pendon(p, { x: q.x + n.x * fuera, y: q.y + n.y * fuera }, gt, 0.75, alto * 0.35, alto * 0.75, n);
   }
   if (puerta) {
