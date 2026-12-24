@@ -191,7 +191,7 @@ vec2 olas(vec2 p, float t) {
 }`;
 
 /** Lo que avanzan las olas de un río, en u por segundo, a lo largo de su corriente (el atributo `corriente` de la lámina; 0 en el mar). */
-const CORRIENTE = 1.1;
+export const CORRIENTE = 1.1;
 /** Cada cuántos segundos vuelve a empezar el corrimiento de las olas de un río (en dos fases que se funden). */
 const CICLO_CORRIENTE = 3;
 
@@ -207,18 +207,23 @@ export class Agua {
   };
   readonly mar: THREE.MeshPhongMaterial;
 
-  constructor(niebla: NieblaDeGuerra) {
+  /** `escala`: cuántas unidades de la malla son una de las olas (la batalla va en metros); `fuerza`: cuánto más se marcan las olas, que
+   * de cerca se ven poco; sin `niebla`, sin niebla de guerra. */
+  constructor(niebla?: NieblaDeGuerra, escala = 1, fuerza = 1) {
     const m = new THREE.MeshPhongMaterial({ color: 0xffffff, specular: 0xd8e4e8, shininess: 70, transparent: true, depthWrite: false });
     const u = this.uniformes;
     m.onBeforeCompile = (sh) => {
       Object.assign(sh.uniforms, u);
-      sh.vertexShader = `attribute float profundidad; attribute vec2 corriente; varying float vProf; varying vec2 vCorriente; varying vec3 vAguaMundo;
+      sh.vertexShader = `attribute float profundidad; attribute vec2 corriente; attribute float rapido; attribute float oscurece;
+        varying float vProf; varying vec2 vCorriente; varying vec3 vAguaMundo; varying float vRapido; varying float vOscurece;
         ` + sh.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
-          vAguaMundo = (modelMatrix * vec4(transformed, 1.0)).xyz;
+          vAguaMundo = (modelMatrix * vec4(transformed, 1.0)).xyz / ${escala.toFixed(3)};
           vProf = profundidad;
-          vCorriente = corriente;`);
+          vCorriente = corriente;
+          vRapido = rapido;
+          vOscurece = oscurece;`);
       sh.fragmentShader = `uniform float uTiempo; uniform vec3 uSomero; uniform vec3 uHondo; uniform vec3 uEspuma; uniform vec3 uCielo;
-        varying float vProf; varying vec2 vCorriente; varying vec3 vAguaMundo;
+        varying float vProf; varying vec2 vCorriente; varying vec3 vAguaMundo; varying float vRapido; varying float vOscurece;
         ${OLAS}
         ` + sh.fragmentShader
         .replace('#include <color_fragment>', `#include <color_fragment>
@@ -232,7 +237,9 @@ export class Agua {
           vec2 corre = vCorriente * ${(CORRIENTE * CICLO_CORRIENTE).toFixed(3)};
           vec2 gOla = mix(olas(vAguaMundo.xz - corre * f1, uTiempo), olas(vAguaMundo.xz - corre * f2, uTiempo), abs(1.0 - 2.0 * f1));
           // de lejos, más lisa: las olas finas a lo lejos solo harían rayas
-          gOla *= mix(0.45, 1.0, smoothstep(0.0, 1.2, prof)) * mix(1.0, 0.25, smoothstep(15.0, 90.0, length(vViewPosition)));
+          gOla *= mix(0.45, 1.0, smoothstep(0.0, 1.2, prof)) * mix(1.0, 0.25, smoothstep(15.0, 90.0, length(vViewPosition) / ${escala.toFixed(3)}));
+          gOla *= ${fuerza.toFixed(2)};
+          diffuseColor.rgb *= 1.0 + ${(0.5 * (fuerza - 1)).toFixed(2)} * (gOla.x + gOla.y);
           normal = normalize(normal + (viewMatrix * vec4(-gOla.x, 0.0, -gOla.y, 0.0)).xyz);`)
         .replace('#include <opaque_fragment>', `#include <opaque_fragment>
           {
@@ -241,12 +248,14 @@ export class Agua {
             gl_FragColor.rgb = mix(gl_FragColor.rgb, uCielo, fres * 0.55);
             gl_FragColor.a = mix(gl_FragColor.a, 1.0, fres * 0.5);
             float espuma = (1.0 - smoothstep(0.02, 0.2, prof)) * (0.6 + 0.4 * sin(dot(vAguaMundo.xz, vec2(2.3, 1.7)) + uTiempo * 1.7));
+            espuma = max(espuma, vRapido * (0.7 + 0.3 * sin(dot(vAguaMundo.xz, vec2(5.1, 3.7)) - uTiempo * 4.0)));
             gl_FragColor.rgb = mix(gl_FragColor.rgb, uEspuma, espuma * 0.55);
             gl_FragColor.a = max(gl_FragColor.a, espuma * 0.7);
+            gl_FragColor.rgb *= 1.0 - vOscurece;
           }`);
-      niebla.parchear(sh);
+      niebla?.parchear(sh);
     };
-    m.customProgramCacheKey = () => 'agua';
+    m.customProgramCacheKey = () => `agua ${escala} ${fuerza} ${niebla ? 'niebla' : ''}`;
     this.mar = m;
   }
 

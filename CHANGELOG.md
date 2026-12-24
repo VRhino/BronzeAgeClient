@@ -3,6 +3,14 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.124] — 2026-12-24 · El agua y las orillas de las batallas
+
+Novedades:
+- En las batallas el agua ya no es una lámina azul: tiene olas que se mueven, brilla al sol, refleja el cielo y, en los ríos, las olas bajan con la corriente; en los rápidos hace espuma.
+- Las orillas de ríos, lagos y costas están acabadas: arena o tierra mojada junto al agua, a trozos de distinto ancho y con grava, piedras que asoman del agua y juncos en los ríos y los lagos (en el mar, no).
+
+Cliente: `terrenoDelCampo` (`batalla/vistaCampo.ts`) pinta la lámina con el material de `Agua` (`mundo3d/agua.ts`, que ahora acepta escala, fuerza de las olas y sin niebla de guerra) con los atributos `profundidad`, `corriente` (por la caída de la lámina), `rapido` y `oscurece`. `batalla/orillas.ts`: `distanciaAlAgua`, `mojarOrilla` (en `pintarSuelo`) y `piedrasYJuncos` (en la decoración); los juncos del generador tampoco salen en la playa del mar. Solo se ve: ni las alturas ni por dónde se pisa cambian. Prueba en `pruebas/batallaOrillas.test.ts`.
+
 ## [0.271.123] — 2026-12-24 · La ciudad en su sitio, también junto al mar
 
 Novedades:
