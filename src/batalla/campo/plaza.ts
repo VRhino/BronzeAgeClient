@@ -209,9 +209,9 @@ function hacerPlano(m: Extract<BattleTicket['mapa'], { case: 'mapaAsentamiento' 
   // dentro: lo que no se alcanza desde el borde de la caja del anillo sin cruzar una celda suya (de lado a lado: un paso en diagonal del anillo
   // no deja pasar) ni el agua del recorte (3), que cierra el anillo abierto a un río o al mar. Con el anillo abierto (a medias), nada queda
   // dentro: lo de dentro es lo que queda del lado del centro
-  const cols = crudas.map((q) => q.col), filas = crudas.map((q) => q.fila);
-  // (con agua, la caja, 8 celdas más ancha: la tierra que el anillo deja abierta hacia el agua y el agua cierra queda dentro)
-  const agua = aguaDelPlano(m), h = agua ? 8 : 2;
+  // (con agua, la caja, hasta 8 celdas más allá de la última casa: la tierra que el anillo deja abierta hacia el agua y el agua cierra queda dentro)
+  const agua = aguaDelPlano(m), h = agua ? 8 : 2, casasJunto = agua ? edificios : [];
+  const cols = [...crudas.map((q) => q.col), ...casasJunto.map((e) => Math.floor((e.u * k) / CELDA))], filas = [...crudas.map((q) => q.fila), ...casasJunto.map((e) => Math.floor((e.v * k) / CELDA))];
   const c0 = Math.min(...cols, 0) - h, f0 = Math.min(...filas, 0) - h, nc = Math.max(...cols, 0) + h + 1 - c0, nf = Math.max(...filas, 0) + h + 1 - f0;
   const marca = new Uint8Array(nc * nf);
   if (agua) for (let b = 0; b < nf; b++) for (let a = 0; a < nc; a++) if (agua({ x: (a + c0 + 0.5) * CELDA, y: (b + f0 + 0.5) * CELDA })) marca[b * nc + a] = 3;
