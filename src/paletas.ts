@@ -219,6 +219,9 @@ export const EDIFICIO_NOMBRE: Record<string, string> = {
   estatua: 'Estatua',
 };
 
+/** El color de lo que no tiene quien lo cuide: una ciudad abandonada, un pueblo saqueado u ocupado. */
+export const APAGADO = '#8b8478';
+
 /** El color de una Facción en el mapa: el primario de su sigilo; sin sigilo, uno de la paleta fija por orden. */
 export function faccionColor(faccionId: string, facciones: { id: string; sigilo?: Sigilo }[]): string {
   const idx = facciones.findIndex((f) => f.id === faccionId);

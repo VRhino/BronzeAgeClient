@@ -59,7 +59,7 @@ describe('lo que hay en el mapa', () => {
   });
 
   test('lo que le pasa a una plaza sale a su lado; la que recuerdas, tenue', () => {
-    const p = mundo({ asentamientosAvistados: [{ ...plaza('Siyannu', 0, 0), levantamiento: { batallaEn: 9 } }], asentamientosConocidos: [{ asentamientoId: 'Halab', nombre: 'Halab', faccionId: 'x', nivel: 4, posicion: { x: 9, y: 9 }, conocidoEn: 0, radioPotencial: 50 }],
+    const p = mundo({ asentamientosAvistados: [{ ...plaza('Siyannu', 0, 0), levantamiento: { batallaEn: 9 } }], asentamientosConocidos: [{ asentamientoId: 'Halab', nombre: 'Halab', faccionId: 'x', nivel: 4, posicion: { x: 9, y: 9 }, conocidoEn: 0 }],
       plazasPropias: [{ id: 'Siyannu', comida: { estado: 'grave', coberturaMedia: 0.4 } }] });
     const [siyannu, halab] = plazasDelMapa(p, new Set(['levantamientos', 'comida']));
     expect(siyannu!.avisos).toEqual(['levanta', 'hambre']);

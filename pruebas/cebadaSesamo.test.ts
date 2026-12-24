@@ -101,13 +101,13 @@ describe('la tierra de la cebada y del sésamo', () => {
   // 10×10 celdas de 1 u, todo tierra firme: la cebada en la mitad de la izquierda y el sésamo en la de abajo.
   const capa = (valor: (c: number, f: number) => number) => ({ columnas: 10, filas: 10, celda: 1, datos: Uint8Array.from({ length: 100 }, (_, i) => valor(i % 10, Math.floor(i / 10))) });
   const mapa = { rasters: { terreno: capa(() => 3), fertilidad: capa(() => 0), fertilidadCebada: capa((c) => (c < 5 ? 200 : 0)), fertilidadSesamo: capa((_, f) => (f >= 5 ? 150 : 0)) } } as unknown as MapaGenerado;
-  const zona = { centro: { x: 5, y: 5 }, radio: 4 };
+  const zona = { zona: [[{ x: 1, y: 1 }, { x: 9, y: 1 }, { x: 9, y: 9 }, { x: 1, y: 9 }]] };
 
   test('cada una mira su capa', () => {
-    const cebada = sitiosDeAldea(mapa, zona, [], 0.3, 1, 'cebada')!;
+    const cebada = sitiosDeAldea(mapa, zona, [], 0.3, 'cebada')!;
     expect(cebada.validos.length).toBeGreaterThan(0);
     expect(cebada.validos.every((q) => q.x < 5)).toBe(true);
-    const sesamo = sitiosDeAldea(mapa, zona, [], 0.3, 1, 'sesamo')!;
+    const sesamo = sitiosDeAldea(mapa, zona, [], 0.3, 'sesamo')!;
     expect(sesamo.validos.every((q) => q.y >= 5)).toBe(true);
     expect(fertilidadEn(mapa, { x: 2.5, y: 2.5 }, 'cebada')).toBeCloseTo(200 / 255);
     expect(fertilidadEn(mapa, { x: 2.5, y: 2.5 }, 'sesamo')).toBe(0);

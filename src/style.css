@@ -580,14 +580,6 @@ kbd {
 .ciudad-texto { display: flex; flex-direction: column; line-height: 1.2; }
 .ciudad-texto small { font-size: 0.7rem; font-weight: 400; color: var(--text-secondary, #b9a98a); opacity: 0.8; }
 
-/* --- Pueblos y aldea agrícola --- */
-.mapa-eleccion { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); z-index: 4; width: max-content; max-width: min(560px, calc(100% - 32px)); }
-.mapa-eleccion > p { padding: 8px 14px; }
-.mapa-eleccion .faction-error { padding-top: 0; color: #8f2413; font-size: inherit; }
-.mapa-eleccion .faction-error:empty { display: none; }
-.mapa-interior:has(.mapa-eleccion) canvas { cursor: var(--cursor-colocar); }
-.eleccion-carta { position: absolute; z-index: 5; width: 340px; max-width: calc(100% - 16px); }
-
 /* Cuadros de confirmación y aviso del juego (`ui/dialogo.ts`), en vez de los del navegador. */
 .dialogo-velo { position: fixed; inset: 0; z-index: 100; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(10, 8, 5, 0.6); backdrop-filter: blur(2px); }
 .dialogo { width: min(460px, 100%); padding: 18px 20px 16px; border: 1px solid var(--bronce); border-radius: 4px; background: linear-gradient(180deg, var(--marco-bg-alt), var(--marco-bg)); box-shadow: 0 12px 40px rgba(0, 0, 0, 0.6), inset 0 0 0 1px rgba(232, 200, 120, 0.08); }

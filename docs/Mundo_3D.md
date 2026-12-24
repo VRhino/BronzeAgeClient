@@ -494,14 +494,8 @@ héroe va solo, delante.
 
 ## Fronteras de lo que solo se recuerda (0.151.0)
 
-Petición de Víctor del 2026-11-04. De una plaza que se vio y ya no se ve, el servidor guarda el radio y no la silueta (`AsentamientoConocido`);
-como círculo entero, su zona se metía en las vecinas. El cliente la recorta como el motor (`mundo/zonasRecordadas.ts`, el mismo corte que
-`territorio::zona::poligono`) contra los discos de otras Facciones que conoce: las plazas que se ven, con el radio de su silueta, y las
-recordadas. Donde chocan dos zonas sale la frontera. Se pinta con el trazo de lo que se ve; vale también para el modo mapa.
-
-Desde 0.198.2 (Víctor, 2026-11-10) cuentan también las plazas de tu Facción con su zona real (`asentamientos` y `plazasPropias`): la plaza
-en la que estás dentro no va entre las avistadas y, al abrir el modo mapa desde dentro (colocar una avanzada o una aldea desde Territorio),
-las zonas recordadas vecinas se metían en la tuya.
+Petición de Víctor del 2026-11-04. De una plaza que se vio y ya no se ve, el servidor guarda el contorno que tenía entonces y el cliente lo pinta
+tal cual (`zonasConocidas` de `mundo/fronteras.ts`), con el trazo de lo que se ve; vale también para el modo mapa.
 
 ## Marcas de columnas, ejércitos y caravanas
 

@@ -2,7 +2,7 @@
 // `lugarDeFuera.ts`. Guarnecer, retirar, depositar y repostar se hacen dentro o a la puerta; elegir la tropa de serie, el Gobernador de la madre dentro de ella o de la avanzada. Mejorar, reparar,
 // destruir y cancelar su obra son de la madre: Territorio (`fichaTerritorio.ts`).
 import { bloqueDeDatos, capacidadDeViveres, tropasReclutables, type ProyeccionJugador, type TropaReclutable } from '../apiCliente';
-import type { Asentamiento, AvanzadaDeMapa } from '../tiposDominio';
+import type { Asentamiento, AvanzadaDeMapa, Point } from '../tiposDominio';
 import type { AccionPuerta, VentanaPuerta } from './accionesPuerta';
 import { sitioDeAvanzada, type SitioAlmacen } from './almacenPuerta';
 import { columnaALaPuerta, miColumna } from './ejercitos';
@@ -18,6 +18,12 @@ interface ReglasDeCombate { radioProteccionBandidos?: Record<string, number>; cu
 interface ReglasDeObra { cupoPorNivelDeLaMadre?: number; distanciaALaMadre?: number; nivelMadre?: Record<string, number>; capacidadAlmacen?: Record<string, number>; fraccionReparacion?: number; obras?: Record<string, { costo?: Record<string, number>; minutos?: number }> }
 export const reglasDeCombate = (): ReglasDeCombate | null => bloqueDeDatos<ReglasDeCombate>('AVANZADA');
 export const reglasDeObra = (): ReglasDeObra | null => bloqueDeDatos<ReglasDeObra>('AVANZADAS');
+/** `ZONA_INFLUENCIA`: hasta dónde empuja la frontera cada cosa, la separación con lo que construye otra Facción, y la tierra que siempre es de una ciudad (`nucleoCiudad`) y de lo demás (`sitio`). */
+interface ReglasDeZona { empuje: Record<string, number>; nucleoCiudad: number; separacionAjena: number; sitio: number }
+export const reglasDeZona = (): ReglasDeZona => bloqueDeDatos<ReglasDeZona>('ZONA_INFLUENCIA') ?? { empuje: {}, nucleoCiudad: 15, separacionAjena: 8, sitio: 4 };
+/** Hasta dónde ve cada cosa quieta (`VISION`). */
+interface ReglasDeVision { avanzada: Record<string, number>; ciudad: number; pueblo: number }
+export const reglasDeVision = (): ReglasDeVision => bloqueDeDatos<ReglasDeVision>('VISION') ?? { avanzada: { atalaya: 24, fuerte: 30, ciudadela: 36 }, ciudad: 20, pueblo: 12 };
 
 export const nombreDeEtapa = (etapa: number): string => ETAPA[etapa] ?? 'Avanzada';
 /** «la atalaya», «el fuerte». */
@@ -36,6 +42,17 @@ export function madreDe(p: ProyeccionJugador, x: { madreId: string }): { a?: Ase
   const a = p.asentamientos.find((q) => q.id === x.madreId) ?? (p.asentamientosAvistados.find((q) => q.id === x.madreId) as Asentamiento | undefined);
   const c = p.asentamientosConocidos.find((q) => q.asentamientoId === x.madreId);
   return { a, nombre: a?.nombre ?? c?.nombre ?? 'su plaza madre', faccionId: a?.faccionId ?? c?.faccionId };
+}
+
+/** Unas ruinas cuya ciudad ya no existe. */
+export const sinDueno = (p: ProyeccionJugador, x: AvanzadaDeMapa): boolean => x.enRuinas && !madreDe(p, x).faccionId;
+
+/** Los pueblos, avanzadas y obras de otras Facciones, y las ruinas que ya no son de nadie. */
+export function construidoPorOtros(p: ProyeccionJugador): { posicion: Point; faccionId?: string; ruinas: boolean }[] {
+  return [
+    ...(p.pueblos ?? []).filter((x) => !x.propio), ...(p.avanzadas ?? []).filter((x) => !x.propia),
+    ...(p.obrasDeMapa ?? []).filter((o) => !o.propia && (o.tipo === 'pueblo' || o.tipo === 'aldea' || o.tipo === 'avanzada')),
+  ].map((x) => ({ posicion: x.posicion, faccionId: madreDe(p, x).faccionId, ruinas: 'enRuinas' in x && sinDueno(p, x) }));
 }
 
 // ocupada por los rebeldes pierde entrada, guarnecer, carga y reposición de serie (Orden_Publico §10)

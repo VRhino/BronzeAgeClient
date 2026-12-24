@@ -1,8 +1,6 @@
 import type { MapaGenerado } from './terreno';
-import { radioZonaInicial } from './apiCliente';
 import type { Asentamiento, Edificio, Point, RectanguloLocal, TrazadoAsentamiento, TrazadoMuralla } from './tiposDominio';
-import { EDIFICIO_COLOR, RECURSO_NOMBRE } from './paletas';
-import { pintarSitiosDeAldea, type SitiosDeAldea } from './mundo/fertilidad';
+import { EDIFICIO_COLOR } from './paletas';
 import { colorDelSueloEn } from './mundo/pintarArtefacto';
 
 function hashSemilla(texto: string): number {
@@ -25,98 +23,12 @@ function mulberry32(semilla: number): () => number {
   };
 }
 
-/** Añade un contorno cerrado al camino actual, en píxeles del lienzo. */
-export function trazarContorno(ctx: CanvasRenderingContext2D, contorno: readonly Point[], escalaCanvas: number): void {
-  contorno.forEach((p, i) => (i === 0 ? ctx.moveTo(p.x * escalaCanvas, p.y * escalaCanvas) : ctx.lineTo(p.x * escalaCanvas, p.y * escalaCanvas)));
-  ctx.closePath();
-}
-
 function hexToRgb(hex: string): readonly [number, number, number] {
   return [
     parseInt(hex.slice(1, 3), 16),
     parseInt(hex.slice(3, 5), 16),
     parseInt(hex.slice(5, 7), 16),
   ];
-}
-
-export function pintarPrevisualizacionFundacion(
-  ctx: CanvasRenderingContext2D,
-  mapa: MapaGenerado,
-  posicion: Point,
-  escalaCanvas: number,
-  sitiosAldea?: SitiosDeAldea | null,
-  parcelas: { centro: Point; estado: 'libre' | 'ocupada' | 'ajena' }[] = [],
-  sitio?: { valido: boolean; prohibidos: { centro: Point; radio: number }[] }
-): void {
-  const x = posicion.x * escalaCanvas;
-  const y = posicion.y * escalaCanvas;
-  const radioZona = radioZonaInicial();
-  const radio = radioZona * escalaCanvas;
-
-  ctx.save();
-  // donde no se funda (Víctor, 2026-11-22): los círculos de los campamentos y de las plazas cercanas, en rojo
-  for (const q of sitio?.prohibidos ?? []) {
-    ctx.beginPath();
-    ctx.arc(q.centro.x * escalaCanvas, q.centro.y * escalaCanvas, q.radio * escalaCanvas, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgba(200, 70, 50, 0.12)';
-    ctx.fill();
-    ctx.setLineDash([6, 4]);
-    ctx.strokeStyle = 'rgba(224, 87, 60, 0.9)';
-    ctx.lineWidth = 2;
-    ctx.stroke();
-    ctx.setLineDash([]);
-  }
-  const color = !sitio ? '#f1d38b' : sitio.valido ? '#5fd46f' : '#e0573c';
-  ctx.beginPath();
-  ctx.arc(x, y, radio, 0, Math.PI * 2);
-  ctx.fillStyle = !sitio ? 'rgba(200, 170, 110, 0.18)' : sitio.valido ? 'rgba(95, 212, 111, 0.16)' : 'rgba(224, 87, 60, 0.18)';
-  ctx.fill();
-  ctx.setLineDash([8, 5]);
-  ctx.strokeStyle = color;
-  ctx.lineWidth = 2;
-  ctx.stroke();
-  ctx.setLineDash([]);
-  if (sitiosAldea) pintarSitiosDeAldea(ctx, sitiosAldea, escalaCanvas);
-  // Las parcelas de bosque del círculo: en verde las libres (una Leñera cada una), en rojo apagado las ocupadas o de otra plaza.
-  for (const q of parcelas) {
-    ctx.beginPath();
-    ctx.arc(q.centro.x * escalaCanvas, q.centro.y * escalaCanvas, Math.max(4, 2 * escalaCanvas), 0, Math.PI * 2);
-    ctx.fillStyle = q.estado === 'libre' ? 'rgba(120, 220, 110, 0.55)' : 'rgba(200, 90, 70, 0.4)';
-    ctx.fill();
-    ctx.strokeStyle = q.estado === 'libre' ? '#2f6b26' : '#6b2a1e';
-    ctx.lineWidth = 1.5;
-    ctx.stroke();
-  }
-  ctx.beginPath();
-  ctx.arc(x, y, 5, 0, Math.PI * 2);
-  ctx.fillStyle = color;
-  ctx.fill();
-  ctx.strokeStyle = '#1b1a17';
-  ctx.lineWidth = 1.5;
-  ctx.stroke();
-
-  const radioCuadrado = radioZona * radioZona;
-  for (const nodo of mapa.nodos) {
-    const dx = nodo.posicion.x - posicion.x;
-    const dy = nodo.posicion.y - posicion.y;
-    if (dx * dx + dy * dy > radioCuadrado) continue;
-
-    const nodoX = nodo.posicion.x * escalaCanvas;
-    const nodoY = nodo.posicion.y * escalaCanvas;
-    ctx.beginPath();
-    ctx.arc(nodoX, nodoY, 8, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgba(255, 235, 150, 0.9)';
-    ctx.fill();
-    ctx.strokeStyle = '#5a3d16';
-    ctx.lineWidth = 1.5;
-    ctx.stroke();
-    ctx.fillStyle = '#1b1a17';
-    ctx.font = 'bold 11px system-ui, sans-serif';
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(RECURSO_NOMBRE[nodo.tipo] ?? nodo.tipo, nodoX + 11, nodoY);
-  }
-  ctx.restore();
 }
 
 // --- RENDER DE LA VISTA DE ASENTAMIENTO (CIUDAD) ---

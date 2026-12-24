@@ -189,8 +189,9 @@ function recinto(r: pb.Recinto): d.Recinto {
 }
 
 /** La plaza tomada y el levantamiento convocado de una plaza (`PlazaTomada`, `LevantamientoConvocado`); `poblacionMinima` 0 = no llega. */
-function estadoDeRebeldes(a: pb.Asentamiento): Pick<d.Asentamiento, 'tomada' | 'levantamiento'> {
+function estadoDeRebeldes(a: pb.Asentamiento): Pick<d.Asentamiento, 'tomada' | 'levantamiento' | 'abandonada'> {
   return {
+    ...(a.abandonadaDesdeMs !== undefined ? { abandonada: { desde: instante(a.abandonadaDesdeMs)!, pierdeNivelEn: instante(a.pierdeNivelEnMs) } } : {}),
     ...(a.tomada ? { tomada: { desde: instante(a.tomada.desdeMs)!, nivel: a.tomada.nivel, ruinaEn: instante(a.ruinaEnMs), poblacionMinima: a.tomada.poblacionMinima > 0n ? Number(a.tomada.poblacionMinima) : undefined, proximoDeterioro: instante(a.tomada.proximoDeterioroMs) } } : {}),
     ...(a.levantamiento ? { levantamiento: { batallaEn: instante(a.levantamiento.batallaEnMs) } } : {}),
   };
@@ -227,6 +228,7 @@ function asentamiento(a: pb.Asentamiento, ahora: number): d.Asentamiento {
   return {
     id: a.id, nombre: a.nombre, faccionId: a.faccionId, posicion: punto(a.posicion), nivel: a.nivel, nivelActual: a.nivelActual,
     zonaReal: a.zona.length ? contornos(a.zona) : undefined,
+    basePorNivel: a.basePorNivel.length ? a.basePorNivel.map((b) => contornos(b.zona)) : undefined,
     medidorMantenimiento: a.medidorMantenimiento ? valorDeRitmo(a.medidorMantenimiento, ahora) : undefined,
     ocupacionHasta: instante(a.ocupacionHastaMs),
     protegidaHasta: instante(a.protegidaHastaMs), fundadoEn: instante(a.fundadoEnMs),
@@ -436,7 +438,7 @@ function pueblo(x: pb.Pueblo, propio: boolean, ahora: number): d.PuebloDeMapa {
   return {
     id: x.id, madreId: x.asentamientoMadreId, propio, tipo: x.tipoExtractor, nombre: opcional(x.nombre), nodoId: opcional(x.nodoId), posicion: punto(x.posicion),
     almacen, capacidad: mil(x.almacenLocal?.capacidad), carroId: opcional(x.carroAcarreoId), guarnicionId: opcional(x.guarnicionEscuadronId), guarnicionReponeEn: instante(x.guarnicionReponeEnMs),
-    batallaId: opcional(x.batallaId), nivelAldea: x.nivelAldea, fertilidad: x.fertilidad === undefined ? undefined : mil(x.fertilidad),
+    batallaId: opcional(x.batallaId), sinSujetarHasta: instante(x.sinSujetarHastaMs), nivelAldea: x.nivelAldea, fertilidad: x.fertilidad === undefined ? undefined : mil(x.fertilidad),
     rebano: x.rebanoEspecie ? { especie: x.rebanoEspecie, cabezas: mil(x.rebanoCabezas) } : undefined,
     produccion: rinde.length ? Object.fromEntries(rinde) : undefined,
     cultivo: opcional(x.cultivo),
@@ -911,7 +913,7 @@ export function proyectar(c: Contexto): ProyeccionJugador | PartidaSinHeroe {
     })),
     asentamientosConocidos: fichas.map((f) => ({
       asentamientoId: f.asentamientoId, nombre: f.nombre, faccionId: f.faccionId, posicion: punto(f.posicion), nivel: f.nivel,
-      conocidoEn: instante(f.conocidoEnMs)!,
+      conocidoEn: instante(f.conocidoEnMs)!, zona: contornos(f.zona),
     })),
     exploracion: niebla
       ? { tamanoCelda: niebla.tamanoCelda / 1000, columnas: niebla.columnas, filas: niebla.filas, celdas: hex(niebla.celdas), visibles: hex(niebla.visibles) }

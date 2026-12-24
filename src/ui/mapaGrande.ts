@@ -9,7 +9,7 @@ import { estaParada, rutaCerca, type Ruta } from '../mapa/rutas';
 import { sitioDeCerco } from '../mundo/cercos';
 import type { Cultivo } from '../mundo/fertilidad';
 import { relacionCon, type Relacion } from '../mundo/relacion';
-import { faccionColor } from '../paletas';
+import { APAGADO, faccionColor } from '../paletas';
 import type { MapaGenerado } from '../terreno';
 import type { Caravana, Ejercito } from '../tiposDominio';
 import { degradadoFertilidad, NOMBRE_DE_CULTIVO } from './capasMapa';
@@ -30,7 +30,7 @@ import { nombreDeHeroe } from './nombres';
 import { htmlTiraPequena, nombreDeTramo } from './ordenPublico';
 import { nombreDeBatalla } from './panelBatalla';
 import { banda, cinta, cuantos, dato, datos, escapar, lacre, letreroPintado } from './piezas';
-import { dibujoDePueblo, nombreDeAvanzada, nombreDePueblo, reglasDeAldea } from './pueblos';
+import { dibujoDePueblo, nombreDeAvanzada, nombreDePueblo, palabraDeSaqueo, reglasDeAldea, saqueadoAun } from './pueblos';
 import { htmlCuenco } from './raciones';
 import { pintar } from './repintado';
 import { motivoSinEncargo } from './rutasLogica';
@@ -55,7 +55,7 @@ const ENEMIGO = '#e0402f';
 const vista = { grupo: -1, abierta: false, estandarte: 'noticias' as Estandarte };
 
 /** ¿Cabe todo a la vez? Si no, lo que se abre es una hoja y va de una en una. */
-const ancha = (): boolean => matchMedia('(min-width: 1021px) and (min-height: 521px)').matches;
+export const ancha = (): boolean => matchMedia('(min-width: 1021px) and (min-height: 521px)').matches;
 
 export const htmlMapaGrande = (deVuelta: string): string => `
   <div class="mg-sellos" role="group" aria-label="Capas del mapa"></div>
@@ -72,8 +72,11 @@ export const htmlMapaGrande = (deVuelta: string): string => `
 /** Lo que tapan los paneles, para centrar en lo que queda libre. */
 export function margenesDelMapa(raiz: HTMLElement): { izq: number; der: number; arriba: number; abajo: number } {
   const t = raiz.querySelector<HTMLElement>('.mg-tablilla'), abierta = t && !t.hidden, W = raiz.clientWidth, H = raiz.clientHeight;
-  const elige = raiz.querySelector<HTMLElement>('.mapa-eleccion'), tumbado = H <= 520;
-  if (elige) return { izq: tumbado ? elige.offsetWidth + 28 : 16, der: 16, arriba: tumbado ? 16 : elige.offsetHeight + 28, abajo: 16 };
+  const tira = raiz.querySelector<HTMLElement>('.mapa-eleccion'), carta = raiz.querySelector<HTMLElement>('.eleccion-carta');
+  if (tira && carta) {
+    const debajo = W <= 760 && H > 520, tapada = tira.offsetTop + tira.offsetHeight + 12 || 16;
+    return { izq: 16, der: debajo ? 16 : H > 520 ? 376 : 326, arriba: tapada, abajo: debajo && !carta.hidden ? carta.offsetHeight + 20 : 16 };
+  }
   if (abierta && t.offsetWidth > W * 0.8) return { izq: 20, der: 20, arriba: 20, abajo: H - t.offsetTop + 10 };
   return { izq: ancha() ? 100 : 80, der: abierta ? W - t.offsetLeft + 20 : 90, arriba: 60, abajo: 100 };
 }
@@ -163,16 +166,18 @@ function noticias(p: ProyeccionJugador): string[] {
     if (a.pasa.tomada) l.push(fila('asentamiento', a.sel.id, dibujoEn('tomada', 52), `${a.nombre}, en manos rebeldes`, 'Hay que retomarla luchando.', '', a.faccionId === p.faccionId));
     else if (a.pasa.levantamiento) l.push(fila('asentamiento', a.sel.id, dibujoEn('levanta', 52), `${a.nombre} se levanta`, 'Los rebeldes salen a la calle si no la calman antes.', lacre(cuentaAtras(a.pasa.levantamiento.batallaEn) || 'Ya', 'r'), a.faccionId === p.faccionId));
     const re = reconquistaHasta(p, a.pasa);
+    if (a.pasa.abandonada) { const cae = cuentaAtras(a.pasa.abandonada.pierdeNivelEn); l.push(fila('asentamiento', a.sel.id, dibujoEn(a.dibujo, 52, APAGADO), `${a.nombre}, abandonada`, a.nivel > 1 ? 'Pierde un nivel cada día.' : 'Al caer, su tierra queda libre.', cae ? lacre(cae, 'a') : '')); }
     if (re !== undefined) l.push(fila('asentamiento', a.sel.id, dibujoEn(a.dibujo, 52, a.color), `${a.nombre} era vuestra`, `Podéis reconquistarla hasta ${diaDe(re)}.`, lacre(quedan(re), 'v')));
   }
   for (const e of p.ejercitosAvistados ?? []) if (e.teSigue || relacionCon(p, e.faccionId) === 'guerra') l.push(fila(e.enFormacion ? 'formacion' : 'ejercitoAjeno', e.id, dibujoEn('ejercitoEn', 54, color(e.faccionId)), e.teSigue ? `${quien(e.faccionId)} te persigue` : `Tropas de ${quien(e.faccionId)}`, `${cuantos(e.participantes, 'héroe')} ${e.enMarcha ? 'en marcha' : 'a la vista'}.`, '', Boolean(e.teSigue)));
   const nuestra = (madreId: string): boolean => (p.plazasPropias ?? []).some((a) => a.id === madreId), ocupada = 'Ocupada: no trabaja hasta que la liberéis.', resiste = 'Hay resistencia: rinde menos.';
-  for (const x of p.pueblos ?? []) if (x.incidente && nuestra(x.madreId)) l.push(fila('puebloMapa', x.id, dibujoEn(dibujoDePueblo(x), 50, '#8b8478'), nombreDePueblo(x), x.incidente.tipo === 'ocupacion' ? ocupada : resiste, '', x.incidente.tipo === 'ocupacion'));
-  for (const x of p.avanzadas ?? []) if (x.incidente?.tipo === 'ocupacion' && nuestra(x.madreId)) l.push(fila('avanzadaMapa', x.id, dibujoEn('o-avanzada', 50, '#8b8478'), nombreDeAvanzada(x.etapa), 'Ocupada: no vigila hasta que la liberéis.', '', true));
+  for (const x of p.pueblos ?? []) if (x.incidente && nuestra(x.madreId)) l.push(fila('puebloMapa', x.id, dibujoEn(dibujoDePueblo(x), 50, APAGADO), nombreDePueblo(x), x.incidente.tipo === 'ocupacion' ? ocupada : resiste, '', x.incidente.tipo === 'ocupacion'));
+  for (const x of p.pueblos ?? []) { const hasta = saqueadoAun(p, x); if (hasta !== undefined && !x.incidente && nuestra(x.madreId)) l.push(fila('puebloMapa', x.id, dibujoEn(dibujoDePueblo(x), 50, APAGADO), nombreDePueblo(x), `${palabraDeSaqueo(x)}: ni vigila ni sujeta la frontera.`, lacre(cuentaAtras(hasta), 'a'))); }
+  for (const x of p.avanzadas ?? []) if (x.incidente?.tipo === 'ocupacion' && nuestra(x.madreId)) l.push(fila('avanzadaMapa', x.id, dibujoEn('o-avanzada', 50, APAGADO), nombreDeAvanzada(x.etapa), 'Ocupada: no vigila hasta que la liberéis.', '', true));
   if (!cargo) return l;
   for (const a of p.plazasPropias ?? []) {
     if (a.comida && a.comida.estado !== 'bien') l.push(fila('asentamiento', a.id, dibujoEn('hambre', 50), `${a.nombre ?? 'Una plaza'} pasa hambre`, `Tiene comida para ${Math.round(a.comida.coberturaMedia * 100)} de cada 100 vecinos.`));
-    for (const x of perdidasVisibles(a, p)) l.push(fila('asentamiento', a.id, dibujoEn('caravana', 52, '#8b8478'), `Perdida: ${nombreDeCaravana({ id: x.caravanaId, nombre: x.nombre })}`, `Era de ${escapar(a.nombre ?? 'una plaza')}, hace ${textoEnTiempoReal(p.instante - x.perdidaEn)}.`));
+    for (const x of perdidasVisibles(a, p)) l.push(fila('asentamiento', a.id, dibujoEn('caravana', 52, APAGADO), `Perdida: ${nombreDeCaravana({ id: x.caravanaId, nombre: x.nombre })}`, `Era de ${escapar(a.nombre ?? 'una plaza')}, hace ${textoEnTiempoReal(p.instante - x.perdidaEn)}.`));
   }
   for (const c of p.caravanas) if (c.encargo && estaParada(c)) l.push(fila('caravana', c.id, dibujoEn('caravana', 52, color(p.faccionId)), `${nombreDeCaravana(c)} no sale`, `${situacionEnRuta(p, c)}.`, lacre('Parada', 'a')));
   return l;

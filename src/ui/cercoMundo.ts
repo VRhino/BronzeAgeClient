@@ -1,10 +1,10 @@
 // Los cercos en el mundo (maqueta aprobada por Víctor): el HUD de quien está dentro de un campamento, y su carta y su clic en el mapa. Las ventanas están en `cerco.ts`.
-import { radioDeEncuentro, type ProyeccionJugador } from '../apiCliente';
+import { bloqueDeDatos, radioDeEncuentro, type ProyeccionJugador } from '../apiCliente';
 import { dibujo } from '../dibujos/dibujos';
 import { sitioDeCerco } from '../mundo/cercos';
 import { relacionCon } from '../mundo/relacion';
 import { faccionColor } from '../paletas';
-import type { CercoDeMapa, Reconquista } from '../tiposDominio';
+import type { CercoDeMapa, PlazaAbandonada, Reconquista } from '../tiposDominio';
 import type { AccionPuerta } from './accionesPuerta';
 import { agarre } from './agarre';
 import { faccionAmiga } from './avanzadas';
@@ -13,16 +13,14 @@ import { arrasadaAun, cabenEnElAsalto, cercable, cercosDe, ciudadDe, columnasDen
 import { confirmar } from './dialogo';
 import { miColumna } from './ejercitos';
 import { soyRecluta } from './faccionLogica';
-import { escudoDe, htmlFicha, lejania, rasgo, rasgos, selloDe } from './fichaMundo';
+import { escudoDe, htmlFicha, lejania, linea, rasgo, rasgos, selloDe } from './fichaMundo';
 import type { ContextoFicha, FichaMapaExtra, ObjetoBajoElClic } from './ganchos';
 import type { PanelMundo } from './hudMundo';
 import { nombreDeFaccion } from './interaccionAjena';
-import { miles } from './juegoVisual';
+import { cuentaAtras, miles } from './juegoVisual';
 import { nombreDeHeroe } from './nombres';
 import { acto, escapar, heroe, hueco, letrero } from './piezas';
 import { aLaPuerta, distanciaAlBorde } from './puerta';
-
-const linea = (d: string, texto: string, faccion = ''): string => `<p class="cerco-linea">${dibujo(d, faccion)}<span>${texto}</span></p>`;
 
 export const laCercais = (p: ProyeccionJugador, plazaId: string): boolean => cercosDe(p, plazaId).some((c) => c.atacanteId === p.faccionId);
 
@@ -31,6 +29,13 @@ export const alPieDe = (p: ProyeccionJugador): string | undefined => {
   const col = miColumna(p);
   return col && !col.dentroDe ? p.asentamientosAvistados.find((a) => cercable(p, a.faccionId) && !laCercais(p, a.id) && distanciaAlBorde(p, col.posicionActual, a.posicion) <= radioDeEncuentro() + 1e-9)?.id : undefined;
 };
+
+/** Lo que dice la carta de una ciudad a la que no vuelve nadie de su Facción. */
+export function htmlAbandono(p: ProyeccionJugador, a: { nivel: number; abandonada?: PlazaAbandonada }): string {
+  if (!a.abandonada) return '';
+  const dias = ((bloqueDeDatos<{ abandonoHoras?: number }>('CIUDADANIA')?.abandonoHoras ?? 240) * 3_600_000 + p.instante - a.abandonada.desde) / 86_400_000, falta = cuentaAtras(a.abandonada.pierdeNivelEn);
+  return linea('ruinas', `<b>Abandonada: ${a.nivel > 1 ? 'pierde un nivel' : 'cae en ruinas'}${falta ? ` en ${falta}` : ''}</b><br>Nadie de su Facción vuelve desde hace ${Math.floor(dias)} días. Solo conserva la tierra pegada a sus muros.`);
+}
 
 /** Lo que dice la carta de una ciudad arrasada, o de una que su dueño de antes puede reconquistar. */
 function htmlTrasElCerco(p: ProyeccionJugador, a: { faccionId: string; arrasadaHasta?: number; reconquista?: Reconquista }): string {

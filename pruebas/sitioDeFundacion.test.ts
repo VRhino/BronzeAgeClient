@@ -31,6 +31,18 @@ describe('Fundar sin adivinar', () => {
     expect(sitioDeFundacion(conPlaza, mapa, { x: 150, y: 160 }).motivo).toContain('Muy cerca de Hattusa');
     const conZona = proy({ zonasFusionadas: [{ faccionId: 'f-2', contornos: [[{ x: 140, y: 140 }, { x: 190, y: 140 }, { x: 190, y: 190 }, { x: 140, y: 190 }]] }] });
     expect(sitioDeFundacion(conZona, mapa, { x: 170, y: 170 }).motivo).toContain('territorio');
+    const recordada = proy({ asentamientosConocidos: [{ asentamientoId: 'as-2', faccionId: 'f-2', posicion: { x: 400, y: 400 }, zona: [[{ x: 140, y: 140 }, { x: 190, y: 140 }, { x: 190, y: 190 }, { x: 140, y: 190 }]] }] });
+    expect(sitioDeFundacion(recordada, mapa, { x: 170, y: 170 }).motivo).toContain('territorio');
+  });
+
+  it('a menos de 19 de lo que construye otra Facción no, y a menos de 4 de unas ruinas sin dueño tampoco; lo nuestro no estorba', () => {
+    const av = (cambios: object) => proy({ avanzadas: [{ id: 'av-1', madreId: 'as-9', etapa: 1, posicion: { x: 170, y: 170 }, enRuinas: false, propia: false, ...cambios }], asentamientosConocidos: [{ asentamientoId: 'as-9', faccionId: 'f-2', nombre: 'Hattusa', posicion: { x: 400, y: 400 } }] });
+    const motivo = (p: ReturnType<typeof proy>, x: number) => sitioDeFundacion(p, mapa, { x, y: 170 }).motivo;
+    expect(motivo(av({}), 152)).toContain('de lo que construye otra Facción');
+    expect(motivo(av({}), 151)).toBeNull();
+    expect(motivo(av({ propia: true }), 152)).toBeNull();
+    expect(motivo(av({ madreId: 'as-0', enRuinas: true }), 167)).toContain('de unas ruinas');
+    expect(motivo(av({ madreId: 'as-0', enRuinas: true }), 166)).toBeNull();
   });
 
   it('a menos de 10 de un nodo de recurso no; a 10 justos, sí (fundacion.cerca_de_nodo, 23-11)', () => {

@@ -11,7 +11,6 @@ import { ACERCADO, encuadres, MUNDO3D } from '../src/mundo3d/config';
 import { ANCHOS, dondeEstaLaSeleccion, estadoDesdeProyeccion, mundoDesdeProyeccion } from '../src/mundo3d/estado';
 import { etiquetasDesdeProyeccion } from '../src/mundo3d/carteles';
 import { refuerzo } from '../src/mundo3d/trazos';
-import { zonasDeLoRecordado } from '../src/mundo/zonasRecordadas';
 import { Terreno } from '../src/mundo3d/terreno';
 import { CapaDeFertilidad } from '../src/mundo3d/capaFertilidad';
 import { CapaDeFundar, pixelesDeFundar } from '../src/mundo3d/capaFundar';
@@ -23,7 +22,7 @@ import { suavizar } from '../src/mundo3d/paisaje';
 import { alargarHastaElAgua, CampoDeRios, RIO } from '../src/mundo3d/rios';
 import type { RioZona } from '../src/terreno/tipos';
 import type { MapaGenerado } from '../src/terreno';
-import type { AsentamientoConocido, Ejercito } from '../src/tiposDominio';
+import type { Ejercito } from '../src/tiposDominio';
 
 // `apiCliente` lee `location` al cargar
 vi.hoisted(() => { (globalThis as Record<string, unknown>).location = { protocol: 'http:', host: 'x' }; });
@@ -64,7 +63,7 @@ const columna = (cambios: Partial<Ejercito>): Ejercito => ({
 });
 const proyeccion = (ejercitos: Ejercito[], resto: Record<string, unknown> = {}) =>
   ({ heroeId: 'heroe-1', faccionId: 'f-1', facciones: [{ id: 'f-1', nombre: 'Troya' }, { id: 'f-2', nombre: 'Micenas' }], asentamientos: [], caravanas: [], heroe: { escuadrones: [] }, heroesVisibles: [], instante: 0, ejercitos, exploracion: undefined, ...resto }) as unknown as ProyeccionJugador;
-const REGLAS = { vision: { solo: 15, ejercito: 30 }, radioZonaInicial: 6, radioProteccion: 10 };
+const REGLAS = { vision: { solo: 15, ejercito: 30 }, techos: [6, 8, 15], radioProteccion: 10 };
 
 describe('la formación de la tropa', () => {
   test('columna personal: dos filas de tres por escuadra; ejército: una fila de cuatro por escuadra, un bloque por héroe', () => {
@@ -209,7 +208,7 @@ describe('lo que hay en el mundo, sacado de la proyección', () => {
     heroeId: 'heroe-1', faccionId: 'f-1', ejercitos: [], exploracion: undefined,
     facciones: [{ id: 'f-1' }, { id: 'f-2' }],
     asentamientosAvistados: [{ id: 'a-1', faccionId: 'f-2', posicion: { x: 100, y: 100 }, nivel: 3, zona }],
-    asentamientosConocidos: [{ asentamientoId: 'a-2', faccionId: 'f-2', posicion: { x: 300, y: 100 }, nivel: 1, conocidoEn: 0, radioPotencial: 8 }, { asentamientoId: 'a-3', faccionId: 'f-2', posicion: { x: 400, y: 100 }, nivel: 1, conocidoEn: 0 }],
+    asentamientosConocidos: [{ asentamientoId: 'a-2', faccionId: 'f-2', posicion: { x: 300, y: 100 }, nivel: 2, conocidoEn: 0, zona: [circulo({ x: 300, y: 100 }, 5, 24).slice(0, -1)] }, { asentamientoId: 'a-3', faccionId: 'f-2', posicion: { x: 400, y: 100 }, nivel: 1, conocidoEn: 0 }],
     caminos: [{ id: 'c', escalon: 2, puntos: [{ x: 0, y: 0 }, { x: 10, y: 0 }] }, { id: 's', escalon: 0, puntos: [{ x: 0, y: 5 }, { x: 10, y: 5 }] }],
     zonasFusionadas: [{ faccionId: 'f-1', contornos: [[{ x: 0, y: 0 }, { x: 5, y: 0 }, { x: 5, y: 5 }]] }],
     campamentosMercenarios: [{ id: 'camp-0', posicion: { x: 50, y: 50 } }],
@@ -219,7 +218,7 @@ describe('lo que hay en el mundo, sacado de la proyección', () => {
   } as unknown as ProyeccionJugador;
   const m = mundoDesdeProyeccion(p, REGLAS);
 
-  test('la ciudad es el 10 % del radio de su zona: la del contorno si se ve, la recordada si no, y si no la inicial', () => {
+  test('la ciudad es el 10 % de lo que llega a medir la tierra de su nivel, se vea o se recuerde', () => {
     expect(m.plazas.map((x) => [x.id, +x.radioCiudad.toFixed(3), x.recordada])).toEqual([['a-1', 1.5, false], ['a-2', 0.8, true], ['a-3', 0.6, true]]);
   });
 
@@ -260,38 +259,9 @@ describe('lo que hay en el mundo, sacado de la proyección', () => {
     expect(frontera[frontera.length - 1]).toEqual(frontera[0]);
   });
 
-  test('lo recordado se recorta como en el motor: donde chocan dos zonas de Facciones distintas, la frontera; las de la misma se funden', () => {
-    // dos plazas recordadas a 30 u, de radios 20 y 10: la frontera, a 30 · 20 / 30 = 20 u de la primera
-    const conocidos = [
-      { asentamientoId: 'r-1', faccionId: 'f-2', posicion: { x: 0, y: 0 }, nivel: 1, conocidoEn: 0, radioPotencial: 20 },
-      { asentamientoId: 'r-2', faccionId: 'f-3', posicion: { x: 30, y: 0 }, nivel: 1, conocidoEn: 0, radioPotencial: 10 },
-    ];
-    const z = zonasDeLoRecordado([], conocidos as AsentamientoConocido[]);
-    expect(Math.max(...z.get('r-1')!.map((q) => q.x))).toBeCloseTo(20, 6);
-    expect(Math.min(...z.get('r-2')!.map((q) => q.x))).toBeCloseTo(20, 6);
-    // de la misma Facción no se recortan
-    const misma = zonasDeLoRecordado([], conocidos.map((c) => ({ ...c, faccionId: 'f-2' })) as AsentamientoConocido[]);
-    expect(Math.max(...misma.get('r-1')!.map((q) => q.x))).toBeCloseTo(20, 6); // el círculo entero (vértice a 0°)
-    expect(Math.min(...misma.get('r-2')!.map((q) => q.x))).toBeCloseTo(20, 6);
-    expect(misma.get('r-1')!.length).toBe(48);
-    // una vista recorta a una recordada con el radio de su silueta, y la frontera sale con el trazo de lo que se ve
-    const q = { ...p, asentamientosConocidos: [{ asentamientoId: 'r-1', faccionId: 'f-3', posicion: { x: 120, y: 100 }, nivel: 1, conocidoEn: 0, radioPotencial: 15 }] } as unknown as ProyeccionJugador;
-    const fr = mundoDesdeProyeccion(q, REGLAS).trazos.filter((x) => x.tipo === 'frontera');
-    expect(fr.every((x) => !x.recordada)).toBe(true);
-    const recortada = zonasDeLoRecordado(q.asentamientosAvistados, q.asentamientosConocidos).get('r-1')!;
-    expect(Math.min(...recortada.map((v) => v.x))).toBeCloseTo(110, 1); // a 20 · 15 / 30 = 10 u de la vista
-  });
-
-  test('la plaza propia en la que estás dentro (no va entre las avistadas) también recorta lo recordado (Víctor, 2026-11-10)', () => {
-    // tu plaza en (0, 0) con su zona real de radio 20; una recordada de otra Facción a 30 u, de radio 20: la frontera, a 15 u de cada una
-    const zonaReal = Array.from({ length: 48 }, (_, i) => ({ x: 20 * Math.cos((Math.PI * 2 * i) / 48), y: 20 * Math.sin((Math.PI * 2 * i) / 48) }));
-    const conocidos = [{ asentamientoId: 'r-1', faccionId: 'f-3', posicion: { x: 30, y: 0 }, nivel: 1, conocidoEn: 0, radioPotencial: 20 }] as AsentamientoConocido[];
-    expect(Math.min(...zonasDeLoRecordado([], conocidos).get('r-1')!.map((q) => q.x))).toBeCloseTo(10, 6); // sin ella, se metía 10 u en la tuya
-    const propias = [{ id: 'as-1', faccionId: 'f-1', posicion: { x: 0, y: 0 }, zonaReal: [zonaReal] }];
-    expect(Math.min(...zonasDeLoRecordado([], conocidos, propias).get('r-1')!.map((q) => q.x))).toBeCloseTo(15, 6);
-    // si la propia ya viene entre las avistadas (estás fuera), no se cuenta dos veces
-    const vista = [{ id: 'as-1', faccionId: 'f-1', posicion: { x: 0, y: 0 }, nivel: 1, zona: [zonaReal] }];
-    expect(Math.min(...zonasDeLoRecordado(vista, conocidos, propias).get('r-1')!.map((q) => q.x))).toBeCloseTo(15, 6);
+  test('lo recordado se pinta con la tierra que tenía al verse; sin ella, no lleva frontera', () => {
+    const fr = m.trazos.filter((x) => x.tipo === 'frontera');
+    expect(fr.map((x) => [x.recordada ?? false, Math.round(Math.max(...x.puntos.map((q) => q.x)))])).toEqual([[false, 115], [false, 305]]);
   });
 
   test('la bandera de cada plaza, vista o recordada, lleva el emblema de su Facción; sin sigilo, ninguno', () => {
@@ -600,7 +570,7 @@ test('las marcas del suelo se destruyen sin lanzar, también con marcas pintadas
 
 test('el suelo de Fundar: cada punto cae en su texel y el borde se funde con lo de al lado', () => {
   const posibles = [0, 1, 2, 3, 4].flatMap((y) => [0, 1, 2, 3, 4].map((x) => ({ x: 100 + x, y: 200 + y })));
-  const s = pixelesDeFundar({ centro: { x: 100.4, y: 199.6 }, radio: 30, posibles, sitios: { validos: [{ x: 90, y: 190, f: 0.8 }], cerca: [], mejor: 0.8, paso: 2, aros: [] } });
+  const s = pixelesDeFundar({ centro: { x: 100.4, y: 199.6 }, tierra: [circulo({ x: 100, y: 200 }, 30)], posibles, sitios: { validos: [{ x: 90, y: 190, f: 0.8 }], cerca: [], mejor: 0.8, paso: 2, aros: [] } });
   const en = (x: number, y: number) => [...s.datos.slice(((y - s.y0) * s.lado + x - s.x0) * 4).slice(0, 3)];
   expect(en(102, 202)[0]).toBe(255);
   expect(en(99, 202)[0]).toBeGreaterThan(0);
@@ -608,4 +578,6 @@ test('el suelo de Fundar: cada punto cae en su texel y el borde se funde con lo 
   expect(en(110, 202)).toEqual([0, 0, 0]);
   const [, fertil, cabe] = en(90, 190);
   expect(fertil! / cabe!).toBeCloseTo(0.8, 1);
+  const suya = (x: number) => s.datos[((200 - s.y0) * s.lado + x - s.x0) * 4 + 3]!;
+  expect([suya(125), suya(135)]).toEqual([255, 0]);
 });

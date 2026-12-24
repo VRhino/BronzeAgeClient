@@ -5,10 +5,11 @@ import { ciudadDeNivel, dibujoDeNodo } from '../dibujos/dibujos';
 import { nombreDeAeda } from '../mundo/aedas';
 import { sitioDeCerco } from '../mundo/cercos';
 import { relacionCon, type Relacion } from '../mundo/relacion';
-import { RECURSO_NOMBRE, faccionColor } from '../paletas';
+import { APAGADO, RECURSO_NOMBRE, faccionColor } from '../paletas';
 import { svgSigilo } from '../sigilo/sigilo';
 import { arrasadaAun, cuandoCorto, reconquistaHasta } from '../ui/cercoReglas';
 import { tropaDe } from '../ui/ejercitos';
+import { palabraDeSaqueo, saqueadoAun } from '../ui/pueblos';
 import type { CaravanaEnVista, ColumnaEnVista, FundacionEnVista, MiradaEnVista } from './estado';
 
 type Punto = { x: number; y: number };
@@ -68,8 +69,8 @@ export function etiquetasDesdeProyeccion(p: ProyeccionJugador, columnas: readonl
   const cercadas = new Set((p.cercos ?? []).map((c) => c.asentamientoId));
   for (const a of p.asentamientosAvistados ?? []) {
     const cercada = cercadas.has(a.id), arrasada = arrasadaAun(p, a) !== undefined, hay = [...(cercada ? ['cerco'] : []), ...(a.armeriaActiva ? ['armeria'] : []), ...(conAeda.has(a.id) ? ['aedaCanta'] : [])];
-    const pasa = a.tomada ? 'Tomada por los rebeldes' : a.levantamiento ? 'Levantamiento convocado' : '', cerco = cercada ? 'Cercada' : arrasada ? 'Arrasada' : reconquistaHasta(p, a) !== undefined ? 'Era vuestra' : '';
-    out.push({ ...plaza(a.id, a.posicion, a.nombre || a.id, a.faccionId, a.nivel, arrasada), ...(hay.length ? { hay } : {}), ...(cerco ? { subtexto: cerco } : {}), ...(pasa ? { subtexto: pasa, trato: 'enemigo' as const } : {}) });
+    const pasa = a.tomada ? 'Tomada por los rebeldes' : a.levantamiento ? 'Levantamiento convocado' : '', cerco = cercada ? 'Cercada' : arrasada ? 'Arrasada' : a.abandonada ? 'Abandonada' : reconquistaHasta(p, a) !== undefined ? 'Era vuestra' : '';
+    out.push({ ...plaza(a.id, a.posicion, a.nombre || a.id, a.faccionId, a.nivel, arrasada), ...(hay.length ? { hay } : {}), ...(cerco ? { subtexto: cerco } : {}), ...(a.abandonada ? { color: APAGADO } : {}), ...(pasa ? { subtexto: pasa, trato: 'enemigo' as const } : {}) });
   }
   for (const c of p.asentamientosConocidos ?? []) out.push({ ...plaza(c.asentamientoId, c.posicion, c.nombre || c.asentamientoId, c.faccionId, c.nivel), tenue: true });
 
@@ -77,7 +78,7 @@ export function etiquetasDesdeProyeccion(p: ProyeccionJugador, columnas: readonl
   const madre = (id: string) => de([...(p.asentamientos ?? []), ...(p.asentamientosAvistados ?? [])].find((a) => a.id === id)?.faccionId);
   for (const x of p.pueblos ?? []) if (x.nombre) {
     const { faccion: _f, relacion: _r, sigilo: _s, ...suyo } = madre(x.madreId);
-    out.push({ id: `pueblo:${x.id}`, posicion: x.posicion, tipo: 'pueblo', dibujo: x.tipo === 'aldeaAgricola' ? 'o-aldea' : 'o-pueblo', ...suyo, texto: x.nombre });
+    out.push({ id: `pueblo:${x.id}`, posicion: x.posicion, tipo: 'pueblo', dibujo: x.tipo === 'aldeaAgricola' ? 'o-aldea' : 'o-pueblo', ...suyo, texto: x.nombre, ...(saqueadoAun(p, x) ? { subtexto: palabraDeSaqueo(x), color: APAGADO } : {}) });
   }
   for (const x of p.avanzadas ?? []) {
     const { faccion, relacion, ...suya } = madre(x.madreId);
@@ -121,6 +122,7 @@ export function etiquetasDesdeProyeccion(p: ProyeccionJugador, columnas: readonl
   return out;
 }
 
+const VETO = { campamento: 'Mercenarios', plaza: 'Otra plaza', ajeno: 'De otra Facción', ruinas: 'Ruinas' };
 /** Las marcas de la vista previa de fundar: si aquí se puede (sobre tu columna), cada parcela de bosque, la mejor tierra de trigo y los círculos donde no se funda. */
 export function etiquetasDeFundar(f: FundacionEnVista): EtiquetaEnVista[] {
   const out: EtiquetaEnVista[] = [{ id: 'fundar:aqui', posicion: f.centro, tipo: 'fundar', dibujo: 'ciudad1', trato: f.valido ? 'si' : 'no', texto: f.valido ? 'Aquí sí' : 'Aquí no' }];
@@ -130,7 +132,7 @@ export function etiquetasDeFundar(f: FundacionEnVista): EtiquetaEnVista[] {
   f.prohibidos.forEach((x, i) => {
     // en el borde del círculo que mira hacia tu columna, un poco hacia dentro
     const d = Math.hypot(f.centro.x - x.centro.x, f.centro.y - x.centro.y) || 1, r = Math.min(d, x.radio) - 2;
-    out.push({ id: `veto:${i}`, posicion: { x: x.centro.x + ((f.centro.x - x.centro.x) / d) * r, y: x.centro.y + ((f.centro.y - x.centro.y) / d) * r }, tipo: 'veto', trato: 'no', texto: `${x.de === 'campamento' ? 'Mercenarios' : 'Otra plaza'}: aquí no se funda` });
+    out.push({ id: `veto:${i}`, posicion: { x: x.centro.x + ((f.centro.x - x.centro.x) / d) * r, y: x.centro.y + ((f.centro.y - x.centro.y) / d) * r }, tipo: 'veto', trato: 'no', texto: `${VETO[x.de]}: aquí no se funda` });
   });
   return out;
 }

@@ -123,6 +123,12 @@ describe('avisos del campamento de descontento', () => {
     expect(nuevos[0]!.punto).toBeUndefined();
   });
 
+  test('el que nadie ve llega sin punto: avisa igual, sin sitio', () => {
+    dentro([]);
+    procesar({ codigo: 'bandidos.campamento_aparece', mensaje: '', version: 107, asentamientoId: 'as-1', payload: { campamentoId: 'band-7', nivel: 2 } }, 'h', 'recuperado');
+    expect(historialDeAvisos()[0]).toMatchObject({ texto: 'Aparece un campamento de descontento junto a Micenas, donde nadie vigila.', punto: undefined });
+  });
+
   test('solo si estás dentro de la plaza o tienes cargo en ella', () => {
     dentro([camp('band-9', 'descontento', 'as-7')]);
     const antes = historialDeAvisos().length;
