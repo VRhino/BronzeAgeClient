@@ -3,6 +3,13 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.119] — 2026-12-24 · Quien ya subió, sigue adelante
+
+Novedades:
+- En la ciudadela, las escuadras de la máquina que ya han subido a la muralla no vuelven atrás a subir otra vez por la escala.
+
+Servidor: `servidor-batalla/ia.ts` (`asaltar`): sin puertas de fuera que tomar, la de lo alto iba a una bandera y, al pisar una subida o el suelo, volvía a la escala, sin fin. Ahora la que ya estuvo arriba no entra en el reparto de las subidas (`subieron`). Prueba en `pruebas/batallaAsalto.test.ts`.
+
 ## [0.271.118] — 2026-12-24 · La misma escuadra a la misma escala
 
 Novedades:

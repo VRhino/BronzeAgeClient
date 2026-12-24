@@ -92,14 +92,20 @@ describe('la máquina que ataca', { timeout: 300_000 }, () => {
       pensarIa(b, 0);
       return (a.orden as { mover: P }).mover;
     };
+    // la que iba desde abajo a la escala sigue yendo al pisar una subida de camino
+    expect(lejos(meta(1), cabezaDe(c))).toBeLessThan(1);
+    expect(lejos(meta(3), cabezaDe(c))).toBeLessThan(1);
     // quien está arriba va a un torreón; al pisar la subida, o el suelo de camino, sigue yendo
     const torreon = meta(2);
     expect(b.puertas!.some((p) => lejos(torreon, p.torreon) < 1)).toBe(true);
     for (const piso of [3, 1]) expect(lejos(meta(piso), torreon)).toBeLessThan(1);
-    // la que iba desde abajo a la escala sigue yendo al pisar una subida de camino
-    a.orden = { quieto: true };
-    expect(lejos(meta(1), cabezaDe(c))).toBeLessThan(1);
-    expect(lejos(meta(3), cabezaDe(c))).toBeLessThan(1);
+    // sin torreón que tomar, la que ya subió no vuelve a la escala: si no, subía y bajaba sin fin
+    for (const p of b.puertas!) p.rota = true;
+    for (const piso of [3, 1]) {
+      a.orden = { quieto: true };
+      meta(piso);
+      expect('mover' in a.orden && lejos((a.orden as { mover: P }).mover, cabezaDe(c)) < 1).toBe(false);
+    }
   });
 
   test('el atacante no cambia de escuadra una escala porque otra quede más cerca de camino', () => {

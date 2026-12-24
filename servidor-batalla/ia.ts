@@ -133,6 +133,8 @@ function vigilar(batalla: Batalla, b: Bloque, enemigos: Bloque[]): void {
 
 /** A quién se dio cada sitio del fuerte: el defensor, una escala, una torre o una puerta; el atacante, la subida de una escala o una torre. */
 const guardianes = new WeakMap<object, string>();
+/** Las escuadras del atacante que ya han estado en lo alto del muro: no vuelven a por una escala (si no, al bajar subían otra vez, sin fin). */
+const subieron = new WeakSet<Bloque>();
 /** La escuadra de `libres` que ya guardaba `sitio`; si no, la más cercana a `p`, que se lo queda: si se eligiera cada vez la más cercana, dos se
  * lo cambiarían sin fin (la que va de camino a una escalera se aleja en planta). */
 function guardian(sitio: object, libres: Bloque[], p: P): Bloque | undefined {
@@ -424,12 +426,13 @@ function asaltar(batalla: Batalla, libres: Bloque[], tareas: Map<Bloque, Tarea>)
   // al volver arriba otra vez al torreón, sin fin
   const aTorreon = (b: Bloque) => 'mover' in b.orden && b.orden.piso === 2 && cerradas.some((p) => mide((b.orden as { mover: P }).mover, p.torreon) < 1);
   for (const b of aPie().filter((x) => (pisoDe(x) === 2 || aTorreon(x)))) {
+    subieron.add(b);
     if (batalla.bloques.some((d) => d.lado === 'defensor' && activo(d) && pisoDe(d) & 2 && distancia(b, d) <= ASALTO.cerca)) tomar(b, { radio: ASALTO.cerca + 10 });
     else if (cerradas.length) tomar(b, { meta: copia(mejorPor(cerradas, (p) => mide(b, p.torreon))!.torreon), radio: ASALTO.cerca, piso: 2 });
   }
   // abajo: por cada subida suya (escala puesta o torre arrimada), la escuadra de a pie más cercana, si está a mano, sube a lo alto del muro
   for (const s of subidas) {
-    const b = guardian(s.de, aPie().filter((x) => pisoDe(x) !== 2 && !aTorreon(x) && mide(x, s.pie) <= ASALTO.subir), s.pie);
+    const b = guardian(s.de, aPie().filter((x) => !subieron.has(x) && mide(x, s.pie) <= ASALTO.subir), s.pie);
     if (b) tomar(b, { meta: s.arriba, radio: 15, piso: 2 });
   }
   // la caballería, fuera, junto a su bandera, mientras no haya una puerta de fuera abierta o rota
