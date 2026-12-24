@@ -39,8 +39,8 @@ export function laminaDeLaVista(c: Campo): LaminaDeLaVista {
   }
   const { alAgua, aTierra } = distanciasDe(c);
   let orilla = Float32Array.from(c.lamina, (v, k) => (Number.isNaN(v) ? paso / 2 - alAgua[k]! : aTierra[k]! - paso / 2));
-  // tres pasadas de caja de 3 × 3: la distancia a saltos de vértice sale en escalera
-  for (let pasada = 0; pasada < 3; pasada++) {
+  // pasadas de caja de 3 × 3: la distancia a saltos de vértice sale en escalera, y el corte con el suelo, en picos
+  const alisar = () => {
     const o = new Float32Array(n * n);
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
       let s = 0, m = 0;
@@ -48,7 +48,8 @@ export function laminaDeLaVista(c: Campo): LaminaDeLaVista {
       o[j * n + i] = s / m;
     }
     orilla = o;
-  }
+  };
+  for (let pasada = 0; pasada < 3; pasada++) alisar();
   // donde el suelo corta la lámina antes: lo que cubre (o sobresale) entre la pendiente
   const hEn = (i: number, j: number) => h[Math.min(n - 1, Math.max(0, j)) * n + Math.min(n - 1, Math.max(0, i))]!;
   for (let k = 0; k < n * n; k++) {
@@ -56,6 +57,7 @@ export function laminaDeLaVista(c: Campo): LaminaDeLaVista {
     const i = k % n, j = (k - i) / n, pendiente = Math.max(0.04, Math.hypot(hEn(i + 1, j) - hEn(i - 1, j), hEn(i, j + 1) - hEn(i, j - 1)) / (2 * paso));
     orilla[k] = Math.min(orilla[k]!, (lam[k]! - h[k]!) / pendiente);
   }
+  for (let pasada = 0; pasada < 2; pasada++) alisar();
   r = { lamina: lam, orilla };
   laminas.set(c, r);
   return r;
@@ -121,7 +123,7 @@ export function materialDelAgua(): THREE.MeshLambertMaterial {
       .replace('#include <color_fragment>', `#include <color_fragment>
         float prof = max(vProf, 0.0), mpp = length(fwidth(vMundo.xz));
         // la orilla que se ve, rota: el agua se retira a trozos (más en el mar)
-        float dVista = vOrilla - mix(0.8, 2.5, vMar) * ruido(vMundo.xz * 0.11);
+        float dVista = vOrilla - mix(0.5, 2.5, vMar) * ruido(vMundo.xz * 0.11);
         vec3 somero = mix(uRioSomero, uMarSomero, vMar), hondo = mix(uRioHondo, uMarHondo, vMar);
         diffuseColor.rgb = mix(somero, hondo, smoothstep(0.0, mix(2.0, 4.0, vMar), prof));
         // casi transparente en el borde, y se va cerrando con la hondura
@@ -141,13 +143,15 @@ export function materialDelAgua(): THREE.MeshLambertMaterial {
           gl_FragColor.rgb = mix(gl_FragColor.rgb, uCielo, 0.65 * fres);
           gl_FragColor.a = mix(gl_FragColor.a, 1.0, 0.5 * fres * smoothstep(0.0, 1.0, vOrilla));
           // el sol: destellos sueltos donde la ola lo refleja, contenidos y que se apagan lejos (sin olas finas, serían una mancha)
-          float brillo = pow(max(dot(reflect(-V, nMundo), uSol), 0.0), 600.0);
-          brillo *= (1.0 - smoothstep(1.2 * 0.12, 1.2 * 0.35, mpp)) * smoothstep(0.45, 0.75, ruido(vMundo.xz * 1.3 + uTiempo * 0.7));
-          gl_FragColor.rgb += vec3(1.0, 0.97, 0.9) * min(brillo, 1.0) * 0.55;
-          // la espuma: en los ríos, un hilo roto junto a la orilla y la de los rápidos; en el mar, la del borde y dos rompientes que llegan a la playa
+          float brillo = pow(max(dot(reflect(-V, nMundo), uSol), 0.0), 1200.0);
+          brillo *= (1.0 - smoothstep(1.2 * 0.12, 1.2 * 0.35, mpp)) * smoothstep(0.62, 0.85, ruido(vMundo.xz * 2.6 + uTiempo * 0.7) * 0.6 + ruido(vMundo.xz * 0.4 - uTiempo * 0.2) * 0.4);
+          gl_FragColor.rgb += vec3(1.0, 0.97, 0.9) * min(brillo, 1.0) * 0.4;
+          // la espuma: en los ríos, vetas junto a la orilla y la de los rápidos; en el mar, la del borde y dos rompientes que llegan a la playa
           float d = dVista, roto = smoothstep(0.4, 0.65, ruido(vMundo.xz * 0.9 + vec2(uTiempo * 0.15, 0.0)));
-          float espuma = (1.0 - smoothstep(0.05, mix(0.45, 1.3, vMar), d)) * roto;
-          espuma = max(espuma, vRapido * smoothstep(0.35, 0.6, ruido(vMundo.xz * vec2(1.8, 0.6) - vCorriente * uTiempo * 2.0)));
+          float espuma = vMar * (1.0 - smoothstep(0.05, 1.6, d + 1.2 * (ruido(vMundo.xz * 1.7) - 0.5))) * smoothstep(-0.8, 0.1, d) * roto;
+          // (en el río, apenas unas vetas claras que se deshacen hacia dentro)
+          espuma = max(espuma, 0.3 * (1.0 - vMar) * (1.0 - smoothstep(0.0, 2.2, d)) * smoothstep(0.45, 0.8, mix(ruido((vMundo.xz - corre * f1) * 2.3), ruido((vMundo.xz - corre * f2) * 2.3 + 9.0), abs(1.0 - 2.0 * f1)) * 0.6 + ruido(vMundo.xz * 0.5) * 0.4));
+          espuma = max(espuma, vRapido * smoothstep(0.35, 0.6, mix(ruido(vMundo.xz * 1.2 - corre * f1 * 2.0), ruido(vMundo.xz * 1.2 - corre * f2 * 2.0 + 9.0), abs(1.0 - 2.0 * f1))));
           for (int i = 0; i < 2; i++) {
             float fase = fract(uTiempo / 9.0 + float(i) * 0.5), frente = mix(18.0, 0.6, fase), ancho = mix(0.8, 2.2, fase);
             float ola = exp(-pow((d - frente) / ancho, 2.0)) * smoothstep(0.0, 0.15, fase) * (1.0 - 0.5 * fase);
@@ -180,7 +184,7 @@ export function mallaDelAgua(c: Campo, fuera: (x: number, z: number) => boolean,
     prof.push(lam[k]! - c.alturas[k]!);
     ori.push(orilla[k]!);
     corre.push(-gx * v, -gz * v);
-    rapido.push(suave(0.03, 0.15, caida));
+    rapido.push(suave(0.09, 0.3, caida));
     mar.push(1 - suave(0, 40, alMar[k]!));
     osc.push(fuera(x, z) ? 1.5 - 1.5 * oscuro : 0);
     return (indice[k] = pos.length / 3 - 1);
@@ -261,16 +265,16 @@ export function franjaDeOrilla(c: Campo, encima = 0.08): THREE.Mesh | null {
           col = mix(col, mix(uBarro, vec3(0.36, 0.34, 0.3), 0.6) * mix(0.8, 1.25, ruido(p * 13.0)), guijarro);
           a = max(a, 0.9 * guijarro);
           // en la playa, una línea rota de algas por donde llegó el agua
-          float alga = vMar * (1.0 - smoothstep(0.0, 0.35, abs(d - mix(3.0, 6.0, n1)))) * smoothstep(0.45, 0.6, ruido(p * 0.7)) * fino;
-          col = mix(col, uAlga, alga);
-          a = max(a, 0.85 * alga);
-          // el agua que sube y baja por la orilla, con su filo de espuma
-          float sube = mix(0.5, 3.5, vMar) * (0.5 + 0.5 * sin(uTiempo * mix(0.9, 0.55, vMar) + n1 * 6.28)) - 0.2;
-          float lamina = 1.0 - smoothstep(sube - 0.3, sube, d), filo = (1.0 - smoothstep(0.0, 0.3, abs(d - sube))) * smoothstep(0.35, 0.55, n2);
-          col = mix(col, uAgua, 0.5 * lamina);
-          col = mix(col, uEspuma, 0.75 * filo * mix(0.5, 1.0, vMar));
+          float alga = vMar * (1.0 - smoothstep(0.0, 0.35, abs(d - mix(3.0, 6.0, n1)))) * smoothstep(0.4, 0.7, ruido(p * 0.7) * 0.6 + ruido(p * 4.0) * 0.4) * fino;
+          col = mix(col, uAlga, 0.55 * alga);
+          a = max(a, 0.5 * alga);
+          // en la playa, el agua que sube y baja, con su filo de espuma
+          float sube = 3.5 * (0.5 + 0.5 * sin(uTiempo * 0.55 + n1 * 6.28)) - 0.2;
+          float lamina = vMar * (1.0 - smoothstep(sube - 0.3, sube, d)), filo = vMar * (1.0 - smoothstep(0.0, 0.3, abs(d - sube))) * smoothstep(0.35, 0.55, n2);
+          col = mix(col, uAgua, 0.22 * lamina);
+          col = mix(col, uEspuma, 0.75 * filo);
           a = max(a, max(0.55 * lamina, 0.8 * filo));
-          diffuseColor = vec4(col, a * (1.0 - smoothstep(${(FRANJA - 3).toFixed(1)}, ${FRANJA.toFixed(1)}, d)));
+          diffuseColor = vec4(col, a * smoothstep(-1.5, 0.3, d) * (1.0 - smoothstep(${(FRANJA - 3).toFixed(1)}, ${FRANJA.toFixed(1)}, d)));
         }`);
   };
   m.customProgramCacheKey = () => 'franja-de-orilla';

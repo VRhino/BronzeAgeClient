@@ -468,9 +468,9 @@ function pintarPlaza(c: Campo, f: NonNullable<Trazado['plaza']>, base: number): 
   const mojado = (x: number, z: number) => { const v = verticeEn(x, z); return v >= 0 && c.lamina[v]! - c.alturas[v]! > 0.3; };
   sinAgua(plano.malla, mojado);
   sinAgua(calzada.malla, mojado);
-  // junto al agua, el suelo de la ciudad (a trozos grandes, que no siguen la orilla) baja bajo el terreno, que lleva la orilla mojada
+  // junto al agua, el suelo de la ciudad se desvanece sobre el terreno, que lleva la orilla mojada
   const alAgua = distanciaAlAgua(c);
-  bajarJuntoAlAgua(plano.malla, (x, z) => { const v = verticeEn(x, z); return v >= 0 ? (0.5 / k) * (1 - Math.min(1, alAgua[v]! / 14)) : 0; });
+  desvanecer(plano.malla as THREE.Mesh<THREE.BufferGeometry, THREE.Material>, (x, z) => { const v = verticeEn(x, z); return v >= 0 ? suaveEntre(6, 22, alAgua[v]!) : 1; });
   const llano = new THREE.Group();
   llano.add(plano.malla, calzada.malla);
   llano.position.y = 0.03;
@@ -528,15 +528,16 @@ function sinAgua(m: THREE.Mesh, mojado: (x: number, z: number) => boolean): void
   if (quedan.length < indice.length) g.setIndex(quedan);
 }
 
-/** Baja cada vértice de la malla `m` (del suelo de una ciudad) lo que diga `cuanto` (x, z en ul de la ciudad; en ul). */
-function bajarJuntoAlAgua(m: THREE.Mesh, cuanto: (x: number, z: number) => number): void {
-  const p = m.geometry.getAttribute('position') as THREE.BufferAttribute, v = new THREE.Vector3();
+/** Deja cada vértice del suelo `m` de una ciudad con la opacidad `cuanto` (x, z en ul de la ciudad; 0..1). */
+function desvanecer(m: THREE.Mesh<THREE.BufferGeometry, THREE.Material>, cuanto: (x: number, z: number) => number): void {
+  const p = m.geometry.getAttribute('position') as THREE.BufferAttribute, v = new THREE.Vector3(), color = new Float32Array(p.count * 4).fill(1);
   m.updateMatrix();
   for (let i = 0; i < p.count; i++) {
     v.fromBufferAttribute(p, i).applyMatrix4(m.matrix);
-    p.setY(i, p.getY(i) - cuanto(v.x, v.z));
+    color[4 * i + 3] = cuanto(v.x, v.z);
   }
-  p.needsUpdate = true;
+  m.geometry.setAttribute('color', new THREE.BufferAttribute(color, 4));
+  m.material.vertexColors = true;
 }
 
 /** Lleva al terreno una malla del suelo de una ciudad (la pintada, las calzadas), vértice a vértice, con `alturaEn` (x, z en ul de la ciudad):
