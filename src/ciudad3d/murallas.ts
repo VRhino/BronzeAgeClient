@@ -556,15 +556,16 @@ const FABRICAS: Record<number, (c: CeldaDeMuro) => FabricaDeMuro> = {
   5: () => ({ alto: 3.2, alto3: 3.8, zocalo: 0.4, colorZocalo: COLOR.piedraClara, color: () => COLOR.sillar, hiladas: true, vigas: false, almenas: true, dintel: COLOR.marmol, torre: 'redonda', ladoTorre: 2.5, altoTorre: 5.6, altoTorre3: 6.2 }),
 };
 
-/** La escalera de dentro del torreón de una puerta de piedra (la de la batalla, `Plaza.escaleras`): un vano oscuro al pie de la cara de dentro
- * de la jamba, del lado del que sube (el de la batalla: del eje de la puerta, el contrario al de su normal girada), y otro en lo alto, en el
- * adarve, a `alto`. Uno por puerta: en la de dos celdas, solo en la de ese lado. */
+/** Las escaleras de dentro del torreón de una puerta de piedra (en la batalla, `Plaza.escaleras`), una a cada lado del paso: un vano oscuro al
+ * pie de la cara de dentro de la jamba y otro en lo alto, en el adarve, a `alto`. En la de dos celdas, solo en las jambas de fuera. */
 function vanosDeEscalera(p: Piezas, tr: Tramo, alto: number): void {
-  const { c, t, n } = tr, s = Math.sign(n.x * t.y - n.y * t.x) || 1, g = giroDe(t);
-  if (tr.hacia.some((h, j) => tr.aPuerta[j] && s * ((h.x - c.x) * t.x + (h.y - c.y) * t.y) > 0)) return;
-  const x = c.x + t.x * s * 1.5, z = c.y + t.y * s * 1.5, d = GRUESO / 2 + 0.06;
-  p.caja(COLOR.hueco, x - n.x * d, z - n.y * d, 0.5, 0.06, 1.1, g);
-  p.caja(COLOR.hueco, x - n.x * (d - 0.5), z - n.y * (d - 0.5), 0.5, 0.6, 0.04, g, alto);
+  const { c, t, n } = tr, g = giroDe(t);
+  for (const s of [-1, 1]) {
+    if (tr.hacia.some((h, j) => tr.aPuerta[j] && s * ((h.x - c.x) * t.x + (h.y - c.y) * t.y) > 0)) continue;
+    const x = c.x + t.x * s * (MEDIO_PASO + 0.25), z = c.y + t.y * s * (MEDIO_PASO + 0.25), d = GRUESO / 2 + 0.06;
+    p.caja(COLOR.hueco, x - n.x * d, z - n.y * d, 0.5, 0.06, 1.1, g);
+    p.caja(COLOR.hueco, x - n.x * (d - 0.5), z - n.y * (d - 0.5), 0.5, 0.6, 0.04, g, alto);
+  }
 }
 
 /** Las hojas de la puerta de piedra de una Era y un nivel (2 o 3), en ul: lo alto de cada una (desde 0,05), lo que salen del centro del muro
