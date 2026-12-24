@@ -95,7 +95,7 @@ const FIN_DE_CERCO: Record<number, (atacante: string, defensor: string, plaza: s
 const RUINA: Record<string, (plaza: string, quien: string) => string> = {
   arrasada: (plaza, quien) => `${quien} arrasa ${plaza} hasta los cimientos: solo quedan ruinas.`,
   abandonada: (plaza) => `${plaza} se queda sola: nadie volvió a cuidarla y cae en ruinas.`,
-  tomada: (plaza) => `Nadie echó a los rebeldes de ${plaza}, que cae en ruinas.`,
+  tomada: (plaza) => `${plaza} cae en ruinas: nadie echó a los rebeldes.`,
 };
 
 /** La frase de una entrada, su dibujo y, si empieza una Era, su nombre. Los nombres, y lo que viene del catálogo, pasan por `marca`. */
@@ -104,7 +104,7 @@ export function fraseDeCronica(x: EntradaCronica, p: ProyeccionJugador, marca = 
   return { ...f, texto: f.texto.replace(/^(una|otra|tu|sus|dos) /, (m) => m[0]!.toUpperCase() + m.slice(1)) };
 }
 function frase(x: EntradaCronica, p: ProyeccionJugador, marca: (s: string) => string): { dibujo: string; texto: string; era?: string } {
-  const n = nombres(p, marca), d = x.datos as { faccionIds?: string[]; asentamientoId?: string; nivel?: number; titulo?: string; contador?: string; umbral?: number; era?: string; orden?: number; porPlazo?: number; tecnologia?: string; motivo?: number | string; primeros?: string[] };
+  const n = nombres(p, marca), d = x.datos as { faccionIds?: string[]; asentamientoId?: string; nivel?: number; titulo?: string; contador?: string; umbral?: number; era?: string; orden?: number; porPlazo?: number; tecnologia?: string; motivo?: number | string; primeros?: string[]; nombre?: string; faccionId?: string; porId?: string };
   const [a, b, c] = (d.faccionIds ?? []).map((f) => n.faccion(f));
   const plaza = n.plaza(d.asentamientoId);
   const una = (...opciones: string[]): string => opciones[hash(claveDe(x)) % opciones.length]!;
@@ -126,8 +126,10 @@ function frase(x: EntradaCronica, p: ProyeccionJugador, marca: (s: string) => st
     }
     case 'asentamiento.conquistada':
       return { dibujo: 'tomada', texto: una(`${a ?? 'Una Facción'} arranca ${plaza} de manos de ${b ?? 'sus dueños'}.`, `${plaza} cae: sus puertas se abren a ${a ?? 'los vencedores'} y ${b ?? 'sus dueños'} la pierde.`) };
-    case 'asentamiento.ruinas':
-      return { dibujo: 'ruinas', texto: RUINA[String(d.motivo)]?.(plaza, quien) ?? una(`${plaza} queda en ruinas; los Aedas lloran sus muros caídos.`, `Del fuego de ${plaza} solo quedan piedras: nadie la habita ya.`) };
+    case 'asentamiento.ruinas': {
+      const cual = d.nombre ? marca(d.nombre) : plaza, caida = d.faccionId ? `${cual}, de ${n.faccion(d.faccionId)},` : cual;
+      return { dibujo: 'ruinas', texto: RUINA[String(d.motivo)]?.(caida, d.porId ? n.faccion(d.porId) : quien) ?? una(`${caida} queda en ruinas; los Aedas lloran sus muros caídos.`, `Del fuego de ${cual} solo quedan piedras: nadie la habita ya.`) };
+    }
     case 'fundacion.asentamiento_fundado':
       return { dibujo: 'ciudad1', texto: una(`${a ?? 'Una Facción'} funda ${plaza}.`, `Se alzan las primeras casas de ${plaza}, de ${a ?? 'una Facción'}.`) };
     case 'diplomacia.guerra_declarada':

@@ -7,6 +7,7 @@ import { avance, banderin, botonCobrar, cablearMisiones, dibujoDeMision, fichaDe
 import { banda, cabecera, cinta, escapar, heroe, letrero } from './piezas';
 import { ambitoDeTablon, cablearPapeles, cablearTablon, papelDe, pintarTablon, soltarTablon, type ContextoTablon } from './tablon';
 import { tablonDePlaza } from './tablonLogica';
+import { laSemana } from './tablonSemana';
 import { alTocar, cuerpoConFicha, nada, type Pintado } from './ventanaPlaza';
 
 export interface ContextoMisiones extends ContextoTablon { cerrar: () => void; abrirTablonDeFaccion: () => void }
@@ -56,7 +57,7 @@ function lista(p: ProyeccionJugador, dueno: Pestana): string {
 
 function pintarPestana(p: ProyeccionJugador): Pintado {
   const tablon = vista.pestana === 'plaza' ? tablonDePlaza(p) : undefined, m = laMision(p, vista.sel), ficha = m && (papelDe(p, m) || fichaDeMision(p, m));
-  if (tablon) { const x = pintarTablon(p, tablon, lista(p, 'plaza')); return x.pie ? x : { ...x, ficha }; }
+  if (tablon) { const x = pintarTablon(p, tablon, `${laSemana(p, tablon)}${lista(p, 'plaza')}`); return x.pie ? x : { ...x, ficha }; }
   const l = lista(p, vista.pestana);
   return {
     html: vista.pestana !== 'faccion' ? l : `<div class="bp-lin"><button type="button" class="vp-liso" data-ms-tablon>${dibujoA('tribuna', 28)}Tablón de la Facción</button></div>${l || nada('misiones', 'Un momento', 'Están llegando las hazañas.')}`,

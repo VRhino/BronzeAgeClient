@@ -86,9 +86,11 @@ describe('frases de la crónica', () => {
   });
 
   test('una plaza en ruinas dice por qué cayó', () => {
-    const cae = (motivo: string, faccionIds: string[] = []): string => fraseDeCronica(entrada('asentamiento.ruinas', { faccionIds, asentamientoId: 'as-9', motivo }), p).texto;
+    const cae = (motivo: string, faccionIds: string[] = [], x: object = {}): string => fraseDeCronica(entrada('asentamiento.ruinas', { faccionIds, asentamientoId: 'as-9', motivo, ...x }), p).texto;
     expect(cae('arrasada', ['f-3'])).toBe('Hatti arrasa Ilión hasta los cimientos: solo quedan ruinas.');
-    expect(cae('tomada')).toContain('rebeldes de Ilión');
+    expect(cae('arrasada', ['f-1', 'f-3'], { porId: 'f-3' })).toMatch(/^Hatti arrasa/);
+    expect(cae('tomada')).toBe('Ilión cae en ruinas: nadie echó a los rebeldes.');
+    expect(cae('abandonada', [], { asentamientoId: 'as-ya-no', nombre: 'Ebla', faccionId: 'f-3' })).toMatch(/^Ebla, de Hatti, se queda sola/);
     expect(cae('mantenimiento')).toMatch(/ruinas|piedras/);
   });
 

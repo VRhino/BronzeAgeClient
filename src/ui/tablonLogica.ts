@@ -22,8 +22,8 @@ import { nombreDeObra, nombreSinNivel } from './pueblos';
 export interface DuenoTablon { tipo: 'plaza' | 'faccion' | 'cerco'; id: string; tablon: TablonDeEncargos }
 
 const HORA = 3_600_000, DIA = 24 * HORA;
-interface Reglas { plazoMaximoDias: number; medallasHeroePorDia: number; cupoPorNivel: [number, number, number, number][] }
-export const reglasDeEncargos = (alCargar?: () => void): Reglas => bloqueDeDatos<Reglas>('ENCARGOS', alCargar) ?? { plazoMaximoDias: 7, medallasHeroePorDia: 5, cupoPorNivel: [] };
+interface Reglas { plazoMaximoDias: number; medallasHeroePorDia: number; encargosConParticipacionPorDia: number; cupoPorNivel: [number, number, number, number][] }
+export const reglasDeEncargos = (alCargar?: () => void): Reglas => bloqueDeDatos<Reglas>('ENCARGOS', alCargar) ?? { plazoMaximoDias: 7, medallasHeroePorDia: 5, encargosConParticipacionPorDia: 5, cupoPorNivel: [] };
 
 export const CARGO_NOMBRE: Record<string, string> = {
   rey: 'Rey', embajador: 'Embajador', gobernador: 'Gobernador', maestroObras: 'Maestro de Obras', maestroCaravanas: 'Maestro de Caravanas', tesorero: 'Tesorero', general: 'General',
@@ -155,7 +155,7 @@ export function blancosDe(p: ProyeccionJugador, d: DuenoTablon, tipo: TipoEncarg
     porte: () => [d.id, ...ciudades.map((a) => a.id)].filter((id) => id.startsWith('as-')),
     escolta: () => p.caravanas.filter((c) => c.tipo !== 'acarreo' && (c.encargo || enCamino(c))).sort((a, b) => Number(suyas.has(b.origenAsentamientoId)) - Number(suyas.has(a.origenAsentamientoId))).map((c) => c.id),
     limpieza: () => bandidosEnElMapa(p).map((c) => c.id),
-    guarnicion: sitios,
+    guarnicion: () => sitios().filter((id) => laCiudad(p, id)?.cupoGuarnicion !== 0),
     ataque: () => (cerco ? [...p.ejercitosAvistados, ...(p.caravanasAvistadas ?? [])].filter((x) => x.faccionId === cerco.defensoraId).map((x) => x.id) : [
       ...p.asentamientosAvistados.filter((a) => enGuerra(a.faccionId)).map((a) => a.id), ...p.asentamientosConocidos.filter((a) => enGuerra(a.faccionId)).map((a) => a.asentamientoId), ...(p.pueblos ?? []).filter(deEnemiga).map((x) => x.id),
       ...(p.avanzadas ?? []).filter(deEnemiga).map((x) => x.id), ...p.ejercitosAvistados.filter((e) => enGuerra(e.faccionId)).map((e) => e.id), ...(p.caravanasAvistadas ?? []).filter((c) => enGuerra(c.faccionId)).map((c) => c.id),

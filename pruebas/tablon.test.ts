@@ -11,7 +11,8 @@ vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => datos })
 const { bloqueDeDatos } = await import('../src/apiCliente');
 const { traducirOrden } = await import('../src/motor/ordenes');
 const l = await import('../src/ui/tablonLogica');
-const { papel } = await import('../src/ui/tablon');
+const { papel, pintarTablon } = await import('../src/ui/tablon');
+const { laSemana } = await import('../src/ui/tablonSemana');
 const { ayudaPara } = await import('../src/ui/tablonMapa');
 
 beforeAll(() => new Promise<void>((listo) => { if (bloqueDeDatos('ENCARGOS', listo)) listo(); }));
@@ -45,6 +46,13 @@ describe('colgar uno', () => {
     const p = proy([], 'general', { campamentosBandidos: bandidos });
     expect(l.blancosDe(p, suTablon(p), 'limpieza').map((b) => l.titulo({ tipo: 'limpieza', objetivoId: b.id }, b))).toEqual(['Bandidos al este de Micenas', 'Bandidos al norte de Micenas']);
   });
+  test('una guardia, solo donde cabe tropa', () => {
+    const p = proy(), donde = (): string[] => l.blancosDe(p, suTablon(p), 'guarnicion').map((b) => b.id).filter((id) => id === 'as-1');
+    p.asentamientos[0]!.cupoGuarnicion = 40;
+    expect(donde()).toEqual(['as-1']);
+    p.asentamientos[0]!.cupoGuarnicion = 0;
+    expect(donde()).toEqual([]);
+  });
   test('la carga viaja en milésimas; los minutos de guardia, tal cual', () => {
     const p = proy(), d = suTablon(p), b = l.blancoDe(p, 'as-1');
     const orden = (tipo: 'material' | 'guarnicion', x: object = {}): object => traducirOrden('colgarEncargo', l.ordenDeColgar(d, { ...l.porColgar(p, d, tipo, b), ...x }));
@@ -77,6 +85,10 @@ describe('el papel', () => {
     expect(ve({ paga: GRATIS, aceptaciones: [mia({ cumplida: true })] })).toMatch(/Ya lo has cumplido$/);
     expect(ve({ paga: { ...GRATIS, medallasHeroe: 2 }, aceptaciones: [mia({ cumplida: true })] }, { medallasDeEncargosHoy: 4 })).toContain('Mañana lo recoges');
   });
+  test('tras los cinco del día no suma más Participación, salvo el que ya cumpliste', () => {
+    const apagado = (n: number, a: AceptacionEncargo[] = []): boolean => { const p = proy([encargo({ aceptaciones: a })], '', { heroe: { encargosConParticipacionHoy: n } }); return papel(p, suTablon(p), p.asentamientos[0]!.encargos!.encargos[0]!).includes('Hoy ya te han sumado 5 encargos'); };
+    expect([apagado(4), apagado(5), apagado(5, [mia({ cumplida: true })])]).toEqual([false, true, false]);
+  });
   test('la guardia corre desde que empezó', () => {
     const e = encargo({ objetivo: { tipo: 'guarnicion', objetivoId: 'as-1' }, cantidad: 1440, aceptaciones: [mia({ desde: HORA })] }), p = proy([e], '', { instante: 7 * HORA });
     expect(l.hecho(p, e, e.aceptaciones[0]!)).toBe(360);
@@ -90,4 +102,24 @@ test('los avisos: lo nuevo a los vecinos, lo tuyo a ti y a quien lo pidió, y na
   expect(di('encargo.cumplido', { autorId: 'h' }, 'otro')).toContain('ha cumplido «Madera para Micenas»');
   expect(di('encargo.cumplido', {}, 'otro')).toBeUndefined();
   expect(di('encargo.vencido', { aceptaciones: [mia()] })).toBe('Se acabó «Madera para Micenas» sin que lo cumplieras.');
+});
+
+describe('el día y la semana', () => {
+  const SEMANA = { encargos: 20, batallas: 10, guarnicion: 12, sinHeroe: 5, sinHeroeHoy: 5, guarnicionAlDia: 2.5 };
+  const con = (heroe: object, plaza: object = {}): ProyeccionJugador => { const p = proy([], '', { heroe }); Object.assign(p.asentamientos[0]!, plaza); return p; };
+  test('el primero de hoy trae regalo, y después ya no', () => {
+    const ve = (n: number): string => { const p = con({ encargosConParticipacionHoy: n, medallasDeEncargosHoy: 2 }); return texto(pintarTablon(p, suTablon(p), '').html); };
+    expect(ve(0)).toMatch(/El primero de hoy trae regalo.*2 de 5 hoy/);
+    expect(ve(1)).toMatch(/Hoy ya has ayudado/);
+  });
+  test('los que más ayudaron, aunque sean menos de tres, y de dónde sale lo tuyo', () => {
+    const p = con({ semana: SEMANA }, { destacadosDeLaSemana: [{ heroeId: 'a', puntos: 85 }, { heroeId: 'h', puntos: 60 }] }), html = laSemana(p, suTablon(p));
+    expect(texto(html)).toMatch(/Los que más ayudaron la semana pasada.*Tu semana: 47.*\+20 Encargos.*\+10 Batallas.*\+12 Tu guarnición.*\+5 Pelean sin ti/);
+    expect([html.match(/vp-pel /g)?.length, html.includes('Hoy 2,5 de 5.'), laSemana(con({}), suTablon(p))]).toEqual([2, true, '']);
+  });
+  test('no se promete más de lo que hay para pagar', () => {
+    const p = proy(), d = suTablon(p);
+    d.tablon.fondo = 90;
+    expect([1, 2].map((puestos) => l.noSeCuelga(d, { ...l.porColgar(p, d, 'material', l.blancoDe(p, 'as-1')), puestos, paga: { ...GRATIS, monedas: 50 } }))).toEqual(['', 'Harían falta 100 monedas y hay 90.']);
+  });
 });

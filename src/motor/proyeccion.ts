@@ -157,7 +157,7 @@ const cantidadDeEncargo = (o: ObjetivoDeEncargo | undefined, n: bigint): number 
 
 function tablonDeEncargos(t: pb.TablonDeEncargos): d.TablonDeEncargos {
   return {
-    abiertosMaximo: t.abiertosMaximo,
+    abiertosMaximo: t.abiertosMaximo, fondo: Number(t.fondo),
     encargos: t.encargos.map((e) => ({
       id: e.id, objetivo: objetivoDeEncargo(e.objetivo), cantidad: cantidadDeEncargo(e.objetivo, e.cantidad), puestos: e.puestos, hasta: instante(e.hastaMs)!, texto: e.texto, autorId: e.autorId, cargo: e.cargo, cerrado: e.cerrado,
       paga: { monedas: Number(e.paga?.monedas ?? 0), medallasHeroe: e.paga?.medallasHeroe ?? 0, medallasUnidad: e.paga?.medallasUnidad ?? 0, planos2: e.paga?.planos2 ?? 0, planos3: e.paga?.planos3 ?? 0 },
@@ -336,6 +336,7 @@ function asentamiento(a: pb.Asentamiento, ahora: number): d.Asentamiento {
     relevos: a.relevos.length ? Object.fromEntries(a.relevos.map((x) => [x.cargo, instante(x.enMs)!])) : undefined,
     participacion: Object.keys(a.participacion).length ? Object.fromEntries(Object.entries(a.participacion).map(([k, v]) => [k, Number(v)])) : undefined,
     encargos: a.encargos && tablonDeEncargos(a.encargos),
+    destacadosDeLaSemana: a.destacadosDeLaSemana.length ? a.destacadosDeLaSemana.map((x) => ({ heroeId: x.heroeId, puntos: Number(x.puntos) })) : undefined,
     guarnicionIds: a.guarnicionIds.length ? a.guarnicionIds : undefined,
     cupoGuarnicion: a.cupoGuarnicion,
     guarnicion: a.guarnicion.length ? a.guarnicion.map((g) => ({ tropaId: g.tropaId, cantidad: g.cantidad, heroeId: g.heroeId })) : undefined,
@@ -611,7 +612,8 @@ function heroe(h: pb.Heroe, escuadrones: pb.Escuadron[], ahora: number): d.Heroe
     cupoGuarnicion: h.cupoGuarnicion,
     guarnicionOcupada: propias.filter((e) => e.enGuarnicion).reduce((s, e) => s + e.cantidad, 0),
     heridoHasta: instante(h.heridoHastaMs),
-    medallasDeEncargosHoy: h.medallasDeEncargosHoy,
+    medallasDeEncargosHoy: h.medallasDeEncargosHoy, encargosConParticipacionHoy: h.encargosConParticipacionHoy,
+    semana: h.semana && { encargos: Number(h.semana.encargos), batallas: Number(h.semana.batallas), guarnicion: Number(h.semana.guarnicion), sinHeroe: Number(h.semana.sinHeroe), sinHeroeHoy: Number(h.semana.sinHeroeHoy), guarnicionAlDia: mil(h.semana.guarnicionAlDia) },
     medalla: h.medallaExperienciaPct && h.medallaVenceEnMs !== undefined ? { pct: h.medallaExperienciaPct, hasta: instante(h.medallaVenceEnMs)! } : undefined,
     contratado: h.contratado,
     sequito: h.sequito.length ? h.sequito.map(contrato) : undefined,

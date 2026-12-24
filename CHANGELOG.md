@@ -3,6 +3,19 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.128] — 2026-12-24 · El regalo del día y tu semana
+
+Novedades:
+- El tablón de tu ciudad te dice si aún te espera el regalo del primer encargo del día.
+- Debajo ves a los tres que más ayudaron la semana pasada y de dónde sale tu Participación de esta: encargos, batallas, guarnición y tropas que pelean sin ti.
+- Cada día cuentan para tu Participación los cinco primeros encargos. Los demás se cumplen y se cobran igual, y el papel te avisa.
+- Al colgar un encargo ves cuántas monedas hay para pagar.
+- El tablón de tu ciudad se ve también desde fuera de ella.
+- Una guardia se pide solo donde cabe tropa.
+- Si una de vuestras ciudades cae en ruinas, te llega un aviso, y la Crónica dice cuál era y de quién.
+
+- Contrato del motor d401895 (partida nueva): `TablonDeEncargos.fondo`, `Heroe` 67 y 74, `Asentamiento` 114 y `nombre` y `faccionId` en `asentamiento.ruinas`. Nuevo `ui/tablonSemana.ts`. Con ese motor, las rayas rojas de la avanzada rival en obras ya tienen respuesta. Guía: tu semana.
+
 ## [0.271.127] — 2026-12-24 · El tablón del cerco
 
 Novedades:
