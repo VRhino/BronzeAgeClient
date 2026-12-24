@@ -3,6 +3,18 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.125] — 2026-12-24 · Lo que te afecta, a la vista
+
+Novedades:
+- Junto al medallón de tu héroe sale un círculo por cada cosa que te afecta, con lo que le queda: si estás herido, si a tu tropa le faltan víveres y si llevas una medalla puesta.
+- Al tocar un círculo se abre tu base y te explica qué te pasa y hasta cuándo.
+- Las medallas del héroe ya no dan experiencia de golpe: con una puesta aprendes más en cada batalla durante dos horas, que solo corren mientras juegas.
+- Tus medallas están en tu base, junto a tu héroe, para ponerte una con dos toques. Cuando se acaba, un aviso te dice cuántas te quedan.
+- El informe de cada batalla dice cuánta experiencia ganas y cuánta te da la medalla.
+- Si tu tropa pasa hambre, ves cuánto falta para que empiece a irse.
+
+- Contrato del motor 3a1abde (partida nueva): `medalla_experiencia_pct`, `medalla_vence_en_ms` y el hecho `heroe.experiencia_de_batalla`. Nuevo `ui/efectosHeroe.ts`; fuera `ui/estados.ts`. Guía: lo que te afecta y las medallas.
+
 ## [0.271.124] — 2026-12-24 · La tierra tiene forma
 
 Novedades:

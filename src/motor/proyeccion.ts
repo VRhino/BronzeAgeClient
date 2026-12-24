@@ -42,6 +42,9 @@ function valorDeRitmo(r: Ritmo | undefined, ahora: number): number {
   return v / 1000;
 }
 
+/** Cuándo llega a cero lo que va bajando. */
+const seAgotaEn = (r: Ritmo | undefined): number | undefined => (r && r.porMinuto < 0n ? instante(r.t0Ms + (r.valorEnT0 * 60_000n) / -r.porMinuto) : undefined);
+
 /** Dónde está quien sigue un plan en `ahora` (ms del contrato), y lo que le queda de ruta: empieza en la posición de ahora (como la `ruta` del
  * backend TypeScript), así que en marcha tiene siempre dos puntos o más, también en el último tramo. */
 function evaluarPlan(plan: pb.Ejercito['plan'], posicion: Punto | undefined, ahora: number): { posicion: d.Point; ruta: d.Point[] } {
@@ -532,7 +535,7 @@ function escuadron(e: pb.Escuadron, ahora: number): d.Escuadron {
     c?.case === 'ejercitoId' ? { tipo: 'ejercito', ejercitoId: c.value } : c?.case === 'caravanaId' ? { tipo: 'escolta', caravanaId: c.value } : c?.case === 'puebloId' ? { tipo: 'pueblo', puebloId: c.value } : c?.case === 'asentamientoId' ? { tipo: 'plaza', asentamientoId: c.value } : c?.case === 'avanzadaId' ? { tipo: 'avanzada', avanzadaId: c.value } : c?.case === 'cercoId' ? { tipo: 'cerco', cercoId: c.value } : c?.case === 'fuera' ? { tipo: 'fuera' } : { tipo: 'campamento' };
   return {
     id: e.id, nombre: e.nombre, heroeId: e.heroeId, tropaId: e.tropaId, origen: e.origen as d.Escuadron['origen'], cantidad: e.cantidad, nivel: e.nivel,
-    experiencia: mil(e.experiencia), moral: valorDeRitmo(e.moral, ahora), contenedor,
+    experiencia: mil(e.experiencia), moral: valorDeRitmo(e.moral, ahora), desertaEn: seAgotaEn(e.moral), contenedor,
     enGuarnicion: e.enGuarnicion, habilidadesDesbloqueadas: e.habilidadesDesbloqueadas, formacionesDesbloqueadas: e.formacionesDesbloqueadas,
     formacionSeleccionada: e.formacionSeleccionada, formacion: e.formacion, precioReponer: e.precioReponer ? cantidades(e.precioReponer) : undefined, enBatalla: e.reservaBatalla !== undefined, costeLiderazgo: 0, // lo pone apiCliente con el escalón de la tropa (LIDERAZGO de /v1/datos)
   };
@@ -581,7 +584,8 @@ function heroe(h: pb.Heroe, escuadrones: pb.Escuadron[], ahora: number): d.Heroe
     monedas: Number(h.monedas),
     cupoGuarnicion: h.cupoGuarnicion,
     guarnicionOcupada: propias.filter((e) => e.enGuarnicion).reduce((s, e) => s + e.cantidad, 0),
-    heridoHasta: instante(h.heridoHastaMs), desconectaEn: instante(h.desconectaEnMs),
+    heridoHasta: instante(h.heridoHastaMs),
+    medalla: h.medallaExperienciaPct && h.medallaVenceEnMs !== undefined ? { pct: h.medallaExperienciaPct, hasta: instante(h.medallaVenceEnMs)! } : undefined,
     contratado: h.contratado,
     sequito: h.sequito.length ? h.sequito.map(contrato) : undefined,
     consigna: h.consigna.length ? h.consigna.map(item) : undefined,

@@ -231,6 +231,7 @@ const MENSAJES: Record<string, string> = {
   'equipo.arma_fija': 'El arma no se quita: se cambia poniéndote otra.',
   'mochila.llena': 'La mochila está llena: haz hueco primero.',
   'objeto.desconocido': 'Ese objeto no existe.',
+  'objeto.medalla_activa': 'Ya llevas una medalla: espera a que se acabe.',
   'objeto.no_se_usa': 'Eso no se usa: solo los consumibles.',
   'inventario.casilla_vacia': 'Esa casilla está vacía.',
   'inventario.poca_cantidad': 'No hay tantas en esa casilla.',

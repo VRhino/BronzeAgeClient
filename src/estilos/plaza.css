@@ -1,7 +1,7 @@
 /* La plaza (`.ciudad-screen`, maqueta aprobada por Víctor, 2026-12-23). Lo que lleva `.hud-barro` vale también en el mundo (`mundo.css`). Lo que comparte con el campamento, los pueblos y las avanzadas (`.plaza-3d`) sigue en `style.css`. */
 .ciudad-screen { --col-izq: 326px; --minimapa: 172px; --riel-alto: 88px; }
 :where(.pz-blason, .pz-barra, .pz-riel, .pz-obras) button, .pz-salir { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: inherit; cursor: var(--cursor-pulsar); }
-.hud-barro :is(.pz-blason, .pz-barra, .pz-riel, .jugador-botones) :focus-visible, .hud-barro :is(.pz-salir, .mapa-avatar):focus-visible { outline: 3px solid #ffe08a; outline-offset: 2px; }
+.hud-barro :is(.pz-blason, .pz-barra, .pz-riel, .jugador-botones) :focus-visible, .hud-barro :is(.pz-salir, .mapa-avatar, .mapa-efecto):focus-visible { outline: 3px solid #ffe08a; outline-offset: 2px; }
 
 /* ---- la columna de la izquierda ---- */
 .ciudad-screen.plaza-3d .asent-izq { top: 6px; left: 6px; width: 332px; padding: 8px 8px 12px; gap: 16px; max-height: calc(100% - 140px); }
@@ -79,7 +79,7 @@ button.pz-nivel:hover { filter: brightness(1.12); }
 .pz-casilla-ctl button:disabled { opacity: 0.35; }
 
 /* ---- la barra: el almacén por dentro de cada hueco, la columna, el cuenco y la tira del Orden ---- */
-.pz-barra { position: absolute; top: 14px; left: calc(50% + 126px); transform: translateX(-50%); z-index: 3; display: flex; flex-wrap: wrap; justify-content: center; width: max-content; max-width: calc(100% - 462px); padding: 3px 5px 4px; background: var(--bronce-placa); box-shadow: var(--marco); border-radius: 3px; }
+.pz-barra { --efe: calc(var(--efectos, 0) * 55px); position: absolute; top: 14px; left: calc(50% + 126px - var(--efe) / 2); transform: translateX(-50%); z-index: 3; display: flex; flex-wrap: wrap; justify-content: center; width: max-content; max-width: calc(100% - 462px - var(--efe)); padding: 3px 5px 4px; background: var(--bronce-placa); box-shadow: var(--marco); border-radius: 3px; }
 .pz-almacen { display: flex; align-items: center; gap: 7px; padding: 3px 10px; }
 .pz-medidores { display: flex; align-items: stretch; }
 .pz-bien { display: flex; flex-direction: column; align-items: center; width: 56px; color: #fff0cc; font: 700 14px/18px var(--fuente-titulo); white-space: nowrap; }
@@ -113,6 +113,13 @@ button.pz-nivel:hover { filter: brightness(1.12); }
 .hud-barro .mapa-avatar { top: 14px; right: 14px; width: 66px; height: 66px; padding: 0; display: grid; place-items: center; border: 0; background: radial-gradient(circle, #4f7fb5, #1d3558); box-shadow: 0 0 0 2px #1a1008, 0 0 0 6px #d8b878, 0 0 0 8px #1a1008, 0 6px 14px #000a; }
 .hud-barro .mapa-avatar .dibujo { width: 50px; height: 48px; }
 .hud-barro .mapa-avatar i { position: absolute; right: -5px; bottom: -5px; width: 26px; height: 26px; border-radius: 50%; background: #d9a63e; color: #2a1206; font: 700 13px/26px var(--fuente-titulo); text-align: center; box-shadow: 0 0 0 2px #1a1008; }
+/* lo que ayuda y lo que estorba al héroe: un aro que se vacía; lo más urgente, junto al medallón */
+.mapa-efectos { position: absolute; right: 96px; top: 15px; z-index: 3; display: flex; flex-direction: row-reverse; gap: 9px; }
+.mapa-efecto { position: relative; display: grid; justify-items: center; gap: 5px; width: 46px; padding: 0; border: 0; background: none; cursor: var(--cursor-pulsar); --aro: #ffd23f; --fondo: #3a2412; }
+.mapa-efecto.malo { --aro: #ff6a45; --fondo: #5a1710; }
+.mapa-efecto > span { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; background: radial-gradient(circle, var(--fondo) 58%, transparent 60%), conic-gradient(var(--aro) var(--queda), #1a1008 0); box-shadow: 0 0 0 2px #1a1008, 0 4px 9px #000a; }
+.mapa-efecto:hover > span { box-shadow: 0 0 0 2px #1a1008, 0 0 0 4px var(--aro); }
+.mapa-efecto > b { padding: 3px 6px; border-radius: 9px; font: 700 12.5px/1 Inter, sans-serif; color: #fff0cc; background: #1a1008e0; white-space: nowrap; }
 .hud-barro:is(.plaza-3d, .mundo-screen) .jugador-botones { position: absolute; top: 106px; right: 0; margin: 0; flex-direction: column; align-items: flex-end; gap: 6px; }
 .hud-barro:is(.plaza-3d, .mundo-screen) .jugador-botones button { position: relative; width: 70px; height: 66px; padding: 4px 4px 0 14px; display: flex; flex-direction: column; justify-content: flex-start; align-items: center; gap: 3px; color: var(--oro-claro); background: linear-gradient(90deg, #6b2a17, #8f3a20); border: 0; border-radius: 0; box-shadow: none; clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 11px 50%); }
 .hud-barro:is(.plaza-3d, .mundo-screen) .jugador-botones button:hover { filter: brightness(1.2); }
@@ -178,6 +185,14 @@ body:has(.chat-raiz.abierto):not(:has(.ciudad-screen .jugador-panel:not([hidden]
   .hud-barro:is(.plaza-3d, .mundo-screen) .jugador-botones button { width: 54px; height: 37px; justify-content: center; padding-top: 0; }
   .hud-barro .jugador-nombre { display: none; }
   .hud-barro .jugador-botones svg { width: 30px; height: 28px; }
+  .mapa-efectos { right: 3px; top: 66px; gap: 5px; width: 60px; justify-content: center; }
+  .mapa-efecto, .mapa-efecto > span { width: 25px; }
+  .mapa-efecto > span { height: 25px; }
+  .mapa-efecto .dibujo { zoom: 0.56; }
+  .mapa-efecto > b, .mapa-efecto:nth-child(n + 3) { display: none; }
+  .mapa-efectos:has(:nth-child(3))::before { counter-reset: mas calc(var(--efectos) - 2); content: "+" counter(mas); position: absolute; left: -7px; top: -5px; z-index: 1; padding: 2px 4px; border-radius: 7px; font: 700 10.5px/1 Inter, sans-serif; color: #fff0cc; background: #1a1008; }
+  .hud-barro:has(.mapa-efecto):is(.plaza-3d, .mundo-screen) .jugador-botones { top: 98px; }
+  .hud-barro:has(.mapa-efecto):is(.plaza-3d, .mundo-screen) .jugador-botones button { height: 32px; }
   .pz-riel { left: 14px; right: 14px; bottom: 14px; transform: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(62px, 1fr)); width: auto; max-width: none; }
   .pz-riel button { width: auto; height: 58px; }
   .pz-riel button > .dibujo:first-child { height: 36px; }

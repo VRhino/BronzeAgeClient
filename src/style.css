@@ -559,16 +559,6 @@ kbd {
 .jugador-badge[hidden] { display: none; }
 .jugador-botones button { display: inline-flex; align-items: center; gap: 6px; }
 
-/* Estados activos («debuffs») en la barra: icono + nombre, y la descripción en un tooltip al pasar el cursor o con el foco. */
-.jugador-estados { display: flex; gap: 6px; align-items: center; }
-.jugador-estados:empty { display: none; }
-.estado { position: relative; display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px 3px 6px; font-size: 0.74rem; font-weight: 600; color: #f3d9cf; background: rgba(191, 82, 51, 0.18); border: 1px solid rgba(191, 82, 51, 0.7); border-radius: 3px; white-space: nowrap; }
-.estado svg { flex-shrink: 0; }
-.estado-tip { position: absolute; top: calc(100% + 8px); left: 0; z-index: 20; display: none; width: 260px; padding: 9px 11px; font-size: 0.74rem; font-weight: 400; line-height: 1.4; white-space: normal; color: var(--pergamino); background: linear-gradient(180deg, var(--marco-bg-alt), var(--marco-bg)); border: 1px solid var(--bronce); border-radius: 2px; box-shadow: var(--placa-sutil); }
-.estado-tip strong { display: block; margin-bottom: 3px; font-family: var(--fuente-titulo); color: var(--oro-claro); }
-.estado:hover .estado-tip, .estado:focus .estado-tip { display: block; }
-.estado-cuenta { display: block; margin-top: 6px; color: var(--text-secondary); }
-.estado-cuenta b { color: var(--oro-claro); font-variant-numeric: tabular-nums; }
 /* Ayuda «ⓘ» (ui/ayuda.ts): el texto explicativo escondido tras un botón. */
 .ayuda { display: inline; }
 .ayuda-btn { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; padding: 0; margin-left: 6px; vertical-align: middle; border: 1px solid var(--bronce, #8a6d3b); border-radius: 50%; background: transparent; color: var(--pergamino, #d8c7a3); font-size: 0.8rem; line-height: 1; cursor: var(--cursor-pulsar); opacity: 0.75; }
@@ -717,10 +707,7 @@ kbd {
   .plaza-3d .asent-izq { max-height: calc(100% - 8px - var(--pie-alto) - 90px); }
 }
 
-/* La barra del jugador en la plaza: sin el nombre del héroe ni dónde está (ya lo dicen el blasón y el sitio); queda a la derecha con sus botones.
-   Lo que avisa de peligro (te persiguen, estados) sale bajo la barra de Población, Almacén y Estado. */
-.plaza-3d > .jugador-barra .jugador-estados { position: absolute; left: 50%; transform: translateX(-50%); top: calc(var(--pie-fin, var(--jugador-alto)) + 12px); pointer-events: auto; }
-.plaza-3d > .jugador-barra .jugador-estados { top: calc(var(--pie-fin, var(--jugador-alto)) + 48px); }
+/* La barra del jugador en la plaza: sin el nombre del héroe ni dónde está (ya lo dicen el blasón y el sitio); queda a la derecha con sus botones. */
 
 /* Arriba al centro (Víctor, 2026-11-03; antes, abajo encima del riel): Población, Almacén y Estado, tres placas separadas con su letrero encima,
    a la altura del blasón (0.113.0: la barra del jugador ya no lleva el nombre del héroe en la plaza), a su tamaño y centradas en el hueco entre
@@ -851,7 +838,7 @@ body:has(.asent-ocupacion:not([hidden])) .eleccion-clic { top: calc(var(--pie-fi
 .ta-rec.falta, .ta-rec.falta b { color: #e2675a; border-color: rgba(226,103,90,.6); }
 .ta-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
-/* Tooltip y ficha (como .estado-tip) */
+/* Tooltip y ficha */
 .ta-tip { position: fixed; z-index: 60; width: min(380px, calc(100vw - 24px)); padding: 12px 14px; color: var(--pergamino); background: linear-gradient(180deg, var(--marco-bg-alt), var(--marco-bg)); border: 1px solid var(--bronce); border-radius: 2px; box-shadow: var(--placa-sutil); font-size: 13px; line-height: 1.45; max-height: calc(100vh - 16px); overflow-y: auto; pointer-events: none; --ta-texto-2: #b9a88b; --ta-texto-3: #8d7c63; }
 .ta-tip.fijo { pointer-events: auto; box-shadow: var(--placa-sutil), 0 0 0 1px var(--oro); }
 .ta-tip h3 { margin: 0; font: 600 16px/1.2 var(--fuente-titulo); color: var(--oro-claro); letter-spacing: .02em; }

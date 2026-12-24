@@ -40,6 +40,9 @@
 .vp .av-pierde > span b { background: #8f2413; }
 .vp .av-donde { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 0; padding: 8px 16px 0; text-align: center; font-size: 13px; }
 .vp .av-donde .dibujo { width: 30px; height: 28px; }
+.vp .av-xp { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 5px; margin: 0; padding: 8px 14px 0; font-size: 14px; }
+.vp .av-xp b { font: 700 17px var(--fuente-titulo); }
+.vp .av-xp span { display: flex; align-items: center; gap: 3px; margin-left: 8px; color: #8a5600; font-weight: 600; }
 .vp .av-lid ~ .bp-avi { margin: 10px 14px 0; }
 .vp .av-lados { position: relative; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto auto 1fr; gap: 0 12px; padding: 12px 18px 6px; }
 .vp .av-lados > section { --c: #2f5f9e; --faccion: #4f8fe8; display: grid; grid-template-rows: subgrid; grid-row: 1 / 4; min-width: 0; background: linear-gradient(color-mix(in srgb, var(--c) 34%, #f6e8c4), color-mix(in srgb, var(--c) 17%, #f6e8c4)); box-shadow: 0 0 0 1.5px #1a1008, 0 0 0 4px var(--c), 0 0 0 5.5px #1a1008; }

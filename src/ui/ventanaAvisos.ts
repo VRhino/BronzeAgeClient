@@ -7,6 +7,7 @@ import { cablearCronica, htmlCronica } from './cronica';
 import { diaDe, fechaReal } from './estadoCliente';
 import type { InformeDeCombate } from './informeCombate';
 import { hace } from './informePlaza';
+import { medallasDeHeroe, motivoDeLugar } from './objetosHeroe';
 import { htmlParte } from './parteCombate';
 import { acto, banda, cabecera, cinta, escapar, letrero } from './piezas';
 import { cablearPlacas, htmlPlacas } from './prisa';
@@ -14,7 +15,7 @@ import { alTocar, nada } from './ventanaPlaza';
 
 export interface ContextoAvisos {
   proyeccion: ProyeccionJugador; cuerpo: HTMLElement; repintar: () => void; cerrar: () => void;
-  verEnMapa: (punto: { x: number; y: number }) => void; verMision: (clave: string) => void; verPropuestas: () => void;
+  verEnMapa: (punto: { x: number; y: number }) => void; verMision: (clave: string) => void; verPropuestas: () => void; verMedallas: () => void;
 }
 
 const vista: { pestana: 'tuyos' | 'mundo'; cat: CategoriaAviso | ''; informe: InformeDeCombate | null } = { pestana: 'tuyos', cat: '', informe: null };
@@ -29,7 +30,7 @@ const DE_CATEGORIA: Record<CategoriaAviso, string> = { combate: 'batalla', diplo
 const DE_TITULO: Record<string, string> = {
   'Pidieron tu plano': 'plano', 'Ejército en preparación': 'reunion', Nivel: 'laurel', Botín: 'cofre', Objeto: 'cofre', Armería: 'armeria', Forja: 'forjaViva', 'Misión cumplida': 'misiones', 'Recompensa de misión': 'misiones',
   Emboscada: 'bandidos2', Bandidos: 'bandidos2', Obras: 'construir', Prestigio: 'laurel', Raciones: 'hogar', Hambre: 'hambre', Caravanas: 'caravana', 'Caravana perdida': 'caravana', 'Carros perdidos': 'caravana', 'Encargo terminado': 'caravana',
-  'Orden público': 'orden', 'Plaza tomada': 'tomada', Saqueo: 'bandidos3', Reposición: 'columna', 'Tropa cedida': 'columna', Deserción: 'columna', Mercenarios: 'contrato',
+  'Orden público': 'orden', 'Plaza tomada': 'tomada', Saqueo: 'bandidos3', Reposición: 'columna', 'Tropa cedida': 'columna', 'Se acabó tu medalla': 'ob-medalla_heroe_pequena', Deserción: 'columna', Mercenarios: 'contrato',
 };
 const dibujoDe = (a: EntradaAviso): string => {
   const i = informeDe(a);
@@ -38,11 +39,12 @@ const dibujoDe = (a: EntradaAviso): string => {
 const DE_CLASE = { peligro: 'Te atacaron', combate: 'Combate', baja: 'Bajas', mirada: 'Te observaron' } as const;
 
 /** Lo que se puede hacer con un aviso: qué lleva escrito el botón y qué abre. */
-function botonDe(a: EntradaAviso): [string, (c: ContextoAvisos) => void] | null {
+function botonDe(p: ProyeccionJugador, a: EntradaAviso): [string, (c: ContextoAvisos) => void] | null {
   const i = informeDe(a), mision = /^mision\.cumplida\|(as-|f-)?.*\|(.+)$/.exec(a.clave ?? '');
   if (i) return ['Ver el combate', (c) => { vista.informe = i; c.repintar(); }];
   if (a.punto) return ['Ver en el mapa', (c) => c.verEnMapa(a.punto!)];
   if (mision) return ['Ver la misión', (c) => c.verMision(`${mision[1] === 'as-' ? 'plaza' : mision[1] ? 'faccion' : 'heroe'}:${mision[2]}`)];
+  if (a.clave === 'medalla') return !p.heroe.medalla && !motivoDeLugar(p) && medallasDeHeroe(p.heroe).length ? ['Usar otra', (c) => c.verMedallas()] : null;
   return a.categoria === 'diplomacia' && a.clase === 'peligro' ? ['Ver la propuesta', (c) => c.verPropuestas()] : null;
 }
 
@@ -53,7 +55,7 @@ const cuando = (p: ProyeccionJugador, a: EntradaAviso): string => {
   return a.veces > 1 && a.desde && hora(a.desde) !== hora(a.hasta) ? `${hora(a.desde)} a ${hora(a.hasta)}` : Date.now() - t < MS_DE_IMPORTANTE ? hace(Date.now() - t) : hora(t);
 };
 const linea = (p: ProyeccionJugador, a: EntradaAviso, i: number): string => {
-  const titulo = a.informe?.titulo ?? a.titulo ?? DE_CLASE[a.clase], boton = botonDe(a);
+  const titulo = a.informe?.titulo ?? a.titulo ?? DE_CLASE[a.clase], boton = botonDe(p, a);
   return `<div class="av-avi${a.urgente ? ' av-urg' : ''}${a.leido ? '' : ' av-nuevo'}"><span class="av-med">${dibujoEn(dibujoDe(a), 34)}</span><span><b>${escapar(titulo)}</b>${escapar(a.texto)}${
     boton ? `<button type="button" class="av-ir" data-av-ir="${i}">${boton[0]}</button>` : ''}</span><span class="av-hora">${cuando(p, a)}${a.veces > 1 ? `<b${letrero(`${a.veces} veces`, ['Los que son iguales se juntan en uno.'])} tabindex="0">×${a.veces}</b>` : ''}</span><button type="button" class="av-x" data-av-borra="${i}" aria-label="Borrar: ${escapar(titulo)}">✕</button></div>`;
 };
@@ -91,7 +93,7 @@ export function cablearAvisos(c: ContextoAvisos): void {
   alTocar(c.cuerpo, 'data-av-vuelve', () => ve({ informe: null }));
   alTocar(c.cuerpo, 'data-av-pes', (x) => ve({ pestana: x as typeof vista.pestana }));
   alTocar(c.cuerpo, 'data-av-cat', (x) => ve({ cat: x as CategoriaAviso | '' }));
-  alTocar(c.cuerpo, 'data-av-ir', (i) => { const a = l[Number(i)]!; marcarAvisosLeidos((x) => x === a); botonDe(a)?.[1](c); });
+  alTocar(c.cuerpo, 'data-av-ir', (i) => { const a = l[Number(i)]!; marcarAvisosLeidos((x) => x === a); botonDe(c.proyeccion, a)?.[1](c); });
   alTocar(c.cuerpo, 'data-av-borra', (i) => borrarAvisos((x) => x === l[Number(i)]));
   alTocar(c.cuerpo, 'data-av-vistos', () => marcarAvisosLeidos(delFiltro));
   alTocar(c.cuerpo, 'data-av-limpia', () => borrarAvisos((a) => a.leido && delFiltro(a)));

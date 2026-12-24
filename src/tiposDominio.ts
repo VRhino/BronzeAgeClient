@@ -1180,6 +1180,8 @@ export interface Escuadron {
   experiencia: number;
   /** 0-100, por raciones (Doc 5.4). */
   moral: number;
+  /** Sin comida, cuándo se queda sin moral y empieza a desertar. */
+  desertaEn?: number;
   /** Dónde está: en el campamento de tu residencia, en una columna o escoltando una caravana. */
   /** `pueblo`: en la guarnición de un pueblo o una aldea (`guarnecerPueblo`), fuera de su campamento y de su columna. */
   /** `avanzada`: en la guarnición de una avanzada de la plaza madre donde resides (`guarnecerAvanzada`), dentro de tu cupo de Liderazgo. */
@@ -1269,8 +1271,8 @@ export interface HeroeProyectado {
   /** Herido hasta este instante de mundo (Doc 5.16.4): 2 minutos tras perder una batalla. Mientras dura no ataca, no
    * persigue y sus escuadras no combaten. Vencido o ausente = sano. */
   heridoHasta?: number;
-  /** Sin ningún cliente conectado (Doc 1.10.6): sale del mundo en este instante si no vuelve antes. */
-  desconectaEn?: number;
+  /** La medalla del héroe que lleva: el tanto por ciento de más en la experiencia de cada batalla y hasta cuándo, si no deja de jugar. */
+  medalla?: { pct: number; hasta: number };
   /** Su Séquito (entrada 82): los contratos personales que paga y los permanentes cedidos, en su orden de prioridad. Solo en el héroe propio. */
   sequito?: ContratoMercenario[];
   /** Las piezas prestadas que no cupieron en su mochila al volver: se recogen con `recogerDeLaConsigna` (la casilla es el índice). Solo en el héroe propio. */

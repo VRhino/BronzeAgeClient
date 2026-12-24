@@ -13,7 +13,7 @@ const ve = (): string => htmlAvisos(proyeccion), quedan = (): string[] => histor
 async function toca(atributo: string, valor = ''): Promise<void> {
   expect(ve()).toContain(valor ? `${atributo}="${valor}"` : atributo);
   const b = botones();
-  cablearAvisos({ proyeccion, cuerpo: b.cuerpo, repintar: () => {}, cerrar: () => {}, verEnMapa, verMision: () => {}, verPropuestas: () => {} });
+  cablearAvisos({ proyeccion, cuerpo: b.cuerpo, repintar: () => {}, cerrar: () => {}, verEnMapa, verMision: () => {}, verPropuestas: () => {}, verMedallas: () => {} });
   await b.tocar(atributo, valor);
 }
 const nuevo = (que: string, categoria: 'economia' | 'combate', urgente: boolean, extra: object = {}): void => anotar({ version: 1, texto: que, clase: 'mirada', categoria, urgente, ...extra }, 'recuperado');

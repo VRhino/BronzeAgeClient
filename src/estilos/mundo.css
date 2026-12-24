@@ -247,6 +247,12 @@ body:has(.eleccion-clic) .aviso-global { visibility: hidden; }
 @media (min-width: 960px) and (max-width: 1330px) and (min-height: 521px) {
   .mundo-screen .pz-barra { left: 346px; transform: none; max-width: calc(100% - 440px); }
 }
+@media (max-width: 1239px) and (min-height: 521px) {
+  .mundo-screen:has(.mapa-efecto) .mu-llenar { display: none; }
+}
+@media (min-width: 761px) and (max-width: 1190px) and (min-height: 521px) {
+  .mundo-screen .mapa-efectos { top: 92px; }
+}
 @media (max-width: 1190px) and (min-height: 521px) {
   .mundo-screen .pz-riel button { flex-basis: 88px; width: 88px; }
   .mundo-screen .pz-barra .mu-llenar, .mundo-screen.con-ventana .pz-barra .mu-paso { display: none; }
@@ -272,6 +278,8 @@ body:has(.eleccion-clic) .aviso-global { visibility: hidden; }
   .mu-saco .pz-hueco { width: 48px; height: 40px; }
   .mundo-screen .asent-minimapa { right: 20px; bottom: 246px; box-shadow: 0 0 0 2px #1a1008, 0 0 0 5px #8a5f2e, 0 0 0 6px #d8b878, 0 0 0 7px #1a1008; }
   .mapa-zoom-movil { left: 14px; bottom: 294px; }
+  .mundo-screen .asent-ocupacion { top: 250px; left: 10px; transform: none; max-width: calc(100% - 72px); }
+  .mundo-screen:has([data-efecto="hambre"]) .asent-ocupacion:not(:has(button)) { display: none; }
   .mundo-screen .asent-ocupacion > span { gap: 8px; padding: 6px 18px; font-size: 12.5px; line-height: 1.25; white-space: normal; }
   .mundo-screen .asent-ocupacion strong { font-size: 14px; }
   .mundo-screen .asent-ocupacion .dibujo { display: none; }
