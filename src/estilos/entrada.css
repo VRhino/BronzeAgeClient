@@ -1,0 +1,37 @@
+/* Entrar en una batalla: tu bando frente al otro, en sombra (`batalla/entrar.ts`), donde la pantalla de carga pone la imagen. */
+.carga-escena { position: absolute; inset: 0 0 max(25vh, 170px); box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 14px 14px 0; text-align: center; background: radial-gradient(circle at 50% 30%, #5a3a1c, #1a0f07 75%); }
+.carga-escena h2 { margin: 0; font: 700 34px/1.1 var(--fuente-titulo); color: #ffe9b0; text-shadow: 0 3px 6px #000; }
+.be-frente { display: flex; align-items: stretch; width: min(1240px, 100%); min-height: 0; }
+.be-frente > section { --faccion: #4f8fe8; flex: 1; min-width: 0; overflow: hidden; display: flex; flex-direction: column; padding: 16px 18px 14px; color: #fff6df; background: linear-gradient(#3b6fb8e6, #152c52f2); box-shadow: var(--marco); border-radius: 4px; }
+.be-frente > .ene { background: linear-gradient(#a83524e6, #3f0d06f2); }
+.be-frente > i { flex: none; align-self: center; margin: 0 -24px; z-index: 1; }
+.be-frente section > div { flex: 1; min-height: 0; display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-end; align-content: center; gap: 10px 22px; }
+.be-frente h3 { margin: 10px 0 0; font: 700 22px/1.1 var(--fuente-titulo); }
+.be-frente small { font-size: 13px; }
+.be-hueste { display: flex; flex-direction: column; align-items: center; }
+.be-hueste > span { display: flex; justify-content: center; margin-top: -6px; }
+.be-hueste.bt-tuyo { --faccion: #e0ad1c; }
+.be-hueste.bt-mercenario { --faccion: #5c9a45; }
+.be-hueste b { font: 700 16px var(--fuente-titulo); }
+.ene svg { filter: brightness(0) drop-shadow(0 0 5px #ff7a4c); }
+.varios .be-hueste { zoom: 0.72; }
+.muchos .be-hueste { zoom: 0.46; }
+@media (max-width: 760px), (max-height: 520px) {
+  .carga-escena { gap: 8px; padding: 8px 8px 0; }
+  .carga-escena h2 { font-size: 21px; }
+  .be-frente > section { padding: 8px 6px; }
+  .be-frente > i { margin: 0 -16px; }
+  .be-frente > i svg { zoom: 0.6; }
+  .be-frente section > div { gap: 4px 10px; }
+  .be-frente h3 { margin-top: 4px; font-size: 16px; }
+  .be-hueste { zoom: 0.56; }
+  .varios .be-hueste { zoom: 0.44; }
+  .muchos .be-hueste { zoom: 0.3; }
+  .be-hueste b { font-size: 21px; }
+}
+@media (max-height: 520px) {
+  .be-hueste { zoom: 0.44; }
+  .varios .be-hueste { zoom: 0.29; }
+  .muchos .be-hueste { zoom: 0.2; }
+  .be-hueste b { font-size: 30px; }
+}

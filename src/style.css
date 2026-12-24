@@ -2416,19 +2416,6 @@ body:has(.asent-ocupacion:not([hidden])) .eleccion-clic { top: calc(var(--pie-fi
   .salida-hueco { min-height: 52px; }
   .obj-hueco { padding: 4px 8px; }
 }
-/* La rareza de la tropa en el borde: de su tooltip (la marca oculta que pone la ficha de combate) y de su carta en el árbol (Víctor, 2026-11-18). */
-.ta-tip:has(.ta-tip-marca.r-comun) { border-color: #8f897b; }
-.ta-tip:has(.ta-tip-marca.r-pocoComun) { border-color: #7fc27a; }
-.ta-tip:has(.ta-tip-marca.r-rara) { border-color: #6fa8e6; }
-.ta-tip:has(.ta-tip-marca.r-epica) { border-color: #b98ae6; }
-.ta-tip:has(.ta-tip-marca.r-legendaria) { border-color: #e6a64a; }
-/* y el nombre de la tropa, con el tono claro de su rareza (el de las piezas del equipo) */
-.ta-tip:has(.ta-tip-marca.r-comun) h3 { color: #c9c2b0; }
-.ta-tip:has(.ta-tip-marca.r-pocoComun) h3 { color: #9fd49a; }
-.ta-tip:has(.ta-tip-marca.r-rara) h3 { color: #8fbcef; }
-.ta-tip:has(.ta-tip-marca.r-epica) h3 { color: #cba6ee; }
-.ta-tip:has(.ta-tip-marca.r-legendaria) h3 { color: #efbb6a; }
-
 /* Campamentos cerrados en el playtest (2026-11-25): se ven, pero apagados. */
 .elegir-tarjeta.desactivada { opacity: 0.5; filter: grayscale(0.7); }
 .elegir-tarjeta.desactivada.elegida { opacity: 0.8; }
@@ -2521,9 +2508,9 @@ span.merc-insignia-nivel { display: inline-flex; flex-direction: column; align-i
 .ord-sello i svg { display: block; width: 24px; height: 24px; color: #f1dcae; }
 
 /* En batalla (`#batalla`, a pantalla completa) no se ve nada del mundo encima: avisos, cargas ni paneles (Víctor, 2026-12-14). Solo el aviso de
-   sesión reemplazada (otra pestaña con la misma cuenta), el panel de rendimiento (F10), la pantalla de carga al entrar y al salir
-   y el chat, con sus canales de batalla y bando. */
-body:has(> #batalla) > :not(#batalla, #sesion-reemplazada, .rendimiento-panel:not(.panel-admin), .pantalla-carga, .chat-raiz) { visibility: hidden; }
+   sesión reemplazada (otra pestaña con la misma cuenta), el panel de rendimiento (F10), la pantalla de carga al entrar y al salir,
+   el chat, con sus canales de batalla y bando, y el letrero de lo que hay bajo el ratón. */
+body:has(> #batalla) > :not(#batalla, #sesion-reemplazada, .rendimiento-panel:not(.panel-admin), .pantalla-carga, .chat-raiz, .tip-ficha) { visibility: hidden; }
 
 /* Mantenimiento solo icono */
 

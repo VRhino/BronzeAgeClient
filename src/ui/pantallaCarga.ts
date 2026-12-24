@@ -94,9 +94,10 @@ export const cargaAbierta = (): boolean => abierta !== null && !abierta.cerrando
 
 /**
  * Abre la pantalla de carga hacia una vista (`null`: entrar en la partida, sale cualquier consejo). `titulo` es lo que se lee sobre la barra
- * («Entrando en Pesinunte»). Si ya hay una abierta, solo cambia el título: el consejo no salta a mitad de lectura.
+ * («Entrando en Pesinunte»); `escena`, el HTML que ocupa el sitio de la imagen (los dos bandos, al entrar en una batalla). Si ya hay una abierta,
+ * solo cambia el título: el consejo no salta a mitad de lectura.
  */
-export function abrirCarga(vista: VistaDeCarga | null, titulo: string): void {
+export function abrirCarga(vista: VistaDeCarga | null, titulo: string, escena = ''): void {
   if (abierta && !abierta.cerrando) {
     const t = abierta.el.querySelector('.carga-titulo');
     if (t) t.textContent = titulo;
@@ -107,7 +108,7 @@ export function abrirCarga(vista: VistaDeCarga | null, titulo: string): void {
   el.className = 'pantalla-carga';
   el.setAttribute('role', 'status');
   el.setAttribute('aria-live', 'polite');
-  el.innerHTML = `<div class="carga-imagen"></div><div class="carga-velo"></div>
+  el.innerHTML = `<div class="carga-imagen"></div><div class="carga-velo"></div>${escena && `<div class="carga-escena">${escena}</div>`}
     <div class="carga-consejo" hidden><span class="carga-kicker">Consejo</span><p class="carga-texto"></p></div>
     <div class="carga-pie"><span class="carga-titulo">${escapar(titulo)}</span><div class="carga-barra" role="progressbar" aria-valuemin="0" aria-valuemax="100"><i></i></div></div>`;
   document.body.appendChild(el);
@@ -123,7 +124,7 @@ export function abrirCarga(vista: VistaDeCarga | null, titulo: string): void {
   const pintarConsejo = (c: CatalogoDeCarga | null): void => {
     if (!c || abierta?.el !== el) return;
     const consejo = elegirConsejo(c, vista);
-    const imagen = consejo?.imagen ? c.imagenes[consejo.imagen] : undefined;
+    const imagen = !escena && consejo?.imagen ? c.imagenes[consejo.imagen] : undefined;
     if (imagen) {
       const fondo = el.querySelector<HTMLElement>('.carga-imagen')!;
       const img = new Image();
