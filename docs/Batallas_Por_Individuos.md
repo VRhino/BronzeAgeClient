@@ -285,8 +285,8 @@ Cifras en `servidor-batalla/torres.ts` (`TORRE`, por ajustar jugando); lo demás
   ninguna en la atalaya. Los sitios donde se arriman vienen del plano (`asedio` en `fuerte-v2.json` y `ciudadela-v2.json`,
   de `pruebas/planos-aldea/avanzadas2.py`): un punto del muro y su normal de fuera; `obraDeFuerte` los pasa al campo con `cara`, medio fondo
   del muro. Su carril, de `TORRE.carril` m hasta la cara del muro, se pinta en el suelo para los dos bandos.
-- **Empujarla.** Clic derecho en una torre parada con escuadras de a pie del atacante elegidas (`{coger:{torre}}`): van a ella y la empujan al
-  llegar; con ella, clic derecho en el carril de un sitio libre (`{arrimar:{sitio}}`): van a su pie y, por él, recto hasta el muro. La torre va
+- **Empujarla.** Clic derecho en una torre parada con escuadras de a pie del atacante elegidas (`{coger:{torre}}`): van a ella (con doble clic,
+  `correr`, a la carrera; lo mismo para coger un juego de escalas) y la empujan al llegar, ya sin correr; en la que ya empujan, el clic no hace nada; con ella, clic derecho en el carril de un sitio libre (`{arrimar:{sitio}}`): van a su pie y, por él, recto hasta el muro. La torre va
   delante de su escuadra, a `TORRE.velocidad` (1 m/s) con 20 hombres y, con menos, como la toma de un carro (`velocidadDeTorre`). Los que
   empujan no tiran, y los tiros que les llegan de delante de la torre le dan a ella. Rechazos: `sin_torre`, `torre_ocupada`, `no_se_arrima`.
 - **Arrimada.** Su subida (`subidaDeTorre`: de su espalda a `TORRE.entra` m dentro del paso del muro, `TORRE.puente` m de ancho, 5 hombres)
@@ -307,5 +307,7 @@ Cifras en `servidor-batalla/torres.ts` (`TORRE`, por ajustar jugando); lo demás
 20 hombres a 1 m/s y 10 más despacio; cuántas hay y solo en un sitio marcado y libre; por el puente de 5 en fondo y arriba en formación; si
 huye su escuadra se queda y otra la coge; si cae, muere la mitad de los de dentro; y la IA del defensor. En la mesa, `?tipo=fuerte` y
 `?tipo=ciudadela` (y `&lado=defensor`).
+Cuánto tarda en el fuerte, desde que empieza la batalla hasta que baja el puente, con la escuadra de a pie más cercana a la torre (a 438 m de
+ella, en su campamento): andando, 406 s en llegar a ella y 135 s de empuje (9 min); a la carrera, 186 s y 135 s (5 min 20 s).
 Coste, 15 contra 15 en el fuerte (1200 s), medido a la vez que la fase 2 en el mismo PC: 13,4 ms por paso de media y p95 40,3 contra
 14,6 y 44,1 sin torres, así que no cuesta más.

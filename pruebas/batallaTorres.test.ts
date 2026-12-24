@@ -179,6 +179,19 @@ describe('las torres de asedio', { timeout: 300_000 }, () => {
     expect(t.vida).toBeLessThan(TORRE.vida * 0.9);
   });
 
+  test('a la carrera, desde su campamento, la arrima en menos de 6 minutos; empujándola no corre', () => {
+    const b = fuerte([['milicia_lanceros', 20]], [['milicia_lanceros', 20]]), a = de(b, 'atacante'), t = b.torres![0]!;
+    expect(empujarTorre(b, 'yo', a.id, t.id, true)).toBeNull();
+    let ir = 0;
+    correr(b, 600, () => {
+      if (t.estado === 'empujada' && !ir) [ir] = [b.t, arrimarTorre(b, 'yo', a.id, 0)];
+      if (ir) expect('correr' in a.orden && a.orden.correr).toBeFalsy();
+      return t.estado === 'arrimada';
+    });
+    expect(t.estado).toBe('arrimada');
+    expect(b.t).toBeLessThan(360);
+  });
+
   test('con la torre aún parada, los arqueros del defensor de la IA ya la esperan en lo alto del muro de su sitio más cercano', () => {
     const b = fuerte([['milicia_lanceros', 20]], [['arqueros', 20]], true), s = b.pisos!.obra.asedio[0]!, x = de(b, 'defensor');
     correr(b, 180);

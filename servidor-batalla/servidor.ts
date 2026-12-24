@@ -311,7 +311,7 @@ export async function arrancarServidor(puerto: number, secreto: string, registro
     if ('recargar' in a) return aTodos((b) => recargar(sala.batalla, quien.heroe!, b));
     if ('empujar' in a) return aTodos((b) => empujar(sala.batalla, quien.heroe!, b));
     if ('modo' in a) return aTodos((b) => ponerModo(sala.batalla, quien.heroe!, b, a.modo?.cual, a.modo?.activo));
-    if ('coger' in a) return aTodos((b) => (sala.fase !== 'en_curso' ? 'orden_invalida' : a.coger?.torre !== undefined ? empujarTorre(sala.batalla, quien.heroe!, b, String(a.coger.torre)) : cogerEscala(sala.batalla, quien.heroe!, b, String(a.coger?.escala))));
+    if ('coger' in a) return aTodos((b) => (sala.fase !== 'en_curso' ? 'orden_invalida' : a.coger?.torre !== undefined ? empujarTorre(sala.batalla, quien.heroe!, b, String(a.coger.torre), a.correr === true) : cogerEscala(sala.batalla, quien.heroe!, b, String(a.coger?.escala), a.correr === true)));
     if ('arrimar' in a) return aTodos((b) => (sala.fase === 'en_curso' && Number.isInteger(a.arrimar?.sitio) ? arrimarTorre(sala.batalla, quien.heroe!, b, a.arrimar.sitio) : 'orden_invalida'));
     if ('escalar' in a) {
       const p = { x: Number(a.escalar?.x), y: Number(a.escalar?.y) };

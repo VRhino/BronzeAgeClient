@@ -1150,8 +1150,11 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
         const torre = torreEn(e.clientX, e.clientY), empujan = conTorre(), carril = empujan.length ? carrilEn(e.clientX, e.clientY) : -1;
         // las escalas: clic derecho en un juego tirado, a cogerlo; en el muro, las que llevan una, a apoyarla (si ahí no vale, ni se manda);
         // las torres: en una parada, a empujarla; en el carril de un sitio marcado, las que empujan una, a arrimarla
-        if (juego && !m) ordenar({ coger: { escala: juego.id } });
-        else if (torre && !m) ordenar({ coger: { torre: torre.id } });
+        // (con el doble clic, a la carrera hasta ella; en la torre que ya empujan las elegidas, nada)
+        if (juego && !m) ordenar({ coger: { escala: juego.id }, correr });
+        else if (torre && !m) {
+          if (!(torre.lleva && elegidos.has(torre.lleva))) ordenar({ coger: { torre: torre.id }, correr });
+        }
         else if (carril >= 0) mandar({ orden: { id: ++ordenes, bloques: empujan, accion: { arrimar: { sitio: carril } } } });
         else if (m && cargadas.length) {
           if (sitioEn(m)?.vale) mandar({ orden: { id: ++ordenes, bloques: cargadas, accion: { escalar: m } } });
