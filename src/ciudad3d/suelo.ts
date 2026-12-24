@@ -131,9 +131,8 @@ function pintar(g: CanvasRenderingContext2D, c: CiudadEnVista, base: number, X: 
   }
 }
 
-/** Pinta con los bordes suavizados (los caminos de tierra no tienen arista). */
-/** Lo que pinta `f` va sin filtro a un lienzo aparte del mismo tamaño y pasa a `g` difuminado de una vez: con la tarjeta, cada relleno con
- * `blur` guarda una capa hasta acabar, y uno por calle llenaba gigas en una ciudad grande. */
+/** Pinta con los bordes suavizados: lo de `f`, sin filtro en un lienzo aparte, y un solo blur; con uno por calle, la tarjeta guardaba una
+ * capa de cada uno. */
 export function borroso(g: CanvasRenderingContext2D, f: (h: CanvasRenderingContext2D) => void, px = 1.5): void {
   const aparte = document.createElement('canvas');
   aparte.width = g.canvas.width;
