@@ -6,7 +6,7 @@ import { create, fromBinary } from '@bufbuild/protobuf';
 import * as THREE from 'three';
 import { describe, expect, test } from 'vitest';
 import { anillosDe, campamentoEnVista } from '../src/ciudad3d/campamento';
-import { FORMA_BASE, girarLados } from '../src/ciudad3d/calles';
+import { FORMA_BASE, girarLados, redDeCalles } from '../src/ciudad3d/calles';
 import { montarGuardacantones, teselasDe } from '../src/ciudad3d/calzada';
 import { ciudadEnVista, epocaDe, estiloDe, type CiudadEnVista } from '../src/ciudad3d/estado';
 import { CIUDAD3D, COLOR } from '../src/ciudad3d/config';
@@ -128,6 +128,12 @@ describe('el campamento de mercenarios', () => {
 });
 
 describe('las calles', () => {
+  test('un camino de dos celdas de ancho es calzada, no dos sendas cruzadas; el de una sigue siendo senda', () => {
+    const clases = (alto: number) => new Set(redDeCalles([], [{ x: 0, y: 0, ancho: 12, alto }], 3).map((x) => x.clase));
+    expect(clases(6)).toEqual(new Set(['explanada']));
+    expect(clases(3)).toEqual(new Set(['senda']));
+  });
+
   for (const nombre of ['aldea', 'pueblo', 'ciudad']) {
     test(`${nombre}: la red son las celdas de calle y camino del trazado, y la forma de cada una casa con sus vecinas`, () => {
       const { c } = plaza(nombre);

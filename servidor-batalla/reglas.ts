@@ -239,6 +239,8 @@ interface Ruta {
   nuevo: boolean;
   /** Las `Batalla.obras` con las que se buscó: si cambian (se abre o se cierra una puerta), se rebusca. */
   obras?: number;
+  /** El piso de `hacia` (bits, como `pisoDe`). */
+  piso?: number;
 }
 
 export interface Batalla {
@@ -369,11 +371,11 @@ function claseEn(batalla: Batalla, p: P): number {
   return i < 0 || j < 0 || i >= r.n || j >= r.n ? CLASE.suelo : c[j * r.n + i]!;
 }
 /** El piso de quien tenía `antes` y está ahora en `p`: solo se cambia por una subida. En ella, los dos (la caballería no sube: el suelo); al salir
- * de ella, el de su celda (bajo un torreón o donde no se pisa, el suelo); si no, el que tenía (donde el suelo de arriba linda con el muro, quien
+ * de ella, el de su celda (bajo un torreón, el del destino de su escuadra, `va`; donde no se pisa, el suelo); si no, el que tenía (donde el suelo de arriba linda con el muro, quien
  * pasaba del uno al otro cambiaba de piso sin su escuadra y se quedaba arriba, solo). */
-function pisoEn(batalla: Batalla, p: P, antes: number, sube = true): number {
+function pisoEn(batalla: Batalla, p: P, antes: number, sube = true, va = 1): number {
   const c = claseEn(batalla, p);
-  return c === CLASE.subida || c === CLASE.escala || c === CLASE.puente ? (sube ? 3 : 1) : antes !== 3 ? antes : c === CLASE.muro ? 2 : 1;
+  return c === CLASE.subida || c === CLASE.escala || c === CLASE.puente ? (sube ? 3 : 1) : antes !== 3 ? antes : c === CLASE.muro || (c === CLASE.bajoTorreon && va & 2) ? 2 : 1;
 }
 /** ¿Está `p` en una escala, por encima de la cara del muro (donde el suelo de siempre no se pisa)? Ahí se va con los sólidos del muro. */
 /** ¿Es la clase `c` de una subida que pasa sobre la cara del muro (una escala o el puente de una torre)? */
@@ -397,7 +399,7 @@ function haciaPorCamino(batalla: Batalla, q: { x: number; y: number; ruta?: Ruta
   if (q.ruta) q.ruta.nuevo = false;
   const otro = !q.ruta || Math.hypot(q.ruta.hacia.x - destino.x, q.ruta.hacia.y - destino.y) > Math.max(REBUSCA, REBUSCA_LEJOS * Math.hypot(destino.x - q.x, destino.y - q.y));
   if (otro || (q.ruta!.obras !== batalla.obras && (batalla.rebuscas = (batalla.rebuscas ?? 0) + 1) <= REBUSCAS_POR_PASO))
-    q.ruta = { hacia: { x: destino.x, y: destino.y }, puntos: caminoHasta(batalla, q, destino, pisoDestino, ancho).slice(0, -1), nuevo: true, obras: batalla.obras };
+    q.ruta = { hacia: { x: destino.x, y: destino.y }, puntos: caminoHasta(batalla, q, destino, pisoDestino, ancho).slice(0, -1), nuevo: true, obras: batalla.obras, piso: pisoDestino };
   const ps = q.ruta!.puntos;
   while (ps.length && Math.hypot(ps[0]!.x - q.x, ps[0]!.y - q.y) < 0.5) ps.shift();
   return ps[0] ?? destino;
@@ -1341,7 +1343,7 @@ function andar(batalla: Batalla, b: Bloque, destino: P, velocidad: number, dt: n
   if (b.estado !== 'desbandada' && !lanzada(b) && chocaConEnemigo(batalla, b, siguiente)) return false;
   if (corriendo) b.carrera![b.carrera!.length - 1] = paso;
   [b.x, b.y] = [siguiente.x, siguiente.y];
-  if (batalla.pisos) b.piso = pisoEn(batalla, b, pisoDe(b), !deCaballeria(b.tropa));
+  if (batalla.pisos) b.piso = pisoEn(batalla, b, pisoDe(b), !deCaballeria(b.tropa), b.ruta?.piso);
   return meta === destino && paso >= d;
 }
 
@@ -1484,7 +1486,8 @@ function moverSusHombres(batalla: Batalla, b: Bloque, antes: P, dt: number): voi
       const d = Math.hypot(h.x - desde[i]!.x, h.y - desde[i]!.y), tope = ESCALA.trepa * dt;
       if (d > tope && claseEn(batalla, desde[i]!) === CLASE.escala) [h.x, h.y] = [desde[i]!.x + ((h.x - desde[i]!.x) * tope) / d, desde[i]!.y + ((h.y - desde[i]!.y) * tope) / d];
     });
-    for (const h of hs) h.piso = pisoEn(batalla, h, pisoDe(h), sube);
+    const va = pisoDe(b) === 3 ? b.ruta?.piso : pisoDe(b);
+    for (const h of hs) h.piso = pisoEn(batalla, h, pisoDe(h), sube, va);
   }
   // el que huye no espera a nadie
   b.rezago = huye ? 0 : rezago;
