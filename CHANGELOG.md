@@ -3,6 +3,13 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.114] — 2026-12-24 · La que iba y venía por el muro
+
+Novedades:
+- Al asaltar, las escuadras de la máquina que ya andan por lo alto de la muralla no se quedan yendo y viniendo al pasar por una escalera: siguen hasta la puerta.
+
+Servidor: `servidor-batalla/ia.ts` (`asaltar`): al pisar una subida fija (piso 3) contaba como «abajo» y se la mandaba a la cabeza de una escala; en el muro (piso 2), al torreón de la puerta. Alternaba cada 2 s. Ahora solo va por una escala o una torre la que está en el suelo o a `ASALTO.trepando` m de su pie. Prueba en `pruebas/batallaAsalto.test.ts`.
+
 ## [0.271.113] — 2026-12-24 · Acorralada, se queda y pelea
 
 Novedades:

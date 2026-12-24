@@ -9,7 +9,8 @@ import { campoDelTicket } from '../src/batalla/campo/ticket';
 import { sueloDe } from '../servidor-batalla/solidos';
 import { alSeco, crearBatalla, datosDe } from '../servidor-batalla/batalla';
 import { cogerEscala, ponerMuro } from '../servidor-batalla/muro';
-import { pieDe } from '../servidor-batalla/escalas';
+import { pensarIa } from '../servidor-batalla/ia';
+import { cabezaDe, pieDe, pisaEn, sitioDeEscala } from '../servidor-batalla/escalas';
 import { paso, REGLAS, type Batalla, type Bloque } from '../servidor-batalla/reglas';
 import datosJson from './plaza/datos.json';
 
@@ -76,6 +77,24 @@ describe('la máquina que ataca', { timeout: 300_000 }, () => {
     const a = b.bloques.find((x) => x.id === lleva)!;
     correr(b, 40, () => a.piso === 2);
     expect(a.piso).toBe(2);
+  });
+
+  test('la que anda por lo alto del muro y pisa una subida no vuelve a la escala de al lado: sigue a su puerta', () => {
+    const b = fuerte([['milicia_lanceros', 25]], [['milicia_lanceros', 25]]), a = de(b, 'atacante'), d = de(b, 'defensor'), q = b.pisos!;
+    Object.assign(d, { x: b.jugable / 2 - 15, y: b.jugable / 2 - 15 });
+    // una escala apoyada a entre 15 y 60 m de una subida del muro
+    const s = q.subidas[0]!, m = q.muros.filter((x) => x.fuera && lejos(x, s) > 20 && lejos(x, s) < 60).find((x) => sitioDeEscala(q.obra, q.dentro, pisaEn(q.suelo.noSePisa), x, [])?.vale)!;
+    const c = sitioDeEscala(q.obra, q.dentro, pisaEn(q.suelo.noSePisa), m, [])!.c, e = b.escalas![0]!;
+    Object.assign(e, { estado: 'puesta', lado: 'atacante', sitio: c });
+    const meta = (x: P) => {
+      Object.assign(a, { ...x, piso: 3, orden: { quieto: true } });
+      b.iaEn = 0;
+      pensarIa(b, 0);
+      return (a.orden as { mover: P }).mover;
+    };
+    // en la escala misma, sigue trepando; en una subida lejos de ella, va a la puerta
+    expect(lejos(meta(pieDe(c)), cabezaDe(c))).toBeLessThan(1);
+    expect(lejos(meta(s), cabezaDe(c))).toBeGreaterThan(5);
   });
 
   test('su caballería espera fuera, junto a su bandera, mientras no haya una puerta abierta', () => {

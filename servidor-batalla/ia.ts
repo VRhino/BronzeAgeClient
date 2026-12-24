@@ -324,8 +324,9 @@ function formacion(b: Bloque, enemigos: Bloque[]): void {
 
 /** Las cifras del asalto, por ajustar jugando. `cerca`: a cuántos m de un sitio se cuentan sus defensores; `lejos`: cuánto más lejos que el
  * tramo más cercano puede irse a buscar uno; `aparte`: a menos de tantos m de otra vía, un tramo cuenta como el mismo; `defendido`: con tantos
- * defensores, al llegar se busca otro (una vez) a menos de `cambio` m; `subir`: a cuántos m de una subida está la escuadra que sube por ella. */
-const ASALTO = { cerca: 20, lejos: 120, aparte: 40, defendido: 8, cambio: 60, subir: 70 };
+ * defensores, al llegar se busca otro (una vez) a menos de `cambio` m; `subir`: a cuántos m de una subida está la escuadra que sube por ella; `trepando`: la que está en una subida (piso 3) a tantos m o menos del pie
+ * de una escala o una torre va por ella, y más lejos anda por el muro. */
+const ASALTO = { cerca: 20, lejos: 120, aparte: 40, defendido: 8, cambio: 60, subir: 70, trepando: 12 };
 
 /** El tramo que tiene pensado cada juego de escalas de la IA, y si ya cambió de tramo. */
 const planes = new WeakMap<Escala, { p: P; cambio: boolean }>();
@@ -404,19 +405,21 @@ function asaltar(batalla: Batalla, libres: Bloque[], tareas: Map<Bloque, Tarea>)
       if (c && !cogerEscala(batalla, null, c.id, e.id, tranquila(c))) tomar(c);
     }
   }
-  // arriba: con defensores cerca, a por ellos; si no, al torreón de la puerta de fuera más cercana que no es suya
-  const cerradas = (batalla.puertas ?? []).filter((p) => p.fuera && !p.rota && p.dueno !== 'atacante');
-  for (const b of aPie().filter((x) => pisoDe(x) === 2)) {
-    if (batalla.bloques.some((d) => d.lado === 'defensor' && activo(d) && pisoDe(d) & 2 && distancia(b, d) <= ASALTO.cerca)) tomar(b, { radio: ASALTO.cerca + 10 });
-    else if (cerradas.length) tomar(b, { meta: copia(mejorPor(cerradas, (p) => mide(b, p.torreon))!.torreon), radio: ASALTO.cerca, piso: 2 });
-  }
-  // abajo: por cada subida suya (escala puesta o torre arrimada), la escuadra de a pie más cercana, si está a mano, sube a lo alto del muro
   const subidas = [
     ...(batalla.escalas ?? []).flatMap((e) => (e.estado === 'puesta' && e.lado !== 'defensor' ? [{ pie: pieDe(e.sitio!), arriba: cabezaDe(e.sitio!) }] : [])),
     ...(batalla.torres ?? []).flatMap((t) => (t.estado === 'arrimada' ? [{ pie: { x: t.x, y: t.y }, arriba: fueraDe(asedio[t.sitio!]!, -3) }] : [])),
   ];
+  // la que anda por el muro y pisa una de sus subidas fijas (piso 3) sigue arriba: si se la mandara otra vez a una escala, iba y venía
+  const trepando = (b: Bloque) => pisoDe(b) === 3 && subidas.some((s) => mide(b, s.pie) <= ASALTO.trepando);
+  // arriba: con defensores cerca, a por ellos; si no, al torreón de la puerta de fuera más cercana que no es suya
+  const cerradas = (batalla.puertas ?? []).filter((p) => p.fuera && !p.rota && p.dueno !== 'atacante');
+  for (const b of aPie().filter((x) => pisoDe(x) & 2 && !trepando(x))) {
+    if (batalla.bloques.some((d) => d.lado === 'defensor' && activo(d) && pisoDe(d) & 2 && distancia(b, d) <= ASALTO.cerca)) tomar(b, { radio: ASALTO.cerca + 10 });
+    else if (cerradas.length) tomar(b, { meta: copia(mejorPor(cerradas, (p) => mide(b, p.torreon))!.torreon), radio: ASALTO.cerca, piso: 2 });
+  }
+  // abajo: por cada subida suya (escala puesta o torre arrimada), la escuadra de a pie más cercana, si está a mano, sube a lo alto del muro
   for (const s of subidas) {
-    const b = mejorPor(aPie().filter((x) => pisoDe(x) !== 2 && mide(x, s.pie) <= ASALTO.subir), (x) => mide(x, s.pie));
+    const b = mejorPor(aPie().filter((x) => (pisoDe(x) === 1 || trepando(x)) && mide(x, s.pie) <= ASALTO.subir), (x) => mide(x, s.pie));
     if (b) tomar(b, { meta: s.arriba, radio: 15, piso: 2 });
   }
   // la caballería, fuera, junto a su bandera, mientras no haya una puerta de fuera abierta o rota
