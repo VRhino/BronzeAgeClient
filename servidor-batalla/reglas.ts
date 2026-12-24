@@ -279,6 +279,9 @@ export interface Batalla {
   puertas?: Puerta[];
   /** En una plaza con empalizada (`muro.ts`): cada celda, sus trozos y lo que le queda de vida (en hombres × s; a 0, caída). */
   estacas?: { celda: number; cajas: Caja[]; vida: number }[];
+  /** En una plaza: el centro de cada brecha de su muro y su normal hacia fuera; y si un punto está dentro de su muralla. */
+  brechas?: { x: number; y: number; nx: number; ny: number }[];
+  dentroDePlaza?: (p: P) => boolean;
   /** Los juegos de escalas del atacante (`escalas.ts`). */
   escalas?: Escala[];
   /** Las torres de asedio del atacante (`torres.ts`). */

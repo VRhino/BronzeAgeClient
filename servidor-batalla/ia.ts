@@ -6,6 +6,7 @@ import type { Lado } from './protocolo';
 import { arrimarTorre, cogerEscala, empujarTorre, escalarMuro, mandarPuerta, PUERTA, type Puerta } from './muro';
 import { cabezaDe, pieDe, pisaEn, sitioDeEscala, type Escala } from './escalas';
 import { fueraDe } from './torres';
+import { PLAZA } from '../src/batalla/campo/plaza';
 
 interface P {
   x: number;
@@ -141,6 +142,23 @@ function repartir(batalla: Batalla, lado: Lado, cuerpos: Bloque[]): Map<Bloque, 
   // la más cercana de ellas, y con las de fuera abiertas y todas las de dentro cerradas, la más cercana de dentro
   const fuera = batalla.puertas?.filter((p) => p.fuera) ?? [], dentro = batalla.puertas?.filter((p) => !p.fuera) ?? [];
   const romper = [fuera, dentro].find((ps) => ps.length && ps.every((p) => !p.abierta));
+  // en una plaza: los huecos del muro (las brechas y la empalizada tumbada) y la empalizada que golpean, cada uno con su normal hacia fuera
+  const deEstacas = (e: NonNullable<Batalla['estacas']>[number]) => { const c = e.cajas[0]!; return { x: c.x, y: c.y, nx: -Math.sin(c.giro), ny: Math.cos(c.giro) }; };
+  const huecos = [...(batalla.brechas ?? []), ...(batalla.estacas ?? []).filter((e) => e.vida <= 0).map(deEstacas)];
+  const golpeadas = (batalla.estacas ?? []).filter((e) => e.vida > 0 && e.vida < PLAZA.estacas).map(deEstacas);
+  const aPie = () => libres.filter((x) => x.tropa.velocidad < VELOCIDAD_CABALLERIA);
+  // los huecos por los que entra el atacante: los que no le quedan mucho más lejos que la puerta más cercana (una brecha al otro lado de la plaza
+  // es una vuelta de medio kilómetro); con ninguno, al muro
+  // shortcut: en línea recta desde el medio de sus escuadras y con 150 m a mano, no por el camino; medirlo por el camino si escoge mal jugando
+  const pie = lado === 'atacante' && huecos.length ? aPie() : [], medio = pie.length ? { x: pie.reduce((t, x) => t + x.x, 0) / pie.length, y: pie.reduce((t, x) => t + x.y, 0) / pie.length } : null, aPuerta = medio && fuera.length ? Math.min(...fuera.map((p) => mide(medio, p.hoja))) : Infinity;
+  const porHueco = medio ? huecos.filter((h) => mide(medio, h) <= aPuerta + 150) : [];
+  // el defensor: una escuadra en Guardia por dentro de cada hueco y de cada trozo de empalizada que golpean, antes que las puertas
+  if (lado === 'defensor') for (const h of [...huecos, ...golpeadas]) {
+    const sitio = { x: h.x - h.nx * IA.puerta, y: h.y - h.ny * IA.puerta }, b = mejorPor(aPie(), (x) => mide(x, sitio));
+    if (!b) break;
+    libres.splice(libres.indexOf(b), 1);
+    tareas.set(b, guardia(sitio));
+  }
   // la cabeza de cada escala que el atacante apoya o tiene apoyada, antes que las puertas: una escuadra, a tirarla
   if (lado === 'defensor') for (const e of batalla.escalas ?? []) {
     if (e.estado !== 'apoyando' && e.estado !== 'puesta') continue;
@@ -163,8 +181,26 @@ function repartir(batalla: Batalla, lado: Lado, cuerpos: Bloque[]): Map<Bloque, 
     libres.splice(libres.indexOf(b), 1);
     tareas.set(b, guardia(dePuerta(p, -IA.puerta)));
   }
-  if (lado === 'atacante' && batalla.pisos) asaltar(batalla, libres, tareas);
-  if (romper && lado === 'atacante') {
+  // el atacante: por un hueco, si lo hay (sin escalas ni torres: va a por las banderas); si no, contra la empalizada, cada escuadra de a pie al
+  // trozo más cercano, pegada a él por fuera; con muro de piedra, al asalto
+  if (lado === 'atacante' && !porHueco.length && batalla.estacas?.length) for (const b of aPie()) {
+    const e = mejorPor(batalla.estacas.filter((x) => x.vida > 0), (x) => mide(b, x.cajas[0]!));
+    if (!e) break;
+    const h = deEstacas(e), c = e.cajas[0]!, d = c.fondo / 2 + fondo(b) / 2 + 0.6;
+    tareas.set(b, { meta: { x: h.x + h.nx * d, y: h.y + h.ny * d }, radio: IA.carga, pegada: true });
+    libres.splice(libres.indexOf(b), 1);
+  }
+  else if (lado === 'atacante' && batalla.pisos && !porHueco.length) asaltar(batalla, libres, tareas);
+  // con hueco, los de fuera, primero a su boca, a 20 m (un camino por el campo); de allí, a por las banderas: así no buscan todos a la vez el
+  // camino por las calles hasta ellas
+  if (porHueco.length) for (const b of aPie()) {
+    const h = mejorPor(porHueco, (x) => mide(b, x))!, boca = { x: h.x + h.nx * 20, y: h.y + h.ny * 20 };
+    // ya en el hueco (de 55 m) o cerca: a por las banderas; medido al hueco y no a la boca, para no ir y venir de una orden a otra en su borde
+    if (batalla.dentroDePlaza?.(b) || mide(b, h) <= 45) continue;
+    tareas.set(b, { meta: boca, radio: IA.carga });
+    libres.splice(libres.indexOf(b), 1);
+  }
+  if (romper && lado === 'atacante' && !porHueco.length) {
     // solo los de a pie: la caballería no rompe puertas
     for (const b of libres.filter((x) => x.tropa.velocidad < VELOCIDAD_CABALLERIA)) {
       // pegada a su hoja, por el lado de la escuadra

@@ -85,6 +85,14 @@ export function ponerMuro(batalla: Batalla, spawns: Spawns, etapa: Etapa = 2): v
 export function ponerMuroDePlaza(batalla: Batalla, f: Plaza): void {
   const interior = f.fase === 'interior', clave = f.nivel >= 3 ? 'adarve' : 'piedra', sin = interior || f.nivel < 2;
   batalla.estacas = f.estacas.map((e) => ({ ...e, vida: PLAZA.estacas }));
+  batalla.dentroDePlaza = f.dentro;
+  // cada brecha, sus celdas seguidas en el anillo: su centro y su normal media
+  const grupos: (typeof f.celdas)[] = [];
+  f.celdas.forEach((q, i) => void (q.brecha && (f.celdas[i - 1]?.brecha ? grupos.at(-1)! : grupos[grupos.push([]) - 1]!).push(q)));
+  batalla.brechas = grupos.map((g) => {
+    const media = (v: (q: (typeof g)[number]) => number) => g.reduce((s, q) => s + v(q), 0) / g.length, nx = media((q) => q.n.x), ny = media((q) => q.n.y), l = Math.hypot(nx, ny) || 1;
+    return { x: media((q) => q.x), y: media((q) => q.y), nx: nx / l, ny: ny / l };
+  });
   alzarMuro(batalla, f, f.banderas.base, f.banderas.atacante, sin ? 0 : ESCALA.juegos[clave], sin ? 0 : TORRE.torres[clave]);
   batalla.puertas!.forEach((p, i) => {
     if (interior) [p.abierta, p.dueno] = [true, 'atacante'];
