@@ -5,7 +5,7 @@ import { obraDeFuerte, trazadoDeFuerte, type Etapa } from '../src/batalla/campo/
 import type { Spawns } from '../src/batalla/campo/generador';
 import { estampar, SUELO, type Caja, type Rejilla, type Trazado } from '../src/batalla/campo/pueblo';
 import type { Lado } from './protocolo';
-import { activo, alPisable, esDeTiro, fondo, ordenar, pisable, quitarHombres, REGLAS, VELOCIDAD_CABALLERIA, type Batalla, type Bloque, type RechazoDeOrden } from './reglas';
+import { activo, alPisable, esDeTiro, fondo, ordenar, pisable, quitarHombres, REGLAS, VELOCIDAD_CABALLERIA, type Batalla, type Bloque, type OrdenDeBloque, type RechazoDeOrden } from './reglas';
 import { aCaja, conCajas, solidosDe, type Solidos } from './solidos';
 import { prepararZonas, retocarZonas } from './camino';
 import { cabezaDe, ESCALA, pieDe, pisaEn, sitioDeEscala, subidoEn, type Escala, type ObraDeEscalas } from './escalas';
@@ -139,6 +139,14 @@ function rehacer(batalla: Batalla): void {
   prepararZonas([r, p.muro], p.enlace, batalla.jugable / 2 + 2 * r.celda);
 }
 
+/** Una orden de las escalas y las torres: la de un humano (`heroe`), como las demás (`ordenar`); con `heroe` null, la de la IA, que no se
+ * valida (la da ella con lo que ya sabe que vale). */
+function mandarA(batalla: Batalla, heroe: string | null, id: string, o: OrdenDeBloque): RechazoDeOrden | null {
+  if (heroe !== null) return ordenar(batalla, heroe, id, o);
+  Object.assign(bloque(batalla, id)!, { orden: o, cola: [], ruta: undefined });
+  return null;
+}
+
 /** ¿Hay alguien de pie en la boca de `p`? */
 const enBoca = (batalla: Batalla, p: Puerta) => batalla.bloques.some((b) => b.hombres?.some((h) => (h.piso ?? 1) & 1 && cerca(p.hoja, h, PUERTA.boca)));
 /** ¿Está `h` a `d` m o menos de la caja `c`? Sin la trigonometría de `aCaja` para los que están lejos. */
@@ -198,26 +206,26 @@ const bloque = (batalla: Batalla, id: string) => batalla.bloques.find((b) => b.i
 export const trepa = (batalla: Batalla, h: P & { piso?: number }): boolean => h.piso === 3 && !!batalla.escalas?.some((e) => e.estado === 'puesta' && aCaja(e.sitio!, h) === 0 && subidoEn(e.sitio!, h) < 1);
 
 /** Ir a por el juego `escala` y cogerlo al llegar: solo el atacante, a pie, sin otro a cuestas. */
-export function cogerEscala(batalla: Batalla, heroe: string, id: string, escala: string): RechazoDeOrden | null {
+export function cogerEscala(batalla: Batalla, heroe: string | null, id: string, escala: string): RechazoDeOrden | null {
   const b = bloque(batalla, id), e = batalla.escalas?.find((x) => x.id === escala);
   if (!b || !e) return 'no_existe';
   if (b.lado !== 'atacante' || e.estado === 'rota') return 'sin_escala';
   if (b.tropa.velocidad >= VELOCIDAD_CABALLERIA) return 'no_a_pie';
   if (e.estado !== 'suelo' || escalaDe(batalla, id)) return 'escala_ocupada';
-  const r = ordenar(batalla, heroe, id, { mover: { x: e.x, y: e.y } });
+  const r = mandarA(batalla, heroe, id, { mover: { x: e.x, y: e.y } });
   if (!r) e.cogiendo = id;
   return r;
 }
 
 /** Llevar el juego que tiene a cuestas al muro, donde se pincha `p` (`sitioDeEscala`), y apoyarlo al llegar a su pie. */
-export function escalarMuro(batalla: Batalla, heroe: string, id: string, p: P): RechazoDeOrden | null {
+export function escalarMuro(batalla: Batalla, heroe: string | null, id: string, p: P): RechazoDeOrden | null {
   const e = escalaDe(batalla, id), q = batalla.pisos;
   if (!bloque(batalla, id)) return 'no_existe';
   if (!e || !q) return 'sin_escala';
   const sitio = sitioDeEscala(q.obra, q.dentro, pisaEn(q.suelo.noSePisa), p, batalla.escalas!.flatMap((x) => (x !== e && x.sitio ? [x.sitio] : [])));
   if (!sitio?.vale) return 'no_se_escala';
   const c = sitio.c;
-  const r = ordenar(batalla, heroe, id, { mover: pieDe(c), rumbo: c.giro });
+  const r = mandarA(batalla, heroe, id, { mover: pieDe(c), rumbo: c.giro });
   if (!r) [e.sitio, e.estado, e.t] = [c, 'llevada', 0];
   return r;
 }
@@ -320,24 +328,24 @@ export function velocidadDeTorre(b: Bloque): number {
 const delante = (b: Bloque) => fondo(b) / 2 + TORRE.lado / 2 + 1;
 
 /** Ir a por la torre `torre` y empujarla al llegar: solo el atacante, a pie, la que no empuja otra ni está arrimada o rota. */
-export function empujarTorre(batalla: Batalla, heroe: string, id: string, torre: string): RechazoDeOrden | null {
+export function empujarTorre(batalla: Batalla, heroe: string | null, id: string, torre: string): RechazoDeOrden | null {
   const b = bloque(batalla, id), t = batalla.torres?.find((x) => x.id === torre);
   if (!b || !t) return 'no_existe';
   if (b.lado !== 'atacante' || t.estado === 'rota' || t.estado === 'arrimada') return 'sin_torre';
   if (b.tropa.velocidad >= VELOCIDAD_CABALLERIA) return 'no_a_pie';
   if (t.estado === 'empujada' || torreDe(batalla, id) || escalaDe(batalla, id)) return 'torre_ocupada';
-  const r = ordenar(batalla, heroe, id, { mover: { x: t.x, y: t.y } });
+  const r = mandarA(batalla, heroe, id, { mover: { x: t.x, y: t.y } });
   if (!r) t.cogiendo = id;
   return r;
 }
 
 /** Llevar la torre que empuja al sitio marcado `sitio`: por su camino hasta el pie del carril y, por él, hasta arrimarla al muro. */
-export function arrimarTorre(batalla: Batalla, heroe: string, id: string, sitio: number): RechazoDeOrden | null {
+export function arrimarTorre(batalla: Batalla, heroe: string | null, id: string, sitio: number): RechazoDeOrden | null {
   const t = torreDe(batalla, id), s = batalla.pisos?.obra.asedio[sitio];
   if (!bloque(batalla, id)) return 'no_existe';
   if (!t) return 'sin_torre';
   if (!s || batalla.torres!.some((x) => x !== t && x.sitio === sitio && x.estado !== 'rota')) return 'no_se_arrima';
-  const pie = pieDeCarril(s), r = ordenar(batalla, heroe, id, { mover: pie, rumbo: Math.atan2(-s.ny, -s.nx) });
+  const pie = pieDeCarril(s), r = mandarA(batalla, heroe, id, { mover: pie, rumbo: Math.atan2(-s.ny, -s.nx) });
   if (!r) [t.sitio, t.carril] = [sitio, false];
   return r;
 }
