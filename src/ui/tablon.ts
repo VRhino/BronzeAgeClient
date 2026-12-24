@@ -1,5 +1,5 @@
 // El tablón de encargos de una ciudad o de una Facción: los papeles clavados y, para quien tiene cargo, la mesa donde los cuelga. La lógica, en `tablonLogica.ts`; su CSS, en `estilos/tablon.css`.
-import type { ProyeccionJugador } from '../apiCliente';
+import { bloqueDeDatos, type ProyeccionJugador } from '../apiCliente';
 import { dibujoA, dibujoEn } from '../dibujos/dibujos';
 import type { Seleccion } from '../mapa/cosas';
 import type { AceptacionEncargo, CercoDeMapa, EncargoDeTablon, PagaEncargo, Point, TareaDeCerco, TipoEncargo } from '../tiposDominio';
@@ -14,6 +14,7 @@ import { BIENES, nombreDeBien } from './mercadoComun';
 import type { MisionVista } from './misiones';
 import { banderin, cobrarEncargo, htmlPremios } from './misionesPiezas';
 import { nombreDeHeroe } from './nombres';
+import { nombreDeObjeto } from './objetosHeroe';
 import type { Ejecutar } from './panelCarro';
 import { acto, banda, cinta, escapar, lacre, letrero } from './piezas';
 import { OBJETO_DE_PREMIO, premiosDeEncargo } from './recompensasMision';
@@ -48,7 +49,7 @@ const TIPO: Partial<Record<TipoEncargo, { nombre: string; dibujo: string; que: s
   porte: { nombre: 'Porte', dibujo: 'caravana', que: 'Llevar algo a una ciudad', pregunta: '¿A dónde?', busca: 'la ciudad', nadie: '' },
   escolta: { nombre: 'Escolta', dibujo: 'ejercito', que: 'Acompañar una caravana', pregunta: '¿A quién?', busca: 'la caravana', nadie: 'Ninguna caravana sale' },
   limpieza: { nombre: 'Bandidos', dibujo: 'bandidos2', que: 'Echar un campamento', pregunta: '¿Cuáles?', busca: 'el campamento', nadie: 'Ninguno a la vista' },
-  guarnicion: { nombre: 'Guarnición', dibujo: 'defensa', que: 'Dejar tropa guardando', pregunta: '¿Dónde?', busca: 'lo que hay que guardar', nadie: '' },
+  guarnicion: { nombre: 'Guarnición', dibujo: 'defensa', que: 'Dejar tropa guardando', pregunta: '¿Dónde?', busca: 'lo que hay que guardar', nadie: 'No hay donde quepa tropa' },
   ataque: { nombre: 'Ataque', dibujo: 'batalla', que: 'Ir contra un enemigo', pregunta: '¿Contra qué?', busca: 'al enemigo', nadie: 'Nadie en guerra a la vista' },
 };
 const DE_AQUI: Partial<Record<TipoEncargo, string>> = { escolta: 'casco', limpieza: 'batalla', guarnicion: 'columna', ataque: 'ejercito', salida: 'defensa', asalto: 'ariete' };
@@ -81,11 +82,14 @@ function cara(p: ProyeccionJugador, e: DePapel, b: Blanco): string {
   return `<i class="en-clavo"></i><div class="en-escena en-${e.objetivo.tipo}">${deAqui(e.objetivo, 40)}<i></i>${dibujoDe(b, 56)}<em${plazo.ya ? ' class="ya"' : ''}>${plazo.ya ? `Quedan ${plazo.texto}` : `Hasta ${plazo.texto}`}</em></div>
     <h4>${escapar(titulo(e.objetivo, b))}</h4><p>${cifra ? `<b>${cifra}</b> ` : ''}${que}${e.objetivo.origenId ? `. <span>Sale del almacén</span>` : ''}</p>${e.texto.trim() ? `<q>${escapar(e.texto)}</q>` : ''}`;
 }
-const paga = (p: ProyeccionJugador, e: DePapel, sinMedallas = false): string => htmlPremios(p, premiosDeEncargo(e.paga).map((x) => (sinMedallas && x.clave === OBJETO_DE_PREMIO.medallasHeroe ? { ...x, hoyNo: 'Hoy ya no te caben más del tablón. Mañana, sí' } : x)));
+/** Lo que hoy ya no te llevas aunque lo cumplas. */
+interface Sin { medallas: boolean; participacion: boolean }
+const paga = (p: ProyeccionJugador, e: DePapel, sin?: Sin): string => htmlPremios(p, premiosDeEncargo(e.paga).map((x) => (sin?.medallas && x.clave === OBJETO_DE_PREMIO.medallasHeroe ? { ...x, hoyNo: 'Hoy ya no te caben más del tablón. Mañana, sí' }
+  : sin?.participacion && x.tipo === 'participacion' ? { ...x, hoyNo: `Hoy ya te han sumado ${reglasDeEncargos().encargosConParticipacionPorDia} encargos. Mañana, sí` } : x)));
 
 /** Lo que suma quien ayuda en un cerco. */
 export const laurel = (puntos: number): string => `<span class="en-lau">${dibujoA('laurel', 26)}<b>+${puntos}</b></span>`;
-const premioDe = (p: ProyeccionJugador, d: DuenoTablon, e: DePapel, sinMedallas = false): string => (d.tipo === 'cerco' ? laurel(puntosDe(tareaDe(e.objetivo))) : paga(p, e, sinMedallas));
+const premioDe = (p: ProyeccionJugador, d: DuenoTablon, e: DePapel, sin?: Sin): string => (d.tipo === 'cerco' ? laurel(puntosDe(tareaDe(e.objetivo))) : paga(p, e, sin));
 
 const dibujoDeCargo = (cargo: string, alto: number): string => dibujoA(cargo === 'rey' ? 'corona' : `c-${cargo}`, alto);
 /** En un cerco, sin cargo: también cuelga quien lo plantó, y el motor lo llama General. */
@@ -96,14 +100,14 @@ function firma(p: ProyeccionJugador, d: DuenoTablon, e: EncargoDeTablon, conNomb
 
 /** Un papel clavado; `enMapa`, el de la carta de lo que pide, que ya está en el mapa. */
 export function papel(p: ProyeccionJugador, d: DuenoTablon, e: EncargoDeTablon, enMapa = false): string {
-  const b = blancoDelEncargo(p, d, e.objetivo), mia = laTuya(p, e), cobra = porCobrarDe(p, e), acabado = Boolean(mia?.cumplida) && !cobra, motivo = mia ? '' : porQueNo(p, d, e), retira = retirable(p, d, e), sinMedallas = !acabado && pasaDeMedallas(p, e), clave = claveDeEncargo(d, e);
+  const b = blancoDelEncargo(p, d, e.objetivo), mia = laTuya(p, e), cobra = porCobrarDe(p, e), acabado = Boolean(mia?.cumplida) && !cobra, motivo = mia ? '' : porQueNo(p, d, e), retira = retirable(p, d, e), sin: Sin = { medallas: !acabado && pasaDeMedallas(p, e), participacion: !mia?.cumplida && (p.heroe.encargosConParticipacionHoy ?? 0) >= reglasDeEncargos().encargosConParticipacionPorDia }, clave = claveDeEncargo(d, e);
   const pie = acabado ? '<small class="fa-mot">Ya lo has cumplido</small>'
-    : cobra ? (sinMedallas ? '<small class="fa-mot">Mañana lo recoges</small>' : boton(`cobra:${e.id}`, 'Recoger', 'vp-liso fa-si'))
+    : cobra ? (sin.medallas ? '<small class="fa-mot">Mañana lo recoges</small>' : boton(`cobra:${e.id}`, 'Recoger', 'vp-liso fa-si'))
     : mia ? `${enMapa ? '' : `${banderin(p, clave, titulo(e.objetivo, b))}${b.donde ? boton(`mapa:${e.id}`, dibujoEn('mapa', 26), 'en-ico', ` aria-label="Verlo en el mapa"${letrero('Verlo en el mapa')}`) : ''}`}${boton(`deja:${e.id}`, 'Dejarlo')}`
     : `${retira ? boton(`retira:${e.id}`, 'Retirarlo', 'vp-liso', letrero('Retirarlo', d.tipo === 'cerco' ? [] : ['Lo que se apartó para pagarlo vuelve.'])) : ''}${motivo ? `<small class="fa-mot">${motivo}</small>` : boton(`toma:${e.id}`, 'Aceptar', 'vp-liso fa-si')}`;
   const anade = !enMapa && premias(p, d) && !e.cerrado && !cobra && e.autorId !== p.heroeId, abierto = premio?.id === e.id;
   return `<div class="en-papel${mia && !acabado ? ' mio' : ''}${cobra ? ' hecho' : ''}${acabado || motivo ? ' gris' : ''}">${cara(p, e, b)}${
-    mia && !mia.cumplida && e.cantidad > 1 ? `<span class="fa-av">${barra(hecho(p, e, mia) / e.cantidad, 'o')}<b>${enSuyo(e.objetivo, hecho(p, e, mia))} de ${enSuyo(e.objetivo, e.cantidad)}</b></span>` : ''}${gente(p, e)}${premioDe(p, d, e, sinMedallas)}
+    mia && !mia.cumplida && e.cantidad > 1 ? `<span class="fa-av">${barra(hecho(p, e, mia) / e.cantidad, 'o')}<b>${enSuyo(e.objetivo, hecho(p, e, mia))} de ${enSuyo(e.objetivo, e.cantidad)}</b></span>` : ''}${gente(p, e)}${premioDe(p, d, e, sin)}
     <div class="en-pie">${firma(p, d, e, !mia || cobra)}${anade ? boton(`premia:${e.id}`, `${dibujoDeObjeto(OBJETO_DE_PREMIO.medallasHeroe, 26)}<i>+</i>`, 'en-ico', `${elegido(abierto)} aria-label="Añadir premio"${letrero('Añadir premio', ['Pones medallas o planos de los que reparte la ciudad.'])}`) : ''}<span>${pie}</span></div>${
     cobra ? lacre('Cumplido', 'v') : ''}${abierto && anade ? premiar(d, e) : ''}</div>`;
 }
@@ -122,10 +126,11 @@ function premiar(d: DuenoTablon, e: EncargoDeTablon): string {
 // ---------------------------------------------------------------- el corcho
 
 const peso = (p: ProyeccionJugador, d: DuenoTablon, e: EncargoDeTablon): number => { const a = laTuya(p, e); return a?.cobrada ? 6 : a?.cumplida ? 0 : a ? 1 : porQueNo(p, d, e) ? 5 : e.autorId === p.heroeId ? 3 : 2; };
-/** Las medallas del héroe que el tablón te da hoy. */
+/** El regalo del primero del día y las medallas del héroe que el tablón te da hoy. */
 function deHoy(p: ProyeccionJugador): string {
-  const tope = reglasDeEncargos().medallasHeroePorDia, van = Math.min(tope, p.heroe.medallasDeEncargosHoy ?? 0);
-  return `<div class="en-hoy"><p><b>${van >= tope ? 'Las de hoy ya son tuyas' : 'Medallas del tablón, hoy'}</b>${van >= tope ? 'Mañana vuelve a haber.' : `Te puedes llevar ${van ? `${tope - van} más` : `hasta ${tope}`}.`}</p><span role="img" aria-label="${van} de ${tope}">${Array.from({ length: tope }, (_, i) => `<i${i < van ? ' class="si"' : ''}>${dibujoDeObjeto(OBJETO_DE_PREMIO.medallasHeroe, 24)}</i>`).join('')}</span></div>`;
+  const tope = reglasDeEncargos().medallasHeroePorDia, van = Math.min(tope, p.heroe.medallasDeEncargosHoy ?? 0), ya = Boolean(p.heroe.encargosConParticipacionHoy);
+  return `<div class="en-hoy"><span class="en-cofre">${ya ? dibujoA('laurel', 44) : (bloqueDeDatos<{ primerEncargoDelDia: { objeto: string }[] }>('BOTIN_OBJETOS')?.primerEncargoDelDia ?? []).map((x) => `<span${letrero(nombreDeObjeto(x.objeto))} tabindex="0">${dibujoDeObjeto(x.objeto, 38)}</span>`).join('')}</span><p>${ya ? '<b>Hoy ya has ayudado</b>Mañana, el primero vuelve a traer regalo.' : '<b>El primero de hoy trae regalo</b>Te lo llevas además de lo que pague.'}</p>
+    <span class="en-medallas"${letrero('Medallas del héroe hoy', [`El tablón te da ${tope} al día como mucho.`])} tabindex="0">${Array.from({ length: tope }, (_, i) => `<i${i < van ? ' class="si"' : ''}>${dibujoDeObjeto(OBJETO_DE_PREMIO.medallasHeroe, 24)}</i>`).join('')}<small>${van >= tope ? 'Las de hoy ya son tuyas' : `${van} de ${tope} hoy`}</small></span></div>`;
 }
 const MUCHOS = 8;
 function corcho(p: ProyeccionJugador, d: DuenoTablon): string {
@@ -142,7 +147,7 @@ function corcho(p: ProyeccionJugador, d: DuenoTablon): string {
 function paraPagar(p: ProyeccionJugador, d: DuenoTablon, gasto: Partial<PagaEncargo> = {}): string {
   const { fondo, cupo } = d.tablon, una = (dentro: string, n: number, nombre: string, detalle: string, de = 0): string => `<span${n < 0 ? ' class="no"' : ''}${letrero(nombre, [detalle])} tabindex="0">${dentro}<b>${miles(n)}</b>${de ? `<u style="--l:${Math.round(Math.max(0, n / de) * 100)}%"></u>` : ''}</span>`;
   const deCupo = premias(p, d) && cupo ? PREMIOS.flatMap((k) => { const de = cupoDe(p, d)[k], n = cupo[k] - (gasto[k] ?? 0); return de ? una(dibujoDeObjeto(OBJETO_DE_PREMIO[k], 32), n, mayuscula(nombreDePremio(k)), `Quedan ${Math.max(0, n)} de ${de} ${cuandoVuelve(k)}. Con más nivel de ciudad hay más.`, de) : []; }).join('') : '';
-  const deFondo = fondo === undefined ? '' : una(dibujoA('moneda', 26), fondo - (gasto.monedas ?? 0), 'Monedas', d.tipo === 'faccion' ? 'Salen de la capital.' : 'Las que guarda la ciudad.');
+  const deFondo = fondo === undefined || d.tipo === 'cerco' ? '' : una(dibujoA('moneda', 26), fondo - (gasto.monedas ?? 0), 'Monedas', d.tipo === 'faccion' ? 'Salen de la capital.' : 'Las que guarda la ciudad.');
   return deFondo || deCupo ? `<div class="en-cupo"><small>Para pagar</small>${deFondo}${deCupo}</div>` : '';
 }
 function htmlMesa(p: ProyeccionJugador, d: DuenoTablon): string {

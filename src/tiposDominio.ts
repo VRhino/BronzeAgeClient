@@ -181,7 +181,7 @@ export interface TablonDeEncargos {
   abiertosMaximo: number;
   borradores: Pick<EncargoDeTablon, 'objetivo' | 'cantidad' | 'puestos'>[];
   cupo?: Omit<PagaEncargo, 'monedas'>;
-  /** Las monedas que hay para pagar. */
+  /** Las monedas que hay para pagar; desde fuera de la ciudad puede ir atrasada. */
   fondo?: number;
 }
 
@@ -400,6 +400,8 @@ export interface Asentamiento {
   participacion?: Record<string, number>;
   /** El tablón de encargos de la ciudad. */
   encargos?: TablonDeEncargos;
+  /** Los tres que más participaron la semana pasada, el primero delante. Solo desde dentro. */
+  destacadosDeLaSemana?: { heroeId: string; puntos: number }[];
   /** Las escuadras (`esc-N`) de la guarnición de la plaza, de todos sus residentes (motor `guarnicion_ids`): solo ids, sin dueño ni tropa. */
   guarnicionIds?: string[];
   /** Los mercenarios de la plaza (motor 2026-12-03, `Asentamiento.contratos`): su pool, temporales y permanentes, cedidos incluidos. Solo en la plaza propia. */
@@ -1277,6 +1279,10 @@ export interface HeroeProyectado {
   medalla?: { pct: number; hasta: number };
   /** Las medallas del héroe que se ha llevado hoy de los tablones. */
   medallasDeEncargosHoy?: number;
+  /** Los encargos cumplidos hoy que le han dado Participación. */
+  encargosConParticipacionHoy?: number;
+  /** Su Participación de esta semana, por de dónde sale; `sinHeroeHoy` y `guarnicionAlDia`, lo de hoy. Solo en el héroe propio. */
+  semana?: Record<'encargos' | 'batallas' | 'guarnicion' | 'sinHeroe' | 'sinHeroeHoy' | 'guarnicionAlDia', number>;
   /** Su Séquito (entrada 82): los contratos personales que paga y los permanentes cedidos, en su orden de prioridad. Solo en el héroe propio. */
   sequito?: ContratoMercenario[];
   /** Las piezas prestadas que no cupieron en su mochila al volver: se recogen con `recogerDeLaConsigna` (la casilla es el índice). Solo en el héroe propio. */

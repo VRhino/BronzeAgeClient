@@ -151,6 +151,7 @@ remata cabeceras y paneles con la moldura clásica. `opacity: .5` para que sea s
 - **El tablón de encargos** (`src/estilos/tablon.css`, clases `en-…`; maqueta aprobada por Víctor, 2026-12-24): `ui/tablon.ts`, con las reglas en `ui/tablonLogica.ts`, dentro de Misiones para tu ciudad y de la ventana de la Facción para la suya.
   - Cada encargo es un papel clavado, con su escena (qué, adónde), quién lo ha cogido, los sitios que quedan y lo que se lleva cada uno. En oro, el tuyo; en verde y con sello, el cumplido. Con más de ocho salen los sellos por clase.
   - Un cargo lo cuelga desde **la mesa**: lo que os falta ahora, ya escrito, o una de las seis clases. El papel de muestra cambia con cada toque y lo que se puede prometer va arriba, en «Para pagar».
+  - En el de tu ciudad, arriba, el regalo del primer encargo del día y las medallas que ya llevas; debajo, **la semana** (`ui/tablonSemana.ts`): los tres que más ayudaron la pasada y, en cuatro casillas, de dónde sale tu Participación de esta.
   - En el mapa grande (`ui/tablonMapa.ts`), el estandarte «Encargos» los señala con un papel sobre su sitio. Desde la carta de un sitio, «Pedir ayuda en el tablón»; desde la mesa, «Buscar en el mapa» (`ui/elegirSitio.ts`).
 - **El rollo de misiones** (`.ms-rollo`, `ui/misionesEnPantalla.ts`): a la derecha, junto a los estandartes, hasta tres misiones que eliges con el banderín, también las que coges del tablón, y el camino a tu primera
   plaza (`caminoPrimeraPlaza.ts`). Se enrolla con su lengüeta; en el móvil son aros.

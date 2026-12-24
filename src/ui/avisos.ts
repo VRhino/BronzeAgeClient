@@ -498,6 +498,13 @@ export function procesar(e: EventoDominio, heroeId: string, modo: Modo): void {
     if (proy) anotar({ ...base, texto: `${nombreDeFaccion(proy, q.faccionId ?? '')} marca una atalaya junto a vuestra frontera. En pie, os quitaría ${miles(Number(q.tierraPerdida ?? 0))} u de tierra.`, clase: 'baja', titulo: 'Frontera', categoria: 'combate', urgente: true, clave: `${e.codigo}|${e.version}`, punto: q.x !== undefined && q.y !== undefined ? { x: Number(q.x) / 1000, y: Number(q.y) / 1000 } : undefined }, modo);
     return;
   }
+  if (e.codigo === 'asentamiento.ruinas') {
+    const q = (e.payload ?? {}) as { faccionId?: string; nombre?: string; motivo?: string };
+    if (q.motivo === 'arrasada' || q.faccionId !== estadoCliente.proyeccionUltima?.faccionId) return; // la arrasada la cuenta el final del cerco
+    const porQue = { abandonada: 'nadie volvió a cuidarla', tomada: 'nadie echó a los rebeldes' }[q.motivo ?? ''] ?? 'no había con qué mantenerla';
+    anotar({ ...base, texto: `${q.nombre} cae en ruinas: ${porQue}.`, clase: 'baja', titulo: 'Ciudad perdida', categoria: 'diplomacia', urgente: true, clave: `${e.codigo}|${e.version}` }, modo);
+    return;
+  }
   if (e.codigo === 'faccion.abandono_aviso') {
     anotar({ ...base, texto: 'Nadie de la Facción entraba desde hacía días y vuestras ciudades iban a perder niveles. En cuanto vuelve uno, la cuenta se para.', clase: 'baja', titulo: 'Abandono', categoria: 'diplomacia', urgente: true, clave: `${e.codigo}|${e.version}` }, modo);
     return;
