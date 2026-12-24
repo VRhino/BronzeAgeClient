@@ -1,7 +1,7 @@
 // Lo que hay de pie en el mapa: qué miniatura lleva cada cosa, de qué color, con qué rótulo y qué capa la enseña. Lo pinta `pintar.ts`.
 import type { ProyeccionJugador } from '../apiCliente';
 import { ciudadDeNivel } from '../dibujos/dibujos';
-import { RECURSO_NOMBRE, faccionColor } from '../paletas';
+import { APAGADO, RECURSO_NOMBRE, faccionColor } from '../paletas';
 import { bandidosEnElMapa } from '../mundo/bandidos';
 import { caravanaEnElMapa } from '../mundo/caravanas';
 import { sitioDeCerco } from '../mundo/cercos';
@@ -16,7 +16,7 @@ import { dibujoDeBandidos } from '../ui/fichaMundo';
 import { cuentaAtras } from '../ui/juegoVisual';
 import { nombreDeBatalla } from '../ui/panelBatalla';
 import { colorDe, reglas, tramoDe } from '../ui/ordenPublico';
-import { dibujoDePueblo } from '../ui/pueblos';
+import { dibujoDePueblo, palabraDeSaqueo, saqueadoAun } from '../ui/pueblos';
 
 type Punto = { x: number; y: number };
 export interface Seleccion { tipo: string; id: string }
@@ -43,7 +43,7 @@ export interface Cosa {
   /** Adónde va. */
   va?: Punto;
 }
-type Apuros = Pick<Asentamiento, 'tomada' | 'levantamiento' | 'arrasadaHasta' | 'reconquista'>;
+type Apuros = Pick<Asentamiento, 'tomada' | 'levantamiento' | 'arrasadaHasta' | 'reconquista' | 'abandonada'>;
 export interface PlazaEnMapa extends Cosa {
   sel: Seleccion;
   nombre: string;
@@ -59,7 +59,7 @@ export interface PlazaEnMapa extends Cosa {
 }
 
 export const COLOR_DE_RELACION: Record<Relacion, string> = { tuya: '#4f8fe8', vasallaje: '#63b7d6', aliada: '#7cc05a', guerra: '#e0402f', neutral: '#cbbd9a', sinFaccion: '#8b8478' };
-const SIN_FACCION = '#8b8478', APAGADO = '#8b8478';
+const SIN_FACCION = APAGADO;
 const ROMANO = ['', 'I', 'II', 'III', 'IV', 'V'];
 
 /** El color de cada Facción en el mapa: el suyo o, con esa capa, el de lo que es para la tuya. */
@@ -75,8 +75,8 @@ export function plazasDelMapa(p: ProyeccionJugador, capas: ReadonlySet<string>):
   const plaza = (id: string, posicion: Punto, nombre: string | undefined, faccionId: string, nivel: number, tenue: boolean, pasa: Apuros = {}): PlazaEnMapa => {
     const mia = propias.get(id), apuro = pasa.tomada ? 'tomada' : pasa.levantamiento ? 'levanta' : '';
     return {
-      sel: { tipo: 'asentamiento', id }, donde: posicion, dibujo: ciudadDeNivel(nivel, arrasadaAun(p, pasa) !== undefined), color: color(faccionId), parte: 1, nombre: nombre ?? 'Plaza', faccionId, pasa, nivel, tenue, aqui: id === dentro,
-      avisos: [...(apuro && capas.has('levantamientos') ? [apuro] : []), ...(mia?.comida && mia.comida.estado !== 'bien' && capas.has('comida') ? ['hambre'] : []), ...(capas.has('otros') && p.aedasAvistados?.some((a) => a.enAsentamientoId === id) ? ['aedas'] : [])],
+      sel: { tipo: 'asentamiento', id }, donde: posicion, dibujo: ciudadDeNivel(nivel, arrasadaAun(p, pasa) !== undefined), color: pasa.abandonada ? APAGADO : color(faccionId), parte: 1, nombre: nombre ?? 'Plaza', faccionId, pasa, nivel, tenue, aqui: id === dentro,
+      avisos: [...(pasa.abandonada ? ['ruinas'] : []), ...(apuro && capas.has('levantamientos') ? [apuro] : []), ...(mia?.comida && mia.comida.estado !== 'bien' && capas.has('comida') ? ['hambre'] : []), ...(capas.has('otros') && p.aedasAvistados?.some((a) => a.enAsentamientoId === id) ? ['aedas'] : [])],
       ...(mia?.ordenPublico && r && capas.has('orden') ? { orden: colorDe(tramoDe(mia.ordenPublico.efectivo, r)) } : {}),
     };
   };
@@ -96,9 +96,9 @@ export function cosasDelMapa(p: ProyeccionJugador, capas: ReadonlySet<string>): 
   const plazas = [...(p.asentamientosAvistados ?? []), ...(p.asentamientos ?? []), ...(p.plazasPropias ?? [])], deLaMadre = (id: string): string => color(plazas.find((a) => a.id === id)?.faccionId);
 
   if (capas.has('pueblos')) for (const x of p.pueblos ?? []) {
-    const ocupado = x.incidente?.tipo === 'ocupacion', da = x.tipo === 'aldeaAgricola' ? (esCultivo(x.cultivo) ? NOMBRE_DE_CULTIVO[x.cultivo].nombre : 'Aldea') : RECURSO_NOMBRE[RECURSO_DE[x.tipo] ?? ''];
-    out.push({ sel: { tipo: 'puebloMapa', id: x.id }, donde: x.posicion, dibujo: dibujoDePueblo(x), color: ocupado ? APAGADO : deLaMadre(x.madreId), parte: 0.74, menuda: true, texto: x.nombre || da,
-      ...(x.incidente ? { tono: 'mal', texto: ocupado ? 'Ocupada' : 'Resistencia', deLejos: ocupado ? 'Ocupada' : 'Resistencia', tenue: ocupado } : {}) });
+    const ocupado = x.incidente?.tipo === 'ocupacion', saqueado = !x.incidente && saqueadoAun(p, x), da = x.tipo === 'aldeaAgricola' ? (esCultivo(x.cultivo) ? NOMBRE_DE_CULTIVO[x.cultivo].nombre : 'Aldea') : RECURSO_NOMBRE[RECURSO_DE[x.tipo] ?? ''];
+    out.push({ sel: { tipo: 'puebloMapa', id: x.id }, donde: x.posicion, dibujo: dibujoDePueblo(x), color: ocupado || saqueado ? APAGADO : deLaMadre(x.madreId), parte: 0.74, menuda: true,
+      ...(x.incidente ? { tono: 'mal', texto: ocupado ? 'Ocupada' : 'Resistencia', deLejos: ocupado ? 'Ocupada' : 'Resistencia', tenue: ocupado } : saqueado ? { tono: 'mal', texto: palabraDeSaqueo(x), deLejos: palabraDeSaqueo(x) } : { texto: x.nombre || da }) });
   }
   if (capas.has('avanzadas')) for (const x of p.avanzadas ?? []) out.push({ sel: { tipo: 'avanzadaMapa', id: x.id }, donde: x.posicion, dibujo: x.enRuinas ? 'ruinas' : dibujoDeAvanzada(x.etapa), color: deLaMadre(x.madreId), parte: 0.92, texto: x.enRuinas ? 'En ruinas' : nombreDeEtapa(x.etapa),
     ...(x.incidente?.tipo === 'ocupacion' ? { tono: 'mal', texto: 'Ocupada', deLejos: 'Ocupada', color: APAGADO } : {}) });

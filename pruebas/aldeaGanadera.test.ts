@@ -42,8 +42,8 @@ describe('la aldea ganadera', () => {
     const capa = { columnas: 10, filas: 10, celda: 1, datos: Uint8Array.from({ length: 100 }, (_, i) => (i % 10 >= 5 ? 200 : 0)) };
     const mapa = { rasters: { terreno: { ...capa, datos: new Uint8Array(100).fill(3) }, fertilidad: capa } } as unknown as MapaGenerado;
     expect(capaDe(mapa, 'ganado')).toBe(capa);
-    const zona = { centro: { x: 5, y: 5 }, radio: 4 };
-    expect(sitiosDeAldea(mapa, zona, [], 0.3, 1, 'ganado')).toEqual(sitiosDeAldea(mapa, zona, [], 0.3, 1, 'trigo'));
+    const zona = { zona: [[{ x: 1, y: 1 }, { x: 9, y: 1 }, { x: 9, y: 9 }, { x: 1, y: 9 }]] };
+    expect(sitiosDeAldea(mapa, zona, [], 0.3, 'ganado')).toEqual(sitiosDeAldea(mapa, zona, [], 0.3, 'trigo'));
     expect(cultivosDesbloqueados(null)).toEqual(['trigo']);
   });
 

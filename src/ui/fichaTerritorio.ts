@@ -15,7 +15,7 @@ import { puntosDeEscoltaDelCarro } from './flotaLogica';
 import { acto, adobes, cinta, cuantos, dato, escapar, lacre, letrero, tropa, tropitas } from './piezas';
 import {
   NOMBRE_DE_NODO, costeCarro, costeDeExtractorNuevo, cultivo, cultivoDe, cupo, dibujoDePueblo, distancia, esAldea, factorDeExtractor, faltan, fichaDelCarro, madreQueFaltaParaSubir, nivelDePueblo, nombreDeObra, nombreSinNivel,
-  obraSobre, ofertaMejoraDeCarro, piezasDeAldea, puebloDeObra, rebanoDe, reglasDePueblos, siguienteDeExtractor, textoMadreQueFalta, textoMedia, tipoSinNivel, veces, type NodoLibre } from './pueblos';
+  obraSobre, ofertaMejoraDeCarro, piezasDeAldea, puebloDeObra, rebanoDe, reglasDePueblos, siguienteDeExtractor, textoDeSaqueo, textoMadreQueFalta, textoMedia, tipoSinNivel, veces, type NodoLibre } from './pueblos';
 import { rarezaDeTropa } from './tropaConColor';
 import { FLECHA, alTocar, cablearNombre, campoDeNombre, cartaDeEscuadra, cifra, cuantoHay, cupoDeTropa, enPuntos, fila, liderazgo, mandar, nombre, persona, precio, reloj } from './ventanaPlaza';
 import { romano } from './ventanaHeroeAjeno';
@@ -160,7 +160,8 @@ export function subida(c: ContextoPlaza, x: PuebloDeMapa): { html: string; nivel
 export function fichaDePueblo(c: ContextoPlaza, x: PuebloDeMapa): string {
   const o = obraSobre(c.proyeccion, x.id), propio = x.propio, sub = `${x.nombre ? `${tipoSinNivel(x)}, ` : ''}${lejos(c, x)}`;
   const fin = ocupada(x) ? lacre('Rebeldes', 'r') : x.batallaId ? lacre('Ataque', 'r') : propio ? `<span class="vp-medalla">${romano(nivelDePueblo(x))}</span>` : '';
-  const cabecera = cabeza(nombreSinNivel(x), sub, fin, c.cargo === 'gobernador' && c.resideAqui), males = atacada(c, x, propio ? 'Resiste con los que hay dentro.' : '') + incidente(c, x);
+  const cabecera = cabeza(nombreSinNivel(x), sub, fin, c.cargo === 'gobernador' && c.resideAqui), saqueo = textoDeSaqueo(c.proyeccion, x);
+  const males = atacada(c, x, propio ? 'Resiste con los que hay dentro.' : '') + incidente(c, x) + (saqueo ? fila(dibujoA('levanta', 44), ...saqueo, '', 'grave') : '');
   if (!propio) return cabecera + (males || fila(dibujoA(dibujoDePueblo(x), 48), 'Lo que se ve desde fuera', 'Lo que guarda y quién lo defiende no se sabe.'));
   const libre = !ocupada(x), sube = libre && !o ? subida(c, x) : { html: '' };
   return `${cabecera}${males}${libre ? rinde(c, x) + tierra(c, x) : ''}${cinta('El carro')}${carro(c, x)}${libre ? defensa(c, x) : ''}

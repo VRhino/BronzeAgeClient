@@ -234,22 +234,22 @@ describe('los sitios de la aldea, con la tierra de su cultivo', () => {
   // 10×10 celdas de 1 u, todo tierra firme; el trigo no crece en ninguna, la vid en la mitad de la derecha y el olivo en ninguna.
   const capa = (valor: (c: number) => number) => ({ columnas: 10, filas: 10, celda: 1, datos: Uint8Array.from({ length: 100 }, (_, i) => valor(i % 10)) });
   const mapa = { rasters: { terreno: capa(() => 3), fertilidad: capa(() => 0), fertilidadVid: capa((c) => (c >= 5 ? 200 : 0)), fertilidadOliva: capa(() => 0) } } as unknown as MapaGenerado;
-  const zona = { centro: { x: 5, y: 5 }, radio: 4 };
+  const zona = { zona: [[{ x: 1, y: 1 }, { x: 9, y: 1 }, { x: 9, y: 9 }, { x: 1, y: 9 }]] };
 
   test('cada cultivo mira su capa', () => {
-    expect(sitiosDeAldea(mapa, zona, [], 0.3, 1)!.validos).toHaveLength(0);
-    const vid = sitiosDeAldea(mapa, zona, [], 0.3, 1, 'vid')!;
+    expect(sitiosDeAldea(mapa, zona, [], 0.3)!.validos).toHaveLength(0);
+    const vid = sitiosDeAldea(mapa, zona, [], 0.3, 'vid')!;
     expect(vid.validos.length).toBeGreaterThan(0);
     expect(vid.validos.every((q) => q.x >= 5)).toBe(true);
     expect(vid.mejor).toBeCloseTo(200 / 255);
     expect(vid.validos.every((q) => q.f === 200 / 255)).toBe(true);
-    expect(sitiosDeAldea(mapa, zona, [], 0.3, 1, 'oliva')!.validos).toHaveLength(0);
+    expect(sitiosDeAldea(mapa, zona, [], 0.3, 'oliva')!.validos).toHaveLength(0);
   });
 
   test('sin la capa de su cultivo (un mundo de antes) no se sabe', () => {
     const viejo = { rasters: { terreno: capa(() => 3), fertilidad: capa(() => 255) } } as unknown as MapaGenerado;
-    expect(sitiosDeAldea(viejo, zona, [], 0.3, 1, 'vid')).toBeNull();
-    expect(sitiosDeAldea(viejo, zona, [], 0.3, 1)!.validos.length).toBeGreaterThan(0);
+    expect(sitiosDeAldea(viejo, zona, [], 0.3, 'vid')).toBeNull();
+    expect(sitiosDeAldea(viejo, zona, [], 0.3)!.validos.length).toBeGreaterThan(0);
   });
 });
 
@@ -374,24 +374,25 @@ describe('las aldeas de viñas y de olivos en su plano y su vista (tanda 5)', ()
 
 describe('la aldea guarda una distancia a las plazas y otra a los pueblos (23-11)', () => {
   const mapa = { rasters: { terreno: { columnas: 10, filas: 10, celda: 1, datos: new Uint8Array(100).fill(3) }, fertilidad: { columnas: 10, filas: 10, celda: 1, datos: new Uint8Array(100).fill(200) } } } as unknown as import('../src/terreno').MapaGenerado;
-  const zona = { centro: { x: 5, y: 5 }, radio: 4 };
+  const zona = { zona: [[{ x: 1, y: 1 }, { x: 9, y: 1 }, { x: 9, y: 9 }, { x: 1, y: 9 }]] };
+  const aro = (tipo: 'plaza' | 'pueblo', x: number, y: number, radio: number) => ({ tipo, centro: { x, y }, radio });
   test('un punto a 6 u de un pueblo sirve si se pide 5 al pueblo, aunque se pidan 15 a la plaza', () => {
-    const sitios = sitiosDeAldea(mapa, zona, { plazas: [{ x: 100, y: 100 }], pueblos: [{ x: 3, y: 5 }] }, 0.3, { plaza: 15, pueblo: 5 })!;
+    const sitios = sitiosDeAldea(mapa, zona, [aro('plaza', 100, 100, 15), aro('pueblo', 3, 5, 5)], 0.3)!;
     expect(sitios.validos.some((q) => Math.hypot(q.x - 3, q.y - 5) >= 5)).toBe(true);
     expect(sitios.cerca.every((q) => Math.hypot(q.x - 3, q.y - 5) < 5)).toBe(true);
   });
   test('a 15 de una plaza no sirve nada de una zona de 4', () => {
-    expect(sitiosDeAldea(mapa, zona, { plazas: [{ x: 5, y: 5 }], pueblos: [] }, 0.3, { plaza: 15, pueblo: 5 })!.validos).toHaveLength(0);
+    expect(sitiosDeAldea(mapa, zona, [aro('plaza', 5, 5, 15)], 0.3)!.validos).toHaveLength(0);
   });
   test('pegado al río no sirve: gris, como lo pegado a un pueblo', () => {
     const conRio = { ...mapa, rios: [{ id: 'r', puntos: [{ x: 5, y: 0 }, { x: 5, y: 10 }], terminaEnLago: false, navegable: false }] } as unknown as typeof mapa;
-    const s = sitiosDeAldea(conRio, { ...zona, rio: { media: 0.75, mediaNavegable: 1.5, radio: 2 } }, { plazas: [], pueblos: [] }, 0.3, 1)!;
+    const s = sitiosDeAldea(conRio, { ...zona, rio: { media: 0.75, mediaNavegable: 1.5, radio: 2 } }, [], 0.3)!;
     expect(s.validos.every((q) => Math.abs(q.x - 5) >= 2.75)).toBe(true);
     expect(s.cerca.length).toBeGreaterThan(0);
     expect(s.cerca.every((q) => Math.abs(q.x - 5) < 2.75)).toBe(true);
   });
   test('los aros: la plaza propia a 15 y el pueblo a 5; lo que no toca la zona, fuera', () => {
-    const { aros } = sitiosDeAldea(mapa, zona, { plazas: [{ x: 5, y: 5 }, { x: 100, y: 100 }], pueblos: [{ x: 3, y: 5 }] }, 0.3, { plaza: 15, pueblo: 5 })!;
-    expect(aros).toEqual([{ centro: { x: 5, y: 5 }, radio: 15 }, { centro: { x: 3, y: 5 }, radio: 5 }]);
+    const { aros } = sitiosDeAldea(mapa, zona, [aro('plaza', 5, 5, 15), aro('plaza', 100, 100, 15), aro('pueblo', 3, 5, 5)], 0.3)!;
+    expect(aros).toEqual([aro('plaza', 5, 5, 15), aro('pueblo', 3, 5, 5)]);
   });
 });

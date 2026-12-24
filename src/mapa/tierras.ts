@@ -1,7 +1,6 @@
 // Las tierras de cada Facción en el mapa: un solo relleno por Facción, la frontera por fuera y una linde discontinua entre sus provincias.
 import type { ProyeccionJugador } from '../apiCliente';
-import { partirFronteras, sentidoDe, type Contornos } from '../mundo/fronteras';
-import { zonasConocidas } from '../mundo/zonasRecordadas';
+import { partirFronteras, sentidoDe, zonasConocidas, type Contornos } from '../mundo/fronteras';
 
 interface Tierra { faccionId: string; relleno: Path2D; borde: Path2D; lindes: Path2D }
 

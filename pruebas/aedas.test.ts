@@ -44,7 +44,7 @@ describe('Aedas itinerantes en el mapa', () => {
 
   test('el que anda sale en el mundo 3D con su cartel; el parado, en el cartel de su plaza', () => {
     expect(algoSeMueve(p)).toBe(true);
-    const e = estadoDesdeProyeccion(p, { vision: { solo: 15, ejercito: 25 }, radioZonaInicial: 30, radioProteccion: 10 }, null);
+    const e = estadoDesdeProyeccion(p, { vision: { solo: 15, ejercito: 25 }, techos: [30], radioProteccion: 10 }, null);
     expect(e.aedas).toEqual([{ id: 'aeda-1', posicion: { x: 200, y: 200 } }]);
     const et = etiquetasDesdeProyeccion(p, [], []);
     expect(et.find((x) => x.id === 'aeda:aeda-1')).toMatchObject({ texto: 'Demódoco', tipo: 'aeda' });

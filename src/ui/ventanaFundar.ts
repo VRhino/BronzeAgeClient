@@ -1,12 +1,15 @@
 // «FUNDAR» en el mundo: qué pide el suelo que pisa tu columna, qué tendría la plaza y cómo nace. Lo que se enseña u oculta sobre el terreno son las cuatro capas de aquí;
 // lo pintan `mundo3d/marcas.ts` y las etiquetas. Quien decide si se funda es el motor.
-import { bloqueDeDatos, costoCompletoDeCaravanaDeFundacion, costoDeRefundacion, radioZonaInicial, type ProyeccionJugador } from '../apiCliente';
+import { bloqueDeDatos, costoCompletoDeCaravanaDeFundacion, costoDeRefundacion, techosDeZona, type ProyeccionJugador } from '../apiCliente';
 import { dibujo, dibujoDeNodo } from '../dibujos/dibujos';
 import type { SitiosDeAldea } from '../mundo/fertilidad';
+import { areaDe, dentroDe, zonasConocidas, type Contornos } from '../mundo/fronteras';
 import { RECURSO_NOMBRE } from '../paletas';
 import type { Caravana, Ejercito } from '../tiposDominio';
 import type { MapaGenerado } from '../terreno';
 import { columnaALaPuerta } from './ejercitos';
+import { nombreDeFaccion } from './faccionLogica';
+import { miles } from './juegoVisual';
 import { nombreDeHeroe } from './nombres';
 import type { ParcelaAlFundar } from './pestanaAsentamientos';
 import { acto, banda, cabecera, cinta, cuantos, escapar, heroe, lacre, lenguetas, letrero, nota, recursos } from './piezas';
@@ -16,7 +19,8 @@ import type { SitioDeFundacion } from './sitioDeFundacion';
 export type CapaDeFundar = 'trigo' | 'bosque' | 'nodos' | 'vale';
 export const capasDeFundar: Record<CapaDeFundar, boolean> = { trigo: true, bosque: true, nodos: true, vale: true };
 
-export interface SueloDeFundar { centro: { x: number; y: number }; sitio: SitioDeFundacion; sitios: SitiosDeAldea | null; parcelas: ParcelaAlFundar[] }
+/** `tierra`: la que tendría la ciudad. */
+export interface SueloDeFundar { centro: { x: number; y: number }; tierra: Contornos; sitio: SitioDeFundacion; sitios: SitiosDeAldea | null; parcelas: ParcelaAlFundar[] }
 
 /** Quién lleva la Caravana de Fundación: tú (`lleva`), el ejército de otro (`manda`), nadie aún (`espera`) o no hay (`sin`). */
 type Caso = 'lleva' | 'manda' | 'espera' | 'sin';
@@ -35,9 +39,16 @@ const capa = (id: CapaDeFundar, imagen: string, titulo: string, texto: string, g
 /** La tierra, por su fertilidad (0 a 1). */
 const tierra = (f: number): string => (f >= 0.8 ? 'Tierra muy buena' : f >= 0.6 ? 'Tierra buena' : f >= 0.4 ? 'Tierra regular' : 'Tierra pobre');
 
+/** La tierra que tendría y quién se queda con la que falta hasta la que toca a una ciudad nueva. */
+function notaDeTierra(p: ProyeccionJugador, { centro, tierra: suya }: SueloDeFundar): string {
+  const area = Math.round(areaDe(suya)), falta = Math.round(Math.PI * techosDeZona()[0]! ** 2) - area, lejos = (z: Contornos): number => Math.min(...z.flat().map((q) => Math.hypot(q.x - centro.x, q.y - centro.y)));
+  const vecina = falta > 50 ? zonasConocidas(p).map((z) => ({ f: z.faccionId, d: lejos(z.contornos) })).sort((a, b) => a.d - b.d)[0] : undefined;
+  return nota(dibujo('territorio'), `${miles(area)} u de tierra`, !vecina ? 'Montes, bosques y ríos frenan su frontera.' : `${vecina.f === p.faccionId ? 'Vuestra ciudad vecina' : escapar(nombreDeFaccion(p, vecina.f))} se queda con ${miles(falta)} u que tiene más a mano.`);
+}
+
 function htmlSitio(p: ProyeccionJugador, col: Ejercito, caso: Caso, suelo: SueloDeFundar, mapa: MapaGenerado): string {
-  const { sitio, sitios, parcelas, centro } = suelo, faltan = sitio.requisitos.filter((r) => r.falta), libres = parcelas.filter((x) => x.estado === 'libre').length, otras = parcelas.length - libres;
-  const nodos = mapa.nodos.map((n) => ({ ...n, d: Math.hypot(n.posicion.x - centro.x, n.posicion.y - centro.y) })).filter((n) => n.d <= radioZonaInicial()).sort((a, b) => a.d - b.d);
+  const { sitio, sitios, parcelas, centro, tierra: suya } = suelo, enTierra = dentroDe(suya), faltan = sitio.requisitos.filter((r) => r.falta), libres = parcelas.filter((x) => x.estado === 'libre').length, otras = parcelas.length - libres;
+  const nodos = mapa.nodos.map((n) => ({ ...n, d: Math.hypot(n.posicion.x - centro.x, n.posicion.y - centro.y) })).filter((n) => enTierra(n.posicion)).sort((a, b) => a.d - b.d);
   const quien = caso === 'espera' ? nota(dibujo('caravana'), 'Tu caravana espera fuera', `Está parada en ${caravanaMia(p)?.origenCampamentoId ? 'su campamento de mercenarios' : 'su plaza'}. Llévala al salir de allí, o acerca tu ejército a la puerta y engánchala.`, '', 'grave')
     : caso === 'manda' ? nota(dibujo('columna'), `Funda ${nombreDeHeroe(p, col.liderId!)}, el Líder`, 'Tu ejército lleva la Caravana de Fundación. Si fundáis, serás fundador.', dibujo('corona'))
       : caso === 'sin' ? nota(dibujo('caravana'), 'No llevas la caravana', 'Sin una Caravana de Fundación no se funda. Mientras, puedes ir buscando sitio.', '', 'grave') : '';
@@ -45,6 +56,7 @@ function htmlSitio(p: ProyeccionJugador, col: Ejercito, caso: Caso, suelo: Suelo
   return `${quien}<div class="mu-fallo${sitio.motivo ? ' no' : ''}">${lacre(sitio.motivo ? 'Aquí no' : 'Aquí sí', sitio.motivo ? 'r' : 'v')}<div>${sitio.motivo ? `<b>${escapar(sitio.motivo)}</b>${faltan.filter((r) => r.falta !== sitio.motivo).map((r) => `<p>${escapar(r.falta!)}</p>`).join('')}` : '<b>Buen suelo para fundar</b><p>El sitio cumple todo lo que se pide.</p>'}</div></div>
     ${cinta('Qué pide el suelo')}<div class="mu-pide">${sitio.requisitos.map((r) => `<div${r.falta ? ' class="mal"' : ''} tabindex="0"${letrero(r.nombre, [r.detalle])}>${dibujo(`suelo-${r.id}`)}<i>${r.falta ? '✕' : '✓'}</i><span>${r.nombre}</span></div>`).join('')}</div>
     ${cinta('Qué tendría la plaza')}
+    ${notaDeTierra(p, suelo)}
     ${sitios?.validos.length ? capa('trigo', dibujo('r-trigo'), tierra(sitios.mejor), `<span class="mu-espigas" role="img" aria-label="Fertilidad ${Math.round(sitios.mejor * 10)} de 10">${[1, 2, 3, 4, 5].map((i) => `<i${i <= espigas ? ' class="ll"' : ''}>${dibujo('espiga')}</i>`).join('')}</span>Cabe la aldea agrícola, que pide el nivel 2.`)
     : capa('trigo', dibujo('r-trigo'), 'Sin tierra de trigo', 'No cabrá la aldea agrícola, que pide el nivel 2, hasta que la zona crezca.', true)}
     ${libres ? capa('bosque', dibujo('arbol'), libres === 1 ? 'Cabe 1 leñera' : `Caben ${libres} leñeras`, `<span class="mu-arboles">${dibujo('arbol').repeat(Math.min(libres, 14))}${otras ? `<span class="no">${dibujo('arbol').repeat(Math.min(otras, 7))}</span>` : ''}</span>${otras ? `${otras === 1 ? 'La parcela roja ya es' : `Las ${otras} rojas ya son`} de otros.` : 'Hay madera para construir.'}`)

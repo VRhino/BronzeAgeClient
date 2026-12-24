@@ -94,8 +94,9 @@ export function instalarZoomPan(
     desdeElCentro(evento.clientX, evento.clientY, contenedor.getBoundingClientRect(), tamano());
 
   const onWheel = (evento: WheelEvent): void => {
-    evento.preventDefault();
     evento.stopPropagation(); // el modo mapa se abre DENTRO de la pantalla del mundo: que su rueda no mueva también el zoom de debajo
+    if ((evento.target as Element).closest('.losa, .mg-bandeja')) return; // las listas y las cartas de encima corren con la rueda
+    evento.preventDefault();
     const [x, y] = desdeCentro(evento);
     zoomA(evento.deltaY < 0 ? 1.15 : 1 / 1.15, x, y);
   };

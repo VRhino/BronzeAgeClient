@@ -728,17 +728,6 @@
 :is(.vp, .vp-letrero) .ta-rec.falta b { color: #a3281a; }
 .vp-da .dibujo { display: inline-block; vertical-align: -6px; }
 
-/* la carta de la aldea, en el mapa */
-.vp .vp-suelo { padding: 2px 14px 10px; }
-.vp .vp-suelo > b { font: 700 16px var(--fuente-titulo); }
-.vp .vp-suelo > span { position: relative; display: block; height: 14px; margin: 8px 0 7px; border-radius: 3px; box-shadow: 0 0 0 2px #1a1008; }
-.vp .vp-suelo i { position: absolute; top: -2px; bottom: -2px; width: 2px; background: #1a1008; }
-.vp .vp-suelo u { position: absolute; top: -9px; transform: translateX(-8px); border: 8px solid transparent; border-bottom: 0; border-top: 11px solid #1a1008; }
-.eleccion-carta .escena { position: relative; }
-.vp.eleccion-carta .vp-pagar { padding-bottom: 11px; }
-.eleccion-carta .escena > .dibujo { width: 130px; height: 88px; }
-.eleccion-carta .escena > .lacrado { position: absolute; right: 10px; top: 10px; }
-
 /* en la pantalla de la plaza */
 .vp.vp-carta { position: absolute; z-index: 4; top: 104px; right: 212px; max-height: calc(100% - 262px); }
 @media (min-width: 1341px) {

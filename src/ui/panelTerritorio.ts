@@ -12,8 +12,9 @@ import { ocupada } from './incidentes';
 import { duracion } from './juegoVisual';
 import { acto, cinta, escapar, lacre } from './piezas';
 import {
-  NOMBRE_DE_NODO, capaQueFalta, costeDeAldeaNueva, costeDeExtractorNuevo, cultivosPosibles, cupo, cupoDeAvanzadas, dibujoDePueblo, elegirSitioDeAldea, elegirSitioDeAtalaya, esDeMiFaccion, faltan, fueraDe,
+  NOMBRE_DE_NODO, capaQueFalta, costeDeAldeaNueva, costeDeExtractorNuevo, cultivosPosibles, cupo, cupoDeAvanzadas, dibujoDePueblo, esDeMiFaccion, faltan, fueraDe,
   nodosDeLaZona, nodosLibres, nombreDeObra, nombreSinNivel, parcelasDeLaZona, reglasDeAldea, reglasDePueblos, sitiosDeLaPlaza, type NodoLibre } from './pueblos';
+import { elegirSitioDeAldea, elegirSitioDeAtalaya } from './elegirSitio';
 import { alTocar, cifra, enPuntos, fila, mandar, precio, reloj } from './ventanaPlaza';
 
 type Nuevo = 'aldea' | 'mina' | 'avanzada';
@@ -154,7 +155,7 @@ function aldeaNueva(c: ContextoPlaza): string {
   const tope = bloqueDeDatos<Record<string, { topePorCorral: number }>>('ESPECIES')?.vacuno?.topePorCorral;
   const tierra = falta ? fila(dibujoA('fertil', 34), 'No se sabe dónde cabe', escapar(falta)) : !s ? ''
     : s.validos.length ? fila(dibujoA('fertil', 34), `La mejor tierra libre: ${cien(s.mejor)} de 100`, cult.granjas ? `Allí daría hasta ${cifra((n1?.granjas ?? 0) * porGranja * s.mejor)} por minuto al empezar.` : `El rebaño crece solo${tope ? `, hasta ${tope} cabezas por corral` : ''}.`)
-      : fila(dibujoA('fertil', 34), 'No cabe en ningún sitio', s.cerca.length ? `La tierra buena está a menos de ${cifra(separacionAPlaza)} u de una plaza o de ${cifra(separacionAPueblo)} u de un pueblo.` : `No hay tierra de ${cien(fertilidadMinima)} o más donde le toca. La zona crece con cada edificio.`, '', 'grave');
+      : fila(dibujoA('fertil', 34), 'No cabe en ningún sitio', s.cerca.length ? `La tierra buena está a menos de ${cifra(separacionAPlaza)} u de una plaza o de ${cifra(separacionAPueblo)} u de un pueblo.` : `No hay tierra de ${cien(fertilidadMinima)} o más en la franja que le toca.`, '', 'grave');
   return `${volver('¿Qué se cultiva?')}<div class="vp-solar tres bajo">${posibles.map((x) => `<button type="button" class="vp-edif" data-cultivo="${x.id}" aria-pressed="${x === cult}">${dibujoA(x.corrales ? 'vaca' : `r-${x.produce}`, 40)}<b>${escapar(x.nombre)}</b><small>${PARA[x.id]}</small></button>`).join('')}</div>${tierra}
     ${pagar(costeDeAldeaNueva() ?? {}, n1?.obraMinutos ?? 0, 'Con su carro', acto('Elegir el sitio', `data-sitio-aldea="${cult.id}"`, { id: 'mapa', clase: 'fuerte', apagado: s !== null && !s.validos.length }))}`;
 }
@@ -202,7 +203,8 @@ export function cablearTerritorio(c: ContextoPlaza): void {
   alTocar(cuerpo, 'data-cultivo', (x) => { cultivoNuevo = x as Cultivo; c.refrescar(); });
   alTocar(cuerpo, 'data-nodo', (x) => { nodoNuevo = x; c.refrescar(); });
   alTocar(cuerpo, 'data-marcar', async (nodoId, b) => { if (await mandar(c, b, 'marcarPueblo', { asentamientoId: c.asentamiento.id, heroeId: c.proyeccion.heroeId, nodoId })) { nuevo = abierto = ''; c.refrescar(); } });
-  alTocar(cuerpo, 'data-sitio-aldea', (x) => elegirSitioDeAldea(c, x as Cultivo));
-  alTocar(cuerpo, 'data-sitio-atalaya', () => elegirSitioDeAtalaya(c));
+  const alMarcar: ContextoPlaza = { ...c, ejecutar: async (...orden) => { const error = await c.ejecutar(...orden); if (!error) { nuevo = abierto = ''; c.refrescar(); } return error; } };
+  alTocar(cuerpo, 'data-sitio-aldea', (x) => elegirSitioDeAldea(alMarcar, x as Cultivo));
+  alTocar(cuerpo, 'data-sitio-atalaya', () => elegirSitioDeAtalaya(alMarcar));
   cablearFicha(c, abierto);
 }

@@ -16,6 +16,7 @@ import { bloqueDeDatos, consultarEventos, tropasReclutables, type ReglasPrestigi
 import type { EventoDominio } from '../tiposDominio';
 import { MINIMO_FORMACION } from './ejercitos';
 import { estadoCliente, textoEnTiempoReal } from './estadoCliente';
+import { miles } from './juegoVisual';
 import { nombreDeHeroe } from './nombres';
 import { enumerar, informeDeEvento, textoDeBotin, type InformeDeCombate } from './informeCombate';
 import { nombreDeFaccion, plazo } from './faccionLogica';
@@ -487,6 +488,15 @@ export function procesar(e: EventoDominio, heroeId: string, modo: Modo): void {
     anotar({ ...base, texto: TU_SITIO_EN_LA_FACCION[e.codigo]!(nombreDeFaccion(proy, p.faccionId ?? '')), clase: 'baja', titulo: 'Facción', categoria: 'diplomacia', urgente: true, clave: `${e.codigo}|${e.version}` }, modo);
     return;
   }
+  if (e.codigo === 'zona.avanzada_rival') {
+    const q = (e.payload ?? {}) as { faccionId?: string; tierraPerdida?: number; x?: number; y?: number }, proy = estadoCliente.proyeccionUltima;
+    if (proy) anotar({ ...base, texto: `${nombreDeFaccion(proy, q.faccionId ?? '')} marca una atalaya junto a vuestra frontera. En pie, os quitaría ${miles(Number(q.tierraPerdida ?? 0))} u de tierra.`, clase: 'baja', titulo: 'Frontera', categoria: 'combate', urgente: true, clave: `${e.codigo}|${e.version}`, punto: q.x !== undefined && q.y !== undefined ? { x: Number(q.x) / 1000, y: Number(q.y) / 1000 } : undefined }, modo);
+    return;
+  }
+  if (e.codigo === 'faccion.abandono_aviso') {
+    anotar({ ...base, texto: 'Nadie de la Facción entraba desde hacía días y vuestras ciudades iban a perder niveles. En cuanto vuelve uno, la cuenta se para.', clase: 'baja', titulo: 'Abandono', categoria: 'diplomacia', urgente: true, clave: `${e.codigo}|${e.version}` }, modo);
+    return;
+  }
   if (e.codigo === 'cargo.relevo') {
     const q = (e.payload ?? {}) as { heroeId?: string; cargo: string; faccionId?: string; asentamientoId?: string; relevadoId?: string }, proy = estadoCliente.proyeccionUltima;
     if (!proy || q.faccionId !== proy.faccionId) return;
@@ -560,17 +570,18 @@ export function procesar(e: EventoDominio, heroeId: string, modo: Modo): void {
     return;
   }
   if (e.codigo === 'bandidos.campamento_aparece' || e.codigo === 'bandidos.campamento_disperso') {
-    // Un campamento de descontento aparece o se dispersa junto a tu plaza (contrato 0.66.0): mismo criterio que `orden.tramo_cambio`. El hecho no dice de qué origen es: al aparecer
-    // se mira en la proyección (si sigue a la vista) y al dispersarse en los de descontento que se vieron (`descontentosVistos`).
+    // Un campamento de descontento aparece o se dispersa junto a tu plaza (contrato 0.66.0): mismo criterio que `orden.tramo_cambio`. El hecho no dice de qué origen es, pero solo
+    // los de descontento llegan sin punto cuando no se ven; a los demás se les mira en la proyección (si siguen a la vista) o en los que se vieron (`descontentosVistos`).
     // shortcut: uno que aparece y se dispersa entre dos sondeos no se ve en la proyección y no avisa, cuando el hecho traiga el origen.
     const plaza = plazaConVoz(e.asentamientoId ?? '');
     const p = (e.payload ?? {}) as { campamentoId?: string; x?: number; y?: number };
     const sale = e.codigo === 'bandidos.campamento_disperso';
     if (!plaza || !p.campamentoId) return;
-    if (!sale && estadoCliente.proyeccionUltima?.campamentosBandidos.find((c) => c.id === p.campamentoId)?.origen === 'descontento') descontentosVistos.add(p.campamentoId);
+    const oculto = p.x === undefined;
+    if (oculto || (!sale && estadoCliente.proyeccionUltima?.campamentosBandidos.find((c) => c.id === p.campamentoId)?.origen === 'descontento')) descontentosVistos.add(p.campamentoId);
     if (!descontentosVistos.has(p.campamentoId)) return;
     const punto = !sale && p.x !== undefined && p.y !== undefined ? { x: Number(p.x) / 1000, y: Number(p.y) / 1000 } : undefined;
-    anotar({ ...base, texto: sale ? `Se dispersa un campamento de descontento junto a ${plaza}.` : `Aparece un campamento de descontento junto a ${plaza}.`, clase: 'mirada', titulo: 'Orden público', categoria: 'orden', urgente: false, clave: `${e.codigo}|${p.campamentoId}|${e.version}`, punto }, modo);
+    anotar({ ...base, texto: sale ? `Se dispersa un campamento de descontento junto a ${plaza}.` : `Aparece un campamento de descontento junto a ${plaza}${oculto ? ', donde nadie vigila' : ''}.`, clase: 'mirada', titulo: 'Orden público', categoria: 'orden', urgente: false, clave: `${e.codigo}|${p.campamentoId}|${e.version}`, punto }, modo);
     return;
   }
   if (e.codigo === 'orden.ocupacion_convocada' || e.codigo === 'orden.recuperacion_convocada' || e.codigo === 'orden.levantamiento_empieza' || e.codigo === 'orden.retoma_convocada') {

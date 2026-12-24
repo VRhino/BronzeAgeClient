@@ -18,7 +18,7 @@ import { EPOCA_CONTRATO, heroePropioId, instante, moverAlInstante, proyectar } f
 import { estadoCliente, textoEnTiempoReal } from './ui/estadoCliente';
 import { ComandoDesconocido, traducirOrden } from './motor/ordenes';
 
-import type { AedaAvistado, AvanzadaDeMapa, CercoDeMapa, AedaResidenteProyectado, Alijo, Asentamiento, AsentamientoAvistado, AsentamientoConocido, BatallaVisible, CaminoProyectado, CampamentoBandido, CampamentoMercenarios, CampamentoParaElegir, Caravana, CaravanaAvistada, Convocatoria, Ejercito, EjercitoAvistado, EscenaCampamento, EscenaPueblo, EvaluacionAscenso, EventoDominio, Faccion, FaccionDelDirectorio, HeroeProyectado, HeroePublico, InformeDeInspeccion, ObraDeMapa, PuebloDeMapa, InformePlaza, MiradaIntel, Mision, NieblaProyectada, OrdenMercado, ProduccionItem, PropuestaAnexion, PropuestaFusion, PropuestaRelacion, RelacionPolitica, Sigilo, TarifasIntel, TecnologiaJugador, Titulo, TrazadoAsentamiento, ZonaFaccion } from './tiposDominio';
+import type { AedaAvistado, AvanzadaDeMapa, CercoDeMapa, AedaResidenteProyectado, Alijo, Asentamiento, AsentamientoAvistado, AsentamientoConocido, BatallaVisible, CaminoProyectado, CampamentoBandido, CampamentoMercenarios, CampamentoParaElegir, Caravana, CaravanaAvistada, Convocatoria, Ejercito, EjercitoAvistado, EscenaCampamento, EscenaPueblo, EvaluacionAscenso, EventoDominio, Faccion, FaccionDelDirectorio, HeroeProyectado, HeroePublico, InformeDeInspeccion, ObraDeMapa, Point, PuebloDeMapa, InformePlaza, MiradaIntel, Mision, NieblaProyectada, OrdenMercado, ProduccionItem, PropuestaAnexion, PropuestaFusion, PropuestaRelacion, RelacionPolitica, Sigilo, TarifasIntel, TecnologiaJugador, Titulo, TrazadoAsentamiento, ZonaFaccion } from './tiposDominio';
 
 export class ApiError extends Error {
   constructor(
@@ -278,6 +278,17 @@ export const amigosEnElMundo = (): ReadonlySet<string> => amigosConectados;
 /** Habla en un canal. `false` si no hay sesión abierta. Un rechazo (`chat.*`) llega por `alChatTiempoReal`. */
 export const hablarEnChat = (canal: CanalChat, texto: string, destinoHeroeId = ''): boolean => sesion?.hablar(canal, texto, destinoHeroeId) ?? false;
 export const pedirFichaDeHeroe = (heroeId: string): Promise<FichaDeHeroe> => (sesion ? sesion.pedirFicha(heroeId) : Promise.reject(new Error('sin sesión')));
+
+const fronteras = new Map<string, { clave: string; pedidaEn: number; zona: Point[][] | null }>();
+/** Cómo quedaría la tierra de `asentamientoId` (vacío: de una ciudad nueva) al levantar en `punto` una avanzada de `etapa`. `null` hasta que contesta el servidor, y entonces llama a `alLlegar`; de cada ciudad solo se sabe de la última pregunta. */
+export function fronteraPrevista(asentamientoId: string, punto: Point, etapa: number, alLlegar: () => void): Point[][] | null {
+  const mil = { x: BigInt(Math.round(punto.x * 1000)), y: BigInt(Math.round(punto.y * 1000)) }, clave = `${mil.x},${mil.y}:${etapa}`, ultima = fronteras.get(asentamientoId);
+  if (ultima?.clave === clave && (ultima.zona || performance.now() - ultima.pedidaEn < 3000)) return ultima.zona;
+  const esta = { clave, pedidaEn: performance.now(), zona: null as Point[][] | null };
+  fronteras.set(asentamientoId, esta);
+  void sesion?.pedirFrontera(asentamientoId, mil, etapa).then((f) => { esta.zona = f.zona.map((c) => c.puntos.map((q) => ({ x: Number(q.x) / 1000, y: Number(q.y) / 1000 }))); if (fronteras.get(asentamientoId) === esta) alLlegar(); });
+  return null;
+}
 /** Grupo, amigos, bloqueados e invitaciones del héroe propio; `null` sin sesión o sin héroe. */
 export function datosSociales(): Social | null {
   const id = sesion && heroePropioId(sesion.bienvenida, sesion.almacen);
@@ -860,13 +871,6 @@ export function distanciasDeFundar(alCargar?: () => void): { plazas: number; cam
     plazas: deReglas(t?.separacion_plazas) ?? b?.FUNDACION?.separacionPlazas ?? 60,
     campamentos: deReglas(t?.exclusion_campamento) ?? b?.MERCENARIOS?.radioExclusionFundar ?? 60,
   };
-}
-
-/** Radio con el que nace la zona de una plaza (`reglas.territorio.radio_inicial` de `/v1/datos`); 24 (la cifra del 23-11, antes 6) mientras no llegue. */
-export function radioZonaInicial(alCargar?: () => void): number {
-  balance(alCargar);
-  const r = Number(reglasDePartida?.territorio?.radio_inicial) / 1000;
-  return r > 0 ? r : 24;
 }
 
 /** Los techos de la zona de una plaza por nivel, en u (`reglas.territorio.techos` de `/v1/datos`); 30 / 50 / 70 / 80 / 90 (las del 23-11) mientras no lleguen. */

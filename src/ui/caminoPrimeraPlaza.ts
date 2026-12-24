@@ -127,7 +127,7 @@ export function pasoDelCamino(p: ProyeccionJugador, donde: DondeEstas, precio: R
   if (columna?.caravanaFundacionId) {
     const lider = !columna.liderId || columna.liderId === p.heroeId;
     return paso('fundar', lider
-      ? `Llévala a un buen sitio, a ${distanciasDeFundar().campamentos} o más de cualquier campamento y de otras plazas, y funda. El círculo te dice si allí se puede.`
+      ? `Llévala a un buen sitio, a ${distanciasDeFundar().campamentos} o más de cualquier campamento y de otras plazas, y funda. El letrero te dice si allí se puede.`
       : 'Tu ejército lleva la caravana: funda su Líder, donde esté la columna.', lider ? { etiqueta: 'Elegir dónde fundar', accion: { tipo: 'fundar' } } : undefined);
   }
 

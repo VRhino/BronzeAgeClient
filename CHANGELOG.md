@@ -3,6 +3,20 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.124] — 2026-12-24 · La tierra tiene forma
+
+Novedades:
+- Las fronteras siguen el terreno: corren por el llano y se frenan en montes, bosques y ríos. Las que habéis visto se recuerdan aunque estéis lejos.
+- El sitio de una aldea o de una atalaya se elige en el mapa. Una línea dorada marca dónde cabe, y al tocar un punto una carta dice si vale, por qué, y lo que daría.
+- La tercera aldea va en la tierra que gana la ciudad con el nivel 2, la cuarta en la del nivel 3, y así.
+- Las atalayas, los fuertes y las ciudadelas empujan la frontera, también dentro de la tierra de otra Facción. Antes de marcarlos ves a rayas la tierra que ganaríais.
+- Al fundar ves la forma de la tierra con la que nacería la ciudad.
+- Si otra Facción marca una avanzada que os quitaría tierra, os llega un aviso.
+- Si nadie de una Facción entra en el juego en diez días, sus ciudades quedan abandonadas. El mapa las enseña apagadas y dice cuándo pierden un nivel o caen en ruinas.
+- Un pueblo saqueado sigue trabajando, pero durante 12 horas no vigila ni sujeta la frontera. Su carta dice cuánto le queda.
+
+- Contrato del motor 3a1abde (partida nueva): `base_por_nivel`, `abandonada_desde_ms`, `pierde_nivel_en_ms`, `sin_sujetar_hasta_ms` y la zona de las plazas conocidas; petición `pedir_frontera` y respuesta `frontera_prevista`; hecho `zona.avanzada_rival`. Nuevos `mapa/sitio.ts` y `ui/elegirSitio.ts`; fuera `mundo/zonasRecordadas.ts`. Guía: dónde va cada aldea y la frontera, con tres capturas.
+
 ## [0.271.123] — 2026-12-24 · Cinco decisiones
 
 Novedades:
