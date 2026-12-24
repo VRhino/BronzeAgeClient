@@ -22,6 +22,7 @@
 .cerco-pago > .dibujo { width: 40px; height: 36px; }
 .cerco-pago > span { flex: 1; min-width: 0; }
 .cerco-pago b { display: block; font: 700 18px/1.1 var(--fuente-titulo); }
+.cerco-pago s { font-size: 0.82em; font-weight: 500; opacity: 0.6; }
 .cerco-pago u, .cerco-alm u { display: block; height: 8px; margin: 4px 0; border-radius: 4px; background: #5a241230; overflow: hidden; }
 .cerco-pago u i, .cerco-alm u i { display: block; height: 100%; background: #5f8a35; }
 .cerco-pago small { font-size: 12.5px; }
@@ -41,6 +42,7 @@
 .cerco-asta > * { position: absolute; left: 50%; top: 4px; transform: translateX(-50%); }
 .cerco-peso { display: flex; align-items: center; gap: 3px; font: 700 15px var(--fuente-titulo); }
 .cerco-peso .dibujo { width: 20px; height: 18px; }
+.cerco-suya { margin-top: 3px; padding: 3px 9px; border-radius: 9px; font-size: 13px; font-weight: 600; line-height: 1.2; color: #fff0cc; background: #8a3a1e; }
 .cerco-est .lacrado { width: auto; height: auto; margin-top: 4px; padding: 5px 11px; border-radius: 12px; transform: rotate(-3deg); }
 .cerco-est .lacrado b { max-width: none; }
 
@@ -74,7 +76,7 @@
 .cerco-carro { display: flex; flex-wrap: wrap; gap: 10px; padding: 0 14px 4px; }
 .losa :is(.cerco-carro, .cerco-guarda) button { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 3px; padding: 9px 6px; text-align: center; font-size: 12.5px; line-height: 1.2; background: var(--barro-claro); box-shadow: 0 0 0 1px #8a5a34; }
 .losa :is(.cerco-carro, .cerco-guarda) button:enabled:hover { background: #fff3d0; box-shadow: 0 0 0 3px #c99a35; }
-.losa .cerco-carro button:disabled { opacity: 0.6; cursor: default; }
+.losa .cerco-carro button:disabled { opacity: 0.6; }
 .losa .cerco-carro button { flex: 1 1 104px; max-width: 150px; }
 .cerco-carro .dibujo { width: 40px; height: 36px; }
 .cerco-carro b { font: 700 17px var(--fuente-titulo); }
@@ -121,8 +123,7 @@
 .cerco-hora .dibujo { width: 40px; height: 36px; }
 .cerco-hora > span b { font: 700 22px var(--fuente-titulo); color: #2a1206; }
 .cerco-horas { display: grid; grid-template-columns: repeat(6, 1fr); gap: 7px; padding: 0 14px 12px; }
-.losa .cerco-horas button { min-height: 46px; font: 700 15px var(--fuente-titulo); background: var(--barro-claro); box-shadow: 0 0 0 1px #8a5a34; }
-.losa .cerco-horas button:disabled { cursor: default; }
+.losa .cerco-horas button { min-height: 46px; text-align: center; font: 700 15px var(--fuente-titulo); background: var(--barro-claro); box-shadow: 0 0 0 1px #8a5a34; }
 .losa .cerco-horas [aria-pressed="true"] { background: radial-gradient(#fff3d0, #f6c94f); box-shadow: 0 0 0 3px #b0301d; }
 
 /* ---- en el mundo y en la plaza ---- */
@@ -130,7 +131,7 @@
 .cerco-linea .dibujo { flex: none; width: 28px; height: 25px; }
 .cerco-dentro { display: flex; align-items: flex-end; padding: 6px 0; }
 .cerco-dentro > b { margin-left: 8px; font: 700 16px var(--fuente-titulo); }
-.ciudad-screen:has(> .asent-cuerpo > .pz-losa:not([hidden])) :is(.asent-izq, .misiones-rastreador) { visibility: hidden; }
+.ciudad-screen:has(> .asent-cuerpo > .pz-losa:not([hidden])) .asent-izq { visibility: hidden; }
 .ciudad-screen .asent-ocupacion:has([data-ver-cerco]) strong { display: block; }
 .ciudad-screen .asent-ocupacion .acto { flex: none; min-height: 36px; }
 body:has(:is(.pz-losa, .puerta-losa):not([hidden])) .chat-raiz { display: none; }
@@ -138,8 +139,9 @@ body:has(:is(.pz-losa, .puerta-losa):not([hidden])) .chat-raiz { display: none; 
   /* dentro del campamento, el chat deja sitio a la puerta */
   body:has(.mundo-screen > .pz-salir:not([hidden])) .chat-raiz { --chat-izq: 190px; }
   body:has(.mundo-screen > .pz-salir:not([hidden])) .chat-raiz.abierto { --chat-izq: 16px; --chat-abajo: 146px; }
+  body:has(.mundo-screen > .pz-salir:not([hidden])):has(.chat-raiz.abierto) .mu-izq { max-height: calc(100% - 510px); }
   .ciudad-screen:has(.pz-losa:not([hidden])) .pz-barra { left: 596px; transform: none; max-width: none; }
-  .ciudad-screen:has(.pz-losa:not([hidden])) .pz-medidores { display: none; }
+  .ciudad-screen:has(.pz-losa:not([hidden])) .pz-medidores:not(:only-child) { display: none; }
 }
 @media (max-width: 1399px) {
   .mundo-screen.con-ventana:has(> .pz-salir:not([hidden])) .pz-barra { visibility: hidden; }
@@ -164,6 +166,12 @@ body:has(:is(.pz-losa, .puerta-losa):not([hidden])) .chat-raiz { display: none; 
 .cerco-cartas.dos { grid-template-columns: repeat(2, minmax(0, 330px)); justify-content: center; }
 .cerco-cartas article { display: flex; flex-direction: column; align-items: center; padding: 14px 12px 12px; background: var(--barro-claro); box-shadow: 0 0 0 2px #8a5a34, inset 0 0 0 5px #fff3d0; }
 .cerco-cartas article > .dibujo { width: 104px; height: 92px; }
+.cerco-baja { display: flex; align-items: center; justify-content: center; gap: 6px; }
+.cerco-baja .dibujo { width: 94px; height: 92px; }
+.cerco-baja > svg:not(.dibujo) { flex: none; width: 34px; height: 24px; fill: #c8372b; stroke: #1a1008; stroke-width: 2.5; stroke-linejoin: round; }
+.cerco-cayo { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 20px; padding: 14px 16px 10px; }
+.cerco-cayo > .dibujo { width: 104px; height: 92px; }
+.cerco-cayo > b { font: 700 18px var(--fuente-titulo); }
 .cerco-cartas h3 { margin: 8px 0 6px; font: 700 19px/1.2 var(--fuente-titulo); color: #4a1c0e; text-align: center; }
 .cerco-cartas ul { flex: 1; width: 100%; list-style: none; margin: 0 0 12px; padding: 0; }
 .cerco-cartas li { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 7px 4px; box-sizing: border-box; border-bottom: 1px solid #5a241233; }
@@ -223,7 +231,9 @@ body:has(:is(.pz-losa, .puerta-losa):not([hidden])) .chat-raiz { display: none; 
   .cerco-cab .lacrado b { font-size: 12px; }
   .cerco-cartas { gap: 10px; padding: 9px; }
   .cerco-cartas article { padding: 8px; }
-  .cerco-cartas article > .dibujo { display: none; }
+  .cerco-cartas article > :is(.dibujo, .cerco-baja) { display: none; }
+  .cerco-cayo { padding: 6px 16px 4px; }
+  .cerco-cayo .dibujo { width: 62px; height: 60px; }
   .cerco-cartas h3 { margin: 0 0 2px; font-size: 15px; }
   .cerco-cartas li { min-height: 30px; padding: 3px 2px; font-size: 12.5px; line-height: 1.2; }
   .cerco-cartas ul { margin-bottom: 6px; }

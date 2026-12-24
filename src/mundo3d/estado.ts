@@ -13,8 +13,7 @@ import { HOLGURA_ARO, radioDeAlijo, radioDeAvanzada, radioDeBandidos, radioDeBat
 import type { TropaDeColumna } from './figuras';
 import type { Emblema, EstadoPlaza } from './maquetas';
 import { circulo, suavizarCamino } from './lineas';
-import { partirFronteras, sentidoDe, type Contornos, type ZonaDeFaccion } from '../mundo/fronteras';
-import { zonasDeLoRecordado } from '../mundo/zonasRecordadas';
+import { partirFronteras, sentidoDe, zonasConocidas, type Contornos, type ZonaDeFaccion } from '../mundo/fronteras';
 import { etiquetasDeFundar, etiquetasDesdeProyeccion, type EtiquetaEnVista } from './carteles';
 
 type Punto = { x: number; y: number };
@@ -69,16 +68,18 @@ export interface CaravanaEnVista { id: string; posicion: Punto; ruta: Punto[]; f
 export interface AedaEnVista { id: string; posicion: Punto }
 /** Una Mirada de taberna (Doc 5.12.10): abierta, su círculo; caducada, un anillo discontinuo mientras la zona sigue vedada. */
 export interface MiradaEnVista { id: string; centro: Punto; radio: number; abierta: boolean; minutos: number }
-/** La vista previa de fundar alrededor de la columna: la zona con que nacería, dónde cabría una aldea y las parcelas de bosque. */
+/** Un círculo donde no se funda: el de un campamento de mercenarios, el de una plaza, el de lo demás que construye otra Facción o el de unas ruinas sin dueño. */
+export interface Prohibido { centro: Punto; radio: number; de: 'campamento' | 'plaza' | 'ajeno' | 'ruinas' }
+/** La vista previa de fundar alrededor de la columna: la tierra con que nacería, dónde cabría una aldea y las parcelas de bosque. */
 export interface FundacionEnVista {
   centro: Punto;
-  radio: number;
+  tierra: Contornos;
   sitios: SitiosDeAldea | null;
   parcelas: { centro: Punto; estado: 'libre' | 'ocupada' | 'ajena' }[];
   /** ¿Se puede fundar en el centro? El aro sale verde o rojo (`ui/sitioDeFundacion.ts`). */
   valido: boolean;
   /** Los círculos cercanos donde no se funda, en rojo. */
-  prohibidos: { centro: Punto; radio: number; de: 'campamento' | 'plaza' }[];
+  prohibidos: Prohibido[];
   /** ¿Se enseñan los yacimientos de alrededor? */
   nodos: boolean;
   /** Dónde se puede fundar alrededor, en una rejilla de 1 u. */
@@ -159,11 +160,11 @@ export interface EstadoVista {
 /** Los radios de visión del servidor (`Movimiento_Ejercitos.VISION`): el héroe solo y la columna con soldados. */
 export interface RadiosDeVision { solo: number; ejercito: number }
 
-/** Las cifras del servidor que hacen falta para pintar: la visión, el radio con que nace una zona (`reglas.territorio.radio_inicial`) y el
+/** Las cifras del servidor que hacen falta para pintar: la visión, los techos de la zona por nivel (`reglas.territorio.techos`) y el
  * anillo de protección de los campamentos de mercenarios (`MERCENARIOS.radioProteccion`). */
-export interface ReglasDeVista { vision: RadiosDeVision; radioZonaInicial: number; radioProteccion: number }
+export interface ReglasDeVista { vision: RadiosDeVision; techos: number[]; radioProteccion: number }
 
-/** La ciudad del juego, respecto al radio de su zona (`Economia_Construccion`). */
+/** La ciudad del juego, respecto al techo de su zona (`Economia_Construccion`). */
 const FRACCION_CIUDAD = 0.1;
 /** Anchura de las rayas, en u: caminos por escalón (sendero, camino de tierra), fronteras, la zona propia y el anillo de los mercenarios. Más
  * gruesas que en la realidad para que se lean desde la cámara de juego. De un camino es la cinta entera: lo que se ve es algo menos, que sus
@@ -346,13 +347,6 @@ export function dondeEstaLaSeleccion(p: ProyeccionJugador, sel: { tipo: string; 
   return en(c?.posicionActual, 0.7);
 }
 
-/** El radio de una zona a partir de su contorno: hasta su punto más lejano (el contorno está recortado contra los vecinos, pero no por fuera). */
-function radioDelContorno(centro: Punto, zona: Contornos): number {
-  let r = 0;
-  for (const c of zona) for (const q of c) r = Math.max(r, Math.hypot(q.x - centro.x, q.y - centro.y));
-  return r;
-}
-
 /** Las rayas de las zonas de influencia, fusionadas por Facción: la frontera segmentada por fuera (la de `miFaccion` no, si ya la traza su
  * zona fusionada) y una línea tenue entre provincias (las tuyas, encima de la niebla). */
 export function trazosDeFronteras(zonas: readonly (ZonaDeFaccion & { recordada: boolean })[], color: (faccionId: string) => string, miFaccion: string | null | undefined, conZonaPropia: boolean): TrazoEnVista[] {
@@ -397,7 +391,7 @@ export function mundoDesdeProyeccion(p: ProyeccionJugador, reglas: ReglasDeVista
   const colorDeMadre = (madreId: string, propio: boolean) => (propio ? color(p.faccionId) : color(p.asentamientosAvistados?.find((a) => a.id === madreId)?.faccionId));
   const plazas: PlazaEnVista[] = [];
   const trazos: TrazoEnVista[] = [];
-  // bajo la niebla: caminos y fronteras, de lo que se ve (su silueta real) y de lo que se recuerda (su disco recortado por los vecinos)
+  // bajo la niebla: caminos y fronteras, de lo que se ve y de lo que se recuerda
   const anclas = anclasDe([
     ...(p.asentamientosAvistados ?? []).map((a) => a.posicion), ...(p.asentamientosConocidos ?? []).map((c) => c.posicion),
     ...(p.pueblos ?? []).map((x) => x.posicion), ...(p.campamentosMercenarios ?? []).map((c) => c.posicion),
@@ -413,21 +407,14 @@ export function mundoDesdeProyeccion(p: ProyeccionJugador, reglas: ReglasDeVista
   // Las zonas de una misma Facción, fusionadas (`mundo/fronteras.ts`): frontera por fuera y una línea tenue entre sus provincias. La frontera
   // exterior de lo tuyo la traza la zona fusionada, encima; de ti solo salen aquí las líneas entre provincias, también encima.
   const conZonaPropia = (p.zonasFusionadas ?? []).some((z) => z.faccionId === p.faccionId && z.contornos.length > 0);
-  const zonas: (ZonaDeFaccion & { recordada: boolean })[] = [];
+  const radioCiudad = (nivel = 1): number => reglas.techos[Math.min(nivel, reglas.techos.length) - 1]! * FRACCION_CIUDAD;
   for (const a of p.asentamientosAvistados ?? []) {
-    const zona = a.zona ?? [], radioZona = zona.length ? radioDelContorno(a.posicion, zona) : reglas.radioZonaInicial;
-    plazas.push({ id: a.id, posicion: a.posicion, radioCiudad: radioZona * FRACCION_CIUDAD, color: color(a.faccionId), emblema: emblema(a.faccionId), recordada: false, nivel: a.nivel ?? 1, muralla: a.tieneMuralla, estado: estadoDePlaza(a) });
-    if (zona.length) zonas.push({ faccionId: a.faccionId || `sin-${a.id}`, contornos: zona, recordada: false });
+    plazas.push({ id: a.id, posicion: a.posicion, radioCiudad: radioCiudad(a.nivel), color: color(a.faccionId), emblema: emblema(a.faccionId), recordada: false, nivel: a.nivel ?? 1, muralla: a.tieneMuralla, estado: estadoDePlaza(a) });
   }
-  // lo que solo se recuerda: el disco de su radio recortado por los de otras Facciones que se conocen, como lo recorta el motor
-  // (`zonasRecordadas.ts`); con el trazo de lo que se ve
-  const recordadas = zonasDeLoRecordado(p.asentamientosAvistados, p.asentamientosConocidos, [...(p.asentamientos ?? []), ...(p.plazasPropias ?? [])]);
   for (const c of p.asentamientosConocidos ?? []) {
-    const radioZona = c.radioPotencial ?? reglas.radioZonaInicial, zona = recordadas.get(c.asentamientoId);
-    plazas.push({ id: c.asentamientoId, posicion: c.posicion, radioCiudad: radioZona * FRACCION_CIUDAD, color: color(c.faccionId), emblema: emblema(c.faccionId), recordada: true, nivel: c.nivel ?? 1 });
-    if (zona) zonas.push({ faccionId: c.faccionId || `sin-${c.asentamientoId}`, contornos: [zona], recordada: false });
+    plazas.push({ id: c.asentamientoId, posicion: c.posicion, radioCiudad: radioCiudad(c.nivel), color: color(c.faccionId), emblema: emblema(c.faccionId), recordada: true, nivel: c.nivel ?? 1 });
   }
-  trazos.push(...trazosDeFronteras(zonas, color, p.faccionId, conZonaPropia));
+  trazos.push(...trazosDeFronteras(zonasConocidas(p).map((z) => ({ ...z, recordada: false })), color, p.faccionId, conZonaPropia));
   // encima: la zona propia y el anillo de protección de los campamentos de mercenarios
   for (const z of p.zonasFusionadas ?? []) for (const c of z.contornos) if (c.length >= 3) trazos.push({ puntos: [...c, c[0]!], ancho: ANCHOS.zona, color: color(z.faccionId), bajoNiebla: false, tipo: 'zona', haciaDentro: sentidoDe(z.contornos) });
   const campamentos = (p.campamentosMercenarios ?? []).map((c) => ({ id: c.id, posicion: c.posicion, radioProteccion: reglas.radioProteccion }));

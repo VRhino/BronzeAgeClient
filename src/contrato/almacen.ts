@@ -72,7 +72,6 @@ export function identidad(c: Cuerpo): [TipoEntidad, string] {
     case 'escuadron': return [TipoEntidad.ESCUADRON, c.value.id];
     case 'caravana': return [TipoEntidad.CARAVANA, c.value.id];
     case 'convocatoria': return [TipoEntidad.CONVOCATORIA, c.value.id];
-    case 'acuerdoTrueque': return [TipoEntidad.ACUERDO_TRUEQUE, c.value.id];
     case 'ordenMercado': return [TipoEntidad.ORDEN_MERCADO, c.value.id];
     case 'batalla': return [TipoEntidad.BATALLA, c.value.id];
     case 'relacion': return [TipoEntidad.RELACION_POLITICA, c.value.id];

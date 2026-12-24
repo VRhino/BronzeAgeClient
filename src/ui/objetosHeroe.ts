@@ -6,19 +6,17 @@
 //    ajena), un pueblo o un campamento y sin ninguna escuadra en batalla (D2); `guardarObjeto` y `sacarObjeto { casilla, cantidad }` solo dentro de
 //    la residencia (D22). Regla de interfaz: cada acción sale solo donde se puede, y con la mochila llena no se ofrece nada que mande una pieza a ella.
 // Las cifras de cada pieza salen de su ficha (`OBJETOS`) o, si es forjada, de sus `estadisticas`, ya por su calidad. Aquí no se copia ninguna cifra.
-import type { ProyeccionJugador } from '../apiCliente';
+import { bloqueDeDatos, type ProyeccionJugador } from '../apiCliente';
 import type { Escuadron, HeroeProyectado, ItemInstancia, SlotEquipo } from '../tiposDominio';
-import { catalogoDeObjetos, clasesDeHeroe, fichaDeObjeto, nombreDeClase, NOMBRE_DE_ATRIBUTO, type AtributoDeClase, type CombateDeObjeto, type FichaObjeto, type PorTipoDeGolpe } from './clasesHeroe';
+import { catalogoDeObjetos, clasesDeHeroe, fichaDeObjeto, type AtributoDeClase, type CombateDeObjeto, type FichaObjeto, type PorTipoDeGolpe } from './clasesHeroe';
 import { claveDeRareza } from './fichaCombate';
+import { cuantos } from './piezas';
 
-type Escapar = (valor: string) => string;
 export type DondeObjeto = 'mochila' | 'almacen';
 
 /** Los siete huecos, en el orden de la pantalla. */
 export const HUECOS: readonly [SlotEquipo, string][] = [['arma', 'Arma'], ['casco', 'Casco'], ['torso', 'Torso'], ['guantes', 'Guantes'], ['pantalones', 'Pantalones'], ['botas', 'Botas'], ['montura', 'Montura']];
-export const ICONO_HUECO: Record<SlotEquipo, string> = { arma: '⚔️', casco: '⛑️', torso: '🥋', guantes: '🧤', pantalones: '👖', botas: '🥾', montura: '🐎' };
 const ATRIBUTOS: readonly AtributoDeClase[] = ['fuerza', 'destreza', 'armadura', 'vitalidad'];
-const GOLPES: readonly [keyof PorTipoDeGolpe, string, string][] = [['perforante', 'Perforante', 'Perf.'], ['cortante', 'Cortante', 'Cort.'], ['contundente', 'Contundente', 'Cont.']];
 
 // ── Lo que dice el catálogo ──
 
@@ -27,19 +25,6 @@ export const piezasDe = (h: HeroeProyectado, donde: DondeObjeto): ItemInstancia[
 /** Casillas libres en la mochila o en el almacén. */
 export const libresEn = (h: HeroeProyectado, donde: DondeObjeto): number => Math.max(0, casillasDe(donde) - piezasDe(h, donde).length);
 export const nombreDeObjeto = (id: string): string => fichaDeObjeto(id)?.nombre ?? id.replace(/_/g, ' ');
-
-/** El icono de una pieza por su ficha: el del hueco en lo que se pone; el plano, el crisol, las medallas y el cofre, el suyo. */
-export function iconoDeObjeto(id: string): string {
-  const f = fichaDeObjeto(id);
-  if (f?.hueco && f.hueco in ICONO_HUECO) return ICONO_HUECO[f.hueco as SlotEquipo];
-  if (id === 'crisol') return '🏺';
-  if (id.startsWith('plano_')) return '📜';
-  if (id.startsWith('medalla_tropa')) return '🎖️';
-  if (id.startsWith('medalla_heroe')) return '🏅';
-  if (id.startsWith('cofre')) return '🧰';
-  if (f?.tipo === 'vale') return '🎫';
-  return f?.tipo === 'consumible' ? '✨' : '📦';
-}
 
 /** Las cifras de una pieza: las de su ficha o, si es forjada, las suyas (`estadisticas`, ya por la calidad). */
 export function cifrasDe(item: Pick<ItemInstancia, 'itemDefinitionId' | 'estadisticas'>): CombateDeObjeto {
@@ -57,22 +42,19 @@ export function cifrasDe(item: Pick<ItemInstancia, 'itemDefinitionId' | 'estadis
   };
 }
 
+export const minutosDeMedalla = (): number => bloqueDeDatos<{ medallaMinutos: number }>('HEROE')?.medallaMinutos ?? 120;
+export const horasDeMedalla = (): string => cuantos(minutosDeMedalla() / 60, 'hora');
+/** Las medallas del héroe de la mochila, de la que menos da a la que más, cada una en su casilla. */
+export const medallasDeHeroe = (h: HeroeProyectado): { item: ItemInstancia; pct: number }[] =>
+  h.inventario.flatMap((item) => { const pct = fichaDeObjeto(item.itemDefinitionId)?.efecto?.experienciaHeroePct; return pct ? [{ item, pct }] : []; }).sort((a, b) => a.pct - b.pct);
+
 /** Lo que hace un consumible, en una línea. */
 export function textoDeEfecto(f: FichaObjeto): string {
   const x = f.efecto;
   if (x?.experienciaTropa) return `Da ${x.experienciaTropa} de experiencia a una escuadra tuya que no esté en el nivel 10.`;
-  if (x?.experienciaHeroePct) return `Da a tu héroe el ${x.experienciaHeroePct}\u00a0% de lo que pide su nivel para subir.`;
+  if (x?.experienciaHeroePct) return `Un ${x.experienciaHeroePct}\u00a0% más de experiencia en cada batalla, durante ${horasDeMedalla()} de juego. Solo puedes llevar una.`;
   if (x?.monturaDe?.length) return `Una montura: ${x.monturaDe.map((m) => `${nombreDeObjeto(m.objeto)} (${Math.round(m.probabilidad * 100)}\u00a0%)`).join(', ')}. Va a la mochila; si no cabe, al almacén de objetos.`;
   return '';
-}
-
-/** Qué es la pieza, en una línea: «Arma de la clase Dagas», «Armadura media para el torso», «Montura», «Material de la forja», «Consumible». */
-export function textoDeTipo(f: FichaObjeto): string {
-  if (f.tipo === 'arma') return `Arma · clase ${nombreDeClase(f.clase ?? '')}`;
-  if (f.tipo === 'armadura') return `Armadura ${f.tipoArmadura ?? ''} · ${HUECOS.find(([h]) => h === f.hueco)?.[1].toLowerCase() ?? f.hueco}`;
-  if (f.tipo === 'montura') return 'Montura';
-  if (f.tipo === 'material') return 'Material de la forja';
-  return 'Consumible';
 }
 
 // ── Dónde se puede ──
@@ -97,17 +79,19 @@ function pesosDeLaClase(h: HeroeProyectado): string[] {
   return clasesDeHeroe()?.find((c) => c.id === clase)?.armaduras ?? [];
 }
 
+/** Las armaduras puestas que no admite el arma de esa clase. */
+export function armadurasQueSobran(equipo: Partial<Record<SlotEquipo, { itemDefinitionId: string } | null>>, clase: string | undefined): SlotEquipo[] {
+  const admite = clasesDeHeroe()?.find((c) => c.id === clase)?.armaduras ?? [];
+  return (['casco', 'torso', 'guantes', 'pantalones', 'botas'] as const).filter((x) => {
+    const p = equipo[x];
+    const peso = p ? fichaDeObjeto(p.itemDefinitionId)?.tipoArmadura : undefined;
+    return p && peso && !admite.includes(peso);
+  });
+}
+
 /** Cuántas piezas volverían a la mochila al equipar esta: la que había en el hueco y, con un arma de otra clase, las armaduras que esa clase no admite. */
 export function vuelvenAlEquipar(h: HeroeProyectado, f: FichaObjeto): number {
-  if (f.tipo === 'arma') {
-    const admite = clasesDeHeroe()?.find((c) => c.id === f.clase)?.armaduras ?? [];
-    const fuera = (['casco', 'torso', 'guantes', 'pantalones', 'botas'] as const).filter((x) => {
-      const p = h.equipamiento[x];
-      const peso = p ? fichaDeObjeto(p.itemDefinitionId)?.tipoArmadura : undefined;
-      return p && peso && !admite.includes(peso);
-    });
-    return 1 + fuera.length;
-  }
+  if (f.tipo === 'arma') return 1 + armadurasQueSobran(h.equipamiento, f.clase).length;
   return f.hueco && h.equipamiento[f.hueco as SlotEquipo] ? 1 : 0;
 }
 
@@ -142,7 +126,7 @@ export function accionesDe(p: ProyeccionJugador, donde: DondeObjeto | 'equipo', 
     }
     if (lugar && f.tipo === 'consumible') {
       if (f.efecto?.experienciaTropa) { const escuadras = escuadrasParaMedalla(h); if (escuadras.length) r.push({ accion: 'usar', casilla: item.casillaInventario, escuadras }); }
-      else r.push({ accion: 'usar', casilla: item.casillaInventario });
+      else if (!f.efecto?.experienciaHeroePct || !h.medalla) r.push({ accion: 'usar', casilla: item.casillaInventario });
     }
     const cabe = libresEn(h, 'almacen') >= 1 || (f.apilable && (h.almacenObjetos ?? []).some((x) => x.itemDefinitionId === item.itemDefinitionId));
     if (residencia && cabe) r.push({ accion: 'guardar', casilla: item.casillaInventario, cantidad: item.cantidad });
@@ -161,30 +145,6 @@ export const rarezaDeObjeto = (id: string): string => { const t = fichaDeObjeto(
 export function noSePuedePoner(h: HeroeProyectado, id: string): boolean {
   const f = fichaDeObjeto(id);
   return !!f && f.tipo === 'armadura' && !!f.tipoArmadura && !pesosDeLaClase(h).includes(f.tipoArmadura);
-}
-
-const num = (n: number): string => (Number.isInteger(n) ? String(n) : String(+n.toFixed(2)).replace('.', ','));
-/** Las cifras de una pieza en filas: atributos, la terna de daño, penetración o defensa, la salud; o lo de la montura. */
-function htmlCifras(c: CombateDeObjeto): string {
-  const filas: string[] = [];
-  const atr = ATRIBUTOS.filter((a) => c.atributos?.[a]).map((a) => `${NOMBRE_DE_ATRIBUTO[a]} +${num(c.atributos![a]!)}`);
-  if (atr.length) filas.push(`<p class="obj-atributos">${atr.join(' · ')}</p>`);
-  const tabla = (['dano', 'penetracion', 'defensa'] as const).filter((k) => c[k]).map((k) => `<tr><th scope="row">${k === 'dano' ? 'Daño' : k === 'penetracion' ? 'Penetración' : 'Defensa'}</th>${GOLPES.map(([g]) => `<td>${c[k]![g] ? num(c[k]![g]) : '·'}</td>`).join('')}</tr>`).join('');
-  if (tabla) filas.push(`<table class="ta-combate obj-tabla"><thead><tr><td></td>${GOLPES.map(([, n, corto]) => `<th scope="col" title="${n}"><abbr title="${n}">${corto}</abbr></th>`).join('')}</tr></thead><tbody>${tabla}</tbody></table>`);
-  const sueltas = [c.salud ? `Salud ${num(c.salud)}` : '', c.vida ? `Vida ${num(c.vida)}` : '', c.trote ? `Trote ${num(c.trote)}` : '', c.galope ? `Galope ${num(c.galope)}` : '', c.aguante ? `Aguante ${num(c.aguante)}` : ''].filter(Boolean);
-  if (sueltas.length) filas.push(`<p class="obj-atributos">${sueltas.join(' · ')}</p>`);
-  return filas.join('');
-}
-
-/** La ficha de una pieza suelta, `nota` va entre la cabecera y las cifras y `pie` (precio, botones) al final.
- * La usan el héroe ajeno y los mercenarios. */
-export function htmlFichaDePieza(item: Pick<ItemInstancia, 'itemDefinitionId' | 'estadisticas'> & { cantidad?: number }, e: Escapar, nota = '', pie = ''): string {
-  const f = fichaDeObjeto(item.itemDefinitionId);
-  if (!f) return '';
-  const metal = f.metal && f.metal !== 'inicio' ? ` · ${e(f.metal.replace(/_/g, ' '))}` : '';
-  const efecto = f.tipo === 'consumible' ? `<p>${e(textoDeEfecto(f))}</p>` : f.tipo === 'vale' ? '<p>Paga entera la firma de un contrato de mercenario de los días de su nombre: lo eliges en «Pagar con» al contratar. No se usa ni se vende.</p>' : f.tipo === 'material' ? `<p>${f.id === 'crisol' ? 'Se gasta al forjar: cada receta pide sus crisoles.' : `Se gasta al forjar una pieza de tier ${e(String(f.tier ?? f.id.replace('plano_', '')))}.`}</p>` : '';
-  return `<section class="obj-col obj-ficha ${rarezaDeObjeto(f.id)}"><div class="obj-ficha-cab"><i aria-hidden="true">${iconoDeObjeto(f.id)}</i><div><h4>${e(f.nombre)}${(item.cantidad ?? 1) > 1 ? ` ×${item.cantidad}` : ''}</h4><small>${e(textoDeTipo(f))}${metal}</small></div></div>
-    ${nota}${htmlCifras(cifrasDe(item))}${efecto}${pie}</section>`;
 }
 
 // ── Avisos ──
@@ -206,7 +166,8 @@ export function textoDeBotinDeObjetos(payload: Record<string, unknown>): string 
 
 /** El aviso de `heroe.objeto_usado { objeto, escuadra?, montura?, destino? }`. */
 export function textoDeObjetoUsado(payload: Record<string, unknown>, escuadras: readonly Escuadron[]): string {
-  const objeto = nombreDeObjeto(String(payload.objeto ?? ''));
+  const objeto = nombreDeObjeto(String(payload.objeto ?? '')), pct = fichaDeObjeto(String(payload.objeto))?.efecto?.experienciaHeroePct;
+  if (pct) return `Llevas una medalla: un ${pct}\u00a0% más de experiencia en cada batalla, durante ${horasDeMedalla()} de juego.`;
   if (payload.montura) {
     const destino = payload.destino === 'almacen' ? 'va a tu almacén de objetos (la mochila estaba llena)' : payload.destino === 'perdido' ? 'se pierde: no cabía en la mochila ni en el almacén' : 'va a tu mochila';
     return `Abres el ${objeto}: sale un ${nombreDeObjeto(String(payload.montura))}, que ${destino}.`;
@@ -218,6 +179,3 @@ export function textoDeObjetoUsado(payload: Record<string, unknown>, escuadras: 
   }
   return `Usas la ${objeto}.`;
 }
-
-/** Para las recompensas de misión de tipo `objeto`: su nombre y su icono. */
-export const premioDeObjeto = (id: string): { icono: string; nombre: string } => ({ icono: iconoDeObjeto(id), nombre: nombreDeObjeto(id) });

@@ -1,8 +1,7 @@
 // Tu base › Hazañas: lo que has hecho, tus combates desde que entraste y las plazas que conoces por dentro.
 import type { ProyeccionJugador } from '../apiCliente';
 import { dibujoA, figura } from '../dibujos/dibujos';
-import { EDIFICIO_NOMBRE, faccionColor } from '../paletas';
-import type { InformePlaza } from '../tiposDominio';
+import { faccionColor } from '../paletas';
 import { historialDeAvisos } from './avisos';
 import { nombrePlaza, plaza, type ContextoBase, type PestanaDeBase } from './baseComun';
 import { barra, monedas } from './casillaObjeto';
@@ -10,10 +9,10 @@ import { cupoDeBandidos } from './cupoBandidos';
 import { nombreDeTropa } from './ejercitos';
 import { textoEnTiempoReal } from './estadoCliente';
 import type { InformeDeCombate } from './informeCombate';
+import { hace, htmlInformeDePlaza } from './informePlaza';
 import { miles } from './juegoVisual';
-import { hace, planoDeInforme } from './panelIntel';
 import { acto, cinta, cuantos, dato, datos, escapar, lacre, letrero } from './piezas';
-import { alTocar, enPuntos, precio } from './ventanaPlaza';
+import { alTocar, precio } from './ventanaPlaza';
 
 /** Lo que se mira: un combate (`c:` y su versión), el recuerdo de una plaza (`r:` y su id) o un informe comprado (`i:` y su id). */
 let mirado: string | null = null;
@@ -80,20 +79,10 @@ function fichaDeRecuerdo(p: ProyeccionJugador, id: string): string {
     ${Object.keys(guardaba).length ? `<h4 class="bp-h4">En su almacén había</h4><div class="bp-lin">${precio(null, guardaba)}</div>` : '<p class="vp-pista">Su almacén estaba vacío.</p>'}${irAlMapa(p, id)}`;
 }
 
-function fichaDeInforme(p: ProyeccionJugador, i: InformePlaza): string {
-  const sumar = <T>(xs: T[], clave: (x: T) => string, n: (x: T) => number): [string, number][] => [...xs.reduce((m, x) => m.set(clave(x), (m.get(clave(x)) ?? 0) + n(x)), new Map<string, number>())];
-  const tropas = sumar(i.guarnicion, (g) => g.tropaId, (g) => g.cantidad), edificios = sumar(i.edificios, (x) => x.tipo, () => 1), faccion = p.facciones.find((f) => f.id === i.faccionId) ?? p.directorioFacciones?.find((f) => f.id === i.faccionId);
-  return `<div class="bp-fc">${dibujoA(`ciudad${Math.max(1, Math.min(5, i.nivel))}`, 70, faccionColor(i.faccionId, p.facciones))}<span><b>${escapar(i.nombre ?? i.asentamientoId)}</b>${faccion ? `<em>${escapar(faccion.nombre)}</em>` : ''}<small>Lo compraste en una taberna. ${cuando(p, i.conocidoEn)}: puede haber cambiado.</small></span></div>
-    ${datos(dato(String(i.nivel), 'nivel'), dato(String(i.heroesIds.length), i.heroesIds.length === 1 ? 'héroe dentro' : 'héroes dentro'), dato(miles(tropas.reduce((t, [, n]) => t + n, 0)), 'de guarnición'))}
-    ${tropas.length ? `<h4 class="bp-h4">Su guarnición</h4><div class="bp-aq">${tropas.map(([t, n]) => tropa(t, n)).join('')}</div>` : '<p class="vp-pista">No tenía guarnición.</p>'}
-    <h4 class="bp-h4">Sus murallas</h4>${i.recintos.length ? i.recintos.map((r) => { const hechas = Math.max(0, Math.min(r.celdas.length, r.avance + 1)), puertas = r.celdas.filter((c) => c.clase === 'puerta').length; return `<div class="bp-recinto">${dibujoA('defensa', 34)}${enPuntos(r.nivel, 5)}${barra(hechas / Math.max(1, r.celdas.length))}<small>${hechas < r.celdas.length ? `Levantada al ${Math.round((hechas / r.celdas.length) * 100)} %` : 'Entera'}, ${cuantos(puertas, 'puerta')}</small></div>`; }).join('') : '<p class="vp-pista">No tenía muralla.</p>'}
-    <h4 class="bp-h4">Sus edificios</h4><div class="bp-aq">${edificios.map(([t, n]) => `<span${letrero(EDIFICIO_NOMBRE[t] ?? t)} tabindex="0">${dibujoA(`e-${t}`, 40)}<small>${n}</small></span>`).join('')}</div>${planoDeInforme(i)}${irAlMapa(p, i.asentamientoId)}`;
-}
-
 function ficha(p: ProyeccionJugador): string | undefined {
   const [que, id] = [mirado?.[0], mirado?.slice(2) ?? ''];
   const combate = que === 'c' ? combates().find((x) => String(x.version) === id) : undefined, informe = que === 'i' ? p.informesPlaza.find((x) => x.asentamientoId === id) : undefined;
-  return (combate ? fichaDeCombate(combate) : informe ? fichaDeInforme(p, informe) : que === 'r' ? fichaDeRecuerdo(p, id) : '') || undefined;
+  return (combate ? fichaDeCombate(combate) : informe ? `${htmlInformeDePlaza(p, informe)}${irAlMapa(p, informe.asentamientoId)}` : que === 'r' ? fichaDeRecuerdo(p, id) : '') || undefined;
 }
 
 export const PESTANA_HAZANAS: PestanaDeBase = {

@@ -1,6 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { defineConfig, type Plugin } from 'vite';
+import { leerNovedades } from './src/ui/novedades';
 
 // A diferencia de `cliente/vite.config.ts`, SIN ningún alias `@motor/*` — es la prueba de que este proyecto
 // no depende del motor de ninguna forma. Ver README.md.
@@ -67,18 +68,10 @@ function mesaBatalla(): Plugin {
   };
 }
 
-/** Del CHANGELOG, solo lo que enseña la pantalla de acceso (`leerNovedades`, las tres primeras): la versión y la fecha de cada entrada y sus `Novedades:`.
+/** Del CHANGELOG, solo lo que enseña la pantalla de acceso (`leerNovedades`): la versión y la fecha de cada entrada y sus `Novedades:`.
  * El resto (notas técnicas, rutas, atajos) no viaja en el paquete del jugador. */
-export function recortarChangelog(md: string, n = 3): string {
-  const entradas = md.replace(/\r\n/g, '\n').split(/^## /m).slice(1).flatMap((e) => {
-    const lineas = e.split('\n'), i = lineas.findIndex((l) => l.trim() === 'Novedades:');
-    if (i < 0) return [];
-    const fin = lineas.findIndex((l, k) => k > i && !l.startsWith('- '));
-    // del título, solo la versión y la fecha
-    const titulo = /^\[[^\]]+\](?:\s*—\s*\d{4}-\d{2}-\d{2})?/.exec(lineas[0]!)?.[0] ?? lineas[0];
-    return [`## ${[titulo, ...lineas.slice(i, fin < 0 ? undefined : fin)].join('\n')}\n`];
-  });
-  return entradas.slice(0, n).join('\n');
+export function recortarChangelog(md: string): string {
+  return leerNovedades(md).map((v) => `## [${v.version}]${v.fecha ? ` — ${v.fecha}` : ''}\nNovedades:\n${v.vinetas.map((t) => `- ${t}`).join('\n')}\n`).join('\n');
 }
 
 function changelogDelJugador(): Plugin {

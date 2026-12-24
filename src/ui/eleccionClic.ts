@@ -9,7 +9,7 @@ import { esAldea, nombreDeAvanzada, nombreDeObra, nombreDePueblo } from './puebl
 import { dibujo } from '../dibujos/dibujos';
 import { dibujoDeBandidos } from './fichaMundo';
 import { cabecera, escapar } from './piezas';
-import { nombreDeCaravana } from './panelMercado';
+import { nombreDeCaravana } from './flotaLogica';
 import { escenaDelCampamento } from '../batalla/campo/bandidos';
 
 /** Lo que hay bajo el clic: qué se selecciona y adónde se marcha (opcional). */

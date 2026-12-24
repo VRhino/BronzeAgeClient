@@ -1,5 +1,5 @@
 // Los objetos del héroe dibujados: la casilla del color de su tier, su cabecera y sus cifras, que son las mismas en Tu base, la Armería y el Séquito. Su CSS, en `estilos/base.css`.
-import { dibujo, dibujoA, medidaDe } from '../dibujos/dibujos';
+import { dibujo, dibujoA, dibujoEn } from '../dibujos/dibujos';
 import type { ItemInstancia } from '../tiposDominio';
 import { fichaDeObjeto, nombreDeClase, NOMBRE_DE_ATRIBUTO, type AtributoDeClase, type FichaObjeto, type PorTipoDeGolpe } from './clasesHeroe';
 import { textoDeTier } from './fichaCombate';
@@ -14,8 +14,8 @@ const COLOR_DE_METAL: Record<string, string> = { cobre: '#dd7a40', hierro_tempra
 
 /** El dibujo de un objeto para un hueco de `alto`: el mismo para todos sus metales, con el color del suyo. */
 export function dibujoDeObjeto(id: string, alto: number): string {
-  const metal = fichaDeObjeto(id)?.metal ?? '', color = COLOR_DE_METAL[metal], d = `ob-${color ? id.replace(`_${metal}`, '') : id}`, [ancho, suAlto] = medidaDe(d);
-  return `<span class="bp-ob"${color ? ` style="--metal:${color}"` : ''}>${dibujoA(d, alto * Math.min(1, (1.12 * suAlto) / ancho))}</span>`;
+  const metal = fichaDeObjeto(id)?.metal ?? '', color = COLOR_DE_METAL[metal];
+  return `<span class="bp-ob"${color ? ` style="--metal:${color}"` : ''}>${dibujoEn(`ob-${color ? id.replace(`_${metal}`, '') : id}`, alto)}</span>`;
 }
 
 const tierDe = (id: string): number => fichaDeObjeto(id)?.tier ?? 0;

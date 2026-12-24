@@ -1,5 +1,5 @@
-// El minimapa de la batalla, arriba a la derecha: el terreno del área jugable (pintado una vez), los suministros y las banderas con lo que llevan tomado,
-// los carros de una caravana y sus círculos de llegada, los bloques y adónde mira la cámara. Un clic lleva la cámara allí. Girado como la cámara del principio: tu placa abajo y el enemigo arriba.
+// El minimapa de la batalla, redondo: el terreno del área jugable (pintado una vez), los suministros y las banderas con lo que llevan tomado,
+// los carros de una caravana y sus círculos de llegada, los bloques y el campo que ve la cámara. Un clic lleva la cámara allí. Girado como la cámara del principio: tu placa abajo y el enemigo arriba.
 import type { Relacion } from './estandarte';
 import type { BanderaVisto, BloqueVisto, CampoDeBatalla, CarroVisto, Lado, SuministroVisto } from '../../servidor-batalla/protocolo';
 import { ZONA, zonaDelCampo, type Campo } from './campo/generador';
@@ -27,12 +27,11 @@ export class Minimapa {
     return l === this.miLado ? AZUL : ROJO;
   }
 
-  /** `alClicar` recibe el punto del campo (m) en el que se hizo clic; `lado`, los píxeles del lienzo (el grande del Tab, 520). */
-  constructor(private readonly campo: Campo, alClicar: (p: { x: number; y: number }) => void, private readonly lado = 200) {
+  /** `alClicar` recibe el punto del campo (m) en el que se hizo clic; `lado`, su lado en la pantalla (px); el lienzo lleva el doble, para que se vea nítido. */
+  constructor(private readonly campo: Campo, alClicar: (p: { x: number; y: number }) => void, private readonly lado = 196) {
     const LADO_PX = lado;
     this.escala = LADO_PX / campo.jugable;
-    for (const c of [this.lienzo, this.fondo]) [c.width, c.height] = [LADO_PX, LADO_PX];
-    this.lienzo.style.cssText = `position:absolute;top:8px;right:8px;width:${LADO_PX}px;height:${LADO_PX}px;border:2px solid #0009;border-radius:4px;cursor:pointer`;
+    [this.fondo.width, this.fondo.height, this.lienzo.width, this.lienzo.height] = [LADO_PX, LADO_PX, 2 * LADO_PX, 2 * LADO_PX];
     this.pintarFondo();
     this.lienzo.onclick = (e) => {
       const r = this.lienzo.getBoundingClientRect();
@@ -61,17 +60,23 @@ export class Minimapa {
     return { x: u * c - v * s, y: u * s + v * c };
   }
 
-  private alLienzo(x: number, y: number) {
+  private girado(x: number, y: number) {
     const c = Math.cos(this.giro), s = Math.sin(this.giro);
     return { px: (x * c - y * s + this.campo.jugable / 2) * this.escala, py: (x * s + y * c + this.campo.jugable / 2) * this.escala };
+  }
+  /** Dónde se pinta algo: el mapa es redondo, y lo que cae en una esquina del campo sale en el borde. */
+  private alLienzo(x: number, y: number) {
+    const { px, py } = this.girado(x, y), m = this.lado / 2, k = Math.min(1, (m - 9) / Math.hypot(px - m, py - m));
+    return { px: m + (px - m) * k, py: m + (py - m) * k };
   }
 
   /** Cada cuadro: los suministros (un círculo del color de su dueño, gris si es de nadie, con un arco de lo tomado), las banderas (un aro del
    * color de su dueño con su bandera dentro, una estrella si es la base y gris y a rayas si está bloqueada, con el arco de lo tomado), los bloques (su
    * rectángulo, del color de quién lo lleva y blanco si está elegido, apagado si huye), los carros que siguen en el campo (un rombo del color de su dueño, borde amarillo si
-   * se disputa) y la cámara (una cruz blanca). */
-  pintar(bloques: BloqueVisto[], suministros: SuministroVisto[], banderas: BanderaVisto[], carros: CarroVisto[], elegidos: Set<string>, camara: { x: number; y: number }, relacion: (b: BloqueVisto) => Relacion): void {
+   * se disputa) y lo que ve la cámara (`visto`, sus cuatro esquinas en el suelo). */
+  pintar(bloques: BloqueVisto[], suministros: SuministroVisto[], banderas: BanderaVisto[], carros: CarroVisto[], elegidos: Set<string>, visto: { x: number; y: number }[], relacion: (b: BloqueVisto) => Relacion): void {
     const g = this.lienzo.getContext('2d')!;
+    g.setTransform(2, 0, 0, 2, 0, 0);
     g.drawImage(this.fondo, 0, 0);
     for (const s of suministros) {
       const { px, py } = this.alLienzo(s.x, s.y), r = Math.max(4, s.radio * this.escala);
@@ -169,14 +174,13 @@ export class Minimapa {
       g.strokeStyle = c.disputado ? '#ffd23f' : '#000';
       g.stroke();
     }
-    const { px, py } = this.alLienzo(camara.x, camara.y);
+    g.beginPath();
+    for (const p of visto) { const { px, py } = this.girado(p.x, p.y); g.lineTo(px, py); }
+    g.closePath();
+    g.fillStyle = '#ffffff1f';
+    g.fill();
     g.strokeStyle = '#fff';
     g.lineWidth = 1.5;
-    g.beginPath();
-    g.moveTo(px - 5, py);
-    g.lineTo(px + 5, py);
-    g.moveTo(px, py - 5);
-    g.lineTo(px, py + 5);
     g.stroke();
   }
 }

@@ -334,7 +334,7 @@ describe('el nivel 3', () => {
     const e = (id: string) => ({ id, lado: 'defensor', estado: 'firme' }) as BloqueVisto;
     expect(avisosDe([e('a')], [e('a'), e('b'), e('c')], 'atacante', '¡Emboscada!')).toEqual(['¡Emboscada!']);
     expect(avisosDe([], [e('a')], 'atacante', '¡Emboscada!')).toEqual([]);
-    expect(textoDelFin({ ganador: 'atacante', razon: 'carros_tomados', carros: [], escuadras: [] } as never, 'atacante', 0, true).detalle).toBe('El carro está a salvo. Caídos: 0.');
+    expect(textoDelFin({ ganador: 'atacante', razon: 'carros_tomados', carros: [], escuadras: [] } as never, 'atacante', true).detalle).toBe('El carro está a salvo.');
   });
 });
 
@@ -356,7 +356,7 @@ describe('el nivel 4', () => {
     g.estado = 'desbandada';
     expect(final(b)).toEqual({ ganador: 'atacante', razon: 'caudillo' });
     expect(resultadoDe(ticketDe('bandidos-4-caudillo'), create(BattleServerAssignmentSchema, { intentoAsignacionId: 'i' }), [], 'atacante', 'caudillo', [], 0, 1, 'v', []).razon).toBe(RazonVictoria.OBJETIVOS_CAPTURADOS);
-    expect(textoDelFin({ ganador: 'atacante', razon: 'caudillo', carros: [], escuadras: [] } as never, 'atacante', 0).detalle).toBe('El caudillo ha huido. Caídos: 0.');
+    expect(textoDelFin({ ganador: 'atacante', razon: 'caudillo', carros: [], escuadras: [] } as never, 'atacante').detalle).toBe('El caudillo ha huido.');
   });
 
   test('`sale`: a sus segundos sale andando hacia ti; a menos de 40 m, corriendo', () => {
@@ -540,7 +540,7 @@ describe('el nivel 5', () => {
     bandera(b, 'hoguera-2').dueno = bandera(b, 'hoguera-3').dueno = 'atacante';
     expect(final(b)).toEqual({ ganador: 'atacante', razon: 'hogueras' });
     expect(resultadoDe(ticketDe('bandidos-5-hogueras'), create(BattleServerAssignmentSchema, { intentoAsignacionId: 'i' }), [], 'atacante', 'hogueras', [], 0, 1, 'v', []).razon).toBe(RazonVictoria.OBJETIVOS_CAPTURADOS);
-    expect(textoDelFin({ ganador: 'atacante', razon: 'hogueras', carros: [], escuadras: [] } as never, 'atacante', 0).detalle).toBe('Has apagado las tres hogueras. Caídos: 0.');
+    expect(textoDelFin({ ganador: 'atacante', razon: 'hogueras', carros: [], escuadras: [] } as never, 'atacante').detalle).toBe('Has apagado las tres hogueras.');
   });
 
   test('en las hogueras, que huya el caudillo no gana la batalla', () => {

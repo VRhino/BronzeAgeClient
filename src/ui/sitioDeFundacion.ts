@@ -1,16 +1,15 @@
 // FUNDAR SIN ADIVINAR (Víctor, 2026-11-22): antes de pulsar «Fundar aquí», el cliente mira lo mismo que el motor (`territorio::fundacion::validar` y
 // `Nucleo::validar_fundacion`, Fundacion_Y_Refundacion §5) para decir por qué no se puede, qué suelo cercano vale y pintar en rojo los círculos donde no se
-// funda (los campamentos de mercenarios y las plazas que se conocen). Quien decide sigue siendo el motor: esto solo evita adivinar. Lo que el cliente
+// funda (los campamentos de mercenarios, las plazas y lo que construyen otras Facciones, si se conoce). Quien decide sigue siendo el motor: esto solo evita adivinar. Lo que el cliente
 // no sabe (una plaza que nunca vio) lo rechaza el motor con su motivo, que el panel enseña igual.
 import { bloqueDeDatos, distanciasDeFundar, type ProyeccionJugador } from '../apiCliente';
 import type { MapaGenerado } from '../terreno';
-import { dentro } from '../mundo/fronteras';
+import { dentroDe, zonasConocidas } from '../mundo/fronteras';
+import type { Prohibido } from '../mundo3d/estado';
+import { construidoPorOtros, reglasDeZona } from './avanzadas';
 import { densidadBosqueEn, pendienteEn } from '../mundo/pintarArtefacto';
 
 type Punto = { x: number; y: number };
-
-/** Un círculo donde no se funda: el de un campamento de mercenarios (`exclusion_campamento`) o el de una plaza (`separacion_plazas`). */
-interface Prohibido { centro: Punto; radio: number; de: 'campamento' | 'plaza' }
 
 /** Una de las cosas que pide el suelo: `falta`, por qué aquí no se cumple (sin él, se cumple); `detalle`, la cifra. */
 export interface Requisito { id: 'cuesta' | 'bosque' | 'rio' | 'nodo' | 'merc' | 'plaza'; nombre: string; falta: string | null; detalle: string }
@@ -55,6 +54,10 @@ function campamentos(p: ProyeccionJugador, mapa: MapaGenerado): Punto[] {
   return [...(mapa.campamentos ?? []).map((c) => c.posicion), ...(p.campamentosMercenarios ?? []).map((c) => c.posicion)];
 }
 
+/** La distancia a lo que construye otra Facción que no es una ciudad: la tierra que siempre es de cada una. */
+const aDeOtros = (): number => reglasDeZona().nucleoCiudad + reglasDeZona().sitio;
+const deOtros = (p: ProyeccionJugador): Prohibido[] => construidoPorOtros(p).map((x) => ({ centro: x.posicion, radio: x.ruinas ? reglasDeZona().sitio : aDeOtros(), de: x.ruinas ? 'ruinas' : 'ajeno' }));
+
 /** Las reglas del suelo para los puntos a `alcance` o menos de `centro`: lo que cae más lejos de lo que mira cada una se descarta una sola vez. */
 function reglasDelSuelo(p: ProyeccionJugador, mapa: MapaGenerado, centro: Punto, alcance: number): (punto: Punto) => Requisito[] {
   const d = distanciasDeFundar();
@@ -66,7 +69,7 @@ function reglasDelSuelo(p: ProyeccionJugador, mapa: MapaGenerado, centro: Punto,
     const limite = (r.navegable ? Number(orilla?.mediaAnchuraNavegable ?? 1.5) : Number(orilla?.mediaAnchura ?? 0.75)) + radioPlaza;
     return r.puntos.slice(1).map((b, k) => ({ a: r.puntos[k]!, b, limite })).filter((x) => aSegmento(centro, x.a, x.b) < limite + alcance);
   });
-  const zonas = (p.zonasFusionadas ?? []).map((z) => z.contornos);
+  const zonas = [...(p.zonasFusionadas ?? []), ...zonasConocidas(p)].map((z) => dentroDe(z.contornos)), ajenos = deOtros(p).filter((x) => distancia(x.centro, centro) < x.radio + alcance);
   const plazas = plazasConocidas(p), camps = campamentos(p, mapa), nodos = (mapa.nodos ?? []).filter((n) => distancia(n.posicion, centro) < aNodo + alcance + 60);
   const grados = (x: number): number => Math.round((Math.atan(x) * 180) / Math.PI);
   const cerca = <T>(lista: T[], de: (x: T) => Punto, punto: Punto): { x: T; d: number } | undefined => {
@@ -78,15 +81,15 @@ function reglasDelSuelo(p: ProyeccionJugador, mapa: MapaGenerado, centro: Punto,
   return (punto) => {
     const pendiente = pendienteEn(mapa, punto) ?? 0, bosque = densidadBosqueEn(mapa, punto) ?? 0;
     const plaza = cerca(plazas, (x) => x.posicion, punto), camp = cerca(camps, (x) => x, punto), nodo = cerca(nodos, (x) => x.posicion, punto);
-    const quien = plaza?.x.nombre ?? 'otra plaza';
+    const quien = plaza?.x.nombre ?? 'otra ciudad', ajeno = ajenos.find((x) => distancia(x.centro, punto) < x.radio);
     return [
       { id: 'cuesta', nombre: 'Llano', falta: pendiente > pendienteMaxima ? `Demasiada cuesta, ${grados(pendiente)}°: busca un sitio más llano.` : null, detalle: `La cuesta aquí es de ${grados(pendiente)}°. Vale hasta ${grados(pendienteMaxima)}°.` },
       { id: 'bosque', nombre: 'Sin bosque cerrado', falta: bosque >= bosqueMaximo ? 'Bosque cerrado: busca la orilla o un claro.' : null, detalle: 'En la orilla del bosque y en los claros sí se funda.' },
       { id: 'rio', nombre: 'Lejos del agua', falta: terrenoEn(mapa, punto) === 1 ? 'Sobre el agua no se funda: busca tierra firme.' : orillas.some((x) => aSegmento(punto, x.a, x.b) < x.limite) ? 'Demasiado pegado al río: la ciudad no cabría.' : null, detalle: 'La ciudad crece y no puede acabar en el agua.' },
       { id: 'nodo', nombre: 'Lejos de yacimientos', falta: nodo && nodo.d < aNodo ? `Muy cerca de un yacimiento: ${aparta(aNodo, nodo.d)}.` : null, detalle: `${nodo ? `El más cercano está a ${Math.floor(nodo.d)}.` : 'No hay ninguno cerca.'} Hacen falta ${aNodo} o más.` },
       { id: 'merc', nombre: 'Lejos de mercenarios', falta: camp && camp.d < d.campamentos ? `Muy cerca de los mercenarios: ${aparta(d.campamentos, camp.d)}.` : null, detalle: `${camp ? `Su campamento está a ${Math.floor(camp.d)}.` : 'No hay ninguno cerca.'} Hacen falta ${d.campamentos} o más.` },
-      { id: 'plaza', nombre: 'Lejos de otras plazas', falta: zonas.some((z) => dentro(z, punto)) ? 'Dentro del territorio de otra plaza: sal de su zona.' : plaza && plaza.d < d.plazas ? `Muy cerca de ${quien}: ${aparta(d.plazas, plaza.d)}.` : null,
-        detalle: `${plaza ? `La más cercana que conoces está a ${Math.floor(plaza.d)}.` : 'No conoces ninguna.'} Hacen falta ${d.plazas} o más, y fuera de su territorio.` },
+      { id: 'plaza', nombre: 'Lejos de otra Facción', falta: zonas.some((z) => z(punto)) ? 'Dentro del territorio de otra ciudad: sal de su frontera.' : ajeno ? `Muy cerca ${ajeno.de === 'ruinas' ? 'de unas ruinas' : 'de lo que construye otra Facción'}: ${aparta(ajeno.radio, distancia(ajeno.centro, punto))}.` : plaza && plaza.d < d.plazas ? `Muy cerca de ${quien}: ${aparta(d.plazas, plaza.d)}.` : null,
+        detalle: `${plaza ? `La ciudad más cercana que conoces está a ${Math.floor(plaza.d)}.` : 'No conoces ninguna ciudad.'} Hacen falta ${d.plazas} hasta cualquier ciudad y ${aDeOtros()} hasta lo demás que construya otra Facción.` },
     ];
   };
 }
@@ -95,7 +98,7 @@ export function sitioDeFundacion(p: ProyeccionJugador, mapa: MapaGenerado, punto
   const d = distanciasDeFundar(), { ancho, alto } = mapa.config;
   const cerca = (lista: Punto[], radio: number, de: Prohibido['de']): Prohibido[] =>
     lista.filter((c) => distancia(c, punto) < ALCANCE_PROHIBIDOS + radio).map((centro) => ({ centro, radio, de }));
-  const prohibidos = [...cerca(campamentos(p, mapa), d.campamentos, 'campamento'), ...cerca(plazasConocidas(p).map((x) => x.posicion), d.plazas, 'plaza')]
+  const prohibidos = [...cerca(campamentos(p, mapa), d.campamentos, 'campamento'), ...cerca(plazasConocidas(p).map((x) => x.posicion), d.plazas, 'plaza'), ...deOtros(p).filter((x) => distancia(x.centro, punto) < ALCANCE_PROHIBIDOS + x.radio)]
     .filter((x, i, todos) => todos.findIndex((y) => y.de === x.de && distancia(y.centro, x.centro) < 0.5) === i);
   const requisitos = reglasDelSuelo(p, mapa, punto, 0)(punto);
   const fuera = punto.x < 0 || punto.y < 0 || punto.x > ancho || punto.y > alto;

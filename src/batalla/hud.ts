@@ -1,27 +1,27 @@
-// Las piezas de la pantalla de batalla (maquetas cerradas con Víctor el 2026-12-14: preparación y combate), en HTML puro para probarlas:
-// abajo la fila de cartas de tus escuadras sobre el riel de la plaza (órdenes, formaciones y «Listo» o «Rendirse»); a la izquierda el detalle
-// de la elegida; arriba el reloj en una barra, los carros de la caravana y las tomas en marcha; bajo el minimapa la calavera con tus abatidos.
+// Las piezas de la pantalla de batalla (maqueta aprobada por Víctor el 2026-12-23), en HTML puro para probarlas: arriba los dos bandos con el
+// reloj y lo que se disputa; abajo los grupos, las cartas de tus tropas y la barra de órdenes; a la izquierda la tablilla de la elegida.
 // Su CSS, `estilos/batalla.css`.
-import { CATEGORIA, MODOS, NOMBRE_CATEGORIA, type BanderaVisto, type BloqueVisto, type CarroVisto, type Fase, type Hace, type Lado, type Modo, type Paso } from '../../servidor-batalla/protocolo';
+import { CATEGORIA, MODOS, NOMBRE_CATEGORIA, type BanderaVisto, type BloqueVisto, type CarroVisto, type Fase, type Hace, type Lado, type Modo, type Paso, type SuministroVisto } from '../../servidor-batalla/protocolo';
 import { tropasReclutables } from '../apiCliente';
+import { dibujo, dibujoA, figura } from '../dibujos/dibujos';
 import { combateDe, ESCUDOS, escudoDe, lanzamientosDe, tiraYCarga, tiroDe } from './tirosDeTropa';
-import { fuerzas, nombreDeLaBandera, type Perdida } from './estado';
+import { fuerzas, nombreDeLaBandera, nombreDelSuministro, type Perdida } from './estado';
+import type { Relacion } from './estandarte';
 import { viva } from './seleccion';
-import { htmlFichaCombate, textoDeTier } from '../ui/fichaCombate';
-import { iconoDeFormacion, progresoDeEscuadra } from '../ui/progresionEscuadra';
-import { tropaConColor } from '../ui/tropaConColor';
-import { ACCIONES, nombreDeTecla, POR_DEFECTO, type Tabla } from './teclas';
-
-const escapar = (s: string): string => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+import { cifrasDeCombate } from '../ui/fichaTropa';
+import { escapar, letrero } from '../ui/piezas';
+import { dibujoDeFormacion, progresoDeEscuadra } from '../ui/progresionEscuadra';
+import { rarezaDeTropa } from '../ui/tropaConColor';
+import { nombreDeTecla, POR_DEFECTO, type Tabla } from './teclas';
 
 /** Las formaciones que se pueden elegir, con su tecla (F1-F8); columna no sale. La compacta, solo la caballería; el cuadro, solo la falange. */
 export const FORMACION = [['reposo', 'En reposo'], ['linea', 'Línea'], ['dispersa', 'Dispersa'], ['muro_escudos', 'Muro de escudos'], ['cuna', 'Cuña'], ['compacta', 'Compacta'], ['cuadro', 'Cuadro']] as const;
 const nombreDeFormacion = (f: string) => FORMACION.find(([x]) => x === f)?.[1] ?? 'Línea';
 
-/** Lo que hace (encima de la carta) y cómo está su moral (si no está firme), con su icono. */
-const HACE: Record<Hace, [string, string]> = { quieto: ['', ''], marcha: ['➜', 'En marcha'], carrera: ['»', 'A la carrera'], combate: ['⚔', 'Combatiendo'], carga: ['⇶', 'Cargando'], retirada: ['↩', 'Retirándose'] };
-const ESTADO: Record<BloqueVisto['estado'], [string, string, string]> = {
-  firme: ['', 'Firme', ''], vacilante: ['!', 'Vacila', 'vac'], desbandada: ['⚑', 'Huye: no obedece', 'huye'], muerto: ['✝', 'Caída', 'caida'], fuera: ['⎋', 'Fuera del campo', 'caida'],
+/** Lo que hace (su dibujo y cómo se dice) y cómo está su moral (su dibujo, cómo se dice y su color). */
+const HACE: Record<Hace, [string, string]> = { quieto: ['', 'Esperan'], marcha: ['b-carrera', 'En marcha'], carrera: ['b-carrera', 'A la carrera'], combate: ['batalla', 'En combate'], carga: ['b-choque', 'Cargan'], retirada: ['avisos', 'Se retiran'] };
+const ESTADO: Record<BloqueVisto['estado'], [string, string, '' | 'ambar' | 'roja']> = {
+  firme: ['', 'Firmes', ''], vacilante: ['peligro', 'Vacilan', 'ambar'], desbandada: ['b-rendir', 'Huyen: no obedecen', 'roja'], muerto: ['calavera', 'Han caído', 'roja'], fuera: ['calavera', 'Salieron del campo', 'roja'],
 };
 
 /** De una escuadra tuya, lo que trae el ticket y no el paso: su nivel y su experiencia acumulada. */
@@ -30,69 +30,64 @@ export interface DelTicket { nivel: number; experiencia: number }
 /** De una escuadra de tiro, las piedras (o flechas) que le quedan a cada hombre, enteras, de las que llevaba. */
 export interface Piedras { quedan: number; de: number }
 
-const SIN_PIEDRAS = '<i class="bc-est sinpiedras" title="Sin munición: ya no puede disparar">∅</i>';
+export const sinEmpezar = (f: Fase) => f === 'esperando' || f === 'preparacion';
+const pct = (n: number, de: number) => (de ? Math.round((100 * n) / de) : 0);
 
-const sinEmpezar = (f: Fase) => f === 'esperando' || f === 'preparacion';
-
-/** La carta de una escuadra tuya: encima ★ si va tu héroe, su formación, lo que hace y su moral si no está firme; los soldados con su
- * barra (con marcas al 75, 50 y 25 %, y en otro tono lo recién perdido, que se vacía), el cuadro de rareza con el icono, la moral y el
- * nivel. La elegida sube con borde de oro; la que huye, roja; la caída, gris; la atacada parpadea en rojo. `perdida`: lo recién perdido
- * y `hace` los segundos que lleva, para seguir el vaciado donde va aunque la carta se rehaga. */
-export function htmlCarta(b: BloqueVisto, elegida: boolean, t: DelTicket | undefined, piedras: Piedras | null = null, atacada = false, perdida: (Perdida & { hace: number }) | null = null, mando: Mando | null = null, marca: Marca | null = null): string {
-  const [ei, et, ec] = ESTADO[b.estado], [hi, ht] = HACE[b.hace], viva = b.estado !== 'muerto' && b.estado !== 'fuera';
-  const encima = [b.heroe ? '<i class="bc-heroe" title="Va tu héroe">★</i>' : '', viva ? `<i title="${nombreDeFormacion(b.formacion)}">${iconoDeFormacion(b.formacion)}</i>` : '', hi && viva ? `<i class="bc-hace" title="${ht}">${hi}</i>` : '', ei ? `<i class="bc-est ${ec}" title="${et}">${ei}</i>` : '', piedras?.quedan === 0 && viva ? SIN_PIEDRAS : '', b.afianzada && viva ? (b.formacion === 'cuadro' ? '<i class="bc-est" title="Erizo: el cuadro afianzado pega aún más y frena toda carga de frente">✷</i>' : '<i class="bc-est" title="Afianzada: pega más y a tres a la vez, y frena la carga">⛨</i>') : ''].join('');
-  const moral = b.estado === 'desbandada' ? ' roja' : b.estado === 'vacilante' ? ' ambar' : '';
-  // la que cediste no se elige: un clic la recupera
-  const cedida = mando && 'a' in mando, quien = mando ? escapar('a' in mando ? mando.a : mando.de) : '';
-  const titulo = cedida ? `${escapar(b.nombre)}: la manda ${quien}; clic para recuperarla` : `${escapar(b.nombre)}: ${et}${b.sinFuerza ? ', sin soldados: solo puede retirarse' : ''}${mando ? `; te la cede ${quien}` : ''}`;
-  return `<button class="bc-carta${elegida ? ' elegida' : ''}${ec ? ` ${ec}` : ''}${atacada && viva ? ' atacada' : ''}${cedida ? ' cedida' : ''}${marca?.corte ? ' corte' : ''}" type="button" ${cedida ? 'data-recuperar' : 'data-bloque'}="${escapar(b.id)}" title="${titulo}">
-    ${htmlMarca(marca)}<span class="bc-encima">${encima}</span>
-    <span class="bc-cifra"><b>${b.soldados}</b><span class="bc-barra">${perdida ? `<i class="perdido" style="--de:${perdida.de}%;--a:${perdida.a}%;animation-delay:-${perdida.hace}s"></i>` : ''}<i style="width:${b.iniciales ? (100 * b.soldados) / b.iniciales : 0}%"></i></span></span>
-    ${tropaConColor(b.tropaId, { lado: 58 })}
-    <span class="bc-moral${moral}" title="Moral ${b.moral}"><i style="width:${b.moral}%"></i></span>
-    ${piedras ? `<span class="bc-municion" title="Munición: ${piedras.quedan} de ${piedras.de} por hombre"><i style="width:${(100 * piedras.quedan) / piedras.de}%"></i></span>` : ''}
-    ${mando ? `<span class="bc-mando">${cedida ? '→ ' : 'de '}${quien}</span>` : t ? `<span class="bc-nivel" title="Nivel ${t.nivel}">${t.nivel}</span>` : ''}
-  </button>`;
+/** La carta de una tropa: su moral, su muñeco sobre el color de quien la lleva, lo que hace o le pasa, su munición y sus hombres, con lo recién
+ * perdido en otro tono, que se vacía. `perdida`: lo recién perdido y `hace` los segundos que lleva, para seguir el vaciado aunque la carta se
+ * rehaga. `cedidaA`: el aliado que la manda; no se elige, un clic la recupera. */
+export function htmlCarta(b: BloqueVisto, elegida: boolean, t: DelTicket | undefined, piedras: Piedras | null = null, atacada = false, perdida: (Perdida & { hace: number }) | null = null, cedidaA: string | null = null, marca: Marca | null = null): string {
+  const [ei, et, color] = ESTADO[b.estado], [hi, ht] = HACE[b.hace], enPie = viva(b), que = ei || (b.afianzada ? 'b-guardia' : hi);
+  const detalle = cedidaA ? [`La manda ${cedidaA}. Toca para recuperarla.`] : [
+    enPie ? `${ht}. ${et}.` : `${et}.`, enPie && b.afianzada ? afianzada(b)[1] : '', b.sinFuerza ? 'Sin soldados: solo puede retirarse.' : '',
+    enPie ? `Forman: ${nombreDeFormacion(b.formacion).toLowerCase()}.` : '', piedras && enPie ? (piedras.quedan ? `Les quedan ${piedras.quedan} tiros de ${piedras.de}.` : 'Sin munición: ya no pueden disparar.') : '', t ? `Nivel ${t.nivel}.` : '',
+  ].filter(Boolean);
+  const pie = cedidaA ? `<span class="bc-mando">${dibujo('b-ceder')}${escapar(cedidaA)}</span>` : piedras && enPie ? `<span class="bc-municion${piedras.quedan ? '' : ' sin'}">${dibujo('b-flecha')}${piedras.quedan}</span>` : '';
+  return `<button class="bc-carta con-ti ${rarezaDeTropa(b.tropaId)}${elegida ? ' elegida' : ''}${enPie ? (b.estado === 'desbandada' ? ' huye' : '') : ' caida'}${atacada && enPie ? ' atacada' : ''}${cedidaA ? ' cedida' : ''}${marca?.corte ? ' corte' : ''}" type="button" ${cedidaA ? 'data-recuperar' : 'data-bloque'}="${escapar(b.id)}" aria-pressed="${elegida}" aria-label="${escapar(b.nombre)}, ${b.soldados} de ${b.iniciales}"${letrero(b.nombre, detalle)}>
+    <span class="bc-moral ${color}"><i style="width:${b.moral}%"></i></span><span class="bc-muneco">${figura(`t-${b.tropaId}`, 58)}</span>
+    ${htmlMarca(marca)}${b.heroe ? `<span class="bc-heroe">${dibujo('casco', '#4f8fe8')}</span>` : ''}${que ? `<span class="bc-que">${dibujo(que)}</span>` : ''}${pie}
+    <span class="bc-cifra">${perdida ? `<i class="perdido" style="--de:${perdida.de}%;--a:${perdida.a}%;animation-delay:-${perdida.hace}s"></i>` : ''}<i style="width:${b.iniciales ? (100 * b.soldados) / b.iniciales : 0}%"></i><b>${b.soldados}</b><small>/${b.iniciales}</small></span></button>`;
 }
+/** Cómo se dice que está afianzada: en corto, y lo que da. */
+const afianzada = (b: BloqueVisto): [string, string] => (b.formacion === 'cuadro' ? ['Erizo', 'Erizo: el cuadro pega aún más y frena toda carga de frente.'] : ['Afianzados', 'Afianzados: pegan más, a tres a la vez, y frenan la carga.']);
 
 /** Los grupos a que pertenece una carta y si empieza un tramo nuevo de la fila (un hueco antes). */
 export type Marca = { grupos: number[]; corte: boolean };
-const htmlMarca = (m: Marca | null) => (m?.grupos.length ? `<i class="bc-num" title="Grupo ${m.grupos.join(' y ')}">${m.grupos.join('·')}</i>` : '');
+const htmlMarca = (m: Marca | null) => (m?.grupos.length ? `<em class="bc-num">${m.grupos.join(' ')}</em>` : '');
 
-/** La carta de un carro tuyo (caravana): la misma placa que las de tropa, con el carro por escudo; sale ⚔ si se lucha por él, ! si el enemigo lo
- * toma (con su barra), ⏳ mientras lo aseguras y ✓ si ya está asegurado (esa no se elige: ya no se mueve). Si lo tiene elegido otro de tu bando
- * (`otro`, su nombre), tampoco se elige, y lo dice abajo. */
+/** La carta de un carro tuyo: si se lucha por él, si el enemigo lo toma y cuánto llevas asegurándolo. El asegurado ya no se mueve y el que tiene
+ * elegido otro de tu bando (`otro`, su nombre), tampoco: ninguno se elige. */
 export function htmlCartaCarro(c: CarroVisto, elegido: boolean, marca: Marca | null = null, otro: string | null = null): string {
-  const [icono, texto, clase] = c.asegurado ? ['✓', 'Asegurado: es tuyo al acabar', ' asegurado'] : c.disputado ? ['⚔', 'Se lucha por él', ''] : c.tomando ? ['!', 'El enemigo lo está tomando', ' tomando'] : c.asegurando ? ['⏳', `Lo estás asegurando: ${c.asegurando} de 60 s`, ''] : ['', 'Tuyo', ''];
-  const pct = c.tomando ? c.progreso : c.asegurando ? Math.round((100 * c.asegurando) / 60) : 0;
-  const quien = otro ? escapar(otro) : '';
-  return `<button class="bc-carta bc-carro${elegido ? ' elegida' : ''}${clase}${marca?.corte ? ' corte' : ''}${otro ? ' cedida' : ''}" type="button" ${c.asegurado || otro ? 'disabled' : `data-carro="${escapar(c.id)}"`} title="Carro: ${texto}${otro ? `; lo tiene ${quien}` : ''}">
-    ${htmlMarca(marca)}<span class="bc-encima">${icono ? `<i class="bc-est" title="${texto}">${icono}</i>` : ''}</span>
-    <svg viewBox="0 0 30 24" width="58" height="46" aria-hidden="true"><path d="M3 9h20v7H3z" fill="#7a5530" stroke="#2a1a0c"/><circle cx="8" cy="18" r="3.5" fill="#3a2a18" stroke="#c99a52"/><circle cx="19" cy="18" r="3.5" fill="#3a2a18" stroke="#c99a52"/><path d="M23 12h5" stroke="#7a5530" stroke-width="2"/><path d="M13 9V1" stroke="#c99a52" stroke-width="1.4"/><path d="M13 1h9l-2 2.5 2 2.5h-9z" fill="#4a7be0"/></svg>
-    <span class="bc-moral${c.tomando ? ' roja' : ''}" title="${texto}"><i style="width:${pct}%"></i></span>
-    <span class="bc-mando">${otro ? quien : 'Carro'}</span>
-  </button>`;
+  const [que, dice, pie] = c.asegurado ? ['', 'A salvo: es tuyo al acabar.', 'A salvo'] : c.disputado ? ['batalla', 'Se lucha por él.', 'En lucha'] : c.tomando ? ['peligro', 'El enemigo lo está tomando.', 'Lo toman'] : c.asegurando ? ['b-ociosa', `Aguanta ${60 - c.asegurando} segundos más y queda a salvo.`, `${c.asegurando} de 60 s`] : ['', 'Elígelo y dile adónde va.', 'En camino'];
+  const lleva = c.asegurado ? 100 : c.tomando ? 100 - c.progreso : c.asegurando ? pct(c.asegurando, 60) : 100;
+  return `<button class="bc-carta bc-carro${elegido ? ' elegida' : ''}${c.asegurado ? ' asegurado' : c.tomando ? ' tomando' : ''}${marca?.corte ? ' corte' : ''}${otro ? ' cedida' : ''}" type="button" ${c.asegurado || otro ? 'disabled' : `data-carro="${escapar(c.id)}"`} aria-pressed="${elegido}"${letrero('Carro', [dice, otro ? `Lo lleva ${otro}.` : ''].filter(Boolean))}>
+    <span class="bc-moral ${c.tomando ? 'roja' : ''}"><i style="width:${lleva}%"></i></span><span class="bc-muneco">${dibujoA('b-carro', 40, '#4f8fe8')}</span>
+    ${htmlMarca(marca)}${que ? `<span class="bc-que">${dibujo(que)}</span>` : ''}${otro ? `<span class="bc-mando">${escapar(otro)}</span>` : ''}<span class="bc-cifra"><small>${pie}</small></span></button>`;
 }
 
-/** Quién más tiene que ver con una carta: el aliado `a` quien la cediste, o el aliado `de` quien te la cedió (por sus nombres). */
-export type Mando = { a: string } | { de: string };
+/** Las cartas de un mismo dueño, con su nombre encima: tocarlo las elige todas. */
+export const htmlEstera = (relacion: Relacion, nombre: string, cartas: string[], carros = false): string => `<div class="bc-estera bt-${relacion}">${carros ? `<span class="bc-dueno">${escapar(nombre)}</span>` : `<button type="button" class="bc-dueno" data-todas${letrero(nombre === 'Tú' ? 'Tus tropas' : nombre, ['Toca para elegirlas todas.'])}>${escapar(nombre)}</button>`}<div>${cartas.join('')}</div></div>`;
+
+/** Un sello de bronce: un botón redondo con su dibujo y su tecla. */
+const sello = (dentro: string, nombre: string, ayuda: string, atributos: string, { tecla = '', activo, apagado = false, clase = '' }: { tecla?: string; activo?: boolean; apagado?: boolean; clase?: string } = {}): string =>
+  `<button type="button" class="bt-sello${activo ? ' activo' : ''}${clase && ` ${clase}`}" ${atributos}${activo === undefined ? '' : ` aria-pressed="${activo}"`}${apagado ? ' disabled' : ''} aria-label="${escapar(nombre)}"${letrero(nombre, ayuda ? [ayuda] : [])}>${dentro}${tecla ? `<kbd>${escapar(tecla)}</kbd>` : ''}</button>`;
 
 /** Ceder el mando de las elegidas (todas tuyas, ninguna cedida) a un aliado de tu bando que está en la batalla: el botón y, abierto, un botón por
  * aliado. Con `devolver` (las elegidas son todas prestadas), en su sitio, devolverlas a sus dueños. */
-export function htmlCeder(aliados: { id: string; nombre: string }[], abierto: boolean, devolver = false): string {
-  if (devolver) return '<div class="bc-grupo bc-ceder"><button class="asent-riel-boton" type="button" data-orden="devolver" title="Devolver las elegidas a su dueño"><span>↩🤝</span><kbd>Devolver</kbd></button></div>';
+export function htmlCeder(aliados: { id: string; nombre: string; clase: string }[], abierto: boolean, devolver = false): string {
+  if (devolver) return `<div>${sello(dibujo('b-devolver'), 'Devolver', 'Vuelven con su dueño.', 'data-orden="devolver"')}</div>`;
   if (!aliados.length) return '';
-  const lista = abierto ? aliados.map((a) => `<button type="button" class="bc-aliado" data-ceder="${escapar(a.id)}">${escapar(a.nombre)}</button>`).join('') : '';
-  return `<div class="bc-grupo bc-ceder">${lista}<button class="asent-riel-boton${abierto ? ' activo' : ''}" type="button" data-orden="ceder" title="Ceder el mando de las elegidas a un aliado: siguen siendo tuyas y las recuperas con un clic en su carta"><span>🤝</span><kbd>Ceder</kbd></button></div>`;
+  const lista = abierto ? `<div class="bt-aquien"><small>¿A quién?</small>${aliados.map((a) => `<button type="button" data-ceder="${escapar(a.id)}">${figura(`h-${a.clase}`, 44)}<span>${escapar(a.nombre)}</span></button>`).join('')}</div>` : '';
+  return `<div>${sello(dibujo('b-ceder'), 'Ceder', 'Las manda un aliado hasta que las recuperes tocando su carta.', 'data-orden="ceder"', { activo: abierto })}</div>${lista}`;
 }
 
-/** Los modos de comportamiento (su tecla, en `teclas.ts`), con su icono y lo que hacen (Víctor, 2026-12-14). Disparar a voluntad está encendido de serie. */
-const MODO: Record<Modo, { nombre: string; icono: string; ayuda: string }> = {
-  guardia: { nombre: 'Guardia', icono: '🛡', ayuda: 'mantiene el sitio: si les mandas atacar, no persiguen a más de 30 m de donde estaban, y vuelven' },
-  escaramuza: { nombre: 'Escaramuza', icono: '↯', ayuda: 'se apartan cuando el cuerpo a cuerpo enemigo se les acerca' },
-  voluntad: { nombre: 'Disparar a voluntad', icono: '◎', ayuda: 'apagado, solo tiran al objetivo que les mandas' },
-  choque: { nombre: 'Al choque', icono: '⚔', ayuda: 'no tiran: si les mandas atacar, cargan y van al cuerpo a cuerpo' },
-  volver: { nombre: 'Cargar y volver', icono: '⟲', ayuda: 'tras cada carga se retiran 35 m, dan la vuelta y vuelven a cargar al mismo enemigo' },
+/** Los modos de comportamiento (su tecla, en `teclas.ts`), con lo que hacen (Víctor, 2026-12-14). Disparar a voluntad está encendido de serie. */
+const MODO: Record<Modo, [string, string]> = {
+  guardia: ['Guardia', 'No se alejan más de 30 m persiguiendo a nadie, y vuelven a su sitio.'],
+  escaramuza: ['Escaramuza', 'Se apartan si se les echan encima.'],
+  voluntad: ['Disparar a voluntad', 'Apagado, solo tiran a quien les mandas.'],
+  choque: ['Al choque', 'No tiran: si les mandas atacar, cargan y pelean de cerca.'],
+  volver: ['Cargar y volver', 'Tras cada carga se retiran 35 m y cargan otra vez.'],
 };
 /** De caballería (o carros): las que cargan y pueden retirarse a recargar. */
 const deCaballeria = (b: BloqueVisto) => b.tropaId in CATEGORIA;
@@ -134,142 +129,135 @@ export function empujeDe(elegidas: BloqueVisto[]): { espera: number; total: numb
 /** Si alguna de las elegidas puede retirarse a recargar: de caballería, en pie y sin desbandar. */
 export const conCaballeria = (elegidas: BloqueVisto[]): boolean => elegidas.some((b) => viva(b) && !b.sinFuerza && b.estado !== 'desbandada' && deCaballeria(b));
 
-/** El riel de abajo: en combate Alto, A la carrera y Retirada; los modos de las elegidas; las formaciones (solo las que pueden tomar todas
- * las elegidas); y a la derecha, antes de empezar, «Listo» y, en una caravana en combate, «Rendirse» con los votos. */
-export function htmlRiel(fase: Fase, pueden: string[], actual: string | null, carrera: boolean, listo: boolean, rendicion: { votos: number; conectados: number } | null, rindo: boolean, modos: { modo: Modo; activo: boolean }[] = [], teclas: Tabla = POR_DEFECTO(), retirable = true, jabalinas: boolean | 'reposo' = false, recargar = false, empujar: { espera: number; total: number } | null = null): string {
-  const k = (id: string) => nombreDeTecla(teclas[id]!);
-  const ordenes = fase === 'en_curso'
-    ? `<div class="bc-grupo">
-      <button class="asent-riel-boton bc-orden" type="button" data-orden="alto" title="Alto (${k('alto')})"><span>✋</span><kbd>${k('alto')}</kbd></button>
-      <button class="asent-riel-boton bc-orden${carrera ? ' activo' : ''}" type="button" data-orden="carrera" title="A la carrera: la próxima orden va corriendo (${k('carrera')}, o doble clic derecho)"><span>»</span><kbd>${k('carrera')}</kbd></button>
-      ${jabalinas ? `<button class="asent-riel-boton bc-orden" type="button" data-orden="jabalinas" title="${jabalinas === 'reposo' ? 'En reposo no lanzan: forma en línea o dispersa' : `Lanzar jabalinas (${k('jabalinas')}): todos a la vez al enemigo a tiro; no vuelven a poder hasta que caen las que van por el aire, y sin jabalinas pelean cuerpo a cuerpo`}"${jabalinas === 'reposo' ? ' disabled' : ''}><span>➶</span><kbd>${k('jabalinas')}</kbd></button>` : ''}
-      ${empujar ? `<button class="asent-riel-boton bc-orden${empujar.espera > 0 ? ' en-espera' : ''}" type="button" data-orden="empujar"${empujar.espera > 0 ? ` style="--espera:${Math.round((100 * empujar.espera) / empujar.total / 5) * 5}%"` : ''} title="¡Empujad! (${k('empujar')}): en muro, la primera fila echa atrás a la infantería que tiene pegada de frente, que queda un momento sin pegar ni cubrirse; el muro da un paso y golpea. Luego hay que esperar a recobrar el aliento"><span>${empujar.espera > 0 ? Math.ceil(empujar.espera) : '⇶'}</span><kbd>${k('empujar')}</kbd></button>` : ''}
-      ${recargar ? `<button class="asent-riel-boton bc-orden" type="button" data-orden="recargar" title="Retirarse y recargar (${k('recargar')}): salen del choque, se alejan 35 m y vuelven a cargar al mismo enemigo"><span>⤺</span><kbd>${k('recargar')}</kbd></button>` : ''}
-      <button class="asent-riel-boton bc-orden" type="button" data-orden="retirada" title="${retirable ? `Retirada (${k('retirada')})` : 'Solo su dueño puede retirarlas'}"${retirable ? '' : ' disabled'}><span>↩</span><kbd>${k('retirada')}</kbd></button></div>`
-    : '';
-  const comportamiento = modos.length && fase !== 'acabada'
-    ? `<div class="bc-grupo">${modos.map(({ modo, activo }) => `<button class="asent-riel-boton bc-modo${activo ? ' activo' : ''}" type="button" data-modo="${modo}" title="${MODO[modo].nombre} (${k(modo)}): ${MODO[modo].ayuda}"><span>${MODO[modo].icono}</span><kbd>${k(modo)}</kbd></button>`).join('')}</div>`
-    : '';
+/** Lo que ofrece la barra de órdenes para las tropas elegidas. */
+export interface DelRiel {
+  fase: Fase;
+  /** Las formaciones que pueden tomar todas, y la de la primera. */
+  pueden?: string[];
+  actual?: string | null;
+  carrera?: boolean;
+  modos?: { modo: Modo; activo: boolean }[];
+  teclas?: Tabla;
+  /** Falso si solo llevas prestadas: las retira su dueño. */
+  retirable?: boolean;
+  jabalinas?: boolean | 'reposo';
+  recargar?: boolean;
+  empujar?: { espera: number; total: number } | null;
+}
+/** La barra de abajo: en combate, las órdenes; los modos de las elegidas; y las formaciones que pueden tomar todas. */
+export function htmlRiel({ fase, pueden = [], actual = null, carrera = false, modos = [], teclas = POR_DEFECTO(), retirable = true, jabalinas = false, recargar = false, empujar = null }: DelRiel): string {
+  if (fase === 'acabada') return '';
+  const orden = (id: string, dib: string, nombre: string, ayuda: string, mas = {}) => sello(dibujo(dib), nombre, ayuda, `data-orden="${id}"`, { tecla: nombreDeTecla(teclas[id]!), ...mas });
+  const ordenes = sinEmpezar(fase) ? '' : [
+    orden('alto', 'b-alto', 'Alto', 'Se paran donde están.'),
+    orden('carrera', 'b-carrera', 'A la carrera', 'La próxima orden va corriendo; las que van de camino, desde ya.', { activo: carrera }),
+    jabalinas ? orden('jabalinas', 'b-jabalinas', 'Lanzar jabalinas', jabalinas === 'reposo' ? 'En reposo no lanzan: forma en línea o dispersa.' : 'Una descarga a quien tienen a tiro. No repiten hasta que caen las que van por el aire.', { apagado: jabalinas === 'reposo' }) : '',
+    empujar ? sello(`${dibujo('b-empujar')}${empujar.espera > 0 ? `<u style="--v:${Math.round(pct(empujar.espera, empujar.total) / 5) * 5}%">${Math.ceil(empujar.espera)}</u>` : ''}`, '¡Empujad!', empujar.espera > 0 ? 'Están recobrando el aliento.' : 'La primera fila del muro echa atrás a quien tiene pegado de frente, y golpea.', 'data-orden="empujar"', { tecla: nombreDeTecla(teclas.empujar!) }) : '',
+    recargar ? orden('recargar', 'b-recargar', 'Retirarse y recargar', 'Salen del choque, se alejan 35 m y vuelven a cargar al mismo enemigo.') : '',
+    orden('retirada', 'avisos', 'Retirada', retirable ? 'Dejan el campo con los que quedan.' : 'Solo su dueño puede retirarlas.', { apagado: !retirable }),
+  ].join('');
+  const comportamiento = modos.map(({ modo, activo }) => sello(dibujo(`b-${modo}`), ...MODO[modo], `data-modo="${modo}"`, { tecla: nombreDeTecla(teclas[modo]!), activo })).join('');
   // solo las que pueden tomar las elegidas (Víctor, 2026-12-20), cada una con su tecla de siempre
-  const formas = `<div class="bc-grupo">${FORMACION.map(([f, n], i) => (pueden.includes(f) ? `<button type="button" class="asent-riel-boton${f === actual ? ' activo' : ''}" data-f="${f}" title="${n} (${k(`formacion${i + 1}`)})">${iconoDeFormacion(f)}<kbd>${k(`formacion${i + 1}`)}</kbd></button>` : '')).join('')}</div>`;
-  const derecha = sinEmpezar(fase)
-    ? `<button class="vn-pie-placa bc-listo" type="button" data-orden="listo"${listo ? ' disabled' : ''}><i></i><span>${listo ? 'Esperando a los demás…' : 'Listo'}</span><i></i></button>`
-    : fase === 'en_curso' && rendicion
-      ? `<button class="bc-rendirse${rindo ? ' votado' : ''}" type="button" data-orden="rendirse" title="Hace falta más de la mitad de tu bando"><span class="lacre">⚑</span><span><b>${rindo ? 'Retirar mi voto' : 'Rendirse'}</b><small>${rendicion.votos} de ${rendicion.conectados} votos</small></span></button>`
-      : '';
-  return `${ordenes}${comportamiento}${formas}${derecha}`;
+  const formas = FORMACION.map(([f, n], i) => (pueden.includes(f) ? sello(dibujoDeFormacion(f, 24), n, '', `data-f="${f}"`, { tecla: nombreDeTecla(teclas[`formacion${i + 1}`]!), activo: f === actual }) : '')).join('');
+  return `${ordenes && `<div>${ordenes}</div>`}${comportamiento && `<div>${comportamiento}</div>`}${formas && `<div class="bt-formas">${formas}</div>`}`;
 }
 
-/** El detalle de la escuadra elegida: nombre y tier, lo que hace, soldados, moral, abatidos, formación, nivel y experiencia, y la ficha de
- * combate del catálogo (la del árbol de reclutamiento), con el tiro de las batallas del navegador (`combateDe`: el de los carros). */
-export function htmlDetalle(b: BloqueVisto, t: DelTicket | undefined, enCombate: boolean, piedras: Piedras | null = null): string {
-  const tropa = tropasReclutables()?.find((x) => x.id === b.tropaId), [ei, et, ec] = ESTADO[b.estado], [hi, ht] = HACE[b.hace];
-  const progreso = t ? progresoDeEscuadra({ nivel: t.nivel, experiencia: t.experiencia }) : null;
-  const partes = [ei ? `<i class="bc-est ${ec}">${ei}</i> ${et}` : '', hi ? `<i class="bc-hace">${hi}</i> ${ht}` : '', b.afianzada ? (b.formacion === 'cuadro' ? '<i class="bc-est">✷</i> Erizo' : '<i class="bc-est">⛨</i> Afianzados') : ''].filter(Boolean);
-  const ahora = enCombate && partes.length ? `<div class="bd-ahora">${partes.join(' · ')}</div>` : '';
-  const moral = b.estado === 'desbandada' ? ' roja' : b.estado === 'vacilante' ? ' ambar' : '';
-  return `<div class="bd-cab">${tropaConColor(b.tropaId, { lado: 46 })}<div><h3>${tropaConColor(b.tropaId, { nombre: b.nombre })}</h3>${tropa?.tier || CATEGORIA[b.tropaId] ? `<small>${[tropa?.tier ? textoDeTier(tropa.tier) : '', CATEGORIA[b.tropaId] ? NOMBRE_CATEGORIA[CATEGORIA[b.tropaId]!] : ''].filter(Boolean).join(' · ')}</small>` : ''}</div></div>
-    ${ahora}
-    <div class="bd-filas">
-      <div><span>Soldados</span><b>${b.soldados} de ${b.iniciales}</b><span class="bd-barra"><i style="width:${b.iniciales ? (100 * b.soldados) / b.iniciales : 0}%"></i></span></div>
-      <div><span>Moral</span><b>${b.moral} · ${ESTADO[b.estado][1].split(':')[0]!.toLowerCase()}</b><span class="bd-barra moral${moral}"><i style="width:${b.moral}%"></i></span></div>
-      ${piedras ? `<div><span>Munición</span><b>${piedras.quedan} de ${piedras.de}</b><span class="bd-barra municion"><i style="width:${(100 * piedras.quedan) / piedras.de}%"></i></span></div>` : ''}
-      ${enCombate ? `<div class="bd-abat"><span>Abatidos</span><b>${calavera(16)} ${b.abatidos}</b></div>` : ''}
-      <div><span>Formación</span><b>${nombreDeFormacion(b.formacion)}</b></div>
-      ${escudoDe(b.tropaId) ? `<div title="Lo que para de las flechas, piedras y jabalinas que le llegan de frente; las flechas, que caen por alto, la mitad"><span>Escudo</span><b>${ESCUDOS[escudoDe(b.tropaId)!].nombre} · ${Math.round(ESCUDOS[escudoDe(b.tropaId)!].para * 100)} %${b.escudoRoto ? ` (−${Math.round(b.escudoRoto * 100)} %)` : ''}</b></div>` : ''}
-      ${b.formacion === 'muro_escudos' || b.empujeEspera ? `<div title="¡Empujad!: cuándo puede volver a empujar"><span>Empuje</span><b>${b.empujeEspera ? `⟳ ${Math.ceil(b.empujeEspera)} s` : 'listo'}</b></div>` : ''}
-      ${t ? `<div><span>Nivel ${t.nivel}</span><b>${progreso ? `${progreso.lleva}/${progreso.pide}` : 'el tope'}</b>${progreso ? `<span class="bd-barra xp"><i style="width:${progreso.pct}%"></i></span>` : ''}</div>` : ''}
-    </div>
-    ${tropa ? htmlFichaCombate({ ...tropa, combate: tropa.combate && combateDe(tropa.id, tropa.combate) }, escapar, tiroDe(tropa.id).recarga) : ''}`;
+/** Los sellos de arriba a la izquierda: los dos bandos, las teclas, las rutas y, en una caravana, pedir la rendición. */
+export function htmlMandos(teclas: Tabla, rutas: boolean, rendicion: { votos: number; conectados: number } | null, rindo: boolean, pidiendo: boolean): string {
+  const tecla = (id: string) => `Tecla ${nombreDeTecla(teclas[id]!)}.`;
+  return sello(dibujo('b-ejercitos'), 'Los dos bandos', tecla('mapa'), 'data-mando="bandos"') + sello(dibujo('b-teclas'), 'Cómo se manda', `Las teclas y la calidad de la imagen. ${tecla('teclas')}`, 'data-mando="teclas"')
+    + sello(dibujo('ruta'), 'Adónde van', `Mientras mantienes ${nombreDeTecla(teclas.lineas!)}, o tocando aquí.`, 'data-mando="rutas"', { activo: rutas })
+    + (rendicion ? sello(`${dibujo('b-rendir')}<em>${rendicion.votos}/${rendicion.conectados}</em>`, rindo ? 'Retirar mi voto' : 'Rendirse', 'Hace falta que lo pida más de la mitad de tu bando.', 'data-mando="rendirse"', { activo: rindo }) : '')
+    + (pidiendo ? `<div class="bt-pedir losa"><b>¿Pedir la rendición?</b><p>Si la pide más de la mitad de tu bando, perdéis la batalla y los carros que no estén a salvo.</p><div><button type="button" class="acto" data-mando="seguir">Seguir luchando</button><button type="button" class="acto peligroso" data-mando="pedir">Pedirla</button></div></div>` : '');
 }
 
-/** La calavera de los abatidos. */
-export const calavera = (lado: number): string => `<svg viewBox="0 0 24 24" width="${lado}" height="${lado}" aria-hidden="true"><path d="M12 2.5c-5 0-8.5 3.4-8.5 8 0 2.6 1.2 4.5 3 5.6V19c0 .8.7 1.5 1.5 1.5h1v-2h1.5v2h3v-2H15v2h1c.8 0 1.5-.7 1.5-1.5v-2.9c1.8-1.1 3-3 3-5.6 0-4.6-3.5-8-8.5-8Z" fill="#e8dcc0" stroke="#3a2a18" stroke-width="1.2"/><circle cx="8.6" cy="11.2" r="2.3" fill="#1d140c"/><circle cx="15.4" cy="11.2" r="2.3" fill="#1d140c"/><path d="M12 13.6l-1.3 2.4h2.6Z" fill="#1d140c"/></svg>`;
+/** La tablilla de la elegida: quiénes son, lo que hacen, sus hombres, su moral, su munición y su escudo, los que han abatido, cómo forman, su nivel y,
+ * al pedirla, la ficha de combate del catálogo con el tiro de las batallas del navegador (`combateDe`: el de los carros). */
+export function htmlDetalle(b: BloqueVisto, t: DelTicket | undefined, enCombate: boolean, piedras: Piedras | null = null, de = 'Tuyos'): string {
+  const ficha = tropasReclutables()?.find((x) => x.id === b.tropaId)?.combate, combate = ficha && combateDe(b.tropaId, ficha), tiro = piedras ? tiroDe(b.tropaId).recarga : undefined, [, et, color] = ESTADO[b.estado], progreso = t ? progresoDeEscuadra(t) : null, escudo = escudoDe(b.tropaId);
+  const raya = (dib: string, nombre: string, n: number, total: number, cifra: string, clase = '', detalle: string[] = []) => `<span class="bd-raya ${clase}" tabindex="0"${letrero(nombre, detalle)}>${dibujo(dib)}<u style="--v:${pct(n, total)}%"></u><b>${cifra}</b></span>`;
+  const dato = (dentro: string, nombre: string, detalle = '') => `<span tabindex="0"${letrero(nombre, detalle ? [detalle] : [])}>${dentro}</span>`;
+  const frena = escudo ? Math.round(ESCUDOS[escudo].para * (1 - (b.escudoRoto ?? 0)) * 100) : 0;
+  return `<header class="con-ti ${rarezaDeTropa(b.tropaId)}">${figura(`t-${b.tropaId}`, 58)}<span><b>${escapar(b.nombre)}</b><small>${escapar(de)}.${enCombate && viva(b) ? ` ${HACE[b.hace][1]}.` : ''}${CATEGORIA[b.tropaId] ? ` ${NOMBRE_CATEGORIA[CATEGORIA[b.tropaId]!]}.` : ''}</small><i class="bd-como ${color}">${et.split(':')[0]}</i>${b.afianzada && viva(b) ? `<i class="bd-como" tabindex="0"${letrero(...conLista(afianzada(b)))}>${afianzada(b)[0]}</i>` : ''}</span>${ASAS}</header>
+    <div class="bd-cuerpo"><div class="bd-rayas">
+      ${raya('compania', 'Hombres en pie', b.soldados, b.iniciales, `${b.soldados}<small>/${b.iniciales}</small>`, b.soldados < b.iniciales / 2 ? 'roja' : '')}
+      ${raya(b.estado === 'desbandada' ? 'moral0' : b.estado === 'vacilante' ? 'moral1' : 'moral3', 'Moral', b.moral, 100, `${b.moral}`, color, ['Si baja mucho, vacilan; si se hunde, huyen y no obedecen.'])}
+      ${piedras ? raya('b-flecha', 'Munición', piedras.quedan, piedras.de, `${piedras.quedan}<small>/${piedras.de}</small>`, piedras.quedan ? '' : 'roja', ['Lo que le queda por tirar a cada hombre. Se recarga en un suministro vuestro.']) : ''}
+      ${escudo ? raya('b-guardia', 'Escudo', frena, 100, `${frena}<small> %</small>`, '', [`${ESCUDOS[escudo].nombre}: para el ${frena} % de lo que llega de frente; de las flechas, que caen por alto, la mitad.`]) : ''}
+    </div><div class="bd-datos">
+      ${enCombate ? dato(`${dibujo('calavera')}<b>${b.abatidos}</b>`, 'Enemigos abatidos') : ''}${dato(dibujoDeFormacion(b.formacion, 20), nombreDeFormacion(b.formacion), 'Así forman ahora.')}
+      ${b.formacion === 'muro_escudos' || b.empujeEspera ? dato(`${dibujo('b-empujar')}<b>${b.empujeEspera ? `${Math.ceil(b.empujeEspera)} s` : 'Listo'}</b>`, '¡Empujad!', b.empujeEspera ? 'Lo que tardan en recobrar el aliento.' : 'Listos para empujar.') : ''}
+      ${t ? dato(`<i class="bd-nivel" style="--v:${progreso?.pct ?? 100}%"><b>${t.nivel}</b></i>`, `Nivel ${t.nivel}`, progreso ? `Experiencia: ${progreso.lleva} de ${progreso.pide}.` : 'Ya está en el tope.') : ''}
+    </div>${combate ? `<div class="bd-ficha">${cifrasDeCombate(combate, `<span>Vida <b>${combate.vida}</b></span>${tiro ? `<span>Un tiro cada <b>${String(tiro).replace('.', ',')} s</b></span>` : ''}`)}</div><button type="button" class="bd-mas" data-ficha>Ficha de combate</button>` : ''}</div>`;
+}
+const conLista = ([a, b]: [string, string]): [string, string[]] => [a, [b]];
+/** Los botones de la cabecera de la tablilla: verla entera (solo en pantallas chicas, donde sale plegada) y soltar lo elegido. */
+const ASAS = '<button type="button" class="bd-asa" data-pliega aria-label="Ver más o menos"></button><button type="button" class="losa-x" data-suelta aria-label="Soltar">✕</button>';
 
-/** Un carro en la cima: su bandera, del color de quien lo controla; sello ✓ si está asegurado; «robado» o «perdido» si cambió de manos. */
-function htmlCarroCima(c: CarroVisto, lado: Lado, elegido: boolean): string {
-  const cambio = c.de !== c.dueno, ganado = c.dueno === lado;
-  return `<span class="bt-carro ${c.dueno === lado ? 'a' : 'd'}${elegido ? ' elegido' : ''}${cambio ? ' cambiado' : ''}" title="${c.de === lado ? 'Tu carro' : 'Carro del enemigo'}${cambio ? (ganado ? ': se lo has robado' : ': te lo han robado') : ''}${c.escapado ? ', escapado' : c.asegurado ? ', asegurado' : ''}">`
-    + `<svg viewBox="0 0 30 24" width="30" height="24" aria-hidden="true"><path d="M3 9h20v7H3z" fill="#7a5530" stroke="#2a1a0c"/><circle cx="8" cy="18" r="3.5" fill="#3a2a18" stroke="#c99a52"/><circle cx="19" cy="18" r="3.5" fill="#3a2a18" stroke="#c99a52"/><path d="M23 12h5" stroke="#7a5530" stroke-width="2"/><path d="M13 9V1" stroke="#c99a52" stroke-width="1.4"/><path d="M13 1h9l-2 2.5 2 2.5h-9z" class="bandera"/></svg>`
-    + `${c.asegurado ? '<b class="sello">✓</b>' : ''}${cambio ? `<em class="robo ${ganado ? 'gana' : 'pierde'}">${ganado ? 'robado' : 'perdido'}</em>` : ''}</span>`;
+/** La tablilla con varias elegidas: cuántas son, cuántos hombres suman y cuáles son, con el color de quien las lleva. */
+export const htmlVarias = (bs: { b: BloqueVisto; relacion: Relacion }[]): string => `<header><span><b>${bs.length} tropas</b><small>${bs.reduce((n, { b }) => n + b.soldados, 0)} de ${bs.reduce((n, { b }) => n + b.iniciales, 0)} hombres</small></span>${ASAS}</header>
+  <div class="bd-varias">${bs.map(({ b, relacion }) => `<span class="bt-${relacion}" tabindex="0"${letrero(b.nombre)}>${figura(`t-${b.tropaId}`, 40)}<b>${b.soldados}</b></span>`).join('')}</div>`;
+
+/** Diez escudos: los que quedan en pie de los que entraron. */
+export const escudos = (n: number, de: number): string => `<span class="bt-escudos">${Array.from({ length: 10 }, (_, i) => `<i${n > 0 && i < Math.ceil((10 * n) / de) ? ' class="ll"' : ''}></i>`).join('')}</span>`;
+
+/** Los escudos de los dos bandos (HTML) y cómo se llama el otro. */
+export interface Bandos { mio: string; suyo: string; enemigo: string }
+
+/** La cima: los dos bandos, tuyo a la izquierda, con los hombres en pie de los que entraron, y el reloj en medio con lo que queda de la fase
+ * (`fraccion`). Antes de empezar no se ve al enemigo. */
+export function htmlCima(paso: Paso, lado: Lado, quedan: number, fraccion: number, bandos: Bandos): string {
+  const pre = sinEmpezar(paso.fase), { tuyos, suyos } = fuerzas(paso.bloques, lado), n = paso.bloques.filter((b) => b.lado === lado && !b.sinFuerza).length;
+  const bando = (mio: boolean, nombre: string, cifra: string, f: { quedan: number; de: number }) => `<div class="bt-bando ${mio ? 'mio' : 'suyo'}${!mio && pre ? ' tapado' : ''}" tabindex="0"${letrero(nombre, [pre ? (mio ? 'Coloca a tu gente antes de que empiece.' : 'No se le ve hasta empezar.') : `Quedan ${f.quedan} hombres de ${f.de}.`])}>${mio ? bandos.mio : bandos.suyo}<span><small>${escapar(nombre)}</small><b>${cifra}</b>${pre ? '' : escudos(f.quedan, f.de)}</span></div>`;
+  const [titulo, dice] = { esperando: ['Esperando', 'Faltan héroes por llegar.'], preparacion: ['Preparación', 'Empieza al acabar el tiempo o cuando todos estéis listos.'], en_curso: ['Para el final', paso.carros.length ? 'Si se acaba, cada carro es del último que lo tuvo.' : 'Si se acaba, gana quien defiende.'], acabada: ['Acabada', ''] }[paso.fase] as [string, string];
+  return `${bando(true, pre ? (lado === 'atacante' ? 'Atacáis' : 'Defendéis') : 'Vosotros', pre ? `${n} ${n === 1 ? 'tropa' : 'tropas'}` : `${tuyos.quedan}<em>/${tuyos.de}</em>`, tuyos)}
+    <div class="bt-reloj${paso.plazo && quedan <= 30 ? ' poco' : ''}" style="--v:${Math.round(fraccion * 100)}%" tabindex="0"${letrero(titulo, dice ? [dice] : [])}><b>${paso.plazo ? `${Math.floor(quedan / 60)}:${String(quedan % 60).padStart(2, '0')}` : dibujo('b-ociosa')}</b><small>${titulo}</small></div>
+    ${bando(false, bandos.enemigo, pre ? 'Oculto' : `${suyos.quedan}<em>/${suyos.de}</em>`, suyos)}`;
 }
 
-/** Una hoguera en la cima, una llama (gris, apagada); una bandera, del color de quien la tiene (blanca, de nadie); con su letra (★ la base, ◆ la del centro de un pueblo) y un candado si
- * la base aún no se puede tomar. */
-function htmlBanderaCima(b: BanderaVisto, lado: Lado): string {
-  if (b.hoguera) return `<span class="bt-carro bt-bandera ${b.dueno === b.de ? 'd' : 'apagada'}" title="${b.dueno === b.de ? 'Una hoguera encendida' : 'Una hoguera apagada'}"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M12 2c5 6 7 9 7 13a7 7 0 0 1-14 0c0-3 2-5 3-7 1 2 2 3 3 3 0-3 0-6 1-9z" fill="${b.dueno === b.de ? '#ff8a1e' : '#6b6b6b'}" stroke="#2a1a0c" stroke-width="1.2"/></svg></span>`;
-  return `<span class="bt-carro bt-bandera ${b.dueno === lado ? 'a' : b.dueno ? 'd' : 'n'}${b.bloqueada ? ' bloqueada' : ''}" title="${nombreDeLaBandera(b, lado)}${b.bloqueada ? ': aún no se puede tomar' : ''}">`
-    + `<svg viewBox="0 0 30 24" width="30" height="24" aria-hidden="true"><path d="M7 23V1" stroke="#c99a52" stroke-width="1.6"/><path d="M7 2h20l-4 5.5 4 5.5H7z" class="bandera"/><text x="15" y="10.5" font-size="8" font-weight="700" fill="#fff" text-anchor="middle">${b.base ? '★' : b.centro ? '◆' : b.id.slice(-1)}</text></svg>`
-    + `${b.bloqueada ? '<b class="sello">🔒</b>' : ''}</span>`;
+type Mano = 'mio' | 'suyo' | 'nadie';
+/** Lo que se disputa, como medallón: del color de quien lo tiene, con lo tomado en el aro (del color de quien lo toma). */
+interface Medallon { dibujo: string; letra?: string; de: Mano; nombre: string; dice: string; tomado?: number; toma?: Mano; lucha?: boolean; candado?: boolean; salvo?: boolean; elegido?: boolean; apagado?: boolean }
+const htmlMedallon = (m: Medallon): string => `<span class="bt-meta ${m.de}${m.lucha ? ' lucha' : ''}${m.elegido ? ' elegido' : ''}${m.apagado ? ' apagado' : ''}" style="--v:${m.tomado ?? 0}%" ${m.toma ? `data-toma="${m.toma}" ` : ''}tabindex="0"${letrero(m.nombre, [m.dice])}>${dibujo(m.dibujo)}${m.letra ? `<s>${m.letra}</s>` : ''}${m.candado ? `<i>${dibujo('candado')}</i>` : ''}${m.salvo ? '<i class="salvo">✓</i>' : ''}${m.lucha ? `<i>${dibujo('batalla')}</i>` : ''}</span>`;
+const htmlToma = (texto: string, clase: Mano | 'lucha', parte: number, cifra: string): string => `<span class="bt-toma ${clase}" style="--v:${Math.round(parte)}%">${escapar(texto)}${cifra ? ` <b>${cifra}</b>` : ''}</span>`;
+const mayuscula = (s: string) => s[0]!.toUpperCase() + s.slice(1);
+
+/** Bajo la cima, lo que se disputa, de tu lado al del enemigo: los carros de una caravana (los tuyos y, aparte, los suyos) o las banderas y los
+ * suministros, y una cinta por cada toma en marcha. `hacia`: hacia dónde queda el enemigo. Antes de empezar, el botón «Listo». */
+export function htmlMetas(paso: Paso, lado: Lado, hacia: { x: number; y: number }, carrosElegidos: ReadonlySet<string>, listo: boolean, ayuda: string): string {
+  const consejo = ayuda && `<p class="bt-ayuda">${escapar(ayuda)}</p>`;
+  if (sinEmpezar(paso.fase)) return `<button type="button" class="bt-listo" data-listo aria-pressed="${listo}"${listo ? ' disabled' : ''}>${dibujo('avisos')}<span>${listo ? 'Esperando a los demás' : 'Listo'}</span></button>${consejo}`;
+  const mano = (l: Lado | null): Mano => (l === lado ? 'mio' : l ? 'suyo' : 'nadie');
+  const estado = (p: { dueno: Lado | null; tomando: Lado | null; progreso: number; disputado: boolean }) => p.disputado ? 'Se lucha aquí.' : p.tomando ? `${p.tomando === lado ? 'Lo estáis tomando' : 'Lo toma el enemigo'}: ${Math.round(p.progreso)} %.` : { mio: 'Es vuestro.', suyo: 'Es del enemigo.', nadie: 'No es de nadie.' }[mano(p.dueno)];
+  const carro = (c: CarroVisto): string => {
+    const robado = c.de !== c.dueno ? (c.dueno === lado ? ' Se lo habéis robado.' : ' Os lo han robado.') : '';
+    return htmlMedallon({ dibujo: 'b-carro', de: mano(c.dueno), nombre: c.de === lado ? 'Un carro vuestro' : 'Un carro suyo', dice: (c.escapado ? 'Se ha escapado.' : c.asegurado ? 'A salvo.' : c.asegurando && !c.tomando && !c.disputado ? `Aguanta ${60 - c.asegurando} segundos más y queda a salvo.` : estado(c)) + robado, tomado: c.asegurado ? 0 : c.tomando || c.disputado ? c.progreso : pct(c.asegurando, 60), toma: mano(c.tomando ?? c.dueno), lucha: c.disputado && !c.asegurado, salvo: !!c.asegurado && !c.escapado, elegido: carrosElegidos.has(c.id) });
+  };
+  const punto = (p: BanderaVisto | SuministroVisto, resto: Pick<Medallon, 'dibujo' | 'nombre'> & Partial<Medallon>): string => htmlMedallon({ de: mano(p.dueno), dice: estado(p), tomado: p.tomando ? p.progreso : 0, toma: p.tomando ? mano(p.tomando) : undefined, lucha: p.disputado, ...resto });
+  const hoguera = (b: BanderaVisto): string => {
+    const apagado = b.dueno !== b.de;
+    return punto(b, { dibujo: 'hoguera', nombre: 'Una hoguera', apagado, ...(apagado ? { dice: 'Apagada.' } : b.disputado ? {} : { dice: b.tomando ? `La estáis apagando: ${Math.round(b.progreso)} %.` : 'Encendida: llama a más bandidos.' }) });
+  };
+  const puntos = [
+    ...paso.banderas.map((b) => ({ p: b, html: b.hoguera ? hoguera(b) : punto(b, { dibujo: b.base ? 'b-base' : b.centro ? 'b-centro' : 'b-bandera', letra: b.base || b.centro ? undefined : b.id.slice(-1), nombre: mayuscula(nombreDeLaBandera(b, lado)), candado: b.bloqueada, ...(b.bloqueada && { dice: 'Aún no se puede tomar.' }) }) })),
+    ...paso.suministros.map((s) => ({ p: s, html: punto(s, { dibujo: 'b-suministro', nombre: mayuscula(nombreDelSuministro(s, lado)) }) })),
+  ].sort((a, b) => (a.p.x - b.p.x) * hacia.x + (a.p.y - b.p.y) * hacia.y).map((x) => x.html);
+  const cs = paso.carros, cuerda = cs.length ? [...cs.filter((c) => c.de === lado).map(carro), '<u></u>', ...cs.filter((c) => c.de !== lado).map(carro)] : puntos;
+  const toma = (p: { disputado: boolean; tomando: Lado | null; progreso: number; hoguera?: boolean }, nombre: string) => p.disputado ? htmlToma(`Se lucha por ${nombre}`, 'lucha', p.progreso, '') : p.tomando ? htmlToma(`${p.tomando !== lado ? 'El enemigo toma' : p.hoguera ? 'Apagáis' : 'Tomáis'} ${nombre}`, mano(p.tomando), p.progreso, `${Math.round(p.progreso)} %`) : '';
+  // acabada la batalla, ya no se toma nada (Víctor, 2026-12-14)
+  const tomas = paso.fase === 'acabada' ? '' : [
+    ...cs.filter((c) => !c.asegurado).map((c) => toma(c, c.dueno === lado ? 'un carro vuestro' : 'un carro suyo') || (c.asegurando ? htmlToma(c.dueno === lado ? 'Ponéis a salvo un carro' : 'El enemigo pone a salvo un carro', mano(c.dueno), pct(c.asegurando, 60), `${c.asegurando} de 60 s`) : '')),
+    ...paso.banderas.map((b) => toma(b, nombreDeLaBandera(b, lado))), ...(cs.length ? [] : paso.suministros.map((s) => toma(s, nombreDelSuministro(s, lado)))),
+  ].join('');
+  return `${cuerda.length ? `<div class="bt-cuerda${cuerda.length > 9 ? ' muchas' : ''}">${cuerda.join('')}</div>` : ''}${tomas && `<div class="bt-tomas">${tomas}</div>`}${consejo}`;
 }
 
-/** La barra de fuerzas, bajo el reloj: los hombres en pie de tu bando (a la izquierda, azul) y del enemigo (a la derecha, rojo), cada uno sobre los
- * que entraron. Antes de empezar no se ve al enemigo, y no se enseña. */
-function htmlFuerzas(paso: Paso, lado: Lado): string {
-  if (paso.fase !== 'en_curso' && paso.fase !== 'acabada') return '';
-  const { tuyos, suyos } = fuerzas(paso.bloques, lado), pct = (f: { quedan: number; de: number }) => (f.de ? Math.round((100 * f.quedan) / f.de) : 0);
-  return `<div class="bt-fuerzas" title="Fuerzas: hombres en pie de cada bando, sobre los que entraron"><b class="a">${tuyos.quedan}</b><span class="bt-fuerza a"><i style="width:${pct(tuyos)}%"></i></span><span class="bt-fuerza d"><i style="width:${pct(suyos)}%"></i></span><b class="d">${suyos.quedan}</b></div>`;
-}
-
-/** La cima: el reloj en una sola barra (con lo que queda de la fase) y bajo ella las fuerzas; en una caravana, los carros en dos grupos (los tuyos y los suyos,
- * con cuántos tiene cada bando) y, donde hay banderas, las banderas igual; y una barra por cada toma o aseguramiento en marcha. Antes de
- * empezar, debajo, qué hacer. */
-export function htmlCima(paso: Paso, lado: Lado, quedan: number, fraccion: number, carrosElegidos: ReadonlySet<string> | null): string {
-  const reloj = `${Math.floor(quedan / 60)}:${String(quedan % 60).padStart(2, '0')}`;
-  const titulo = { esperando: 'Esperando a los demás', preparacion: 'Preparación', en_curso: 'Para el final', acabada: 'Acabada' }[paso.fase];
-  const barra = `<div class="bt-reloj" title="${titulo}"><span class="ord-greca-tit">${titulo}</span><span class="bt-reloj-barra"><i style="width:${Math.round(fraccion * 100)}%"></i></span><b>${paso.plazo ? reloj : ''}</b></div>${htmlFuerzas(paso, lado)}`;
-  const ayuda = sinEmpezar(paso.fase) ? '<p class="bt-ayuda">Elige una escuadra (abajo o en el campo) y colócala con clic derecho dentro del rectángulo</p>' : '';
-  const cs = paso.carros, bs = paso.banderas;
-  if (!cs.length && !bs.length) return barra + ayuda;
-  /** Dos grupos de piezas (las tuyas y las suyas) con cuántas tiene cada bando. */
-  const grupos = (tus: string, suyas: string, tuyos: string[], suyos: string[], tienes: number, total: number, entre = 'tienes · tienen') => `<div class="bt-carros"><span class="bt-grupo"><small>${tus}</small><span>${tuyos.join('')}</span></span>
-    <span class="bt-cuenta"><b class="a">${tienes}</b><small>${entre}</small><b class="d">${total - tienes}</b></span>
-    <span class="bt-grupo"><small>${suyas}</small><span>${suyos.join('')}</span></span></div>`;
-  const carros = cs.length ? grupos('Tus carros', 'Los suyos', cs.filter((c) => c.de === lado).map((c) => htmlCarroCima(c, lado, !!carrosElegidos?.has(c.id))), cs.filter((c) => c.de !== lado).map((c) => htmlCarroCima(c, lado, false)), cs.filter((c) => (c.asegurado ?? c.dueno) === lado).length, cs.length) : '';
-  // la del centro de un pueblo, con las de quien la tiene (de nadie, con las suyas)
-  const tuya = (b: BanderaVisto) => (b.centro ? b.dueno === lado : b.de === lado);
-  // las hogueras: apagadas y encendidas
-  const apagada = (b: BanderaVisto) => b.dueno !== b.de, hogueras = bs.some((b) => b.hoguera);
-  const banderas = !bs.length ? '' : hogueras
-    ? grupos('Apagadas', 'Encendidas', bs.filter(apagada).map((b) => htmlBanderaCima(b, lado)), bs.filter((b) => !apagada(b)).map((b) => htmlBanderaCima(b, lado)), bs.filter(apagada).length, bs.length, '·')
-    : grupos('Tus banderas', 'Las suyas', bs.filter(tuya).map((b) => htmlBanderaCima(b, lado)), bs.filter((b) => !tuya(b)).map((b) => htmlBanderaCima(b, lado)), bs.filter((b) => b.dueno === lado).length, bs.length);
-  const tomasBanderas = bs.filter((b) => b.disputado || b.tomando).map((b) => {
-    const [texto, clase, cifra] = b.disputado ? [`Se lucha por ${nombreDeLaBandera(b, lado)}`, 'lucha', '⚔'] : [b.tomando === lado ? `${b.hoguera ? 'Apagas' : 'Tomas'} ${nombreDeLaBandera(b, lado)}` : `El enemigo toma ${nombreDeLaBandera(b, lado)}`, b.tomando === lado ? 'mia' : 'suya', `${b.progreso} %`];
-    return `<div class="bt-toma ${clase}"><span>${texto}</span><span class="bt-toma-barra"><i style="width:${b.progreso}%"></i></span><b>${cifra}</b></div>`;
-  }).join('');
-  const tomas = tomasBanderas + cs.filter((c) => !c.asegurado && (c.disputado || c.tomando || c.asegurando)).map((c) => {
-    const [texto, clase, pct, cifra] = c.disputado ? ['Se lucha por un carro', 'lucha', c.progreso, '⚔']
-      : c.tomando ? [c.tomando === lado ? 'Tomas un carro' : 'El enemigo toma uno de tus carros', c.tomando === lado ? 'mia' : 'suya', c.progreso, `${c.progreso} %`]
-        : [c.dueno === lado ? 'Aseguras un carro' : 'El enemigo asegura un carro', c.dueno === lado ? 'mia' : 'suya', (100 * c.asegurando) / 60, `${c.asegurando} de 60 s`];
-    return `<div class="bt-toma ${clase}"><span>${texto}</span><span class="bt-toma-barra"><i style="width:${Math.round(pct)}%"></i></span><b>${cifra}</b></div>`;
-  }).join('');
-  // acabada la batalla, ya no se toma nada: sin barras de toma (Víctor, 2026-12-14)
-  return barra + ayuda + carros + banderas + (tomas && paso.fase !== 'acabada' ? `<div class="bt-tomas">${tomas}</div>` : '');
-}
-
-/** Las pestañas de encima de las cartas: una por grupo guardado (Mayús+número lo guarda, el número lo elige; encendida si es justo la elegida)
- * y, si hay escuadras ociosas, el botón con cuántas son (`.` salta a la siguiente). */
-export function htmlPestanas(grupos: { n: number; cuantas: number; elegido: boolean }[], ociosas: number, teclas: Tabla = POR_DEFECTO()): string {
-  const k = (id: string) => nombreDeTecla(teclas[id]!);
-  return grupos.map((g) => `<button type="button" class="bc-pestana${g.elegido ? ' elegida' : ''}" data-grupo="${g.n}" title="Grupo ${g.n}: ${g.cuantas} ${g.cuantas === 1 ? 'escuadra' : 'escuadras'} (${k(`grupo${g.n}`)}; Mayús+${k(`grupo${g.n}`)} lo guarda)">${g.n}<small>${g.cuantas}</small></button>`).join('')
-    + (ociosas ? `<button type="button" class="bc-pestana bc-ociosas" title="Escuadras ociosas: quietas y sin combatir (${k('ociosa')} salta a la siguiente; Mayús+${k('ociosa')} las elige todas)">⏸<small>${ociosas}</small></button>` : '');
-}
-
-/** Lo que se hace con el ratón, en el panel de teclas solo para leerlo (no se cambia). */
-const RATON = `<section class="bk-raton"><h4>Ratón</h4>${[
-  ['Mover o atacar', 'Clic derecho'], ['Desplegar en línea', 'Derecho y arrastrar'], ['Encadenar', 'Mayús+clic derecho'],
-  ['Llevar el grupo tal cual', 'Alt+arrastrar'], ['Llevarlo girando', 'Alt+Ctrl+arrastrar'],
-].map(([que, como]) => `<div class="bk-fila"><span>${que}</span><kbd class="bk-tecla">${como}</kbd></div>`).join('')}</section>`;
-
-/** El panel de teclas: las acciones por secciones, cada una con su tecla en una placa (pulsarla es cambiarla: la siguiente tecla que pulses
- * será la suya), el motivo si esa tecla no vale, la leyenda de Mayús y «Restablecer». Los gizmos (F11), solo con `conGizmos` (la mesa). Al final,
- * la calidad de la imagen (`CALIDADES` de `vistaCampo.ts`), con `calidad` marcada. */
-export function htmlTeclas(tabla: Tabla, capturando: string | null, error: string, conGizmos = false, calidad = 'alta'): string {
-  const acciones = conGizmos ? ACCIONES : ACCIONES.filter((a) => a.id !== 'gizmos');
-  const secciones = [...new Set(acciones.map((a) => a.seccion))].map((s) => `<section><h4>${s}</h4>${acciones.filter((a) => a.seccion === s).map((a) => `<div class="bk-fila"><span>${a.nombre}</span><button type="button" class="bk-tecla${capturando === a.id ? ' esperando' : ''}" data-tecla="${a.id}"${a.fija ? ' disabled title="Esta no se cambia"' : ''}>${capturando === a.id ? 'Pulsa…' : `${a.ctrl ? 'Ctrl+' : ''}${nombreDeTecla(tabla[a.id]!)}`}</button></div>`).join('')}</section>`).join('');
-  return `<div class="bk-cab"><h3>Teclas</h3><button type="button" class="bk-cerrar" data-cerrar title="Cerrar (Esc)">×</button></div>
-    <div class="bk-lista">${secciones}${RATON}<section class="bk-calidad"><h4>Imagen</h4><div class="bk-fila"><span>Calidad</span>${[['alta', 'Alta'], ['media', 'Media'], ['baja', 'Baja']].map(([c, nombre]) => `<button type="button" class="bk-tecla${c === calidad ? ' esperando' : ''}" data-calidad="${c}" title="${c === 'alta' ? 'La más nítida' : c === 'media' ? 'Menos píxeles: más ligera' : 'La más ligera, sin suavizar los bordes (del todo, en la próxima batalla)'}">${nombre}</button>`).join('')}</div></section></div>
-    <p class="bk-nota">Pulsa una tecla para cambiarla y luego la nueva. Con Mayús, el grupo se guarda, las ociosas se eligen todas y la cámara va más deprisa.</p>
-    ${error ? `<p class="bk-error">${error}</p>` : ''}
-    <button type="button" class="bk-restablecer" data-restablecer>Restablecer</button>`;
+/** Los botones de encima de las cartas: todo el ejército, uno por grupo guardado (Mayús+número lo guarda, el número lo elige; encendido si es justo
+ * la elegida), hacer un grupo con las elegidas (`nuevo`: su número) y, si hay tropas ociosas, cuántas son (`.` salta a la siguiente). */
+export function htmlPestanas(grupos: { n: number; cuantas: number; elegido: boolean }[], ociosas: number, teclas: Tabla = POR_DEFECTO(), nuevo: number | null = null): string {
+  const k = (id: string) => nombreDeTecla(teclas[id]!), boton = (dentro: string, atributos: string, nombre: string, ayuda: string, clase = '') => `<button type="button" ${atributos}${clase && ` class="${clase}"`} aria-label="${nombre}"${letrero(nombre, [ayuda])}>${dentro}</button>`;
+  return boton(dibujo('columna'), 'data-ejercito', 'Todo el ejército', `Ctrl y ${k('todas')}.`)
+    + grupos.map((g) => boton(`<b>${g.n}</b><small>${g.cuantas}</small>`, `data-grupo="${g.n}"`, `Grupo ${g.n}`, `${g.cuantas} ${g.cuantas === 1 ? 'tropa' : 'tropas'}. Tecla ${k(`grupo${g.n}`)}; con Mayús guarda en él las elegidas.`, g.elegido ? 'elegida' : '')).join('')
+    + (nuevo ? boton('<b>+</b>', `data-agrupar="${nuevo}"`, 'Hacer un grupo', `Con las elegidas: el ${nuevo}.`) : '')
+    + (ociosas ? boton(`${dibujo('b-ociosa')}<small>${ociosas}</small>`, 'data-ociosas', 'Sin hacer nada', `${ociosas === 1 ? 'Una tropa espera' : `${ociosas} tropas esperan`} órdenes. ${k('ociosa')} salta a la siguiente; con Mayús las elige todas.`, 'bc-ociosas') : '');
 }
