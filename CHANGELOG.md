@@ -3,6 +3,13 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.126] — 2026-12-24 · Las ciudades grandes ya no cuelgan la página
+
+Novedades:
+- La batalla en una ciudad grande carga mucho antes y el navegador ya no da la página por colgada.
+
+Cliente: `hacerPlano` (`batalla/campo/plaza.ts`) miraba cada sitio posible de escalera contra todas las casas y todos los tramos del muro, y el plano se hace varias veces por carga: ahora, solo contra las cajas que pueden tocarlo (`junto`). El plano sale igual. Prueba en `pruebas/batallaPlazaSubida.test.ts`.
+
 ## [0.271.125] — 2026-12-24 · El agua y las orillas de las batallas, segunda vuelta
 
 Novedades:
