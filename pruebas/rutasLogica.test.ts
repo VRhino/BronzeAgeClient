@@ -135,9 +135,9 @@ describe('qué se deja y qué se recoge', () => {
 
 describe('el oro de la vuelta', () => {
   const vende = [parada('casa', [['trigo', 100]]), parada('argos', [['vino', 20, 5]], [['trigo', undefined, 2]])];
-  it('cobra y paga con la comisión, del tesoro de la capital', () => {
-    // 100 × 2 × 0,92 = 184 cobrados; 20 × 5 × 1,08 = 108 pagados
-    expect(oroDeLaVuelta(mundo(), vende, 'ruta', 500)).toEqual({ paga: 108, cobra: 184, hay: 100, falta: false });
+  it('lo que se vende paga lo que se compra y el resto se cobra, con la comisión', () => {
+    // 55 de trigo pagan los 20 de vino; los otros 45 × 2 × 0,92 = 82,8
+    expect(oroDeLaVuelta(mundo(), vende, 'ruta', 500)).toEqual({ paga: 0, cobra: 83, hay: 100, falta: false });
   });
   it('si no llega, lo dice', () => {
     expect(oroDeLaVuelta(mundo(), [paradaEn('casa'), parada('argos', [['vino', 20, 5]])], 'ruta', 500)).toMatchObject({ paga: 108, hay: 100, falta: true });
@@ -202,5 +202,5 @@ it('los rechazos del servidor tienen su texto', () => {
   expect(explicarError('encargo.parada_repetida')).toContain('dos veces seguidas');
   expect(explicarError('encargo.deja_sin_recoger')).toContain('ninguna parada');
   expect(explicarError('encargo.supera_capacidad')).toContain('vuelta');
-  for (const c of ['batalla.obligada_a_pelear', 'orden.demasiadas', 'orden.cantidad_excesiva', 'trueque.demasiados', 'trueque.cantidad_excesiva', 'inspeccion.fuera_de_vista', 'heroe.puntos_insuficientes', 'asentamiento.nombre_control']) expect(explicarError(c), c).not.toBe(c);
+  for (const c of ['batalla.obligada_a_pelear', 'orden.demasiadas', 'orden.cantidad_excesiva', 'orden.duracion_invalida', 'orden.a_cambio_solo_compra', 'mostrador.solo_a_cambio', 'mostrador.ordenes_no_casan', 'inspeccion.fuera_de_vista', 'heroe.puntos_insuficientes', 'asentamiento.nombre_control']) expect(explicarError(c), c).not.toBe(c);
 });

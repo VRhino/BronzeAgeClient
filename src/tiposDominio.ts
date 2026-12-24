@@ -112,6 +112,8 @@ export interface Faccion {
   informesRegion?: InformeRegion[];
   /** Los acuerdos comerciales que firmó con otras Facciones (aparte de la alianza y el vasallaje, que ya traen el comercio). No caducan. Públicos. */
   acuerdosComerciales?: { faccionId: string; desde: number }[];
+  /** Con quién ya se cobró hoy la reputación del primer trato, y hasta cuándo; solo en la tuya. */
+  tratosDeHoy?: { faccionId: string; hasta: number }[];
   // ... ignoramos otros campos que no impactan el render ...
 }
 
@@ -531,8 +533,6 @@ export interface Caravana {
   escoltaLiderazgo?: { usado: number; cupo: number };
   /** Revamp de caravanas (Doc 3.13): solo en las comerciales. Solo los carros con animal tiran. */
   carros?: { tipoCarro: 'basico' | 'reforzado'; animal?: 'buey' | 'caballo' | 'camello' }[];
-  /** Fuera del reparto automático de trueques. */
-  reservadaManual?: boolean;
   /** Lo que lleva cargado (recurso -> cantidad). */
   contenido?: Record<string, number>;
   /** Caravana de Fundación suelta: hasta cuándo espera a alguien que la lleve (instante de mundo). */
@@ -858,32 +858,8 @@ export interface OrdenMercado {
   /** El oro que se ha quedado la plaza de comisión en lo ya servido: a los de su Facción y a los demás; solo lo ve su Facción. */
   comisionPropia?: number;
   comisionAjena?: number;
-}
-
-/** Una línea de un trueque (motor, `LineaTrueque`): un recurso, lo pactado y lo ya entregado por caravana. */
-export interface LineaTrueque {
-  recurso: string;
-  cantidadTotal: number;
-  cantidadEntregada: number;
-}
-
-/**
- * Copia local de `AcuerdoTrueque` (motor, Doc 3.2): un contrato marco entre DOS ASENTAMIENTOS —no entre
- * jugadores—, cada lado comprometido a entregar sus líneas (trueque compuesto, 2026-10-02). Nace `'propuesto'` y no
- * obliga a nadie hasta que el lado receptor (B) contesta con `aceptarTrueque`/`rechazarTrueque`.
- */
-export interface AcuerdoTrueque {
-  id: string;
-  asentamientoAId: string;
-  asentamientoBId: string;
-  lineasA: LineaTrueque[];
-  lineasB: LineaTrueque[];
-  creadoEn: number;
-  /** Propuesto: plazo para contestar; activo: plazo para cumplir (se recuenta desde el sí). */
-  expiraEn: number;
-  estado: 'propuesto' | 'activo' | 'rechazado' | 'cumplido' | 'expirado' | 'retirado';
-  /** El héroe que lo propuso, el único que puede retirarlo (contrato 0.64.0); sin él, lo puso la administración. */
-  propuestoPor?: string;
+  /** Una compra que no paga con oro: se sirve con `comerciarACambio`, llevándose algo de lo que la plaza vende. */
+  aCambio?: boolean;
 }
 
 /** Tirada rectangular de celdas, en coordenadas locales — la calle/camino/muro OCUPA suelo (área), no es una
@@ -1013,7 +989,7 @@ export interface CercoDeMapa {
     sinViveresDesde?: number;
     guarnicionIds: string[];
     /** Lo que daría cada final, mientras se elige. */
-    finales?: { oro: number; saqueo: Record<string, number>; sinVasallaje?: string; tributoMaximo: Record<string, number> };
+    finales?: { oro: number; sinVasallaje?: string; tributoMaximo: Record<string, number> };
   };
 }
 

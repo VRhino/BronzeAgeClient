@@ -19,7 +19,7 @@ export const plazo = (ms: number): string => { const real = ms / ritmoDelMundo()
 export const barra = (parte: number, clase = ''): string => `<span class="me-bar ${clase}" style="--l:${Math.round(Math.max(0, Math.min(1, parte)) * 100)}%"></span>`;
 export const volver = (texto: string, atributos: string): string => `<button type="button" class="me-vuelve" ${atributos}><i></i>${escapar(texto)}</button>`;
 /** Un bien con su cantidad; sin ella (`null`), solo cuál. */
-export const ficha = (r: string, n: number | null, detalle: string[] = []): string => `<span class="me-chip"${letrero(nombreDeBien(r), detalle)} tabindex="0">${dibujoA(`r-${r}`, 24)}${n === null ? '' : `<b>${miles(n)}</b>`}</span>`;
+export const ficha = (r: string, n: number | null, detalle: string[] = [], clase = ''): string => `<span class="me-chip ${clase}"${letrero(nombreDeBien(r), detalle)} tabindex="0">${dibujoA(`r-${r}`, 24)}${n === null ? '' : `<b>${miles(n)}</b>`}</span>`;
 export const fichas = (carga: Record<string, number>): string => Object.entries(carga).filter(([, n]) => n >= 1).map(([r, n]) => ficha(r, n)).join('');
 /** Una vasija del estante, para elegirla: lo que hay, y lo llena que está (`parte`, de 0 a 1). */
 export const vasija = (r: string, atributos: string, cuanto: string, parte: number, detalle: string[], { elegida, apagada = false }: { elegida: boolean; apagada?: boolean }): string =>
@@ -74,6 +74,8 @@ export function plazasPorCercania(p: ProyeccionJugador, desde: { id: string; pos
   return [...lugar].map(([id, posicion]) => ({ id, posicion, lejos: Math.hypot(posicion.x - desde.posicion.x, posicion.y - desde.posicion.y) })).sort((x, y) => x.lejos - y.lejos);
 }
 
+/** Una cosa por otra, sin oro. */
+export const CRUCE = '<svg class="me-cruce" viewBox="0 0 44 40" aria-hidden="true"><path d="M2 9H28V2L42 13L28 24V17H2Z" fill="#a8602c" stroke="#3d1a0c" stroke-width="2"/><path d="M42 27H16V20L2 31L16 39V35H42Z" fill="#5d8a35" stroke="#3d1a0c" stroke-width="2"/></svg>';
 /** Lo que piden y lo que dan: «120 de vino → 420 de oro», con sus dibujos. */
 export const trato = (da: [string, string, string], recibe: [string, string, string], flecha: string): string => {
   const lado = ([r, n, texto]: [string, string, string]): string => `<span>${dibujoA(`r-${r}`, 54)}<b>${n}</b><small>${texto}</small></span>`;

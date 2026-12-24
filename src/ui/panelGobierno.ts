@@ -82,7 +82,7 @@ export function cablearCargos(c: ContextoPlaza): void {
 /** La Vía Rápida (obras al 1 % del tiempo) es de pruebas: solo sale con `npm run dev`. */
 const OCULTAS = import.meta.env.DEV ? [] : ['via_rapida'];
 
-/** Cada efecto del catálogo: su nombre y si a la plaza le viene bien que suba. La comisión del comercio exterior gusta alta o baja: abarata el trueque o deja oro. */
+/** Cada efecto del catálogo: su nombre y si a la plaza le viene bien que suba. La comisión del comercio exterior gusta alta o baja: abarata el trato o deja oro. */
 const EFECTOS: Record<string, [string, boolean?]> = {
   factorTiempoConstruccion: ['Tiempo de obra', false], factorTiempoMuralla: ['Tiempo de muralla', false], factorComisionExterna: ['Comisión exterior'], factorCostoReclutamiento: ['Reclutar cuesta', false],
   factorProduccionTrigo: ['Trigo', true], factorCapacidadCaravana: ['Carga', true], factorVelocidadCaravana: ['Velocidad', true], factorRecaudacion: ['Oro', true], factorCrecimientoPoblacion: ['La gente crece', true], factorProduccionTalleres: ['Talleres', true],

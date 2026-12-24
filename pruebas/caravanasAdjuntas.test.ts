@@ -19,7 +19,7 @@ const plaza = { id: 'as-1', nombre: 'Tirinto', faccionId: 'f-1', posicion: AQUI,
   almacen: { trigo: { cantidad: 100, capacidad: 1000 }, madera: { cantidad: 50, capacidad: 1000 } }, cargos: { tesoreroId: 'h' } };
 const caravana = (id: string, extra: object = {}) => ({ id, tipo: 'comercial', origenAsentamientoId: 'as-1', estado: 'disponible', posicionActual: AQUI, carros: [{ tipoCarro: 'basico', animal: 'buey' }], ...extra });
 const proyeccion = (extra: object = {}) => ({
-  heroeId: 'h', faccionId: 'f-1', instante: 0, facciones: [], acuerdos: [], pueblos: [], ejercitos: [], heroesVisibles: [],
+  heroeId: 'h', faccionId: 'f-1', instante: 0, facciones: [], pueblos: [], ejercitos: [], heroesVisibles: [],
   heroe: { ubicacion: { tipo: 'asentamiento', asentamientoId: 'as-1' }, escuadrones: [] },
   asentamientos: [plaza],
   asentamientosAvistados: [{ id: 'as-lejos', nombre: 'Micenas', faccionId: 'f-2', posicion: { x: 300, y: 0 } }],

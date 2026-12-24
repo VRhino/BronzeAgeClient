@@ -54,7 +54,7 @@ const atalaya = (extra: Partial<AvanzadaDeMapa> = {}): AvanzadaDeMapa => ({ id: 
 const res = { tipo: 'resistencia' as const, gravedad: 0, desde: AHORA, nivelPlaza: 0 };
 const ocu = (gravedad: number) => ({ tipo: 'ocupacion' as const, gravedad, desde: AHORA, nivelPlaza: 3 });
 const proy = (extra: object = {}): ProyeccionJugador => ({
-  heroeId: 'h', faccionId: 'f-1', instante: AHORA, facciones: [], acuerdos: [], pueblos: [], avanzadas: [], ejercitos: [], heroesVisibles: [], batallas: [],
+  heroeId: 'h', faccionId: 'f-1', instante: AHORA, facciones: [], pueblos: [], avanzadas: [], ejercitos: [], heroesVisibles: [], batallas: [],
   heroe: { ubicacion: { tipo: 'asentamiento', asentamientoId: 'as-1' }, escuadrones: [], posicion: { x: 9, y: 0 } },
   asentamientos: [plaza(-74)], asentamientosAvistados: [], asentamientosConocidos: [], plazasPropias: [], caravanas: [], campamentosBandidos: [], ...extra,
 }) as never;

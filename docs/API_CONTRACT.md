@@ -224,11 +224,9 @@ secciones opcionales — el cliente pinta lo que llega y no pregunta por qué fa
 ahora, redactadas a qué llevan (`recursos: string[]`, sin cantidades) y si van escoltadas — sin esto no hay
 nada sobre lo que hacer clic para interceptar. No tiene tipo local en `src/tiposDominio.ts` todavía.
 
-`ordenes` y `acuerdos` sí tienen ya tipo local (`OrdenMercado`/`AcuerdoTrueque`, añadidos 2026-09-07) pero
-ninguna pantalla los lee. Ambos vienen ya filtrados a lo que toca a este jugador: `ordenes` trae las de tus
+`ordenes` tiene tipo local (`OrdenMercado`) y viene ya filtrado a lo que toca a este jugador: trae las de tus
 propias plazas completas (incluidas las cumplidas, tu historial de mercado) más las activas de cualquier plaza
-AJENA en cuya puerta tengas una columna (el "escaparate" del mostrador, Doc 3.3); `acuerdos`, los trueques
-—`'propuesto'`, `'activo'`, `'rechazado'`, `'cumplido'` o `'expirado'`— que tocan un asentamiento tuyo.
+AJENA en cuya puerta tengas una columna (el "escaparate" del mostrador, Doc 3.3).
 
 El resto de bloques que el tipo local todavía no declara —`estadoMapa`, `relaciones`, `titulos`, `historial`,
 `zonas`, `preciosReferencia`— no cambiaron de forma; siguen sin interfaz que los lea. Detalle completo en §3
@@ -399,7 +397,7 @@ tema:
   "version": 8,
   "catalogos": { "EDIFICIO_CATALOGO": {}, "POLITICA_CATALOGO": {}, "TROPAS_RECLUTABLES": {}, "CARAVANA_CATALOGO": {} },
   "cuposYNiveles": { "NIVEL_FACCION": {}, "NIVEL_ASENTAMIENTO": {}, "CAP_FUNDACION_POR_NIVEL": [], "CUPO_NIVEL_ASENTAMIENTO": {}, "POLITICAS": {}, "CIUDADANIA": {} },
-  "costesYEconomia": { "MANTENIMIENTO": {}, "ALMACEN": {}, "NECESIDADES": {}, "PRECIO_BASE": {}, "PRECIO_REFERENCIA": {}, "COMISION": {}, "TRUEQUE": {}, "RESERVA_CONSTRUCCION": {} },
+  "costesYEconomia": { "MANTENIMIENTO": {}, "ALMACEN": {}, "NECESIDADES": {}, "PRECIO_BASE": {}, "PRECIO_REFERENCIA": {}, "COMISION": {}, "RESERVA_CONSTRUCCION": {} },
   "geometriaUrbana": { "REJILLA_ASENTAMIENTO": {}, "EDIFICIO_TAMANO": {}, "TRAZADO": {}, "SITIO": {}, "PUESTO_MERCADO_FORMA": {}, "MERCADO_PUESTOS_POR_NIVEL": {} },
   "mundoYMilitar": { "ZONA_INFLUENCIA": {}, "FUNDACION": {}, "POBLACION": {}, "MILITAR": {}, "LENERA_POR_BOSQUE": {} },
   "caravanas": {}, "reputacion": {}, "temporal": {}, "internas": {}
@@ -407,7 +405,7 @@ tema:
 ```
 
 **Nota de exactitud (2026-09-07):** el backend añadió `MERCADO` (`plazoOrdenMinutos`, cuánto vive una orden de
-mercado sin que nadie la tome) junto a `TRUEQUE` en `constants.ts`, pero **todavía no lo publica** en
+mercado sin que nadie la tome) en `constants.ts`, pero **todavía no lo publica** en
 `costesYEconomia` — es una tabla real que falta en esta respuesta, no un error de esta documentación. Se anota
 aquí para no dar por hecho que está y para que quien construya la pantalla de mercado sepa que hoy no puede
 leer ese plazo de `/v1/balance`.

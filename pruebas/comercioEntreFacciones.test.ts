@@ -92,10 +92,20 @@ describe('el acuerdo comercial en la diplomacia', () => {
 describe('el oro de una parada ajena', () => {
   const parada = (recoger: object[] = [], dejar: object[] = []) => ({ recoger, dejar, esperarExistencias: false, desecharSobrante: false }) as never;
   const p = proy({ acuerdos: ['f-2'], ordenes: ordenesArgos });
-  it('cobra lo que vende a sus órdenes de compra y paga lo que compra a las de venta, con la tasa y redondeando hacia arriba; primero vende', () => {
-    // origen recoge 100 de trigo; en Argos vende todo a 2 (100 × 2 × 0,92 = 184) y compra 20 de vino a 5 (20 × 5 × 1,08 = 108)
+  it('paga lo que compra con lo que vende, y lo que sobra lo cobra en oro con la tasa y redondeando hacia arriba', () => {
+    // origen recoge 100 de trigo; en Argos 55 de trigo a 2 (× 0,92) pagan 20 de vino a 5, y los otros 45 se cobran: 45 × 2 × 0,92 = 82,8
     const r = oroDelCircuito(p, ['as-1', 'as-9'], [parada([{ recurso: 'trigo', cantidad: 100 }]), parada([{ recurso: 'vino', cantidad: 20, precioMax: 5 }], [{ recurso: 'trigo', precioMin: 2 }])], [false, true], 0.08, 50);
-    expect(r).toEqual([undefined, { paga: 108, cobra: 184, saldo: 126 }]);
+    expect(r).toEqual([undefined, { paga: 0, cobra: 83, saldo: 133 }]);
+  });
+  it('si lo que vende no llega, lo que falta se paga en oro; y una orden a cambio, sin recoger nada, no da oro', () => {
+    const lleva = (n: number) => parada([{ recurso: 'trigo', cantidad: n }]), trigo = [{ recurso: 'trigo', precioMin: 2 }];
+    // 10 de trigo pagan 3 de vino (3,68); los otros 17 en oro: 17 × 5 × 1,08 = 91,8; y el de trigo que sobra se cobra
+    expect(oroDelCircuito(p, ['as-1', 'as-9'], [lleva(10), parada([{ recurso: 'vino', cantidad: 20, precioMax: 5 }], trigo)], [false, true], 0.08, 200)[1]).toEqual({ paga: 92, cobra: 2, saldo: 110 });
+    // 10 de trigo y 20 de aceite, este solo a cambio, pagan 3 y 14 de vino antes de tocar el oro; los otros 3: 3 × 5 × 1,08 = 16,2
+    const dosCosas = proy({ acuerdos: ['f-2'], ordenes: [...ordenesArgos, { ...orden('o-8', 'as-9', 'compra', 'aceite', 4), aCambio: true }] });
+    expect(oroDelCircuito(dosCosas, ['as-1', 'as-9'], [parada([{ recurso: 'trigo', cantidad: 10 }, { recurso: 'aceite', cantidad: 20 }]), parada([{ recurso: 'vino', cantidad: 20, precioMax: 5 }], [...trigo, { recurso: 'aceite', precioMin: 4 }])], [false, true], 0.08, 200)[1]).toEqual({ paga: 17, cobra: 2, saldo: 185 });
+    const aCambio = proy({ acuerdos: ['f-2'], ordenes: ordenesArgos.map((o) => ({ ...o, aCambio: o.tipo === 'compra' })) });
+    expect(oroDelCircuito(aCambio, ['as-1', 'as-9'], [lleva(100), parada([], trigo)], [false, true], 0.08, 50)[1]).toEqual({ paga: 0, cobra: 0, saldo: 50 });
   });
   it('sin bastante oro en la capital el saldo queda en negativo; un precio que la orden no cumple no mueve nada', () => {
     const r = oroDelCircuito(p, ['as-1', 'as-9'], [parada(), parada([{ recurso: 'vino', cantidad: 20, precioMax: 5 }])], [false, true], 0.08, 100);

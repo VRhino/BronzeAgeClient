@@ -30,7 +30,7 @@ const batalla = (o: Partial<BatallaVisible> = {}): BatallaVisible => ({
   convocatoriaHasta: AHORA + 24_000, ladoParaUnirse: 'defensor', bloqueoCaravanaIds: ['car-1'], ...o,
 });
 const proy = (batallas: BatallaVisible[], extra: object = {}): ProyeccionJugador => ({
-  heroeId: 'h', faccionId: 'f-1', instante: AHORA, facciones: [{ id: 'f-1', nombre: 'Los Atridas' }], acuerdos: [], pueblos: [], ejercitos: [], heroesVisibles: [], nombresDeCompaneros: { m: 'Hektor' },
+  heroeId: 'h', faccionId: 'f-1', instante: AHORA, facciones: [{ id: 'f-1', nombre: 'Los Atridas' }], pueblos: [], ejercitos: [], heroesVisibles: [], nombresDeCompaneros: { m: 'Hektor' },
   heroe: { displayName: 'Víctor', ubicacion: { tipo: 'asentamiento', asentamientoId: 'as-1' }, escuadrones: [] },
   asentamientos: [{ id: 'as-1', nombre: 'Tirinto', faccionId: 'f-1', posicion: { x: 0, y: 0 }, nivel: 3, casasCompradas: ['h'], edificios: [{ tipo: 'mercado', estado: 'activo', nivelInterno: 1 }], almacen: {}, cargos: { tesoreroId: 'h' } },
     { id: 'as-2', nombre: 'Eretria', faccionId: 'f-1', posicion: { x: 50, y: 0 }, nivel: 2, edificios: [] }],
