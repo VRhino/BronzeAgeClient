@@ -79,32 +79,27 @@ describe('la máquina que ataca', { timeout: 300_000 }, () => {
     expect(a.piso).toBe(2);
   });
 
-  test('la que anda por lo alto del muro y pisa una subida no vuelve a la escala de al lado: sigue a su puerta', () => {
+  test('en una subida del muro, la que iba a una puerta sigue a ella y la que iba a una escala sigue a la escala', () => {
     const b = fuerte([['milicia_lanceros', 25]], [['milicia_lanceros', 25]]), a = de(b, 'atacante'), d = de(b, 'defensor'), q = b.pisos!;
     Object.assign(d, { x: b.jugable / 2 - 15, y: b.jugable / 2 - 15 });
-    // una escala apoyada a entre 15 y 60 m de una subida del muro
+    // una escala apoyada a entre 20 y 60 m de una subida del muro
     const s = q.subidas[0]!, m = q.muros.filter((x) => x.fuera && lejos(x, s) > 20 && lejos(x, s) < 60).find((x) => sitioDeEscala(q.obra, q.dentro, pisaEn(q.suelo.noSePisa), x, [])?.vale)!;
     const c = sitioDeEscala(q.obra, q.dentro, pisaEn(q.suelo.noSePisa), m, [])!.c, e = b.escalas![0]!;
     Object.assign(e, { estado: 'puesta', lado: 'atacante', sitio: c });
-    const meta = (x: P) => {
-      Object.assign(a, { ...x, piso: 3, orden: { quieto: true } });
+    const meta = (piso: number) => {
+      Object.assign(a, { x: s.x, y: s.y, piso });
       b.iaEn = 0;
       pensarIa(b, 0);
       return (a.orden as { mover: P }).mover;
     };
-    // en la escala misma, sigue trepando; en una subida lejos de ella, va a la puerta
-    expect(lejos(meta(pieDe(c)), cabezaDe(c))).toBeLessThan(1);
-    expect(lejos(meta(s), cabezaDe(c))).toBeGreaterThan(5);
-    // y la que ya iba a un torreón por lo alto sigue yendo aunque su camino baje: si no, iba y venía entre él y la puerta de abajo
-    Object.assign(a, { ...pieDe(c), x: s.x + 30, piso: 2, orden: { quieto: true } });
-    b.iaEn = 0;
-    pensarIa(b, 0);
-    const torreon = (a.orden as { mover: P }).mover;
+    // quien está arriba va a un torreón; al pisar la subida, o el suelo de camino, sigue yendo
+    const torreon = meta(2);
     expect(b.puertas!.some((p) => lejos(torreon, p.torreon) < 1)).toBe(true);
-    a.piso = 1;
-    b.iaEn = 0;
-    pensarIa(b, 0);
-    expect(lejos((a.orden as { mover: P }).mover, torreon)).toBeLessThan(1);
+    for (const piso of [3, 1]) expect(lejos(meta(piso), torreon)).toBeLessThan(1);
+    // la que iba desde abajo a la escala sigue yendo al pisar una subida de camino
+    a.orden = { quieto: true };
+    expect(lejos(meta(1), cabezaDe(c))).toBeLessThan(1);
+    expect(lejos(meta(3), cabezaDe(c))).toBeLessThan(1);
   });
 
   test('el defensor no cambia de escuadra un sitio porque otra quede más cerca de camino', () => {
