@@ -348,6 +348,7 @@ const MATERIAL_HUMO = new THREE.ShaderMaterial({
     void main() {
       float d = length(gl_PointCoord - 0.5);
       gl_FragColor = vec4(vTinte.rgb, vTinte.a * smoothstep(0.5, 0.05, d));
+      #include <colorspace_fragment>
     }`,
 });
 
@@ -532,7 +533,7 @@ export function hogueraDeSenales(grupo: THREE.Group): { llama: THREE.Object3D; h
     lengua(viva, Math.cos(a) * r, 1.6, Math.sin(a) * r, 0.9 - 0.05 * i, 3.4 + 2.2 * azar(i, 2, 6), [0xf07a22, 0xffc23d, 0xe8561c][i % 3]!, i * 1.7);
   }
   viva.humo.add(0, 5, 0, 40, 9, 0.35, 1.6, 0xffb040, 0.95);
-  viva.humo.add(0, 6, 0, 60, 34, 4.5, 14, 0x8f8a84, 0.32);
+  viva.humo.add(0, 6, 0, 60, 34, 4.5, 14, 0xc9c3b8, 0.6);
   muerta.humo.add(0, 2.5, 0, 14, 12, 1, 9, 0x8f8a84, 0.25);
   for (const t of [viva, muerta]) t.sombra(0, 0, 2.6, 2.6, 0, 0.4);
   const llama = new THREE.Group().add(...viva.mallas()), apagada = new THREE.Group().add(...muerta.mallas());

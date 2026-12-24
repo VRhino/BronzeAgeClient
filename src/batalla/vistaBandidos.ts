@@ -2,7 +2,7 @@
 // decorados de `decorados.ts` (empalizadas, muros, corral, rocas, tiendas, carros, hogueras, barricadas y botín) y los pájaros. Los caminos ya van
 // en el suelo del campo.
 import * as THREE from 'three';
-import { CIUDAD3D, COLOR } from '../ciudad3d/config';
+import { CIUDAD3D } from '../ciudad3d/config';
 import { montarEdificio } from '../ciudad3d/modelos';
 import { MallasDePiezas, Piezas } from '../ciudad3d/piezas';
 import type { CampamentoDeBandidos } from './campo/bandidos';
@@ -52,13 +52,13 @@ export function pintarBandidos(c: Campo, b: CampamentoDeBandidos, empalizadas: T
  * cercana, de bordes desiguales. */
 function pisado(c: Campo, b: CampamentoDeBandidos, suelo: THREE.Mesh): void {
   const E = b.escena, sitios: [P, number][] = [
-    ...E.piezas.filter((q) => q[0] !== 'granja').map((q): [P, number] => [b.en([q[1], q[2]]), Math.max(q[3], q[4]) / 2 + 3]),
+    ...E.piezas.map((q): [P, number] => [b.en([q[1], q[2]]), Math.max(q[3], q[4]) / 2 + 3]),
     ...[E.bandera, ...(E.banderas ?? []).map((q) => [q[1], q[2]]), ...(E.hogueras ?? []).map((q) => q.en), ...E.botin].filter((q) => q).map((q): [P, number] => [b.en(q as [number, number]), 5]),
   ];
   if (E.corral) sitios.push([b.en([E.corral[0]!, E.corral[1]!]), E.corral[2]! + 1]);
   if (!sitios.length) return;
   const sendas = sitios.map(([q]) => sitios.map(([z]) => z).filter((z) => z !== q).sort((u, v) => Math.hypot(u.x - q.x, u.y - q.y) - Math.hypot(v.x - q.x, v.y - q.y))[0]).map((z, i) => [sitios[i]![0], z] as const).filter(([q, z]) => z && Math.hypot(z.x - q.x, z.y - q.y) < 40);
-  const tierra = new THREE.Color().setHex(COLOR.tierra, THREE.SRGBColorSpace), attr = suelo.geometry.getAttribute('color') as THREE.BufferAttribute, col = attr.array as Float32Array;
+  const tierra = new THREE.Color().setHex(0x9a845a, THREE.SRGBColorSpace), attr = suelo.geometry.getAttribute('color') as THREE.BufferAttribute, col = attr.array as Float32Array;
   const n = c.nAlturas, p = c.pasoAlturas, x0 = Math.min(...sitios.map(([q, r]) => q.x - r)) - 4, x1 = Math.max(...sitios.map(([q, r]) => q.x + r)) + 4, y0 = Math.min(...sitios.map(([q, r]) => q.y - r)) - 4, y1 = Math.max(...sitios.map(([q, r]) => q.y + r)) + 4;
   for (let j = Math.max(0, Math.floor((y0 + c.lado / 2) / p)); j < Math.min(n, Math.ceil((y1 + c.lado / 2) / p)); j++) for (let i = Math.max(0, Math.floor((x0 + c.lado / 2) / p)); i < Math.min(n, Math.ceil((x1 + c.lado / 2) / p)); i++) {
     const q = { x: -c.lado / 2 + i * p, y: -c.lado / 2 + j * p }, borde = 0.7 + 0.6 * manchas(q.x, q.y, 5, 71);
