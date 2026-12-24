@@ -23,6 +23,7 @@ import { COLOR } from '../ciudad3d/config';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { ESCALA, pisaEn, sitioDeEscala } from '../../servidor-batalla/escalas';
 import { enCarril, subidaDeTorre, TORRE } from '../../servidor-batalla/torres';
+import { montarTorre, type TorreMontada } from './torreDeAsedio';
 import { sueloDe } from '../../servidor-batalla/solidos';
 import { esBandidos1 } from './campo/bandidos';
 import { claveDeConsejos, consejoDe, CONSEJOS, type Consejos } from './consejos';
@@ -794,9 +795,7 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
   }
   /** Las torres de asedio (docs/Batallas_Por_Individuos.md, «Las torres de asedio»): de madera, con su puente arriba, alzado, hasta que se
    * arriman y lo bajan sobre el muro; la rota, oscura, caída de lado. Y los sitios marcados donde se arriman, en el suelo, para los dos bandos. */
-  const figuraTorre = new THREE.BoxGeometry(TORRE.lado, TORRE.alto, TORRE.lado).translate(0, TORRE.alto / 2, 0);
-  const figuraPuente = new THREE.BoxGeometry(TORRE.puente, 0.2, TORRE.entra + 1).translate(0, 0, (TORRE.entra + 1) / 2);
-  const figurasTorre = new Map<string, { torre: THREE.Mesh; puente: THREE.Mesh }>();
+  const figurasTorre = new Map<string, TorreMontada>();
   for (const s of obra?.asedio ?? []) {
     const largo = TORRE.carril, c = { x: s.x + s.nx * (s.cara + largo / 2), y: s.y + s.ny * (s.cara + largo / 2) };
     const g = new THREE.Mesh(new THREE.PlaneGeometry(TORRE.lado + 2, largo).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x8a40a0, transparent: true, opacity: 0.22, depthWrite: false }));
@@ -805,24 +804,23 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     vista.escena.add(g);
   }
   function pintarTorres(ts: TorreVisto[]): void {
-    for (const t of ts) {
+    ts.forEach((t, i) => {
       let f = figurasTorre.get(t.id);
       if (!f) {
-        f = { torre: new THREE.Mesh(figuraTorre, new THREE.MeshLambertMaterial({ color: COLOR.madera })), puente: new THREE.Mesh(figuraPuente, new THREE.MeshLambertMaterial({ color: COLOR.madera })) };
-        vista.escena.add(f.torre, f.puente);
-        figurasTorre.set(t.id, f);
+        // su alto, el del paso del muro de su sitio (y su pretil) sobre el suelo donde se arrima
+        const s = obra!.asedio[t.sitio ?? i % obra!.asedio.length]!, c = { x: s.x + s.nx * (s.cara + TORRE.lado / 2), y: s.y + s.ny * (s.cara + TORRE.lado / 2) };
+        const pie = alturaDelCampo(campo, c.x, c.y), arriba = alturaArriba(s.x - s.nx * (s.cara - 1), s.y - s.ny * (s.cara - 1)) ?? pie + 10;
+        figurasTorre.set(t.id, (f = montarTorre(arriba - pie + 1.1)));
+        vista.escena.add(f.grupo);
       }
-      const pie = alturaDelCampo(campo, t.x, t.y), rota = t.estado === 'rota';
-      f.torre.position.set(t.x, pie, t.y);
-      f.torre.rotation.set(0, Math.PI / 2 - t.rumbo, rota ? 1.2 : 0, 'YXZ');
-      (f.torre.material as THREE.MeshLambertMaterial).color.setHex(rota ? COLOR.maderaOscura : COLOR.madera);
-      // el puente, con su bisagra en lo alto del frente: alzado, o bajado sobre el muro
-      const ux = Math.cos(t.rumbo), uy = Math.sin(t.rumbo), fx = t.x + (ux * TORRE.lado) / 2, fy = t.y + (uy * TORRE.lado) / 2;
-      const arriba = t.estado === 'arrimada' ? (alturaArriba(fx + ux, fy + uy) ?? pie + TORRE.alto) : pie + TORRE.alto;
-      f.puente.visible = !rota;
-      f.puente.position.set(fx, arriba + 0.1, fy);
-      f.puente.rotation.set(t.estado === 'arrimada' ? 0 : -Math.PI / 2, Math.PI / 2 - t.rumbo, 0, 'YXZ');
-    }
+      const rota = t.estado === 'rota';
+      f.grupo.position.set(t.x, alturaDelCampo(campo, t.x, t.y), t.y);
+      f.grupo.rotation.y = -t.rumbo;
+      [f.entera.visible, f.rota.visible] = [!rota, rota];
+      // el puente: alzado mientras va, bajado sobre el muro al arrimarla
+      f.puente.rotation.z = t.estado === 'arrimada' ? 0 : Math.PI / 2;
+      f.atar();
+    });
   }
   /** La torre parada bajo (x, y) de la pantalla, o null; y el sitio marcado en cuyo carril cae, o -1. */
   const torreEn = (x: number, y: number) => {
