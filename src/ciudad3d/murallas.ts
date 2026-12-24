@@ -642,7 +642,7 @@ function muroDeEra(p: Piezas, tr: Tramo, era: number, nivel: number, flanco: boo
   const sale = G / 2 + SALE - f.ladoTorre / 2;
   if (c.clase === 'torre' && !puerta) torreDeEra(p, f, nivel, c.x + tr.n.x * sale, c.y + tr.n.y * sale, g, tr.n);
   else if (flanco) {
-    const q = sitioDeTorre(tr, Math.max(0.2, G / 2 + 0.24 - f.ladoTorre / 2)), { g: gt, n } = ejesDeTorre(tr), alto = torreDeEra(p, f, nivel, q.x, q.y, gt, n), fuera = f.ladoTorre / 2 + 0.05;
+    const q = sitioDeTorre(tr, Math.max(0.2, G / 2 + 0.2 - f.ladoTorre / 2)), { g: gt, n } = ejesDeTorre(tr), alto = torreDeEra(p, f, nivel, q.x, q.y, gt, n), fuera = f.ladoTorre / 2 + 0.05;
     pendon(p, { x: q.x + n.x * fuera, y: q.y + n.y * fuera }, gt, 0.75, alto * 0.35, alto * 0.75, n);
   }
   if (puerta) {
