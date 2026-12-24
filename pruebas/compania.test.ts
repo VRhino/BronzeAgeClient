@@ -7,6 +7,7 @@ vi.stubGlobal('location', { protocol: 'http:', host: 'localhost' });
 vi.mock('../src/ui/avisos', () => ({ mostrar: () => {} }));
 const { cablearCompania, elegirEnCompania, htmlCompania, htmlTira, pendientesDeCompania } = await import('../src/ui/compania');
 const { traducirOrden } = await import('../src/motor/ordenes');
+const { clasesDeAmigos, persona } = await import('../src/ui/ventanaPlaza');
 
 const miembro = (id: string, extra: Partial<MiembroDeGrupo> = {}): MiembroDeGrupo => ({ id, nombre: id.toUpperCase(), nivel: 5, faccionNombre: null, plazaId: null, batallaId: null, mercenarios: [], ...extra });
 const vacio: Social = { grupo: null, invitaciones: [], amigos: [], solicitudesRecibidas: [], solicitudesEnviadas: [], bloqueados: [] };
@@ -31,6 +32,15 @@ test('lo pendiente suma invitaciones, solicitudes de entrada y peticiones de ami
   s.grupo!.solicitudes.push({ id: 'x', nombre: 'X', nivel: 1, faltaMs: 5 });
   expect(pendientesDeCompania(s)).toBe(4);
   expect(pendientesDeCompania(vacio)).toBe(0);
+});
+
+test('quien no se ve sale con su clase si se sabe (compañero, o amigo con la ficha pedida) y si no, en sombra', () => {
+  const { proyeccion: p } = contextoDe({}, { clasesDeCompaneros: { ana: 'dagas' } });
+  expect(persona(p, 'ana', 50)).toContain('h-dagas');
+  expect(persona(p, 'bea', 50)).toContain('vp-sombra');
+  clasesDeAmigos.set('bea', 'arco_lanza');
+  expect(persona(p, 'bea', 50)).toContain('h-arco_lanza');
+  clasesDeAmigos.clear();
 });
 
 describe('el grupo', () => {

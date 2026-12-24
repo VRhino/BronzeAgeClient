@@ -89,6 +89,8 @@ export interface ProyeccionJugador {
   heroesVisibles: HeroePublico[];
   /** `heroeId` -> nombre de cada ciudadano de tu Facción, tú incluido, se le vea o no. Vacío sin Facción. */
   nombresDeCompaneros: Record<string, string>;
+  /** `heroeId` -> clase de los de tu grupo y tu Facción, se les vea o no. */
+  clasesDeCompaneros?: Record<string, string>;
   /** `heroeId` -> nombre del Rey y el Embajador de CADA Facción, la propia o no (backend 2026-10-06). Ausente en un backend anterior. */
   nombresDeDirigentes?: Record<string, string>;
   caminos: CaminoProyectado[];

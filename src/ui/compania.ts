@@ -11,7 +11,7 @@ import type { Ejecutar } from './panelCarro';
 import { acto, banda, cabecera, cinta, cuantos, escapar, letrero } from './piezas';
 import { cablearPlacas, htmlPlaca, htmlPlacas } from './prisa';
 import { pintar } from './repintado';
-import { alTocar, cuerpoConFicha, mandar, nada, persona, type Pintado } from './ventanaPlaza';
+import { alTocar, clasesDeAmigos, cuerpoConFicha, mandar, nada, persona, type Pintado } from './ventanaPlaza';
 
 export type PestanaCompania = 'grupo' | 'amigos' | 'bloqueados';
 export interface ContextoCompania {
@@ -34,7 +34,7 @@ export const puedeInvitar = (s: Social, yoId: string): boolean => !s.grupo || (s
 /** Nivel y Facción de quien está en el mundo: los da el servidor si se piden. */
 const fichas = new Map<string, string>();
 export const fichaPublica = (id: string): string => fichas.get(id) ?? '';
-export const pedirFicha = (id: string, alLlegar: () => void): void => void pedirFichaDeHeroe(id).then((x) => { fichas.set(id, `${x.faccionNombre ? escapar(x.faccionNombre) : 'Sin Facción'}, nivel ${x.nivel}`); alLlegar(); }, () => {});
+export const pedirFicha = (id: string, alLlegar: () => void): void => void pedirFichaDeHeroe(id).then((x) => { fichas.set(id, `${x.faccionNombre ? escapar(x.faccionNombre) : 'Sin Facción'}, nivel ${x.nivel}`); if (x.clase) clasesDeAmigos.set(id, x.clase); alLlegar(); }, () => {});
 
 /** El yelmo de alguien, del color de su Facción si se sabe. */
 const yelmo = (p: ProyeccionJugador, id: string, alto: number): string => {
@@ -126,7 +126,7 @@ export function cablearCompania(c: ContextoCompania): void {
   alTocar(c.cuerpo, 'data-cp-ir', (x) => ve({ pestana: x as PestanaCompania, sel: '', busca: '' }));
   alTocar(c.cuerpo, 'data-cp-ver', (x) => {
     ve({ sel: vista.sel === x ? '' : x });
-    if (vista.sel && !miembro(c.social, x) && c.conectados.has(x)) pedirFicha(x, c.repintar);
+    if (vista.sel && c.conectados.has(x)) pedirFicha(x, c.repintar);
   });
   alTocar(c.cuerpo, 'data-ficha-x', () => ve({ sel: '' }));
   alTocar(c.cuerpo, 'data-cp-mira', () => elNombre?.focus());
