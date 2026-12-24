@@ -713,7 +713,7 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
         // dos hojas de tablones (con sus juntas) y dos travesaños cada una, de 5 m de alto desde su pie (en la plaza de piedra, las de la visita),
         // cada una colgada de su gozne
         const ancho = Math.hypot(boca.b.x - boca.a.x, boca.b.y - boca.a.y) + (piedra ? 0 : 0.6), l = ancho / 2 - 0.05, k = CIUDAD3D.metrosPorUl;
-        const alto = piedra ? piedra.alto * k : 5, tabla = new THREE.MeshLambertMaterial({ color: piedra?.color ?? COLOR.madera });
+        const alto = piedra ? (piedra.paso - 0.05) * k : 5, tabla = new THREE.MeshLambertMaterial({ color: piedra?.color ?? COLOR.madera });
         const oscura = new THREE.MeshLambertMaterial({ color: piedra?.banda ?? COLOR.maderaOscura });
         h = new THREE.Group();
         for (const lado of [-1, 1]) {

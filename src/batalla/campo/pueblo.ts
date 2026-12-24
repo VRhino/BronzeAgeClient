@@ -171,8 +171,6 @@ export function refinar(r: Rejilla, celda: number): Rejilla {
   return { lado: r.lado, celda, n, celdas };
 }
 
-/** Marca el pueblo en la rejilla: casas y extracción, que no se pisan (la celda cuyo centro cae en la caja, con medio metro de margen, y la
- * de su centro), y la cerca y las empalizadas, que tampoco (las celdas que cruzan). */
 /** Abre en `r` (la deja pisable) cada celda que toca una calle o un camino de `t` (su centro a menos de `holgura` m de la caja): en la cuesta de
  * una plaza, el acantilado que cae en sus calles no las corta. Antes de `estampar`, que vuelve a cerrar las casas. */
 export function abrirCalles(t: Trazado | null, r: Rejilla, holgura = 0): void {
@@ -187,6 +185,8 @@ export function abrirCalles(t: Trazado | null, r: Rejilla, holgura = 0): void {
   }
 }
 
+/** Marca el pueblo en la rejilla: casas y extracción, que no se pisan (la celda cuyo centro cae en la caja, con medio metro de margen, y la
+ * de su centro), y la cerca y las empalizadas, que tampoco (las celdas que cruzan). */
 export function estampar(t: Trazado, r: Rejilla): void {
   const celda = (p: P) => {
     const i = Math.floor((p.x + r.lado / 2) / r.celda), j = Math.floor((p.y + r.lado / 2) / r.celda);
