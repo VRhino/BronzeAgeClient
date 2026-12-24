@@ -187,7 +187,7 @@ remata cabeceras y paneles con la moldura clásica. `opacity: .5` para que sea s
     en marcha. Dos marcas a la derecha, el hogar (residencia) y la corona (capital), abren la carta de tu base (`.pz-base`, `ui/cartaBase.ts`), junto al blasón.
     Debajo, la subida en curso y las obras (`.pz-obras`), con su avance en una hilera de adobes, y la cola;
   - arriba al centro, la barra (`.pz-barra`): el almacén (cada recurso llena su hueco; en rojo, lleno), la columna del mantenimiento, el cuenco de la comida y la tira del
-    Orden. Cada pieza abre su ventana, y otro toque la cierra. Debajo, las cintas rojas de peligro (`.asent-ocupacion`): ocupación, levantamiento o plaza tomada;
+    Orden. Cada pieza abre su ventana, y otro toque la cierra. Debajo, las cintas (`.asent-ocupacion`): ocupación, levantamiento, plaza tomada, ciudad arrasada o decisión por tomar;
   - a la derecha, el medallón del héroe con su nivel (abre Tu base), los estandartes del jugador (`.jugador-botones`), el rollo de misiones y la carta del
     edificio elegido (`.vp-carta`, `ui/cartaEdificio.ts`): lo que hace, su obra, lo que añade el nivel siguiente con lo que pide, y «Entrar» si tiene ventana;
   - abajo, la puerta de salir (`.pz-salir`), la repisa de ventanas (`.pz-riel`; con candado lo que no se puede usar con la plaza tomada) y el minimapa redondo
@@ -196,7 +196,9 @@ remata cabeceras y paneles con la moldura clásica. `opacity: .5` para que sea s
     2026-12-23) salen todas de `ui/losasPlaza.ts`: cada una es una lista de partes, y cada parte dice qué pinta, cómo se cablea y cuándo se ve. Lo que comparten (precio, reloj,
     nivel en puntos, fila, persona, mandar una orden) está en `ui/ventanaPlaza.ts`:
     - **Construir** (`panelObras.ts`): una carta por edificio, en cinco grupos, con cuántos se pueden pagar ya; lo que está en pie; lo de fuera de la muralla; y abajo, las obras y la cola;
-    - **Gobierno** (`panelGobierno.ts`): las cinco sillas del consejo con quien se sienta, las políticas en tablillas por cargo y los vecinos en un podio;
+      mientras haya algo arrasado, **Rehacer** (`panelRehacer.ts`, `arrasada.ts`): los edificios rotos por turno y los que esperan a un nivel perdido;
+    - **Gobierno** (`panelGobierno.ts`): las cinco sillas del consejo con quien se sienta y los vecinos en un podio; y las decisiones de la ciudad
+      (`panelDecisiones.ts`, `decisiones.ts`, `estilos/decisiones.css`) en cinco estelas, una por nivel, con las cartas entre las que se elige;
     - **Defensa** (`panelMuralla.ts`, `panelGuarnicion.ts`, `panelPuerta.ts`): el plano de la muralla, la tropa sobre las almenas y a quién deja pasar la puerta;
     - **Territorio** (`panelTerritorio.ts`, `fichaTerritorio.ts`): el trozo de mundo de la plaza con su suelo de verdad, y la ficha de lo que se toca o de lo que se va a marcar;
     - **La ciudad** (`panelCentro.ts`, `panelGente.ts`, `panelFundacionDePlaza.ts`): subir de nivel, la gente en friso y fundar otra. Se abre por el nivel o por la gente del blasón;

@@ -14,6 +14,8 @@
 button.pz-nivel:hover { filter: brightness(1.12); }
 .pz-nivel.listo { animation: pz-late 1.6s infinite; }
 .pz-nivel.listo::after { content: ""; position: absolute; right: -7px; top: -6px; border: 6px solid transparent; border-top: 0; border-bottom: 9px solid #57a83c; filter: drop-shadow(0 0 1px #14300c) drop-shadow(0 0 1px #14300c); }
+.pz-nivel.baja { background: radial-gradient(circle at 35% 30%, #ffd9b0, #c8703e 55%, #7a2f14); }
+.pz-nivel.baja::after { content: ""; position: absolute; right: -7px; top: -4px; border: 6px solid transparent; border-bottom: 0; border-top: 9px solid #d8412c; filter: drop-shadow(0 0 1px #2a0a04) drop-shadow(0 0 1px #2a0a04); }
 @keyframes pz-late { 50% { box-shadow: 0 0 0 1.5px #1a1008, 0 0 0 3px #fff0b8, 0 0 12px 5px #ffd23f; } }
 .pz-blason h1 { margin: 0; font: 700 23px/1.05 var(--fuente-titulo); color: #4a1c0e; overflow-wrap: break-word; }
 .pz-blason:has(.pz-marca) h1 { margin-right: 34px; }

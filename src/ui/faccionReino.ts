@@ -15,6 +15,7 @@ import { acojo, alianzasActivas, claseDe, deClase, miFaccion, nombreDeFaccion, o
 import { cuantosSaberes, htmlLoProximo, saberPorAprender } from './faccionSaber';
 import { dibujoDePuerta } from './faccionPuerta';
 import { porCobrar } from './faccionTablon';
+import { textoDeRuina } from './incidentes';
 import { nombreDeHeroe } from './nombres';
 import { cinta, cuantos, escapar, letrero } from './piezas';
 import { alTocar, FLECHA, mandar, nombre, persona } from './ventanaPlaza';
@@ -68,7 +69,7 @@ function atencion(p: ProyeccionJugador): string[] {
   for (const a of misCiudades(p)) {
     const n = a.nombre ?? a.id, que = apuroDe(p, a), cercos = cercosDe(p, a.id), g = a.cargos?.gobernadorId;
     if (!que) continue;
-    l.push(a.tomada ? pide(ir('ciudades', `v/${a.id}`), dibujoA('levanta', 38), `Los rebeldes tienen ${n}`, 'Hay que retomarla con tropa.', ' r')
+    l.push(a.tomada ? pide(ir('ciudades', `v/${a.id}`), dibujoA('levanta', 38), `Los rebeldes tienen ${n}`, `Hay que retomarla con tropa.${a.tomada.ruinaEn === undefined ? '' : ` ${textoDeRuina(a.tomada.ruinaEn)}.`}`, ' r')
       : cercos.length ? pide(ir('ciudades', `v/${a.id}`), dibujoA('batalla', 38), `${lista(cercos.map((c) => nombreDeFaccion(p, c.atacanteId)))} ${cercos.length > 1 ? 'cercan' : 'cerca'} ${n}`, g ? `La defiende ${nombreDeHeroe(p, g)}.` : 'No tiene Gobernador.', ' r')
         : pide(ir('ciudades', `v/${a.id}`), dibujoA('levanta', 38), `${n} ${que.replace(/^S/, 's')}`, 'Hará falta tropa allí para vencerlos.', ' r'));
   }

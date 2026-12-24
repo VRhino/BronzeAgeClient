@@ -1,6 +1,7 @@
 // La flota de una plaza, sin interfaz: cómo se llama cada caravana, dónde está, cuánto carga, qué cabe y qué se puede hacer con ella. Reglas en Comercio_Caravanas §3 y §5 del motor.
-import { bloqueDeDatos, catalogoDeCaravanas, catalogoDePoliticas, cupoDeFlota, type ProyeccionJugador } from '../apiCliente';
+import { bloqueDeDatos, catalogoDeCaravanas, cupoDeFlota, type ProyeccionJugador } from '../apiCliente';
 import type { Asentamiento, Caravana, CaravanaPerdida, Escuadron } from '../tiposDominio';
+import { factorDeDecisiones } from './decisiones';
 import { miColumna } from './ejercitos';
 
 /** Cómo se llama una caravana: su nombre, si un residente de su origen se lo puso, o «Caravana N». */
@@ -21,17 +22,11 @@ export const mandaLaFlota = (p: ProyeccionJugador, a: Asentamiento): boolean => 
 /** El nivel del edificio de ese tipo que funciona; 0 sin él. */
 const nivelDe = (a: Asentamiento, tipo: string): number => Math.max(0, ...(a.edificios ?? []).filter((x) => x.tipo === tipo && x.estado === 'activo').map((x) => x.nivelInterno ?? 1));
 
-/** Lo que suman o multiplican las políticas activas de la plaza en `campo`. */
-function dePoliticas(a: Asentamiento, campo: string, juntar: (t: number, v: number) => number, base: number, alCargar?: () => void): number {
-  const catalogo = catalogoDePoliticas(alCargar)?.catalogo ?? [];
-  return (a.politicasActivas ?? []).reduce((t, x) => { const v = catalogo.find((q) => q.id === x.politicaId)?.[campo]; return typeof v === 'number' ? juntar(t, v) : t; }, base);
-}
-
-/** El catálogo de caravanas con lo que la plaza le cambia: sus políticas y la escolta de su Mercado. */
+/** El catálogo de caravanas con lo que la plaza le cambia: sus decisiones y la escolta de su Mercado. */
 export interface DatosDeFlota { cat: NonNullable<ReturnType<typeof catalogoDeCaravanas>>; fCapacidad: number; fVelocidad: number; escoltaPts?: number }
 /** `null` mientras no llegue el balance. */
 export function datosDeFlota(a: Asentamiento, alCargar?: () => void): DatosDeFlota | null {
-  const cat = catalogoDeCaravanas(alCargar), por = (campo: string): number => dePoliticas(a, campo, (t, v) => t * v, 1, alCargar);
+  const cat = catalogoDeCaravanas(alCargar), por = (campo: string): number => factorDeDecisiones(a, campo, alCargar);
   return cat && { cat, fCapacidad: por('factorCapacidadCaravana'), fVelocidad: por('factorVelocidadCaravana'), escoltaPts: puntosDeEscolta(a, alCargar) };
 }
 
@@ -71,7 +66,7 @@ export function caravanasLibres(p: ProyeccionJugador, a: Asentamiento, alCargar?
 interface CupoDeFlota { caravanas: number; carros: number; sueltos: number; maxCaravanas?: number; maxCarros?: number; mercado: number; albergue: number }
 export function cupoEn(p: ProyeccionJugador, a: Asentamiento): CupoDeFlota {
   const flota = flotaDe(p, a), sueltos = a.carrosLibres?.length ?? 0, mercado = nivelDe(a, 'mercado'), albergue = nivelDe(a, 'albergueCaravanas');
-  const tope = mercado > 0 ? cupoDeFlota(mercado, albergue, dePoliticas(a, 'cupoCaravanaExtra', (t, v) => t + v, 0)) : null;
+  const tope = mercado > 0 ? cupoDeFlota(mercado, albergue, factorDeDecisiones(a, 'factorFlota')) : null;
   return { caravanas: flota.length, carros: flota.reduce((t, c) => t + (c.carros?.length ?? 0), 0) + sueltos, sueltos, maxCaravanas: tope?.caravanas, maxCarros: tope?.carros, mercado, albergue };
 }
 export const carrosLlenos = (x: CupoDeFlota): boolean => x.maxCarros !== undefined && x.carros >= x.maxCarros;

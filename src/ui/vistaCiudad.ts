@@ -38,7 +38,7 @@ function produccionDe(p: ProyeccionJugador, edificio: Edificio): { recurso: stri
 export function htmlTooltipEdificio(p: ProyeccionJugador, e: Edificio): string {
   const hace = recetaActiva(e), da = produccionDe(p, e);
   return letreroPintado(EDIFICIO_NOMBRE[e.tipo] ?? e.tipo, [
-    `Nivel ${romano(e.nivelInterno ?? 1)}`, e.estado === 'en_construccion' ? 'En obra' : e.estado === 'activo' ? '' : 'En la cola de obras', e.danado ? 'Dañado' : '', e.pausadoPorAlmacenLleno ? 'Parado: el almacén está lleno' : '',
+    `Nivel ${romano(e.nivelInterno ?? 1)}`, e.estado === 'en_construccion' ? 'En obra' : e.estado === 'activo' || e.arrasado ? '' : 'En la cola de obras', e.arrasado ? 'Arrasado: hay que rehacerlo' : e.danado ? 'Dañado' : '', e.pausadoPorAlmacenLleno ? 'Parado: el almacén está lleno' : '',
     e.recetaParada ? 'Parado por el nivel de la plaza' : '', ...(da.length ? da.map((x) => `<span class="tip-da">${dibujoA(`r-${x.recurso}`, 22)}${cifra(x.porMinuto)} por minuto</span>`) : hace ? [`Hace ${nombreDeRecurso(hace)}`] : []),
   ]);
 }

@@ -3,6 +3,19 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.123] — 2026-12-24 · Cinco decisiones
+
+Novedades:
+- Las políticas desaparecen. En su lugar, cada ciudad toma una decisión por nivel, para siempre: cómo se construye, de qué vive, cómo se defiende, cómo viaja y cómo comercia. La elige su Gobernador, y antes de elegir ve lo que gana y lo que paga.
+- Si arrasan tu ciudad, ves qué edificios han quedado rotos y en qué orden se levantan. Lo hacen solos, a mitad de precio y de tiempo; tú puedes cambiar los turnos o dejar alguno sin rehacer.
+- La muralla caída también se levanta sola, a mitad de precio.
+- Una ciudad arrasada baja de nivel: el medallón, la ventana de subir y Gobierno te dicen qué perdió y qué pide para volver.
+- Quien pasa cinco días sin entrar en el juego pierde sus cargos. Su silla avisa antes de que ocurra, y los avisos cuentan quién la pierde y quién la gana.
+- Una ciudad en manos de los rebeldes te dice cuándo caerá en ruinas.
+- Al cercar una ciudad, o al mirarla de cerca, ves las decisiones que ha tomado.
+
+- Contrato del motor 3a1abde (partida nueva): `decisiones`, `decisiones_elegibles`, `relevos`, `ruina_en_ms`, `via_rapida`, `Edificio.arrasado`, `Recinto.arrasado` y `EstadoTecnologia.ciudades_activas` por Era. Orden nueva `elegirDecision`; fuera `activarPolitica` y los tablones de misiones recurrentes, cuya interfaz se queda sin datos hasta los encargos. Nuevos `decisiones.ts`, `panelDecisiones.ts`, `arrasada.ts` y `panelRehacer.ts`. Guía: decisiones, rehacer lo arrasado y relevo de cargos, con cuatro capturas.
+
 ## [0.271.122] — 2026-12-24 · Hasta los cimientos
 
 Novedades:

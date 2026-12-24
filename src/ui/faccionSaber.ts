@@ -5,7 +5,7 @@ import { dibujoA, figura } from '../dibujos/dibujos';
 import { EDIFICIO_NOMBRE, RECURSO_NOMBRE } from '../paletas';
 import type { Asentamiento, CondicionHito } from '../tiposDominio';
 import {
-  adoptadasEn, BRUTO, CANON_CORTO, cupoEra, datosDelArbol, disponer, duracionDeEra, EFECTO_CORTO, eraOrd, erasOrdenadas, estadoDe, estadoDesdeProyeccion, grafoDe, HITO_PUEBLO, mayuscula, metalDe,
+  adoptadasEn, BRUTO, CANON_CORTO, ciudadesDe, cupoEra, datosDelArbol, disponer, duracionDeEra, EFECTO_CORTO, eraOrd, erasOrdenadas, estadoDe, estadoDesdeProyeccion, grafoDe, HITO_PUEBLO, mayuscula, metalDe,
   parteCumplida, partesLogro, tecsDeEra, textoContador, ultimaEraVisible, umbralDe, type EstadoArbol, type EstadoCarta, type Grafo,
 } from './arbolTecnologias';
 import { barra } from './casillaObjeto';
@@ -41,9 +41,9 @@ function avanceDelMundo(a: Arbol, id: string): number {
 }
 /** Lo que el mundo lleva de una parte del logro; sin meta todavía, cuándo se sabrá. */
 function delMundo(a: Arbol, id: string, x: ParteLogro): string {
-  const u = umbralDe(a.G, a.E, id, x), que = escapar(textoContador(x.contador)), era = a.G.nodos.get(id)!.era, n = (v: number): string => v.toLocaleString('es-ES');
+  const u = umbralDe(a.G, a.E, id, x), que = escapar(textoContador(x.contador)), era = eraOrd(a.G.D, a.G.D.tec[id]!.era), n = (v: number): string => v.toLocaleString('es-ES');
   if (u === undefined) return `<div><small><b>${mayuscula(que)}</b>. ${era > eraOrd(a.G.D, a.E.eraMundo) ? `Cuánto hará falta se sabrá al empezar la Era ${ROMANO[era]}.` : 'Cuánto hará falta se sabrá al tercer día de la partida, según las ciudades que haya.'}</small></div>`;
-  const v = llevan(a, id, x, u), ciudades = `Ahora cuentan ${n(Math.max(1, a.E.ciudadesActivas ?? 1))}: las que tienen a alguien que ha jugado en la última semana.`;
+  const v = llevan(a, id, x, u), ciudades = `Contaban ${n(ciudadesDe(a.G, a.E, id) ?? 0)}: las que tenían a alguien que había jugado en la última semana.`;
   const pide = x.porPlaza ? [`${n(x.porPlaza)} por cada ciudad del mundo.`, ciudades] : x.unaDeCada ? [`Una de cada ${x.unaDeCada} ciudades del mundo, de ${x.minimo} a ${x.maximo}.`, ciudades] : [];
   return `<div>${barra(v / Math.max(1, u), v >= u ? '' : 'o')}<small${pide.length ? letrero('Entre todas las Facciones', pide) : ''}><b>${n(Math.floor(v))}</b> de ${n(u)} ${que}</small></div>`;
 }

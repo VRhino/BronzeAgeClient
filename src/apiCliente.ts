@@ -791,16 +791,6 @@ export function origenDeTropa(t: Pick<TropaReclutable, 'escalon' | 'poblacion'>)
   return t.poblacion ?? (t.escalon <= 2 ? 'pesants' : t.escalon === 3 ? 'artesanos' : 'nobleza');
 }
 
-/** Una política del catálogo (`POLITICA_CATALOGO`): su cargo, su nombre y los efectos (`factor*`, `cupo*`, `perfilTrazado`) como campos sueltos. */
-export interface PoliticaDelCatalogo { id: string; cargo: string; nombre: string; [efecto: string]: string | number | undefined }
-/** `POLITICAS` del balance: slots por cargo, el extra del Gobernador por nivel de Facción y la duración de toda política. */
-export interface ReglasDePoliticas {
-  slotsPorCargo: Record<string, { base: number; maximo: number }>;
-  nivelFaccionPorSlotExtraGobernador: number;
-  slotSalaConsejo: number;
-  duracionMinutosPorDefecto: number;
-}
-
 /** Un carro del catálogo: lo que carga sin animal, lo que cuesta y dónde se fabrica (Doc 3.13.1). */
 export interface CarroDelCatalogo { capacidadBase: number; costo: Record<string, number>; fabrica: string }
 /** Un animal del catálogo: multiplica la capacidad del carro, fija la velocidad de la caravana y se compra con su `costo`. */
@@ -808,8 +798,8 @@ export interface AnimalDelCatalogo { factorCarga: number; velocidad: number; cos
 
 /** El balance público (`GET /v1/balance`): se pide una vez, en segundo plano, y avisa con `alCargar` cuando llega. */
 interface BalancePublico {
-  catalogos?: { EDIFICIO_CATALOGO?: Record<string, { costo?: Record<string, number>; niveles?: Record<string, NivelDeEdificio> }>; TROPAS_RECLUTABLES?: TropaReclutable[]; POLITICA_CATALOGO?: PoliticaDelCatalogo[] };
-  cuposYNiveles?: { POLITICAS?: ReglasDePoliticas; CIUDADANIA?: { cooldownIngresoFaccionHoras?: number } };
+  catalogos?: { EDIFICIO_CATALOGO?: Record<string, { costo?: Record<string, number>; niveles?: Record<string, NivelDeEdificio> }>; TROPAS_RECLUTABLES?: TropaReclutable[] };
+  cuposYNiveles?: { CIUDADANIA?: { cooldownIngresoFaccionHoras?: number } };
   caravanas?: { CARAVANA_COOLDOWN?: { cooldownMinutos?: number }; CARRO_CATALOGO?: Record<string, CarroDelCatalogo>; ANIMAL_CATALOGO?: Record<string, AnimalDelCatalogo>; CARAVANA_PREPARACION?: { kPorCarro?: number; maxProgramacionDias?: number }; CARAVANA_ESCOLTA?: { liderazgoPorNivelMercado?: number[] } };
   politica?: { PUERTA?: { cerradaAPorDefecto?: string[] }; CAPITAL?: { cooldownDias?: number } };
   mundoYMilitar?: { LOGISTICA?: { capacidadViveresPorHeroe?: number; bonusViveres?: { tecnologia: string; factor: number }; capacidadCarroPorJugador?: number; radioEncuentro?: number; factorConsumoEnMarcha?: number; factorConsumoEstacionado?: number }; MILITAR?: { racionPorSoldadoPorMinuto?: number }; FUNDACION?: { materialesIniciales?: Record<string, number>; viviendasIniciales?: number; costoMaderaExtraCaravana?: number }; MERCENARIOS?: { refundacion?: { porcentajeCoste?: number; excluir?: string[] }; radioProteccion?: number; edificiosMilitares?: string[]; nivelEdificios?: number }; MOVIMIENTO?: { radioPuerta?: number; radioInspeccion?: number; consumoPorParticipante?: number; factorConsumoMarchaForzada?: number }; RECLUTAMIENTO_ORO_POR_BANDA?: Record<string, number>; ORO_POR_CABALLO?: number };
@@ -906,15 +896,15 @@ export interface NivelDeEdificio { recetas: RecetaDeEdificio[]; costoMejora?: Re
 
 /**
  * Los topes de flota de una plaza (Doc 3.13.2): `cupoCaravanas` y `cupoCarros` del Mercado a su nivel interno, más los del Albergue de caravanas
- * activo a su nivel (`nivelAlbergue`, 0 sin él; motor b5e27ace) y `extraCaravanas` (la «Ampliación de Flota»). `null` mientras no llegue el
+ * activo a su nivel (`nivelAlbergue`, 0 sin él; motor b5e27ace), por el `factor` de sus decisiones. `null` mientras no llegue el
  * balance o si ese nivel del Mercado no existe: sin Mercado activo, el Albergue no da nada.
  */
-export function cupoDeFlota(nivelMercado: number, nivelAlbergue = 0, extraCaravanas = 0, alCargar?: () => void): { caravanas?: number; carros?: number } | null {
+export function cupoDeFlota(nivelMercado: number, nivelAlbergue = 0, factor = 1, alCargar?: () => void): { caravanas?: number; carros?: number } | null {
   const n = nivelesDeEdificio('mercado', alCargar)?.[String(nivelMercado)];
   if (!n) return null;
   const al = nivelAlbergue > 0 ? nivelesDeEdificio('albergueCaravanas', alCargar)?.[String(nivelAlbergue)] : undefined;
-  const suma = (base: number | undefined, mas: number): number | undefined => (base === undefined ? undefined : Math.max(0, base + mas));
-  return { caravanas: suma(n.cupoCaravanas, (al?.cupoCaravanas ?? 0) + extraCaravanas), carros: suma(n.cupoCarros, al?.cupoCarros ?? 0) };
+  const suma = (base: number | undefined, mas = 0): number | undefined => (base === undefined ? undefined : Math.round((base + mas) * factor));
+  return { caravanas: suma(n.cupoCaravanas, al?.cupoCaravanas), carros: suma(n.cupoCarros, al?.cupoCarros) };
 }
 
 /** Los niveles internos de un tipo de edificio (`EDIFICIO_CATALOGO[tipo].niveles`); `null` mientras no llegue el balance o si el tipo no tiene niveles. */
@@ -950,7 +940,7 @@ export function puertaCerradaAPorDefecto(): string[] {
 
 /**
  * Oro por soldado al reclutar en una plaza (Heroe_Y_Tropa): el de su banda (`RECLUTAMIENTO_ORO_POR_BANDA`) + `ORO_POR_CABALLO` por caballo; la tropa
- * del Centro Urbano no paga oro. "Leva Forzosa" solo multiplica el equipo, no esto. `null` mientras no llegue el balance.
+ * del Centro Urbano no paga oro. La decisión Leva solo multiplica el equipo, no esto. `null` mientras no llegue el balance.
  */
 export function oroPorSoldado(t: { banda: number; edificio: string; caballos?: number }): number | null {
   const m = balance()?.mundoYMilitar;
@@ -1062,14 +1052,6 @@ export function costoCompletoDeCaravanaDeFundacion(alCargar?: () => void): Recor
 /** El cooldown de creación de caravanas (`CARAVANA_COOLDOWN`, minutos de mundo, compartido entre Fundación y comerciales); 10 mientras no llegue el balance. */
 export function cooldownDeCaravanaMinutos(alCargar?: () => void): number {
   return balance(alCargar)?.caravanas?.CARAVANA_COOLDOWN?.cooldownMinutos ?? 10;
-}
-
-/** El catálogo de políticas de cargo y las reglas de slots/duración (Doc 4.4); `null` mientras no llegue el balance. */
-export function catalogoDePoliticas(alCargar?: () => void): { catalogo: PoliticaDelCatalogo[]; reglas: ReglasDePoliticas } | null {
-  const b = balance(alCargar);
-  const catalogo = b?.catalogos?.POLITICA_CATALOGO;
-  const reglas = b?.cuposYNiveles?.POLITICAS;
-  return catalogo && reglas ? { catalogo, reglas } : null;
 }
 
 /** El catálogo de tecnología y Aedas del balance; `null` mientras no llegue (o en un servidor que aún no lo publica). */

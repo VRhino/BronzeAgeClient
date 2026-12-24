@@ -9,7 +9,7 @@ import { barra, BIENES, CRUCE, decimal, enOro, nombreDeBien, plazo, porciento, p
 import { casillaDeOrden, motivoOrden, precioDeTotal } from './mercadoLogica';
 import { acto, cinta, cuantos, escapar, lacre, letrero } from './piezas';
 import { cablearReglas, htmlRegla, vivo, type Regla } from './regla';
-import { factorDePoliticas } from './tipsPlaza';
+import { factorDeDecisiones } from './decisiones';
 import { alTocar, cuantoHay, FLECHA, mandar, nombreDeRecurso, reloj, type Pintado } from './ventanaPlaza';
 
 type Sentido = OrdenMercado['tipo'];
@@ -46,7 +46,7 @@ function htmlPuesto(c: ContextoPlaza, t: Sentido): string {
 const A_LA_VISTA = 3;
 /** Un contrato que no paga con oro: por lo que se pide, lo que vale eso de cada cosa que la ciudad vende. */
 function tratoPorVentas(c: ContextoPlaza, bien: [string, string, string], valor: number): string {
-  const ventas = deLaPlaza(c).filter((o) => o.tipo === 'venta' && o.recurso !== bien[0]), neto = valor * (1 - tasaDelMostrador(false, factorDePoliticas(c.asentamiento, 'factorComisionExterna'))), otras = ventas.length - A_LA_VISTA;
+  const ventas = deLaPlaza(c).filter((o) => o.tipo === 'venta' && o.recurso !== bien[0]), neto = valor * (1 - tasaDelMostrador(false, factorDeDecisiones(c.asentamiento, 'factorComisionExterna'))), otras = ventas.length - A_LA_VISTA;
   const cada = ventas.slice(0, A_LA_VISTA).map((o) => `<span${letrero(nombreDeBien(o.recurso))}>${dibujoA(`r-${o.recurso}`, 34)}<b>${miles(Math.min(o.cantidad - o.cantidadCumplida, Math.floor(neto / o.precioUnitario)))}</b></span>`).join('<i>o</i>');
   return `<div class="me-trato"><span>${dibujoA(`r-${bien[0]}`, 54)}<b>${bien[1]}</b><small>${bien[2]}</small></span>${CRUCE}<span class="me-eq"><span>${cada || '<small>Nada a la venta</small>'}</span><small>${otras > 0 ? `o ${cuantos(otras, 'cosa')} más de lo que vendéis` : 'de lo que vendéis'}</small></span></div>`;
 }
@@ -59,7 +59,7 @@ function htmlContrato(c: ContextoPlaza, o: OrdenMercado): string {
   return `<div class="me-perg"><h3>${vende ? 'Se vende' : 'Se compra'}</h3>${o.aCambio ? tratoPorVentas(c, bien, o.cantidad * o.precioUnitario) : trato(bien, ['oro', miles(Math.round(o.cantidad * o.precioUnitario)), `${decimal(o.precioUnitario)} cada una`], FLECHA)}
     <div class="me-gran" style="--l:${Math.round((o.cantidadCumplida / o.cantidad) * 100)}%"><span>${miles(o.cantidadCumplida)} ${vende ? 'vendidas' : 'compradas'}</span><span>faltan ${miles(quedan)}</span></div>
     <div class="me-cua">${o.aCambio ? `<span><b>${enOro(decimal(o.precioUnitario))}</b>Vale cada una</span><span><b>Nada</b>Oro apartado</span>` : `<span><b>${enOro(servido)}</b>${vende ? 'Cobrado' : 'Pagado'}</span><span><b>${enOro(vende ? quedan * o.precioUnitario : o.apartado ?? 0)}</b>${vende ? 'Por cobrar' : 'Apartado para pagar'}</span>`}<span><b>${ritmo ? `${miles(ritmo)} por hora` : 'Aún nadie'}</b>Ritmo</span><span><b>${reloj(plazo(o.expiraEn - p.instante))}</b>Le queda</span></div>
-    <div class="me-coms">${comision(propia, 'los tuyos', tasaDelMostrador(true), 'var(--faccion)')}${comision(ajena, 'los demás', tasaDelMostrador(false, factorDePoliticas(a, 'factorComisionExterna')), '#e0b23f')}</div>
+    <div class="me-coms">${comision(propia, 'los tuyos', tasaDelMostrador(true), 'var(--faccion)')}${comision(ajena, 'los demás', tasaDelMostrador(false, factorDeDecisiones(a, 'factorComisionExterna')), '#e0b23f')}</div>
     <span class="me-sello">${lacre(`${Math.round((o.cantidadCumplida / o.cantidad) * 100)} %`, vende ? 'r' : '')}</span></div>
     ${puedeRomperlo ? `<div class="bp-lin">${acto('Romper el contrato', `data-romper="${escapar(o.id)}"`, { clase: 'peligroso' })}</div>` : ''}`;
 }

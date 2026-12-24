@@ -52,7 +52,7 @@ const GENTE = { pesants: ['Campesinos', 'g-pesants'], artesanos: ['Artesanos', '
 const libres = (a: Asentamiento, t: TropaReclutable): number => Math.floor(a.poblacion?.[origenDeTropa(t)] ?? 0);
 
 /** Lo que gasta el almacén de la plaza en reclutar la tropa entera. */
-const costeDe = (t: TropaReclutable): Record<string, number> => costeEnPlaza(t, t.unidadesPorDefecto);
+const costeDe = (a: Asentamiento, t: TropaReclutable): Record<string, number> => costeEnPlaza(a, t, t.unidadesPorDefecto);
 
 /** Por qué no recluta aquí nada nuevo, o vacío si puede. */
 function veda(p: ProyeccionJugador, a: Asentamiento): string {
@@ -62,7 +62,7 @@ function veda(p: ProyeccionJugador, a: Asentamiento): string {
 
 /** Por qué no se puede reclutar esa tropa: en pocas palabras, para su patio, y entero, para su ficha. */
 function pega(p: ProyeccionJugador, a: Asentamiento, t: TropaReclutable): [string, string] | null {
-  const lleva = liderazgoFuera(p, a) + costeDeLiderazgo(t.id), coste = costeDe(t), sin = faltan(a, coste);
+  const lleva = liderazgoFuera(p, a) + costeDeLiderazgo(t.id), coste = costeDe(a, t), sin = faltan(a, coste);
   if (permisoDeReclutar(p, a) === 'ciudadano' && lleva > p.heroe.liderazgoBase) return ['No te cabe', `Con ella llevarías ${lleva} de ${p.heroe.liderazgoBase} de Liderazgo`];
   if (sin.length) return [sin.length > 1 ? `Faltan ${sin.length} cosas` : motivoDePago(a, coste), motivoDePago(a, coste)];
   const gente = GENTE[origenDeTropa(t)][0].toLowerCase();
@@ -118,7 +118,7 @@ export function htmlReclutar({ proyeccion: p, asentamiento: a, refrescar }: Cont
 }
 
 function pagaLaPlaza(p: ProyeccionJugador, a: Asentamiento, t: TropaReclutable, seRecluta: boolean): string {
-  const mia = escuadraDe(p, t.id), prohibido = veda(p, a), coste = costeDe(t), [nombre, dib] = GENTE[origenDeTropa(t)];
+  const mia = escuadraDe(p, t.id), prohibido = veda(p, a), coste = costeDe(a, t), [nombre, dib] = GENTE[origenDeTropa(t)];
   if (mia) return yaEsTuya(mia, t, acto(mia.cantidad < t.unidadesPorDefecto ? 'Reponerla en tu base' : 'Verla en tu base', `data-en-base="${escapar(mia.id)}"`, { clase: 'fuerte' }));
   if (!seRecluta) return '';
   const q = prohibido ? null : pega(p, a, t), sinMaterial = faltan(a, coste).some((r) => r !== 'oro');

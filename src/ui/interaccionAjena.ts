@@ -24,7 +24,10 @@ import { reglasReputacion, soyRecluta } from './faccionLogica';
 import type { FichaMapaExtra, ObjetoBajoElClic } from './ganchos';
 import { nombreDeHeroe } from './nombres';
 import { minutosHerido } from './panelHeroe';
-import { escapar } from './piezas';
+import { cinta, escapar, letrero } from './piezas';
+import { dibujoA } from '../dibujos/dibujos';
+import { catalogoDeDecisiones, efectosDe } from './decisiones';
+import { enumerar } from './informeCombate';
 
 type Punto = { x: number; y: number };
 
@@ -144,6 +147,13 @@ export function htmlInformeDePlaza(p: ProyeccionJugador, id: string): string {
   return `<p>Mirada de cerca hace ${textoEnTiempoReal(Math.max(0, p.instante - informe.vistoEn))}.</p>
     ${tropas.length ? `<div class="mu-guardia">${tropas.join('')}</div>` : '<p>Sin guarnición.</p>'}
     ${c.heroesIds.length ? `<p>Dentro ${c.heroesIds.length === 1 ? 'está' : 'están'} ${c.heroesIds.map((h) => escapar(nombreDeHeroe(p, h))).join(', ')}.</p>` : ''}`;
+}
+
+/** Las decisiones de una ciudad ajena: se ven al cercarla o en el informe de mirarla de cerca. */
+export function htmlDecisionesAjenas(p: ProyeccionJugador, a: { id: string; decisiones?: string[] }): string {
+  const c = informeDe(p, 'asentamiento', a.id)?.contenido, ids = a.decisiones ?? (c && 'decisiones' in c ? c.decisiones : []);
+  const suyas = catalogoDeDecisiones().filter((d) => ids.includes(d.id));
+  return suyas.length ? `${cinta('Sus decisiones')}<div class="mu-decisiones">${suyas.map((d) => `<span tabindex="0"${letrero(d.nombre, [`${enumerar(efectosDe(d).map(([, t]) => t))}.`])}>${dibujoA(`decision-${d.id}`, 50)}<small>${escapar(d.nombre)}</small></span>`).join('')}</div>` : '';
 }
 
 export const deColumna = (p: ProyeccionJugador, x: EjercitoAvistado): Objetivo => ({

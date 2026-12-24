@@ -8,7 +8,7 @@ import type { Asentamiento, OrdenPublico } from '../src/tiposDominio';
 import { AsentamientoSchema, FactorDeOrdenSchema, OrdenPublicoSchema } from '../src/contrato/gen/bronzeage/v1/entities_pb';
 
 const BLOQUE = {
-  base: 30, deterioroPorMinuto: 0.1, recuperacionPorMinuto: 0.05, politicas: { presion_fiscal: -20, plazas_mayores: 10 },
+  base: 30, deterioroPorMinuto: 0.1, recuperacionPorMinuto: 0.05, decisiones: { recaudacion: -10, plazas_mayores: 10 },
   estados: [
     { id: 'prosperidad', desde: 80 }, { id: 'estabilidad', desde: 50 }, { id: 'normalidad', desde: 20 }, { id: 'tension', desde: -10 }, { id: 'descontento', desde: -40 },
     { id: 'insurgencia', desde: -70 }, { id: 'rebelion', desde: -99.999 }, { id: 'colapso', desde: -100 },
@@ -58,9 +58,9 @@ describe('textos', () => {
   });
 
   test('cada factor con su nombre de jugador, lo de partida delante, y adónde ir', () => {
-    const a = plaza({ factores: [{ id: 'hambre', puntos: -25 }, { id: 'politica:presion_fiscal', puntos: -20 }, { id: 'mantenimiento', puntos: -25 }, { id: 'guarnicion', puntos: 10 }, { id: 'aedas', puntos: 5 }] }, { comida: { estado: 'moderada' } as never });
+    const a = plaza({ factores: [{ id: 'hambre', puntos: -25 }, { id: 'decision:recaudacion', puntos: -10 }, { id: 'mantenimiento', puntos: -25 }, { id: 'guarnicion', puntos: 10 }, { id: 'aedas', puntos: 5 }] }, { comida: { estado: 'moderada' } as never });
     expect(factoresDe(a).map((f) => [f.nombre, f.puntos, f.ir])).toEqual([
-      ['De partida', 30, undefined], ['Escasez moderada', -25, 'comida:mesa'], ['Presión Fiscal', -20, 'gobierno:politicas'], ['Mantenimiento sin pagar', -25, 'mantenimiento'],
+      ['De partida', 30, undefined], ['Escasez moderada', -25, 'comida:mesa'], ['Recaudación', -10, 'gobierno:decisiones'], ['Mantenimiento sin pagar', -25, 'mantenimiento'],
       ['Guarnición', 10, 'defensa:guarnicion'], ['Los Aedas que viven aquí', 5, undefined],
     ]);
   });

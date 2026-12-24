@@ -264,8 +264,8 @@ export interface EstadoArbol {
   logros: { contador: string; umbral: number }[];
   /** Lo que lleva cada contador de logro en el mundo (forma pública de `HEROE`, motor aa70ece6); el que falta va a 0. */
   contadores?: Record<string, number>;
-  /** Las ciudades activas con que se miden los logros de la Era vigente y las partes de logro aún pendientes con su umbral de ahora. */
-  ciudadesActivas?: number;
+  /** Las ciudades activas con que se miden los logros de cada Era, en orden (0 sin fijar), y las partes de logro aún pendientes con su umbral de ahora. */
+  ciudadesActivas?: number[];
   pendientes?: { contador: string; umbral: number }[];
   eraMundo: string;
 }
@@ -292,11 +292,13 @@ export function ultimaEraVisible(D: DatosArbol, adoptadas: string[]): number {
 
 /** Las partes del logro de una tecnología (la Aleación del bronce lleva dos: cobre y estaño). */
 export const partesLogro = (t: Tec): ParteLogro[] => (t.logro ? [t.logro, ...(t.logro.ademas ? [t.logro.ademas] : [])] : []);
+/** Las ciudades activas que se contaron para la Era de una tecnología; `undefined` si aún no se han contado. */
+export const ciudadesDe = (G: Grafo, E: Pick<EstadoArbol, 'ciudadesActivas'>, id: string): number | undefined => E.ciudadesActivas?.[eraOrd(G.D, G.D.tec[id]!.era) - 1] || undefined;
 /** Lo que pide ahora una parte del logro de una tecnología, o `undefined` si aún no está fijado: depende de las ciudades activas, que se cuentan al empezar su Era. */
-export function umbralDe(G: Grafo, E: Pick<EstadoArbol, 'ciudadesActivas' | 'eraMundo'>, id: string, x: ParteLogro): number | undefined {
+export function umbralDe(G: Grafo, E: Pick<EstadoArbol, 'ciudadesActivas'>, id: string, x: ParteLogro): number | undefined {
   if (x.umbral !== undefined) return x.umbral;
-  if (E.ciudadesActivas === undefined || G.nodos.get(id)!.era > eraOrd(G.D, E.eraMundo)) return undefined;
-  const n = Math.max(1, E.ciudadesActivas);
+  const n = ciudadesDe(G, E, id);
+  if (n === undefined) return undefined;
   return x.unaDeCada === undefined ? Math.ceil(x.porPlaza! * n) : Math.min(x.maximo!, Math.max(x.minimo!, Math.floor(n / x.unaDeCada)));
 }
 /** ¿Está cumplida esta parte? Con el motor 8feafd4, la que no sale entre las pendientes con su umbral de ahora; antes, un logro cumplido igual o mayor. */

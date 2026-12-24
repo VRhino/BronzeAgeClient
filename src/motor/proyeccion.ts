@@ -157,7 +157,6 @@ function faccion(f: pb.Faccion, ahora: number): d.Faccion {
     liga: f.liga ? { miembrosIds: f.liga.miembrosIds, tieneVasallaje: f.liga.tieneVasallaje, granReyId: f.liga.granReyId } : undefined,
     miembros: f.miembros.length ? f.miembros.map((m) => ({ heroeId: m.heroeId, residenciaId: m.residenciaId, cargos: m.cargos, participacion: Number(m.participacion), marca: m.marca, rango: m.rango as d.RangoDeFaccion | undefined })) : undefined,
     capacidad: f.capacidad ? { miembros: f.capacidad.miembros, miembrosMaximo: f.capacidad.miembrosMaximo, permanentes: f.capacidad.permanentes, permanentesMaximo: f.capacidad.permanentesMaximo } : undefined,
-    tablon: f.tablon ? tablon(f.tablon) : undefined,
     capFundacion: f.capFundacion ? { cap: f.capFundacion.cap, plazas: f.capFundacion.plazas, caravanas: f.capFundacion.caravanas } : undefined,
     cuposDeNivel: f.cuposDeNivel.length ? f.cuposDeNivel.map((c) => ({ nivel: c.nivel, cupo: c.cupo, ocupadas: c.ocupadas })) : undefined,
     prestigio: Number(f.prestigio), topeAlianzas: f.topeAlianzas,
@@ -168,36 +167,12 @@ function faccion(f: pb.Faccion, ahora: number): d.Faccion {
   };
 }
 
-const ESTADO_RECURRENTE: Record<number, d.EstadoRecurrente> = { 1: 'en_curso', 2: 'cumplida', 3: 'reclamada', 4: 'caducada' };
-const condicionesRecurrentes = (cs: pb.CondicionMision[]): d.CondicionRecurrente[] => cs.map((c) => ({ contador: c.contador, avance: Number(c.avance), umbral: Number(c.umbral) }));
-
-function definicionRecurrente(x: pb.DefinicionMisionRecurrente): d.DefinicionRecurrente {
-  return {
-    id: x.id, duracion: x.duracion === pb.DuracionMision.MISION_SEMANAL ? 'semanal' : 'diaria', tipo: x.tipo === pb.TipoMision.MISION_GRUPAL ? 'grupal' : 'individual',
-    limiteSemanal: x.limiteSemanal, cargo: x.cargo, condiciones: condicionesRecurrentes(x.condiciones), experiencia: mil(x.experiencia),
-    participacion: Number(x.participacion), recompensas: recompensasMision(x.recompensas), titulo: x.titulo, texto: x.texto, explicacion: x.explicacion,
-  };
-}
-
-function tablon(t: pb.Tablon): d.Tablon {
-  return {
-    misiones: t.misiones.filter((m) => m.definicion).map((m) => ({
-      definicion: definicionRecurrente(m.definicion!), desde: instante(m.desdeMs)!, hasta: instante(m.hastaMs)!,
-      aceptaciones: m.aceptaciones.map((a) => ({ heroeId: a.heroeId, estado: ESTADO_RECURRENTE[a.estado] ?? 'en_curso', condiciones: condicionesRecurrentes(a.condiciones) })),
-      aceptadasSemana: m.aceptadasSemana, estado: ESTADO_RECURRENTE[m.estado], condiciones: condicionesRecurrentes(m.condiciones),
-      aportes: Object.fromEntries(Object.entries(m.aportes).map(([k, v]) => [k, Number(v)])),
-    })),
-    diariasIds: t.diariasIds, semanalesIds: t.semanalesIds, conEleccion: t.conEleccion, elegidasDiariasIds: t.elegidasDiariasIds, elegidasSemanalesIds: t.elegidasSemanalesIds,
-    renovacionDiaria: instante(t.renovacionDiariaMs)!, renovacionSemanal: instante(t.renovacionSemanalMs)!, catalogo: t.catalogo.map(definicionRecurrente),
-  };
-}
-
 function edificio(e: pb.Edificio): d.Edificio {
   return {
     id: e.id, tipo: e.tipo, estado: ESTADO_EDIFICIO[e.estado] ?? 'activo', ambito: e.ambito === pb.AmbitoEdificio.MAPA ? 'mapa' : 'asentamiento',
     // El sitio viaja en milésimas de unidad LOCAL de la plaza.
     posicion: punto(e.posicion), nivelInterno: e.nivelInterno, completaEn: instante(e.completaEnMs), prioridad: e.prioridad, fuenteId: e.fuenteId,
-    pausadoPorAlmacenLleno: e.pausadoPorAlmacenLleno || undefined, danado: e.danado || undefined,
+    pausadoPorAlmacenLleno: e.pausadoPorAlmacenLleno || undefined, danado: e.danado || undefined, arrasado: e.arrasado || undefined,
     mejora: e.mejora ? { nivelObjetivo: e.mejora.nivelObjetivo, completaEn: instante(e.mejora.completaEnMs)! } : undefined,
     mejoraEnCola: e.mejoraEnCola,
     buey: e.buey || undefined,
@@ -209,14 +184,14 @@ const celdasDeMuro = (l: pb.CeldaMuro[]): d.CeldaMuro[] => l.map((c) => ({ col: 
 function recinto(r: pb.Recinto): d.Recinto {
   return {
     id: r.id, nivel: r.nivel, avance: r.avance, mejorandoA: r.mejorandoA, mejoradas: r.mejoradas, siguienteCeldaEn: instante(r.siguienteCeldaEnMs),
-    celdas: celdasDeMuro(r.celdas),
+    celdas: celdasDeMuro(r.celdas), arrasado: r.arrasado || undefined,
   };
 }
 
 /** La plaza tomada y el levantamiento convocado de una plaza (`PlazaTomada`, `LevantamientoConvocado`); `poblacionMinima` 0 = no llega. */
 function estadoDeRebeldes(a: pb.Asentamiento): Pick<d.Asentamiento, 'tomada' | 'levantamiento'> {
   return {
-    ...(a.tomada ? { tomada: { desde: instante(a.tomada.desdeMs)!, nivel: a.tomada.nivel, poblacionMinima: a.tomada.poblacionMinima > 0n ? Number(a.tomada.poblacionMinima) : undefined, proximoDeterioro: instante(a.tomada.proximoDeterioroMs) } } : {}),
+    ...(a.tomada ? { tomada: { desde: instante(a.tomada.desdeMs)!, nivel: a.tomada.nivel, ruinaEn: instante(a.ruinaEnMs), poblacionMinima: a.tomada.poblacionMinima > 0n ? Number(a.tomada.poblacionMinima) : undefined, proximoDeterioro: instante(a.tomada.proximoDeterioroMs) } } : {}),
     ...(a.levantamiento ? { levantamiento: { batallaEn: instante(a.levantamiento.batallaEnMs) } } : {}),
   };
 }
@@ -325,8 +300,11 @@ function asentamiento(a: pb.Asentamiento, ahora: number): d.Asentamiento {
     puertaCerradaA: a.puertaCerradaA.length ? a.puertaCerradaA.map((g) => GRUPO_PUERTA[g]!).filter(Boolean) : undefined,
     vetadosIds: a.vetadosIds.length ? a.vetadosIds : undefined,
     capitalDeFaccionId: a.capitalDeFaccionId,
+    decisiones: a.decisiones.length ? a.decisiones.map((x) => x.id) : undefined,
+    decisionesElegibles: a.decisionesElegibles.length ? a.decisionesElegibles.map((x) => x.id) : undefined,
+    viaRapida: a.viaRapida || undefined,
+    relevos: a.relevos.length ? Object.fromEntries(a.relevos.map((x) => [x.cargo, instante(x.enMs)!])) : undefined,
     participacion: Object.keys(a.participacion).length ? Object.fromEntries(Object.entries(a.participacion).map(([k, v]) => [k, Number(v)])) : undefined,
-    tablon: a.tablon ? tablon(a.tablon) : undefined,
     guarnicionIds: a.guarnicionIds.length ? a.guarnicionIds : undefined,
     cupoGuarnicion: a.cupoGuarnicion,
     guarnicion: a.guarnicion.length ? a.guarnicion.map((g) => ({ tropaId: g.tropaId, cantidad: g.cantidad, heroeId: g.heroeId })) : undefined,
@@ -928,7 +906,7 @@ export function proyectar(c: Contexto): ProyeccionJugador | PartidaSinHeroe {
       // la protección: su fin si llega (las de tu Facción) y la fundación, de la que sale la del primer día de una ajena
       protegidaHasta: instante(p.protegidaHastaMs), fundadoEn: instante(p.fundadoEnMs),
       ...estadoDeRebeldes(p),
-      ...heridasDelCerco(p),
+      ...heridasDelCerco(p), decisiones: p.decisiones.length ? p.decisiones.map((x) => x.id) : undefined,
       almacen: Object.keys(p.almacen).length ? Object.fromEntries(Object.entries(p.almacen).map(([k, x]) => [k, { cantidad: valorDeRitmo(x.cantidad, ahora), capacidad: mil(x.capacidad) }])) : undefined,
     })),
     asentamientosConocidos: fichas.map((f) => ({
@@ -976,7 +954,7 @@ export function proyectar(c: Contexto): ProyeccionJugador | PartidaSinHeroe {
       const tropa = (g: { tropaId: string; cantidad: number; heroeId: string }[]) => g.map((x) => ({ tropaId: x.tropaId, cantidad: x.cantidad, heroeId: x.heroeId }));
       const c = i.contenido;
       const contenido: d.ContenidoInforme = c.case === 'plaza'
-        ? { asentamientoId: i.objetivoId, faccionId: c.value.faccionId, heroesIds: c.value.heroesIds, guarnicion: tropa(c.value.guarnicion) }
+        ? { asentamientoId: i.objetivoId, faccionId: c.value.faccionId, heroesIds: c.value.heroesIds, guarnicion: tropa(c.value.guarnicion), decisiones: c.value.decisiones.map((x) => x.id) }
         : c.case === 'caravana'
           ? { caravanaId: i.objetivoId, escoltada: c.value.escoltada, recursos: c.value.recursos }
           : { ejercitoId: i.objetivoId, faccionId: c.value?.faccionId ?? '', heroesIds: c.value?.heroesIds ?? [], escuadrones: tropa(c.value?.escuadras ?? []),

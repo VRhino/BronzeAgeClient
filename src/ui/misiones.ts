@@ -39,7 +39,7 @@ const TEXTOS: Record<string, { titulo: string; texto: string }> = {
   F3: { titulo: 'Expansión', texto: 'Funda 2 plazas.' },
   F4: { titulo: 'Un reino', texto: 'Funda 5 plazas.' },
   F5: { titulo: 'Progreso', texto: 'Adopta una tecnología.' },
-  F6: { titulo: 'Gobernar', texto: 'Activa una política.' },
+  F6: { titulo: 'Gobernar', texto: 'Elige la decisión de una ciudad.' },
   F7: { titulo: 'Comercio', texto: 'Cierra un trato con otra Facción.' },
   F8: { titulo: 'Rutas comerciales', texto: 'Cierra 5 tratos con otras Facciones.' },
   F9: { titulo: 'Aliados', texto: 'Acepta una alianza.' },
@@ -54,7 +54,7 @@ const CONTADOR: Record<string, string> = {
   infanteria: 'infantería', tiro: 'tiro', caballeria: 'caballería', uniones: 'uniones', batallas: 'batallas', bandidos: 'campamentos de bandidos',
   alijos: 'alijos', entregas: 'entregas', atributos: 'repartos de atributos', mercado: 'Mercado', barracon: 'Barracón', nivel: 'nivel', pueblos: 'pueblos',
   artesanos: 'artesanos', nobles: 'nobles', recintos: 'recintos', avanzadas: 'avanzadas', asedios: 'asedios resistidos', aldeas: 'aldeas', capital: 'capital',
-  cargos: 'cargos', fundaciones: 'fundaciones', tecnologias: 'tecnologías', politicas: 'políticas', tratos: 'tratos', aliados: 'alianzas',
+  cargos: 'cargos', fundaciones: 'fundaciones', tecnologias: 'tecnologías', decisiones: 'decisiones', tratos: 'tratos', aliados: 'alianzas',
   conquistas: 'conquistas', epicas: 'épicas',
 };
 

@@ -221,6 +221,8 @@ export interface Edificio {
   /** Ocupación post-conquista (backend 2026-09-08, Doc 5.12.9): un saqueo de conquista baja un edificio a
    * `en_cola` marcándolo `danado`; se reconstruye pagando solo una fracción del costo. Ausente = sano. */
   danado?: boolean;
+  /** Lo tiró un arrasamiento: espera en la cola a rehacerse solo, a mitad de coste y de tiempo. */
+  arrasado?: true;
   /** Mejora de nivel interno en marcha (backend 2026-09-26): sigue `activo` y produciendo con su nivel actual, ocupa
    * una cuadrilla de obra, y `nivelInterno` sube al llegar `completaEn`. Ausente = no se está mejorando. */
   mejora?: { nivelObjetivo: number; completaEn: number };
@@ -259,6 +261,8 @@ export interface Recinto {
   /** No se levanta otra celda antes de este instante de mundo (backend 2026-09-26: la muralla va por minutos por
    * celda). Ausente = se puede ya. */
   siguienteCeldaEn?: number;
+  /** Lo tiró un arrasamiento: se levanta solo, a mitad de coste y de tiempo. */
+  arrasado?: true;
 }
 
 export interface Asentamiento {
@@ -320,8 +324,14 @@ export interface Asentamiento {
   recetasPausadas?: string[];
   /** Reserva de recursos calibrada por el Tesorero (0-999 por recurso). */
   reservaManual?: Record<string, number>;
-  /** Políticas de cargo en vigor (Doc 4.4): duran un plazo fijo y no se cancelan. */
-  politicasActivas?: { id: string; politicaId: string; cargo: string; activadaEn: number; expiraEn: number }[];
+  /** Las decisiones de la ciudad tomadas (ids de `DECISIONES_DE_CIUDAD`), una por nivel; las ven los suyos y quien la cerca. */
+  decisiones?: string[];
+  /** Las que su Gobernador puede tomar ya. */
+  decisionesElegibles?: string[];
+  /** Herramienta de administración: las obras van casi al instante. */
+  viaRapida?: true;
+  /** Los cargos con el titular fuera y cuándo se le releva. */
+  relevos?: Record<string, number>;
   /** Instante de mundo en que esta plaza creó su última caravana (de Fundación o comercial): arranca el cooldown compartido. */
   ultimaCaravanaCreadaEn?: number;
   /** Espacios de comercio de la plaza en unidades, dos espejo: lo apartado por sus ventas (mercancía), por sus compras (oro) y lo que da su Mercado a cada uno (1.000, 3.000 o 5.000). */
@@ -448,8 +458,8 @@ export interface EvaluacionAscenso {
   puede: boolean;
 }
 
-/** Una plaza tomada por los rebeldes. `poblacionMinima` y `proximoDeterioro` (instante de mundo; ausente si ya está en el nivel 1) solo llegan a su Facción. */
-interface PlazaTomada { desde: number; nivel: number; poblacionMinima?: number; proximoDeterioro?: number }
+/** Una plaza tomada por los rebeldes. `poblacionMinima` y `proximoDeterioro` (instante de mundo; ausente si ya está en el nivel 1) solo llegan a su Facción. `ruinaEn`: cuándo cae en ruinas; ya pasado, en cuanto acabe la batalla que hay en ella. */
+interface PlazaTomada { desde: number; nivel: number; poblacionMinima?: number; proximoDeterioro?: number; ruinaEn?: number }
 /** Un levantamiento convocado contra una plaza; `batallaEn` (instante de mundo) solo lo ve la Facción dueña. */
 interface LevantamientoConvocado { batallaEn?: number }
 
@@ -489,7 +499,7 @@ export interface OrdenPublico {
   sinIncidentes: number;
   /** El tramo: prosperidad | estabilidad | normalidad | tension | descontento | insurgencia | rebelion | colapso. */
   estado: string;
-  /** Lo que suma o resta, solo lo que no vale 0: `hambre`, `politica:<id>`, `mantenimiento`, `conquista`, `bonanza`, `aedas`, `guarnicion`, `abundancia`, `campamentos`. */
+  /** Lo que suma o resta, solo lo que no vale 0: `hambre`, `decision:<id>`, `mantenimiento`, `conquista`, `bonanza`, `aedas`, `guarnicion`, `abundancia`, `campamentos`. */
   factores: { id: string; puntos: number }[];
   guarnicion: number;
   guarnicionRequerida: number;
@@ -738,6 +748,8 @@ export interface AsentamientoAvistado {
   /** Tomada por los rebeldes y con levantamiento convocado (fase 4): los ve todo el mundo; la hora del levantamiento y lo demás de la tomada, solo su Facción. */
   tomada?: PlazaTomada;
   levantamiento?: LevantamientoConvocado;
+  /** Las decisiones de la ciudad: en una ajena, solo mientras la cercas. */
+  decisiones?: string[];
   brechas?: Brecha[];
   descansoDeAsalto?: DescansoDeAsalto;
   /** La arrasaron: hasta entonces no la asalta nadie. */
@@ -750,7 +762,7 @@ export interface AsentamientoAvistado {
 export type ContenidoInforme =
   | { ejercitoId: string; faccionId: string; heroesIds: string[]; escuadrones: { tropaId: string; cantidad: number; heroeId: string }[]; heroes: HeroeInspeccionado[] }
   | { caravanaId: string; escoltada: boolean; recursos: string[] }
-  | { asentamientoId: string; faccionId: string; heroesIds: string[]; guarnicion: { tropaId: string; cantidad: number; heroeId: string }[] };
+  | { asentamientoId: string; faccionId: string; heroesIds: string[]; guarnicion: { tropaId: string; cantidad: number; heroeId: string }[]; decisiones: string[] };
 
 /** Lo que de un héroe de otra Facción solo se sabe mirando su columna de cerca (contrato 0.70.0): el héroe público ya no lo trae. */
 export interface HeroeInspeccionado {
@@ -1634,8 +1646,8 @@ export interface TecnologiaJugador {
   logros: { contador: string; umbral: number; en: number }[];
   /** Lo que lleva cada contador de logro del servidor (`extraido.estano`…), en la forma pública de `HEROE` desde el motor aa70ece6. */
   contadores?: Record<string, number>;
-  /** Las ciudades activas con que se miden los logros de la Era (ausente mientras no se fijan) y cada parte de logro aún pendiente con su umbral de ahora. */
-  ciudadesActivas?: number;
+  /** Las ciudades activas con que se miden los logros de cada Era, en orden (0 mientras no se fijan), y cada parte de logro aún pendiente con su umbral de ahora. */
+  ciudadesActivas?: number[];
   logrosPendientes?: { contador: string; umbral: number }[];
   /** `null` sin Facción. */
   propias: { aparecidas: TecnologiaId[]; adoptadas: TecnologiaId[]; reveladas?: TecnologiaId[] } | null;
