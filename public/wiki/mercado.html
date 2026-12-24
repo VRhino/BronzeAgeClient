@@ -1,235 +1,147 @@
 <!doctype html>
 <html lang="es">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Mercado y caravanas — Guía del jugador</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="wiki.css">
 </head>
-<body>
-  <header class="barra">
-    <a class="marca" href="index.html">Bronze Age Collapse <span>· Guía del jugador</span></a>
-    <nav><a href="index.html">Portada</a><a href="../">Ir al juego</a></nav>
-  </header>
+<body style="--escena: url(../carga/img/caravana-animales.webp)">
+<header class="barra"><a class="marca" href="index.html"><img src="d/guia.svg" alt="">Bronze Age Collapse <span>· Guía del jugador</span></a><a class="jugar" href="../">Ir al juego</a></header>
+<div class="pagina">
+<nav class="losa indice" aria-label="La guía"></nav>
+<main class="losa">
+<div class="dintel"><p>Economía</p><h1>Mercado y caravanas</h1></div>
+<div class="banda"></div>
+<div class="cuerpo">
+<p class="entradilla">Lo que te sobra es lo que a otro le falta. El Mercado sirve para venderlo, y las caravanas para llevarlo.</p>
 
-  <div class="pagina">
-    <main class="contenido">
-      <div class="migas"><a href="index.html">Portada</a> › Tu plaza</div>
-      <h1>Mercado y caravanas</h1>
-      <p class="entradilla">Con un <strong>Mercado</strong> construido, tu plaza compra y vende, arma su flota de <strong>caravanas</strong>, les da rutas que van y vienen solas y pacta <strong>trueques</strong> con otras plazas. Todo está en el botón Mercado de la barra de abajo.</p>
-      <figure>
-        <img src="img/mercado-ordenes.webp" alt="La ventana Mercado de Cnido en la pestaña Órdenes, con las pestañas Órdenes, Caravanas, Rutas y Trueques. A la izquierda, Órdenes de mercado (97 de oro en la plaza): los botones Vender y Comprar, una casilla por recurso con lo que hay (madera 3017, piedra 338, trigo 361, leche 95 y el resto a 0), la madera elegida, Cantidad, precio por unidad («mercado») y el botón Poner a la venta. A la derecha, En pie: «No hay órdenes en pie»." width="1520" height="402" loading="lazy">
-        <figcaption>La ventana Mercado de Cnido, en la pestaña Órdenes.</figcaption>
-      </figure>
+<p>Hace falta un edificio: el <b>Mercado</b>. Con él sale su botón en la barra, con cinco pestañas. Cuanto más nivel tenga, más órdenes y más caravanas caben.</p>
 
-      <div class="resumen">
-        <strong>En resumen</strong>
-        <ul>
-          <li>Las <strong>órdenes</strong> ponen a la venta lo que sobra o piden lo que falta; las toma quien llega a vuestra puerta.</li>
-          <li>Una <strong>caravana</strong> es un casco con carros, y cada carro necesita su animal.</li>
-          <li>Se lanza a mano con una carga, o se le da un <strong>encargo</strong>: una ruta que se repite o un envío de ida y vuelta.</li>
-          <li>Un <strong>trueque</strong> es un pacto entre dos plazas: las caravanas lo cumplen solas.</li>
-        </ul>
-      </div>
+<h2 id="ordenes"><img src="d/mercado.svg" alt="">Órdenes</h2>
 
-      <h2 id="ventana">La ventana Mercado</h2>
-      <p>Sale en la barra de abajo de tu plaza cuando el Mercado está construido y en pie (también de visita). Tiene cuatro pestañas:</p>
-      <table>
-        <tr><th>Pestaña</th><th>Para qué</th></tr>
-        <tr><td><strong>Órdenes</strong></td><td>Poner cosas a la venta o pedirlas, y ver las que siguen en pie.</td></tr>
-        <tr><td><strong>Caravanas</strong></td><td>La flota de la plaza: crear caravanas, ponerles carros y animales, cargarlas y mandarlas.</td></tr>
-        <tr><td><strong>Rutas</strong></td><td>Las caravanas con encargo, y por dónde van.</td></tr>
-        <tr><td><strong>Trueques</strong></td><td>Los pactos con otras plazas y el formulario para proponer uno.</td></tr>
-      </table>
-      <p>Lo mismo se maneja desde fuera con tu columna parada a la puerta de tu plaza.</p>
+<div class="pareja">
+<figure><img src="img/mercado-ordenes.webp" width="867" height="987" alt="La pestaña Órdenes" loading="lazy"><figcaption>A la izquierda lo que vendéis, a la derecha lo que pedís.</figcaption></figure>
+<div>
+<ol class="pasos">
+  <li>Toca <span class="boton">Vender algo</span> o <span class="boton">Comprar algo</span>.</li>
+  <li>Elige qué, cuánto y a qué precio. La raya te dice si es caro o barato.</li>
+  <li>Pulsa <span class="boton oro">Sellar el contrato</span>.</li>
+</ol>
+</div>
+</div>
 
-      <h2 id="ordenes">Órdenes de mercado</h2>
-      <p>Las pone el <strong>Tesorero</strong> o el <strong>Gobernador</strong> de la plaza (<a href="gobierno.html#cargos">cargos</a>).</p>
-      <ol class="pasos">
-        <li>Elige <span class="boton">▲ Vender</span> o <span class="boton">▼ Comprar</span>.</li>
-        <li>Pulsa el recurso. Cada casilla dice cuánto hay en el almacén.</li>
-        <li>Escribe la <strong>cantidad</strong> y, si quieres, el <strong>precio por unidad</strong>. En blanco va a precio de mercado.</li>
-        <li>Pulsa <span class="boton">Poner a la venta</span> o <span class="boton">Pedir</span>. Sale a la derecha, en <strong>En pie</strong>.</li>
-      </ol>
-      <ul>
-        <li>Para vender hay que tener la cantidad en el almacén, pero no se aparta: si se gasta antes, la orden no se puede servir.</li>
-        <li>Una orden dura <strong>200 minutos</strong>. Como mucho, 50 a la vez por plaza.</li>
-        <li>Nadie la toma solo: la sirve un héroe que llega a la puerta con su columna, o una caravana de otra plaza con un encargo que pase por aquí.</li>
-      </ul>
+<p>Las sellan el Tesorero y el Gobernador. Lo que ofrecéis se aparta del almacén: la mercancía si vendéis, el oro si compráis. Duran algo más de tres horas y, si nadie las toma, vuelve todo a casa.</p>
 
-      <h3 id="precio">El precio de mercado</h3>
-      <p>Cada recurso tiene un precio base que sube cuando escasea en todo el mundo y baja cuando sobra: de 0,4 a 3 veces el base. Se recalcula cada minuto.</p>
-      <table>
-        <tr><th>Recurso</th><th>Precio base (oro)</th></tr>
-        <tr><td>Madera · leche</td><td>1</td></tr>
-        <tr><td>Piedra</td><td>1,2</td></tr>
-        <tr><td>Trigo · uva · aceituna · cebada · sésamo</td><td>1,5</td></tr>
-        <tr><td>Carne</td><td>1,8</td></tr>
-        <tr><td>Piel</td><td>2</td></tr>
-        <tr><td>Cobre</td><td>3</td></tr>
-        <tr><td>Hierro</td><td>4</td></tr>
-        <tr><td>Estaño</td><td>6</td></tr>
-      </table>
-      <p>Lo que se fabrica vale lo que cuestan sus materiales: el pan, las armas, los lingotes… El oro no tiene precio: es con lo que se paga.</p>
+<div class="pareja">
+<div>
+<p>Quien compre o venda en vuestra ciudad deja una pequeña comisión: un 3 % los vuestros, un 8 % los demás.</p>
+<p>El precio normal de cada cosa cambia cada minuto: sube cuando escasea en el mundo.</p>
+</div>
+<div>
+<div class="aviso consejo"><p>Comerciar con <b>otras Facciones</b> crea oro nuevo en la capital de quien recibe la mercancía. Entre ciudades vuestras, no.</p></div>
+</div>
+</div>
 
-      <h2 id="mostrador">Comprar y vender en otra plaza</h2>
-      <p>Lleva tu columna a la puerta de una plaza con Mercado y abre <span class="boton">Mercado</span> en su ficha: salen sus órdenes. Tomas una en persona, con el oro y la carga de tu carro.</p>
-      <ul>
-        <li>Tienes que ser el Líder de tu columna. Se sirve lo que se pueda: lo que queda de la orden, lo que tiene la plaza, tu oro y el sitio de tu carro.</li>
-        <li>Pagas una <strong>comisión</strong> a la plaza: el 3 % si es de tu Facción, el 8 % si no. Sus políticas la cambian: <em>Comercio Abierto</em> la baja y <em>Aranceles Proteccionistas</em> la sube.</li>
-        <li>El oro ocupa sitio en el carro como cualquier carga.</li>
-      </ul>
-      <div class="aviso consejo"><p>Los campamentos de mercenarios también venden: su mercado está en <a href="campamento.html#mercado">El campamento</a>.</p></div>
+<h2 id="fuera"><img src="d/puerta.svg" alt="">Comprar en otra ciudad</h2>
 
-      <h2 id="caravanas">La flota de caravanas</h2>
-      <figure>
-        <img src="img/mercado-caravanas.webp" alt="La pestaña Caravanas de Cnido: Caravanas comerciales, Mercado nivel 1 con Caravanas 0 de 2, Carros 0 de 3 y 100 de Liderazgo de escolta, el botón «＋ Crear» y «No hay caravanas en esta plaza»." width="1520" height="201" loading="lazy">
-        <figcaption>Arriba, lo que deja tener el Mercado: caravanas, carros y Liderazgo de escolta.</figcaption>
-      </figure>
-      <p>Cuántas caravanas y carros puede tener la plaza lo dice su Mercado, y el <strong>Albergue de caravanas</strong> suma más:</p>
-      <table>
-        <tr><th>Nivel</th><th>Mercado</th><th>Albergue de caravanas</th><th>Escolta por caravana</th></tr>
-        <tr><td>1</td><td>2 caravanas · 3 carros</td><td>+3 · +5</td><td>100 de Liderazgo</td></tr>
-        <tr><td>2</td><td>4 · 9</td><td>+6 · +10</td><td>200</td></tr>
-        <tr><td>3</td><td>6 · 18</td><td>+12 · +22</td><td>300</td></tr>
-      </table>
-      <p>La política <em>Ampliación de Flota</em> da una caravana más.</p>
+<p>Lleva tu columna a su puerta, toca la ciudad y abre su Mercado. Pagas con el oro de tu carro y te llevas la carga en él. Mira antes que quepa.</p>
 
-      <h3>Armar una caravana</h3>
-      <ol class="pasos">
-        <li><span class="boton">＋ Crear</span>: nace un casco vacío, gratis. Entre una caravana y otra (también la de Fundación) pasan 10 minutos. Una caravana no se deshace.</li>
-        <li>Añádele <strong>carros</strong>, que se pagan con madera del almacén.</li>
-        <li>Cómprale un <strong>animal</strong> a cada carro, con oro. Un carro sin animal no lleva nada.</li>
-      </ol>
-      <table>
-        <tr><th>Carro</th><th>Carga</th><th>Cuesta</th><th>Hace falta</th></tr>
-        <tr><td>Básico</td><td>500</td><td>🪵 20 de madera</td><td>Mercado</td></tr>
-        <tr><td>Reforzado</td><td>800</td><td>🪵 40 de madera</td><td>Carpintería</td></tr>
-      </table>
-      <table>
-        <tr><th>Animal</th><th>Carga del carro</th><th>Paso</th><th>Cuesta</th></tr>
-        <tr><td>🐂 Buey</td><td>entera</td><td><svg class="ritmo lenta" viewBox="0 0 29 16" width="33" height="18" role="img" aria-label="Dos flechas rojas de cuatro"><path d="M2 3l5 5-5 5"/><path d="M8 3l5 5-5 5"/><path d="M14 3l5 5-5 5" opacity=".22"/><path d="M20 3l5 5-5 5" opacity=".22"/></svg> como la infantería media</td><td>🪙 12 de oro</td></tr>
-        <tr><td>🐪 Camello</td><td>tres cuartos</td><td><svg class="ritmo lenta" viewBox="0 0 29 16" width="33" height="18" role="img" aria-label="Dos flechas rojas de cuatro"><path d="M2 3l5 5-5 5"/><path d="M8 3l5 5-5 5"/><path d="M14 3l5 5-5 5" opacity=".22"/><path d="M20 3l5 5-5 5" opacity=".22"/></svg> algo más que el buey</td><td>🪙 40 de oro</td></tr>
-        <tr><td>🐎 Caballo</td><td>la mitad</td><td><svg class="ritmo rapida" viewBox="0 0 29 16" width="33" height="18" role="img" aria-label="Cuatro flechas azules de cuatro"><path d="M2 3l5 5-5 5"/><path d="M8 3l5 5-5 5"/><path d="M14 3l5 5-5 5"/><path d="M20 3l5 5-5 5"/></svg> más que la infantería ligera</td><td>🪙 60 de oro</td></tr>
-      </table>
-      <ul>
-        <li>La caravana lleva la suma de sus carros con animal y va al paso del animal más lento.</li>
-        <li>Las políticas <em>Carga Ampliada</em> y <em>Rutas Rápidas</em> le dan la mitad más de carga y de velocidad.</li>
-        <li>Los carros se pasan de una caravana a otra de la plaza sin coste.</li>
-        <li>✎ le pone un nombre. <strong>Reservada</strong> la aparta de los trueques: la plaza no la manda sola.</li>
-      </ul>
+<h2 id="trueques"><img src="d/relacion.svg" alt="">Trueques</h2>
 
-      <h3 id="viaje">Mandarla a mano (Viaje)</h3>
-      <p>En la tarjeta de la caravana, pestaña <strong>Viaje</strong>: elige el <strong>destino</strong>, escribe lo que lleva de cada recurso y pulsa <span class="boton">Preparar y lanzar</span>.</p>
-      <ul>
-        <li>La carga sale del almacén al momento. La caravana tarda en prepararse 2 minutos por carro a partir del segundo, y nunca menos de 2. Mientras, <span class="boton">Cancelar preparación</span> lo devuelve todo.</li>
-        <li>Al llegar entrega la carga; lo que no cabe en el almacén de destino se pierde. Luego vuelve vacía.</li>
-        <li>Si el destino es otra plaza, la capital de la Facción que recibe gana además <strong>oro nuevo</strong>: un 3 % del valor de la carga (8 % si es de otra Facción), hasta la mitad más cuanto más lejos.</li>
-        <li>Solo va por tierra: si no hay camino, no sale.</li>
-      </ul>
+<div class="pareja">
+<figure><img src="img/mercado-trueque.webp" width="867" height="987" alt="Un trueque propuesto" loading="lazy"><figcaption>Lo que da cada uno, y lo que se juegan.</figcaption></figure>
+<div>
+<p>Un pacto entre dos ciudades: esto por aquello, hasta tres cosas por lado. Si aceptan, hay un día para cumplirlo, y las caravanas libres lo llevan solas.</p>
+<p>Entre Facciones, cumplir da reputación (+5) y dejarlo a medias la quita (hasta −8). Una vez aceptado no hay marcha atrás.</p>
+</div>
+</div>
 
-      <h2 id="encargos">Rutas y envíos (Encargo)</h2>
-      <p>Un <strong>encargo</strong> hace que la caravana vaya y venga sola, sin héroe. Lo dan, cambian y cancelan el Gobernador, el Tesorero o el <strong>Maestro de Caravanas</strong> de la plaza, desde la pestaña <strong>Encargo</strong> de la tarjeta.</p>
-      <table>
-        <tr><th>Tipo</th><th>Qué hace</th></tr>
-        <tr><td><strong>Ruta permanente</strong> 🔁</td><td>Da vueltas sin parar hasta que la detienes o la cancelas.</td></tr>
-        <tr><td><strong>Envío</strong> 📦</td><td>Una sola ida y vuelta, ya o a la hora que elijas (hasta 3 días). Al volver deja lo que traiga y queda libre.</td></tr>
-      </table>
-      <ul>
-        <li>Es un <strong>circuito</strong> de hasta 5 paradas: tu plaza, el destino, hasta tres más y vuelta a casa.</li>
-        <li>En cada parada <strong>primero deja y luego recoge</strong> lo que le digas. Dos casillas: <em>Esperar a que haya todo</em> (no sale hasta que el almacén tiene lo pedido) y <em>Tirar lo que no quepa en el almacén</em> (si no, se queda a bordo).</li>
-        <li>Cada descarga y cada carga tardan 2 minutos por carro que se mueve, y pasa al menos 2 minutos en cada parada. Dentro de una plaza no se la ve ni se la puede atacar: solo de camino.</li>
-        <li>En una <strong>plaza de otra Facción</strong> no toca su almacén: <strong>vende</strong> a sus órdenes de compra y <strong>compra</strong> a sus órdenes de venta, con el precio mínimo o máximo que le pongas. El oro sale y entra en vuestra capital, y paga allí la comisión de esa plaza.</li>
-        <li>Una ruta entre plazas de tu Facción no paga comisión ni da oro nuevo. Un envío a una plaza tuya da el oro nuevo de la entrega, como uno a mano.</li>
-      </ul>
-      <table>
-        <tr><th>Botón</th><th>Qué hace</th></tr>
-        <tr><td><span class="boton">⏹ Detener ruta</span></td><td>Acaba la vuelta en curso comerciando como siempre y, al dejar en tu plaza, se queda sin ruta.</td></tr>
-        <tr><td><span class="boton">Cancelar encargo</span></td><td>Vuelve ya a casa sin comerciar más. Si estaba en tu plaza, lo de a bordo vuelve al almacén.</td></tr>
-      </table>
-      <p>La pestaña <strong>Rutas</strong> reúne todas las caravanas de la plaza con encargo, con su circuito y lo que están haciendo.</p>
+<h2 id="caravanas"><img src="d/caravana.svg" alt="">Las caravanas</h2>
 
-      <h2 id="peajes">Caminos y peajes</h2>
-      <ul>
-        <li>Las caravanas van por los <strong>caminos</strong>, que se recorren al doble de rápido. Cada ruta nueva deja su rastro y el camino crece.</li>
-        <li>Al cruzar una <strong>plaza de otra Facción</strong> la caravana paga un <strong>peaje</strong>: el 2 % del valor de lo que lleva, con oro de vuestra capital. Si la capital no tiene oro, lo paga con la carga. Vacía no paga.</li>
-      </ul>
+<div class="pareja">
+<figure><img src="img/mercado-flota.webp" width="867" height="987" alt="La flota de la plaza" loading="lazy"><figcaption>Cada una dice dónde está y qué hace.</figcaption></figure>
+<div>
+<ol class="pasos">
+  <li>Pulsa <span class="boton">Crear</span>. Es gratis y sale al taller.</li>
+  <li>Ponle carros, y a cada carro su animal. Sin animal no se mueve.</li>
+  <li>Termínala y mándala adonde quieras.</li>
+</ol>
+</div>
+</div>
 
-      <h2 id="escolta">La escolta</h2>
-      <p>En la tarjeta de la caravana, <strong>Escolta</strong>: cada residente cede escuadras de su base (no las de la guarnición). Un héroe de tu Facción de visita en la plaza las cede de su columna.</p>
-      <ul>
-        <li>Lo que cabe lo dice el <strong>Liderazgo de escolta</strong> de la caravana (100, 200 o 300 según el Mercado). Lo comparten todos los que ceden y no gasta tu Liderazgo.</li>
-        <li>La escolta no come. Vuelve a tu base cuando la caravana vuelve a casa (con encargo, cuando este termina). <span class="boton">Retirar</span> la devuelve antes.</li>
-      </ul>
+<div class="tabla"><table>
+<thead><tr><th>Animal</th><th>Carga</th><th>Paso</th><th>Cuesta</th></tr></thead>
+<tbody>
+<tr><td><b>Buey</b></td><td>Entera</td><td>Lento</td><td><span class="r"><img src="d/r-oro.svg" alt="">12</span></td></tr>
+<tr><td><b>Camello</b></td><td>Tres cuartos</td><td>Algo más rápido</td><td><span class="r"><img src="d/r-oro.svg" alt="">40</span></td></tr>
+<tr><td><b>Caballo</b></td><td>La mitad</td><td>Rápido</td><td><span class="r"><img src="d/r-oro.svg" alt="">60</span></td></tr>
+</tbody></table></div>
 
-      <h2 id="trueques">Trueques</h2>
-      <p>Un pacto entre dos plazas: cada una se compromete a entregar unos recursos. Lo propone el Tesorero o el Gobernador de una plaza, y lo acepta o lo rechaza el Tesorero o el Gobernador de la otra.</p>
-      <ol class="pasos">
-        <li>En la pestaña <strong>Trueques</strong>, elige la otra plaza y hasta 3 recursos por lado, sin repetir.</li>
-        <li>Envía la propuesta. Sin contestar, caduca a las 24 horas sin castigo.</li>
-        <li>Aceptado, hay <strong>24 horas desde el sí</strong> para cumplirlo. Las caravanas libres de cada plaza (sin encargo y sin reservar) llevan su parte solas.</li>
-      </ol>
-      <table>
-        <tr><th>Si…</th><th>Pasa</th></tr>
-        <tr><td>Se cumple entre dos Facciones</td><td>Las dos ganan <strong>+5 de reputación</strong> y experiencia de Facción.</td></tr>
-        <tr><td>Vence sin cumplirse</td><td>Cada lado pierde hasta <strong>−8</strong>, según lo que dejó sin entregar. Lo entregado no se devuelve.</td></tr>
-        <tr><td>Es entre plazas de tu misma Facción</td><td>Ni reputación ni experiencia.</td></tr>
-      </table>
-      <p>Un trueque aceptado no se puede cancelar. Un ejército con una caravana enganchada puede entregar su parte a mano, a la puerta de la plaza que la recibe.</p>
+<p>El carro básico lleva 500 y cuesta <span class="r"><img src="d/r-madera.svg" alt="">20</span>. El reforzado, 800 y <span class="r"><img src="d/r-madera.svg" alt="">40</span>, con Carpintería. La caravana va al paso de su animal más lento.</p>
 
-      <h2 id="riesgos">Los riesgos del camino</h2>
-      <ul>
-        <li>De camino, una caravana se puede <strong>interceptar</strong>: si pierde, pierde carros con su carga. Sin carros desaparece.</li>
-        <li>Con 3 carros con animal o más es una <strong>caravana grande</strong> y se ve desde mucho más lejos.</li>
-        <li>Si cae la plaza de la que salió, su flota pasa a quien la conquista. Si queda en ruinas, la flota se pierde.</li>
-      </ul>
+<div class="tabla"><table>
+<thead><tr><th>Mercado de nivel</th><th>1</th><th>2</th><th>3</th></tr></thead>
+<tbody>
+<tr><td>Caravanas</td><td>2</td><td>4</td><td>6</td></tr>
+<tr><td>Carros</td><td>3</td><td>9</td><td>18</td></tr>
+</tbody></table></div>
 
-      <h2 id="problemas">Problemas frecuentes</h2>
-      <details><summary>No puedo poner órdenes</summary><div><p>Las ponen el Tesorero o el Gobernador de la plaza. Además, la plaza necesita un Mercado en pie.</p></div></details>
-      <details><summary>No me deja crear otra caravana</summary><div><p>La plaza ya tiene todas las que le deja su Mercado, o no han pasado 10 minutos desde la última (también la de Fundación). Sube el Mercado o levanta un Albergue de caravanas.</p></div></details>
-      <details><summary>Mi caravana no carga nada</summary><div><p>Algún carro no tiene animal: solo cuentan los carros con animal. Cómpraselo en su tarjeta.</p></div></details>
-      <details><summary>«No hay ruta» o la caravana no sale</summary><div><p>Entre las dos plazas no hay camino por tierra: el agua no se cruza más que por los vados.</p></div></details>
-      <details><summary>Ha llegado menos de lo que mandé</summary><div><p>Ha pagado peajes con la carga porque vuestra capital no tenía oro, ha perdido carros por el camino o el almacén de destino estaba lleno.</p></div></details>
-      <details><summary>El trueque no avanza</summary><div><p>La plaza no tiene caravanas libres: todas tienen encargo, están reservadas, de viaje o sin animal. O no tiene en el almacén lo que debe entregar.</p></div></details>
+<p>El <b>Albergue de caravanas</b> añade más.</p>
 
-      <nav class="siguiente" aria-label="Siguiente tema">
-        <a href="reclutamiento.html"><small>← Anterior</small>Reclutamiento</a>
-        <a class="despues" href="index.html"><small>Volver →</small>Portada</a>
-      </nav>
-    </main>
+<h2 id="rutas"><img src="d/ruta.svg" alt="">Rutas</h2>
 
-    <aside class="indice" aria-label="En esta página">
-      <strong>En esta página</strong>
-      <ol>
-        <li><a href="#ventana">La ventana</a></li>
-        <li><a href="#ordenes">Órdenes</a></li>
-        <li><a href="#precio">· El precio</a></li>
-        <li><a href="#mostrador">En otra plaza</a></li>
-        <li><a href="#caravanas">La flota</a></li>
-        <li><a href="#viaje">· Mandarla a mano</a></li>
-        <li><a href="#encargos">Rutas y envíos</a></li>
-        <li><a href="#peajes">Caminos y peajes</a></li>
-        <li><a href="#escolta">La escolta</a></li>
-        <li><a href="#trueques">Trueques</a></li>
-        <li><a href="#riesgos">Riesgos</a></li>
-        <li><a href="#problemas">Problemas frecuentes</a></li>
-      </ol>
-    </aside>
-  </div>
+<div class="pareja">
+<figure><img src="img/mercado-rutas.webp" width="687" height="1185" alt="Las rutas en marcha" loading="lazy"><figcaption>Un circuito de varias ciudades. En cada una deja y recoge.</figcaption></figure>
+<div>
+<p>Una ruta da vueltas sola, sin que estés: hasta cinco paradas, y en cada una dices qué deja y qué recoge. Un <b>envío</b> es lo mismo, pero una sola vez.</p>
+<p>A ciudades de otra Facción solo se va con <a href="faccion.html#diplomacia">acuerdo comercial, alianza o vasallaje</a>, y comprando y vendiendo en sus órdenes.</p>
+<p>Las llevan el Gobernador, el Tesorero y el Maestro de Caravanas.</p>
+</div>
+</div>
 
-  <footer class="pie">Guía escrita para la versión 0.255.1 del juego.</footer>
-  <!-- Capturas: la ventana Mercado de Cnido (Mercado nivel 1, sin caravanas ni órdenes), pestañas Órdenes y Caravanas, 2026-12-07.
-       Fuentes (para mantener esta página): src/ui/panelMercado.ts (órdenes, flota, carros y animales, viaje, escolta, reservar, nombre),
-       src/ui/encargoCaravana.ts (Ruta permanente / Envío, paradas, Esperar a que haya todo, Tirar lo que no quepa, Detener ruta, Cancelar encargo),
-       src/ui/panelTrueques.ts (3 líneas por lado), src/ui/mercadoDePlaza.ts (tomar una orden ajena a la puerta). En el motor: Comercio_Caravanas.md
-       §3 (PRECIO_BASE, PRECIO_REFERENCIA 0,4-3, COMISION 3 % / 8 % y bonus por distancia ×1,5 a 120, acuñada en la capital del destino), §4
-       (TRUEQUE 1440 min desde el sí, REPUTACION +5 / −8), §5.1 (cupos; Albergue +3/+5, +6/+10, +12/+22), §5.2 (cooldown 10 min), §5.3-5.4
-       (CARRO_CATALOGO, ANIMAL_CATALOGO), §5.5 (CARAVANA_ESCOLTA 100/200/300), §5.6 (CARAVANA_PREPARACION), §5.8 (encargos, ENCARGO 2 min por
-       carro, parada mínima 2 min, plaza ajena, comisión), §7.3 (PEAJE_PASO 2 %), §8 (MERCADO 200 min, 50 órdenes), §11 (quién puede qué);
-       Economia_Construccion.md (Mercado: 2/3, 4/9, 6/18). OJO en 0.255.0: el cliente dice «Solo quien reside en esta plaza coloca órdenes»
-       (el motor pide Tesorero o Gobernador) y la ayuda de Rutas dice que una ruta une dos plazas tuyas (desde el 2026-11-23 puede ir a ajenas). -->
+<h2 id="region"><img src="d/mapa.svg" alt="">Región</h2>
+
+<div class="pareja">
+<figure><img src="img/mercado-region.webp" width="867" height="987" alt="Lo que compran y venden los demás" loading="lazy"><figcaption>Toca un contrato para mandarle una caravana.</figcaption></figure>
+<div>
+<p>Aquí se ve lo que piden y ofrecen las ciudades con las que comerciáis. Las demás solo se ven si compráis el informe en la <a href="taberna.html">taberna</a>.</p>
+</div>
+</div>
+
+<h2 id="camino"><img src="d/bandidos2.svg" alt="">Los peligros del camino</h2>
+
+<ul class="notas">
+  <li><img src="d/bandidos2.svg" alt=""><div><b>Bandidos</b>Roban una parte de la carga al pasar cerca de su campamento. Después la dejan en paz una hora.</div></li>
+  <li><img src="d/batalla.svg" alt=""><div><b>Enemigos</b>En una guerra pueden asaltarla: si ganan, se quedan con carros y carga.</div></li>
+  <li><img src="d/r-oro.svg" alt=""><div><b>Peajes</b>Cruzar una ciudad de otra Facción cuesta el 2 % de lo que lleva. Lo paga vuestra capital.</div></li>
+</ul>
+
+<h2 id="escolta"><img src="d/defensa.svg" alt="">La escolta</h2>
+
+<div class="pareja">
+<figure><img src="img/mercado-escolta.webp" width="867" height="987" alt="Una caravana con su escolta" loading="lazy"><figcaption>La tropa que cada uno le presta.</figcaption></figure>
+<div>
+<p>Se le pone en el taller, o en casa si tiene ruta. Cada uno presta tropa de su campamento, no gasta tu Liderazgo y no come. Puedes recuperarla cuando quieras, esté donde esté.</p>
+<p>Si vence a unos bandidos, el botín es vuestro.</p>
+</div>
+</div>
+
+<div class="aviso consejo"><p>Las caravanas van más deprisa por los caminos, y los caminos los hacen ellas: cuanto más se usa uno, mejor.</p></div>
+
+<h2 id="dudas"><img src="d/voz.svg" alt="">Dudas frecuentes</h2>
+<details class="duda"><summary>No me deja mandarla</summary><p>Le falta un animal, está en el taller o no hay camino por tierra.</p></details>
+<details class="duda"><summary>Ha llegado menos de lo que mandé</summary><p>Un robo, un peaje pagado con carga, o el almacén de destino estaba lleno: lo que no cabe se pierde.</p></details>
+<details class="duda"><summary>El trueque no avanza</summary><p>No hay ninguna caravana libre en casa, o no está en el almacén lo que toca entregar.</p></details>
+</div>
+<nav class="sigue" aria-label="Antes y después"></nav>
+<div class="banda"></div>
+</main>
+</div>
+<footer class="pie"></footer>
+<script src="wiki.js"></script>
 </body>
 </html>

@@ -3,6 +3,16 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.119] — 2026-12-24 · La guía, de nuevo
+
+Novedades:
+- La Guía del jugador es nueva de arriba abajo: textos cortos, dibujos y capturas del juego de hoy.
+- Empieza por un camino de cinco pasos, de crear tu cuenta a fundar tu primera plaza.
+- Cuatro páginas que faltaban: Orden y comida, El cerco, Batallas, y Compañía y chat.
+- Se lee bien en el móvil.
+
+- `public/wiki/`: 27 páginas con el aspecto de la interfaz nueva; la lista de páginas está en `wiki.js`. Los dibujos salen de los del juego con `scripts/dibujos-wiki.mjs`. `pruebas/guia.test.ts` vigila enlaces, imágenes y la lista. Detalle en `docs/Diseno_Interfaz.md`.
+
 ## [0.271.118] — 2026-12-24 · Cargas dibujadas
 
 Novedades:

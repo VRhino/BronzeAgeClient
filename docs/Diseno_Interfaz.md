@@ -283,6 +283,8 @@ remata cabeceras y paneles con la moldura clásica. `opacity: .5` para que sea s
   vista 3D de la plaza) con un acercamiento lento; el consejo centrado en el cuarto inferior, con «Consejo» encima en Cinzel oro,
   sobre un fondo opaco en el centro que se aclara hacia las orillas; abajo del todo, lo que se carga y la barra de bronce a oro.
   Los consejos se editan sin recompilar (`public/carga/consejos.json`); detalle en `docs/Pantallas_De_Carga.md`.
+- **Guía del jugador** (`public/wiki/`, páginas sueltas sin compilar): cuenta las reglas del juego de hoy, en frases cortas, con dibujos y capturas. La lista de páginas (`TEMAS`, en `wiki.js`) da el índice, la portada y los enlaces de anterior y siguiente. Los dibujos (`d/`)
+  se sacan de los del juego con `node scripts/dibujos-wiki.mjs`; la cabecera de cada página es una escena de `public/carga/img/`. `pruebas/guia.test.ts` avisa de un enlace roto o de una imagen que falta o sobra.
 - Bajo ~820 px la columna lateral se oculta y el mapa ocupa todo.
 
 ## 6. Reglas al añadir UI
