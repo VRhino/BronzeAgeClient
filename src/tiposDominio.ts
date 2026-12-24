@@ -106,8 +106,8 @@ export interface Faccion {
   liga?: { miembrosIds: string[]; tieneVasallaje: boolean; granReyId?: string };
   /** Solo la propia: un ciudadano por entrada, en orden de ingreso, con sus cargos y su participación sumada en las plazas de la Facción. */
   miembros?: MiembroFaccion[];
-  /** Solo la propia: el tablón de misiones recurrentes de la Facción. */
-  tablon?: Tablon;
+  /** Solo la propia: el tablón de encargos de la Facción. */
+  encargos?: TablonDeEncargos;
   /** Solo la propia (entrada 82, Diplomacia_Facciones §3.5): miembros sin marca y permanentes, cada uno con el máximo de su nivel. */
   capacidad?: { miembros: number; miembrosMaximo: number; permanentes: number; permanentesMaximo: number };
   /** Solo la propia (motor 95e8eaa4): el cap de plazas por el nivel de la Facción, sus plazas de hoy y sus Caravanas de Fundación vivas. */
@@ -150,55 +150,39 @@ interface MiembroFaccion {
   rango?: RangoDeFaccion;
 }
 
-/** Una condición de una misión recurrente: el contador, lo que lleva y lo que pide. */
-export interface CondicionRecurrente { contador: string; avance: number; umbral: number }
-export type EstadoRecurrente = 'en_curso' | 'cumplida' | 'reclamada' | 'caducada';
+export type TipoEncargo = 'porte' | 'material' | 'escolta' | 'limpieza' | 'guarnicion' | 'ataque';
+/** Lo que pide un encargo. `origenId`: un porte que sale del almacén de esa ciudad. */
+export interface ObjetivoEncargo { tipo: TipoEncargo; objetivoId: string; recurso?: string; origenId?: string }
+/** Lo que se lleva cada uno. */
+export interface PagaEncargo { monedas: number; medallasHeroe: number; medallasUnidad: number; planos2: number; planos3: number }
+/** Quien lo ha cogido. `desde`: de una guarnición, desde cuándo corre su guardia. */
+export interface AceptacionEncargo { heroeId: string; avance: number; cumplida: boolean; cobrada: boolean; sacado: number; desde?: number }
 
-/** Una misión del catálogo de un tablón (Misiones_Recurrentes): diaria o semanal, individual (se acepta) o grupal (cuenta lo de todos). */
-export interface DefinicionRecurrente {
+/** Un encargo de un tablón (Encargos_Y_Participacion §1). `cantidad`, por persona: unidades en porte y material, minutos en guarnición y 1 en los demás. */
+export interface EncargoDeTablon {
   id: string;
-  duracion: 'diaria' | 'semanal';
-  tipo: 'individual' | 'grupal';
-  /** Individual: aceptaciones por semana en el tablón, entre todos. */
-  limiteSemanal: number;
-  /** Solo la acepta el titular de ese cargo. */
-  cargo?: string;
-  condiciones: CondicionRecurrente[];
-  /** La recompensa fija de una de Facción: experiencia de Facción (unidades). */
-  experiencia: number;
-  /** La recompensa fija de una de plaza: participación (la del héroe en una individual; la que se reparte en una grupal). */
-  participacion: number;
-  /** La lista libre (recompensas flexibles, motor 168a3be). */
-  recompensas: RecompensaMision[];
-  titulo: string;
-  texto: string;
-  explicacion: string;
-}
-
-export interface MisionRecurrente {
-  definicion: DefinicionRecurrente;
-  desde: number;
+  objetivo: ObjetivoEncargo;
+  cantidad: number;
+  puestos: number;
+  /** Cuándo vence; cerrado, hasta cuándo se cobra lo cumplido. */
   hasta: number;
-  /** Individual: cada héroe que la aceptó, con su estado y su avance. */
-  aceptaciones: { heroeId: string; estado: EstadoRecurrente; condiciones: CondicionRecurrente[] }[];
-  aceptadasSemana: number;
-  /** Grupal: su estado, el avance de todos y lo que aportó cada héroe. */
-  estado?: EstadoRecurrente;
-  condiciones: CondicionRecurrente[];
-  aportes: Record<string, number>;
+  paga: PagaEncargo;
+  texto: string;
+  /** Quién lo colgó y con qué cargo; ausentes si lo colgó la ciudad sola. */
+  autorId?: string;
+  cargo?: string;
+  cerrado: boolean;
+  aceptaciones: AceptacionEncargo[];
 }
 
-/** El tablón de una plaza o de una Facción: lo que hay ahora, lo que sale esta semana, lo elegido para la siguiente y el catálogo. */
-export interface Tablon {
-  misiones: MisionRecurrente[];
-  diariasIds: string[];
-  semanalesIds: string[];
-  conEleccion: boolean;
-  elegidasDiariasIds: string[];
-  elegidasSemanalesIds: string[];
-  renovacionDiaria: number;
-  renovacionSemanal: number;
-  catalogo: DefinicionRecurrente[];
+/** El tablón de una ciudad o de una Facción. `borradores` (lo que falta de verdad) y `cupo` (lo que queda por prometer), solo en una ciudad. */
+export interface TablonDeEncargos {
+  encargos: EncargoDeTablon[];
+  abiertosMaximo: number;
+  borradores: Pick<EncargoDeTablon, 'objetivo' | 'cantidad' | 'puestos'>[];
+  cupo?: Omit<PagaEncargo, 'monedas'>;
+  /** Las monedas que hay para pagar. */
+  fondo?: number;
 }
 
 export interface Edificio {
@@ -414,8 +398,8 @@ export interface Asentamiento {
   capitalDeFaccionId?: string;
   /** Puntos de participación de cada héroe en esta plaza (id de héroe → puntos), resida o no en ella. Solo desde dentro. */
   participacion?: Record<string, number>;
-  /** El tablón de misiones recurrentes de la plaza. Solo desde dentro. */
-  tablon?: Tablon;
+  /** El tablón de encargos de la ciudad. */
+  encargos?: TablonDeEncargos;
   /** Las escuadras (`esc-N`) de la guarnición de la plaza, de todos sus residentes (motor `guarnicion_ids`): solo ids, sin dueño ni tropa. */
   guarnicionIds?: string[];
   /** Los mercenarios de la plaza (motor 2026-12-03, `Asentamiento.contratos`): su pool, temporales y permanentes, cedidos incluidos. Solo en la plaza propia. */
@@ -1273,6 +1257,8 @@ export interface HeroeProyectado {
   heridoHasta?: number;
   /** La medalla del héroe que lleva: el tanto por ciento de más en la experiencia de cada batalla y hasta cuándo, si no deja de jugar. */
   medalla?: { pct: number; hasta: number };
+  /** Las medallas del héroe que se ha llevado hoy de los tablones. */
+  medallasDeEncargosHoy?: number;
   /** Su Séquito (entrada 82): los contratos personales que paga y los permanentes cedidos, en su orden de prioridad. Solo en el héroe propio. */
   sequito?: ContratoMercenario[];
   /** Las piezas prestadas que no cupieron en su mochila al volver: se recogen con `recogerDeLaConsigna` (la casilla es el índice). Solo en el héroe propio. */

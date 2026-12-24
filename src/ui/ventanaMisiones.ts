@@ -1,20 +1,21 @@
-// La ventana de Misiones: las tuyas, con las que sigues en pantalla; las de la plaza donde estás, con su tablón; y las hazañas de tu Facción. Su CSS, en `estilos/misiones.css`.
+// La ventana de Misiones: las tuyas, con las que sigues en pantalla y tus encargos; las de la plaza donde estás, con su tablón; y las hazañas de tu Facción. Su CSS, en `estilos/misiones.css`.
 import type { ProyeccionJugador } from '../apiCliente';
 import { dibujo, dibujoA } from '../dibujos/dibujos';
 import { nombrePlaza } from './baseComun';
 import { laMision, MAX_SEGUIDAS, misionesDe, parteHecha, porCobrar, seguidas, seguimientoDe, verNuevas, type MisionVista } from './misiones';
 import { avance, banderin, botonCobrar, cablearMisiones, dibujoDeMision, fichaDeMision, htmlPremios } from './misionesPiezas';
-import type { Ejecutar } from './panelCarro';
 import { banda, cabecera, cinta, escapar, heroe, letrero } from './piezas';
-import { cablearTablon, pintarTablon, soltarTablon } from './tablon';
+import { ambitoDeTablon, cablearPapeles, cablearTablon, papelDe, pintarTablon, soltarTablon, type ContextoTablon } from './tablon';
 import { tablonDePlaza } from './tablonLogica';
 import { alTocar, cuerpoConFicha, nada, type Pintado } from './ventanaPlaza';
 
-export interface ContextoMisiones { proyeccion: ProyeccionJugador; cuerpo: HTMLElement; ejecutar: Ejecutar; repintar: () => void; cerrar: () => void; abrirTablonDeFaccion: () => void }
+export interface ContextoMisiones extends ContextoTablon { cerrar: () => void; abrirTablonDeFaccion: () => void }
 
 type Pestana = 'heroe' | 'plaza' | 'faccion';
 const vista: { pestana: Pestana; sel: string } = { pestana: 'heroe', sel: '' };
-export const ambitoMisiones = (): string => `misiones-${vista.pestana}`;
+export const ambitoMisiones = (): string => `misiones-${vista.pestana}-${vista.pestana === 'plaza' ? ambitoDeTablon() : ''}`;
+/** Lleva la ventana al tablón de la ciudad. */
+export const irAlTablon = (): void => { Object.assign(vista, { pestana: 'plaza', sel: '' }); };
 
 /** Lleva la ventana a esa misión: en «Las tuyas», si la sigues o la cogiste de un tablón. */
 export function elegirMision(p: ProyeccionJugador, clave: string): void {
@@ -25,7 +26,7 @@ export function elegirMision(p: ProyeccionJugador, clave: string): void {
 
 const abre = (m: MisionVista): string => `data-ms-ver="${escapar(m.clave)}" aria-pressed="${vista.sel === m.clave}"`;
 const DUENO: Partial<Record<MisionVista['dueno'], [string, string, string]>> = {
-  plaza: ['ciudad2', 'De la plaza', 'Cuenta lo de todos los vecinos.'], faccion: ['territorio', 'De tu Facción', 'Cuenta lo de todos.'], tablon: ['tribuna', 'Del tablón', 'La cogiste tú.'],
+  plaza: ['ciudad2', 'De la plaza', 'Cuenta lo de todos los vecinos.'], faccion: ['territorio', 'De tu Facción', 'Cuenta lo de todos.'], tablon: ['tribuna', 'Del tablón', 'Lo cogiste tú.'],
 };
 const deQuien = (m: MisionVista): string => { const d = DUENO[m.dueno]; return d ? `<i class="ms-due"${letrero(d[1], [d[2]])} tabindex="0">${dibujoA(d[0], 20)}</i>` : ''; };
 const alFinal = (p: ProyeccionJugador, m: MisionVista): string => (m.estado !== 'cumplida' ? banderin(p, m.clave, m.titulo) : m.quien ? `<small class="fa-mot">${m.quien}</small>` : botonCobrar(m.clave));
@@ -47,25 +48,25 @@ const cartas = (p: ProyeccionJugador, titulo: string, l: MisionVista[]): string 
 
 /** Las de un dueño: lo cumplido, lo que sigues (en «Las tuyas»), lo que está en curso y, en coronas, lo hecho. */
 function lista(p: ProyeccionJugador, dueno: Pestana): string {
-  const l = misionesDe(p, dueno), mias = dueno === 'heroe' ? seguidas(p) : [], resto = l.filter((m) => !mias.some((x) => x.clave === m.clave)), hechas = l.filter((m) => m.estado === 'reclamada');
+  const l = [...misionesDe(p, dueno), ...(dueno === 'heroe' ? misionesDe(p, 'tablon') : [])], mias = dueno === 'heroe' ? seguidas(p) : [], resto = l.filter((m) => !mias.some((x) => x.clave === m.clave)), hechas = l.filter((m) => m.estado === 'reclamada'), activas = resto.filter((m) => m.estado === 'activa');
   const enPantalla = dueno !== 'heroe' ? '' : `${cinta(mias.length ? `En pantalla: ${mias.length} de ${MAX_SEGUIDAS}` : 'En pantalla')}${mias.map((m) => senda(p, m)).join('') || `<p class="ms-vacia">${dibujo('banderin')}Toca el banderín de una misión y la verás siempre en pantalla.</p>`}`;
-  return `${cartas(p, 'Cumplidas', resto.filter((m) => m.estado === 'cumplida'))}${enPantalla}${cartas(p, 'En curso', resto.filter((m) => m.estado === 'activa'))}${
+  return `${cartas(p, 'Cumplidas', resto.filter((m) => m.estado === 'cumplida'))}${enPantalla}${cartas(p, 'Encargos', activas.filter((m) => m.dueno === 'tablon'))}${cartas(p, 'En curso', activas.filter((m) => m.dueno !== 'tablon'))}${
     hechas.length ? `${cinta(`Hechas: ${hechas.length}`)}<div class="ms-hechas">${hechas.map((m) => `<button type="button" ${abre(m)} aria-label="${escapar(m.titulo)}"${letrero(m.titulo, [`${m.texto}.`])}>${dibujoA('laurel', 50)}${dibujoDeMision(p, m, 30)}</button>`).join('')}</div>` : ''}`;
 }
 
 function pintarPestana(p: ProyeccionJugador): Pintado {
-  const tablon = vista.pestana === 'plaza' ? tablonDePlaza(p) : undefined, m = laMision(p, vista.sel);
-  if (tablon) { const x = pintarTablon(p, tablon, lista(p, 'plaza')); return x.pie ? x : { ...x, ficha: m && fichaDeMision(p, m) }; }
+  const tablon = vista.pestana === 'plaza' ? tablonDePlaza(p) : undefined, m = laMision(p, vista.sel), ficha = m && (papelDe(p, m) || fichaDeMision(p, m));
+  if (tablon) { const x = pintarTablon(p, tablon, lista(p, 'plaza')); return x.pie ? x : { ...x, ficha }; }
   const l = lista(p, vista.pestana);
   return {
     html: vista.pestana !== 'faccion' ? l : `<div class="bp-lin"><button type="button" class="vp-liso" data-ms-tablon>${dibujoA('tribuna', 28)}Tablón de la Facción</button></div>${l || nada('misiones', 'Un momento', 'Están llegando las hazañas.')}`,
-    ficha: m && fichaDeMision(p, m),
+    ficha,
   };
 }
 
 const CERRAR = 'data-ms-cerrar';
 export function htmlMisiones(p: ProyeccionJugador): string {
-  const plaza = p.misiones?.plazaId, pestanas: [Pestana, string, string][] = [['heroe', 'Las tuyas', 'casco'], ...(plaza ? [['plaza', nombrePlaza(p, plaza), 'ciudad4'] as [Pestana, string, string]] : []), ...(p.faccionId ? [['faccion', 'Facción', 'territorio'] as [Pestana, string, string]] : [])];
+  const plaza = p.misiones?.plazaId ?? tablonDePlaza(p)?.id, pestanas: [Pestana, string, string][] = [['heroe', 'Las tuyas', 'casco'], ...(plaza ? [['plaza', nombrePlaza(p, plaza), 'ciudad4'] as [Pestana, string, string]] : []), ...(p.faccionId ? [['faccion', 'Facción', 'territorio'] as [Pestana, string, string]] : [])];
   if (!pestanas.some(([id]) => id === vista.pestana)) Object.assign(vista, { pestana: 'heroe', sel: '' });
   const x = pintarPestana(p);
   return `<section class="losa vp bp fa ms" role="dialog" aria-label="Misiones">${cabecera('Misiones', CERRAR, 'misiones')}${banda}
@@ -84,5 +85,6 @@ export function cablearVentanaMisiones(c: ContextoMisiones): void {
   alTocar(c.cuerpo, 'data-ficha-x', () => { vista.sel = ''; c.repintar(); });
   alTocar(c.cuerpo, 'data-ms-tablon', c.abrirTablonDeFaccion);
   cablearMisiones(c.cuerpo, p, c.ejecutar, c.repintar);
+  cablearPapeles(c);
   if (tablon) cablearTablon(c, tablon);
 }

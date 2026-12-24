@@ -40,7 +40,7 @@ describe('las capas', () => {
     cambiarCapa('vid');
     expect(cultivoPuesto(['trigo', 'vid'])).toBe('vid');
     expect(cultivoPuesto(['trigo'])).toBeUndefined();
-    expect(gruposDeCapas(['vid'], true).at(-1)!.capas.map((c) => c.nombre)).toContain('Tierra de la vid');
+    expect(gruposDeCapas(['vid'], true).flatMap((g) => g.capas).map((c) => c.nombre)).toContain('Tierra de la vid');
   });
 });
 

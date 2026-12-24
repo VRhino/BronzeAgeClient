@@ -153,7 +153,9 @@ import { cablearBase, htmlBase } from './ui/cartaBase';
 import { contratosASueldo, mercenariosQuePidenAtencion, pendientesDeValorar } from './ui/mercenarios';
 import { actualizarSeguimiento, misionesPorReclamar } from './ui/misiones';
 import { pintarRollo } from './ui/misionesEnPantalla';
-import { ambitoMisiones, cablearVentanaMisiones, elegirMision, htmlMisiones, type ContextoMisiones } from './ui/ventanaMisiones';
+import { ambitoMisiones, cablearVentanaMisiones, elegirMision, htmlMisiones, irAlTablon, type ContextoMisiones } from './ui/ventanaMisiones';
+import { pedirAyuda, type ContextoTablon } from './ui/tablon';
+import { cablearEncargos, htmlDeEncargos, type Ayuda } from './ui/tablonMapa';
 import type { AccionCamino } from './ui/caminoPrimeraPlaza';
 import { dondeSeFunda, sitioDeFundacion } from './ui/sitioDeFundacion';
 import { cablearFundar, capasDeFundar, htmlFundar, type SueloDeFundar } from './ui/ventanaFundar';
@@ -664,12 +666,12 @@ function renderSeleccionMapaCuerpo(): void {
   };
   if (ficha.ventanas) ofrecerVentanas(claveSeleccion(), ficha.ventanas(p, objeto as never, ctx));
   cont.hidden = false;
-  const nuevo = pintar(cont, `${ficha.html(p, objeto as never, ctx)}${enElMapa ? htmlDeCargo(p, seleccion, rutasDelMapa(p)) : ''}`, undefined, claveSeleccion());
+  const nuevo = pintar(cont, `${ficha.html(p, objeto as never, ctx)}${enElMapa ? `${htmlDeCargo(p, seleccion, rutasDelMapa(p))}${htmlDeEncargos(p, seleccion)}` : ''}`, undefined, claveSeleccion());
   const { posicionActual, posicion, punto } = objeto as { posicionActual?: Point; posicion?: Point; punto?: Point };
   const donde = (posicionActual ?? posicion ?? punto)!;
   if (!enElMapa) colocarFicha(cont, donde);
   if (!nuevo) return;
-  if (enElMapa) cablearDeCargo(cont, p, seleccion, ctx);
+  if (enElMapa) { cablearDeCargo(cont, p, seleccion, ctx); cablearEncargos(cont, p, seleccion, ctx.ejecutar, pedirEnElTablon); }
   cont.querySelector('[data-puerta="marchar"]')?.addEventListener('click', () => void marcharAObjetivo(seleccion.tipo === 'asentamiento' ? { tipo: 'asentamiento', id: seleccion.id } : { tipo: 'punto', punto: donde }, comoSeLlama(p, seleccion)));
   cablearBotonesDeVentana(cont, claveSeleccion(), renderSeleccionMapa);
   ficha.cablear?.(cont, p, objeto as never, ctx);
@@ -1176,7 +1178,7 @@ function renderPanelJugador(forzar = false): void {
   }
   if (panelJugador === 'faccion') {
     const cerrar = (): void => { panelJugador = null; renderPanelJugador(true); }, repintar = (): void => renderPanelJugador();
-    const contexto: ContextoFaccion = { proyeccion, cuerpo: panel, ejecutar: ejecutarYRefrescar, repintar, cerrar, verEnMapa: (punto) => { cerrar(); alternarVistaMapa(true, punto); } };
+    const contexto: ContextoFaccion = { proyeccion, cuerpo: panel, ejecutar: ejecutarYRefrescar, repintar, cerrar, verEnMapa: (punto) => { cerrar(); alternarVistaMapa(true, punto); }, ...elTablonYElMapa('faccion') };
     panel.style.setProperty('--faccion', faccionColor(proyeccion.faccionId ?? '', proyeccion.facciones));
     pintar(panel, htmlFaccion(proyeccion, repintar), () => cablearFaccion(contexto), ambitoFaccion(proyeccion));
     return;
@@ -1184,12 +1186,31 @@ function renderPanelJugador(forzar = false): void {
   if (panelJugador === 'misiones') {
     const contexto: ContextoMisiones = {
       proyeccion, cuerpo: panel, ejecutar: ejecutarYRefrescar, repintar: () => renderPanelJugador(), cerrar: () => { panelJugador = null; renderPanelJugador(true); },
-      abrirTablonDeFaccion: () => { elegirEnFaccion('tablon'); panelJugador = 'faccion'; renderPanelJugador(true); },
+      abrirTablonDeFaccion: () => { elegirEnFaccion('tablon'); panelJugador = 'faccion'; renderPanelJugador(true); }, ...elTablonYElMapa('misiones'),
     };
     panel.style.setProperty('--faccion', faccionColor(proyeccion.faccionId ?? '', proyeccion.facciones));
     pintar(panel, htmlMisiones(proyeccion), () => cablearVentanaMisiones(contexto), ambitoMisiones());
     return;
   }
+}
+
+/** Del tablón al mapa: ver lo que pide un encargo, o elegirlo allí y volver a la ventana. */
+const elTablonYElMapa = (ventana: 'misiones' | 'faccion'): Pick<ContextoTablon, 'verCosa' | 'buscarEnMapa'> => {
+  const pon = (cual: PanelJugador | null): void => { panelJugador = cual; renderPanelJugador(true); };
+  return {
+    verCosa: (sel, donde) => { pon(null); seleccionMapa = sel; alternarVistaMapa(true, donde); },
+    buscarEnMapa: (e) => { pon(null); e.alCerrar = () => pon(ventana); selectorDePunto.abrir(e); },
+  };
+};
+/** Del mapa al tablón, con el encargo empezado. */
+function pedirEnElTablon({ d, tipo, id }: Ayuda): void {
+  const p = estadoCliente.proyeccionUltima;
+  if (!p) return;
+  mandosDelMapa.cerrar();
+  if (d.tipo === 'faccion') elegirEnFaccion('tablon'); else irAlTablon();
+  pedirAyuda(p, d, tipo, id);
+  panelJugador = d.tipo === 'faccion' ? 'faccion' : 'misiones';
+  renderPanelJugador(true);
 }
 
 /** Los indicadores de peligro de la barra: quién te persigue ahora (`teSigue` de los ejércitos avistados) y los avisos sin leer (rojo si alguno es un ataque). */
@@ -1352,9 +1373,11 @@ function alternarVistaMapa(abrir: boolean = !vistaMapaAbierta, centro?: { x: num
     void pintarVistaMapa(centro ?? true);
   } else {
     // De vuelta al modo mundo: la vista 3D vuelve a pintar sola, y a poner la escala de agarre de sus clics.
+    const eleccion = eleccionEnMapa;
     eleccionEnMapa = null;
     cerrarEleccionClic();
     seguirLoQueSeMira();
+    eleccion?.alCerrar?.();
   }
   renderPanelJugador();
 }
@@ -1468,7 +1491,7 @@ async function pintarVistaMapaYa(centrar: boolean | { x: number; y: number }): P
   const escala = controlVistaMapa.transformar(ctx), cultivo = cultivoPuesto(cultivosDeLasCapas());
   const eleccion = eleccionEnMapa, fundar = eleccion ? null : sueloDeFundar(), puestas = capasPuestas(tieneCargo(p)), { fertilidadMinima: minima } = reglasDeAldea();
   const rival = seleccionMapa?.tipo === 'obraMapa' ? p.obrasDeMapa?.find((o) => o.id === seleccionMapa!.id) : seleccionMapa?.tipo === 'avanzadaMapa' ? obraSobre(p, seleccionMapa.id) : undefined, peligra = tierraEnPeligro(p, rival, repintarMapa);
-  const falta = dibujarMapa(ctx, mapa, p, escala, { capas: eleccion ? CAPAS_AL_ELEGIR : fundar ? new Set([...puestas, 'nodos']) : puestas, cultivo: eleccion ? undefined : cultivo, minima, rutas: rutasDelMapa(p), elegida: seleccionMapa, alLlegar: repintarMapa, enElSuelo: () => { eleccion?.suelo(ctx, escala); if (fundar) pintarSueloDeFundar(ctx, mapa, p.exploracion, minima, fundar, escala); if (peligra) enElMundo(ctx, escala, () => rayado(ctx, caminoDe(peligra.antes, peligra.despues), [], escala, rival!.posicion, '#d9402cb0')); } });
+  const falta = dibujarMapa(ctx, mapa, p, escala, { capas: eleccion ? eleccion.capas ?? CAPAS_AL_ELEGIR : fundar ? new Set([...puestas, 'nodos']) : puestas, cultivo: eleccion ? undefined : cultivo, minima, rutas: rutasDelMapa(p), elegida: seleccionMapa, alLlegar: repintarMapa, enElSuelo: () => { eleccion?.suelo(ctx, escala); if (fundar) pintarSueloDeFundar(ctx, mapa, p.exploracion, minima, fundar, escala); if (peligra) enElMundo(ctx, escala, () => rayado(ctx, caminoDe(peligra.antes, peligra.despues), [], escala, rival!.posicion, '#d9402cb0')); } });
   if (falta) repintarMapa();
   eleccion?.encima(ctx, escala);
   if (fundar) letreroEnElMapa(ctx, fundar.sitio.motivo ? 'Aquí no' : 'Aquí sí', arribaDe(fundar.tierra) ?? fundar.centro, escala, fundar.sitio.motivo ? '#a8321ff2' : '#2f6f2af2', '#fff');

@@ -147,7 +147,11 @@ remata cabeceras y paneles con la moldura clásica. `opacity: .5` para que sea s
   convoca, alguien te persigue, te invitan a un grupo o te piden entrar en el tuyo. Van en la misma pila que `.aviso-global`, encima de él; se ve la primera y las demás se abren
   con «Y N más». Con la ventana que ya las enseña abierta (Avisos, Compañía), no se repiten. Una nueva se añade en `placasDe`, no como otro cartel.
 - **Misiones** (`.losa.vp.ms`, `src/estilos/misiones.css`, clases `ms-…`; maqueta aprobada por Víctor, 2026-12-23): `ui/ventanaMisiones.ts`, con las tuyas, las de tu plaza y las de tu Facción. Las cumplidas van
-  delante y se cobran con «Recoger». El tablón de la plaza y el de la Facción son el mismo código (`tablon.ts`, con las reglas en `tablonLogica.ts`). Lo que siguen las misiones, sin pantalla, en `misiones.ts`.
+  delante y se cobran con «Recoger». Lo que siguen las misiones, sin pantalla, en `misiones.ts`.
+- **El tablón de encargos** (`src/estilos/tablon.css`, clases `en-…`; maqueta aprobada por Víctor, 2026-12-24): `ui/tablon.ts`, con las reglas en `ui/tablonLogica.ts`, dentro de Misiones para tu ciudad y de la ventana de la Facción para la suya.
+  - Cada encargo es un papel clavado, con su escena (qué, adónde), quién lo ha cogido, los sitios que quedan y lo que se lleva cada uno. En oro, el tuyo; en verde y con sello, el cumplido. Con más de ocho salen los sellos por clase.
+  - Un cargo lo cuelga desde **la mesa**: lo que os falta ahora, ya escrito, o una de las seis clases. El papel de muestra cambia con cada toque y lo que se puede prometer va arriba, en «Para pagar».
+  - En el mapa grande (`ui/tablonMapa.ts`), el estandarte «Encargos» los señala con un papel sobre su sitio. Desde la carta de un sitio, «Pedir ayuda en el tablón»; desde la mesa, «Buscar en el mapa» (`ui/elegirSitio.ts`).
 - **El rollo de misiones** (`.ms-rollo`, `ui/misionesEnPantalla.ts`): a la derecha, junto a los estandartes, hasta tres misiones que eliges con el banderín, también las que coges del tablón, y el camino a tu primera
   plaza (`caminoPrimeraPlaza.ts`). Se enrolla con su lengüeta; en el móvil son aros.
 - **Avisos** (`.losa.vp.av`, `src/estilos/avisos.css`, clases `av-…` y `cr-…`; maqueta aprobada por Víctor, 2026-12-23): `ui/ventanaAvisos.ts`, con lo tuyo por clases (un sello por clase, con lo que no has leído) y **Crónica
@@ -239,7 +243,7 @@ remata cabeceras y paneles con la moldura clásica. `opacity: .5` para que sea s
   - **Diplomacia** (`faccionDiplomacia.ts`): los tratos en corro alrededor de vuestro escudo. Con muchos, un montón por clase, y las guerras, por frentes: cada señora con sus vasallas. Proponer, firmar y romper salen en
     la ficha de cada reino, y lo que no se puede deshacer se pregunta antes;
   - **Saber** (`faccionSaber.ts`): cada saber es un medallón con el aro que ha llenado el mundo;
-  - **Tablón** (`faccionTablon.ts`): las misiones de hoy y de la semana, las hazañas del reino y, para el Rey, elegir las de la semana que viene;
+  - **Tablón** (`faccionTablon.ts`): los encargos de la Facción (el mismo tablón que el de la ciudad) y las hazañas del reino;
   - sin Facción (`faccionNueva.ts`): entrar en una (al momento si su puerta está abierta; si no, pidiéndolo, en varias a la vez) o crear la tuya con su escudo pieza a pieza.
 - **El mundo** (`.mundo-screen`, `src/estilos/mundo.css`; maqueta aprobada por Víctor, 2026-12-23): el mapa en 3D (`docs/Mundo_3D.md`) a pantalla completa y, por los bordes
   (`ui/hudMundo.ts`):

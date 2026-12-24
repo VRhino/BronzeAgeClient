@@ -22,14 +22,14 @@ const DIBUJO: Record<string, string> = {
 const dibujoDeCondicion = (p: ProyeccionJugador, contador: string, alto: number): string =>
   (TROPA[contador] ? figura(`t-${TROPA[contador]}`, alto) : contador === 'aliados' ? dibujoDeTrato(p, 'alianza', '', alto * 0.75) : dibujoEn(DIBUJO[contador] ?? 'misiones', alto));
 /** El dibujo de una misión para un hueco de `alto`: el de lo que pide o, si pide varias tropas, un ejército. */
-export const dibujoDeMision = (p: ProyeccionJugador, m: Pick<MisionVista, 'condiciones'>, alto: number): string =>
-  (m.condiciones.length > 1 && m.condiciones.every((c) => TROPA[c.contador]) ? dibujoEn('ejercito', alto) : dibujoDeCondicion(p, m.condiciones[0]?.contador ?? '', alto));
+export const dibujoDeMision = (p: ProyeccionJugador, m: Pick<MisionVista, 'condiciones' | 'dibujo'>, alto: number): string =>
+  (m.dibujo ? dibujoEn(m.dibujo.id, alto, m.dibujo.color) : m.condiciones.length > 1 && m.condiciones.every((c) => TROPA[c.contador]) ? dibujoEn('ejercito', alto) : dibujoDeCondicion(p, m.condiciones[0]?.contador ?? '', alto));
 
-const LLANO: Partial<Record<Premio['tipo'], string>> = { participacion: 'laurel', oro: 'r-oro' };
+const LLANO: Partial<Record<Premio['tipo'], string>> = { participacion: 'laurel', oro: 'r-oro', monedas: 'moneda' };
 export function dibujoDePremio(p: ProyeccionJugador, x: Premio, alto: number): string {
   return x.tipo === 'objeto' ? dibujoDeObjeto(x.clave!, alto) : x.tipo === 'tropa' ? figura(`t-${x.clave}`, alto + 8) : x.tipo === 'xp' && p.faccionId ? escudo(p, p.faccionId, alto) : dibujoA(LLANO[x.tipo] ?? (x.tipo === 'xp' ? 'territorio' : `r-${x.clave}`), alto);
 }
-export const htmlPremios = (p: ProyeccionJugador, l: Premio[]): string => `<span class="fa-pre">${l.map((x) => `<span${letrero(`${x.cifra} ${x.nombre}`, [`${x.destino}.`])} tabindex="0">${dibujoDePremio(p, x, 24)}<b>+${escapar(x.cifra)}</b></span>`).join('')}</span>`;
+export const htmlPremios = (p: ProyeccionJugador, l: Premio[]): string => `<span class="fa-pre">${l.map((x) => `<span${x.hoyNo ? ' class="no"' : ''}${letrero(`${x.cifra} ${x.nombre}`, [`${x.hoyNo ?? x.destino}.`])} tabindex="0">${dibujoDePremio(p, x, 24)}<b>+${escapar(x.cifra)}</b></span>`).join('')}</span>`;
 
 const cuenta = (c: Condicion): string => `${Math.min(c.avance, c.umbral)} de ${c.umbral}`;
 /** Una barra por cada cosa que pide. Con varias, y con `dibujos`, su dibujo en vez de la barra. */
@@ -58,11 +58,17 @@ export function fichaDeMision(p: ProyeccionJugador, m: MisionVista): string {
     <div class="bp-act">${accion}</div>`;
 }
 
+/** Cobra un encargo y dice lo que trae; la participación la tienes desde que lo cumpliste. */
+export async function cobrarEncargo(c: { ejecutar: Ejecutar }, b: HTMLElement, encargoId: string, premios: readonly Premio[]): Promise<void> {
+  if (await mandar(c, b, 'cobrarEncargo', { encargoId })) mostrarAviso(`Premio recogido: ${textoDePremios(premios.filter((x) => x.tipo !== 'participacion'))}.`);
+}
+
 /** Cablea los banderines y los botones de cobrar una misión que hay en `raiz`. */
 export function cablearMisiones(raiz: HTMLElement, p: ProyeccionJugador, ejecutar: Ejecutar, repintar: () => void): void {
   alTocar(raiz, 'data-mision-seguir', (clave) => { alternarSeguida(p, clave); repintar(); });
   alTocar(raiz, 'data-mision-cobrar', async (clave, b) => {
     const m = laMision(p, clave);
-    if (m && await mandar({ ejecutar }, b, 'reclamarRecompensa', { duenoId: m.duenoId, misionId: m.id })) mostrarAviso(`Premio recogido: ${textoDePremios(m.premios)}.`);
+    if (m?.dueno === 'tablon') await cobrarEncargo({ ejecutar }, b, m.id, m.premios);
+    else if (m && await mandar({ ejecutar }, b, 'reclamarRecompensa', { duenoId: m.duenoId, misionId: m.id })) mostrarAviso(`Premio recogido: ${textoDePremios(m.premios)}.`);
   });
 }

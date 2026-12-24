@@ -3,6 +3,20 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.126] — 2026-12-24 · El tablón de encargos
+
+Novedades:
+- El tablón cambia por completo: en vez de misiones que salen solas, los que mandan cuelgan lo que hace falta de verdad y pagan a quien lo hace.
+- Hay seis clases de encargo: traer material, llevar algo a otra ciudad, escoltar una caravana, echar a unos bandidos, guardar un sitio y atacar a un enemigo.
+- Cada papel dice qué se pide, hasta cuándo, quién lo ha cogido, cuántos sitios quedan y qué se lleva cada uno.
+- El que aceptas lo puedes llevar en pantalla y ver dónde es en el mapa. Al cumplirlo te avisa, y lo cobras en Misiones.
+- Si tienes un cargo, el tablón te enseña lo que os falta y lo cuelgas con un toque, o lo escribes a tu gusto y eliges el sitio en el mapa.
+- En el mapa grande, el estandarte «Encargos» marca dónde hace falta gente. Desde la carta de un sitio puedes pedir ayuda para él.
+- El Gobernador puede añadir medallas y planos al encargo de otro cargo.
+- Tu Facción tiene su propio tablón, que llevan el Rey y el Embajador.
+
+- Contrato del motor 9e83024 (partida nueva): `TablonDeEncargos` en `Asentamiento` 113 y `Faccion` 40, y sus seis órdenes; fuera las misiones recurrentes (`aceptar_mision`, `elegir_tablon`). Nuevos `ui/tablonMapa.ts` y `estilos/tablon.css`; `ui/tablon.ts` y `ui/tablonLogica.ts`, rehechos. Guía: el tablón y cómo colgar un encargo.
+
 ## [0.271.125] — 2026-12-24 · Lo que te afecta, a la vista
 
 Novedades:

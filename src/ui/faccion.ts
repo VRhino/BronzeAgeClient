@@ -12,6 +12,7 @@ import { PESTANA_REINO } from './faccionReino';
 import { PESTANA_SABER, saberPide } from './faccionSaber';
 import { PESTANA_TABLON, tablonPide } from './faccionTablon';
 import { banda, cabecera, letrero } from './piezas';
+import { ambitoDeTablon } from './tablon';
 import { alTocar, cuerpoConFicha, nada } from './ventanaPlaza';
 
 interface Def extends PestanaDeFaccion { nombre: string; dibujo: (p: ProyeccionJugador) => string; pide?: (p: ProyeccionJugador) => number }
@@ -25,7 +26,7 @@ const PESTANAS: Record<PestanaFaccion, Def> = {
 };
 
 /** Qué se enseña en la ventana: al cambiar de pestaña se olvida el scroll (`pintar`). */
-export const ambitoFaccion = (p: ProyeccionJugador): string => (p.faccionId ? `faccion-${vista.pestana}` : `sin-faccion-${ladoSinFaccion()}`);
+export const ambitoFaccion = (p: ProyeccionJugador): string => (p.faccionId ? `faccion-${vista.pestana}-${vista.pestana === 'tablon' ? ambitoDeTablon() : ''}` : `sin-faccion-${ladoSinFaccion()}`);
 export function elegirEnFaccion(pestana: PestanaFaccion, sel = ''): void {
   if (pestana !== vista.pestana) PESTANAS[vista.pestana].soltar?.();
   Object.assign(vista, { pestana, sel });

@@ -17,6 +17,7 @@ import { cuentaAtras } from '../ui/juegoVisual';
 import { nombreDeBatalla } from '../ui/panelBatalla';
 import { colorDe, reglas, tramoDe } from '../ui/ordenPublico';
 import { dibujoDePueblo, palabraDeSaqueo, saqueadoAun } from '../ui/pueblos';
+import { blancoDe, encargosDelMapa, laTuya, type Blanco } from '../ui/tablonLogica';
 
 type Punto = { x: number; y: number };
 export interface Seleccion { tipo: string; id: string }
@@ -38,6 +39,8 @@ export interface Cosa {
   menuda?: boolean;
   /** Flota sobre lo que haya en ese punto. */
   encima?: boolean;
+  /** Clavado en la esquina de lo que haya en ese punto. */
+  prendido?: boolean;
   /** Lo que tiene al lado y no debe tapar. */
   junto?: Punto;
   /** Adónde va. */
@@ -131,6 +134,14 @@ export function cosasDelMapa(p: ProyeccionJugador, capas: ReadonlySet<string>): 
     if (!capas.has(esAmiga(p, e.faccionId) ? 'ejercitos' : 'enemigos')) continue;
     const grupo = e.tipo === 'ejercito' || e.enFormacion ? 'ejercito' : 'columna';
     out.push({ sel: { tipo: e.enFormacion ? 'formacion' : 'ejercitoAjeno', id: e.id }, donde: e.posicionActual, dibujo: relacionCon(p, e.faccionId) === 'guerra' ? `${grupo}En` : grupo, color: color(e.faccionId), parte: 0.95, tono: 'suyo', texto: `${nombre(e.faccionId)}, ${heroes(e.participantes)}`, deLejos: heroes(e.participantes) });
+  }
+  if (capas.has('encargos')) {
+    const papeles = new Map<string, { b: Blanco; n: number; mio: boolean }>();
+    for (const { e } of encargosDelMapa(p)) {
+      const b = blancoDe(p, e.objetivo.objetivoId), ya = papeles.get(b.id);
+      if (b.donde) papeles.set(b.id, { b, n: (ya?.n ?? 0) + 1, mio: Boolean(ya?.mio || laTuya(p, e)) });
+    }
+    for (const { b, n, mio } of papeles.values()) out.push({ sel: b.sel, donde: b.donde!, dibujo: mio ? 'encargoMio' : 'encargo', color: SIN_FACCION, parte: 0.8, prendido: true, ...(n > 1 ? { texto: String(n), deLejos: String(n) } : {}) });
   }
   if (capas.has('batallas')) {
     for (const c of p.cercos ?? []) out.push({ sel: { tipo: 'cerco', id: c.id }, donde: sitioDeCerco(p, c), junto: plazas.find((a) => a.id === c.asentamientoId)?.posicion, dibujo: 'cerco', color: color(c.atacanteId), parte: 0.8, tono: 'mal', texto: c.cita ? `Asalto: ${cuandoCorto(c.cita.en)}` : 'Cerco', deLejos: 'Cerco' });

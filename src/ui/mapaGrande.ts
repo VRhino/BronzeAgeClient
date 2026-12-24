@@ -35,6 +35,7 @@ import { htmlCuenco } from './raciones';
 import { pintar } from './repintado';
 import { motivoSinEncargo } from './rutasLogica';
 import { textoEnTiempoReal } from './estadoCliente';
+import { blancoDe, encargosDelMapa, laTuya, plazoDe, tablones, titulo } from './tablonLogica';
 import { alTocar } from './ventanaPlaza';
 
 export interface MandosDelMapa {
@@ -46,8 +47,8 @@ export interface MandosDelMapa {
   cerrar(): void;
 }
 
-type Estandarte = 'noticias' | 'rutas' | 'plazas' | 'ejercitos';
-const TITULO: Record<Estandarte, string> = { noticias: 'Noticias', rutas: 'Rutas de la Facción', plazas: 'Plazas', ejercitos: 'Ejércitos' };
+type Estandarte = 'noticias' | 'rutas' | 'plazas' | 'ejercitos' | 'encargos';
+const TITULO: Record<Estandarte, string> = { noticias: 'Noticias', rutas: 'Rutas de la Facción', plazas: 'Plazas', ejercitos: 'Ejércitos', encargos: 'Encargos' };
 const RELACION: Record<Relacion, string> = { tuya: 'Tuya', aliada: 'Aliada', vasallaje: 'Vasallaje', guerra: 'En guerra', neutral: 'Sin guerra', sinFaccion: 'Sin Facción' };
 const ENEMIGO = '#e0402f';
 
@@ -216,6 +217,13 @@ function listaDeEjercitos(p: ProyeccionJugador): string {
   return `${grupo('Los vuestros', nuestros)}${grupo('En guerra con vosotros', avistados(['guerra']))}${grupo('Aliados', avistados(['aliada', 'vasallaje']))}${grupo('Otros a la vista', avistados(['neutral', 'sinFaccion', 'tuya']))}` || nadie('No hay nadie en el campo, que tú sepas.');
 }
 
+function listaDeEncargos(p: ProyeccionJugador): string {
+  return encargosDelMapa(p).flatMap(({ d, e }) => {
+    const b = blancoDe(p, e.objetivo.objetivoId), plazo = plazoDe(p, e.hasta);
+    return b.donde ? [fila(b.sel.tipo, b.sel.id, dibujoEn(b.dibujo, 52, b.color), titulo(e.objetivo, b), `${d.tipo === 'faccion' ? 'De la Facción' : `De ${nombreDePlaza(p, d.id)}`}, ${plazo.ya ? `quedan ${plazo.texto}` : `hasta ${plazo.texto}`}.`, laTuya(p, e) ? lacre('Tuyo', 'a') : '')] : [];
+  }).join('') || nadie('Nadie pide nada ahora mismo.');
+}
+
 /** Repinta los paneles con lo de ahora. `titulo`, el de la carta de lo elegido. */
 export function pintarPaneles(raiz: HTMLElement, p: ProyeccionJugador, titulo: string | null, cultivos: readonly Cultivo[], rutas: readonly Ruta[]): void {
   if (titulo !== null) { vista.abierta = true; if (!ancha()) vista.grupo = -1; }
@@ -225,13 +233,13 @@ export function pintarPaneles(raiz: HTMLElement, p: ProyeccionJugador, titulo: s
   raiz.classList.toggle('con-tablilla', vista.abierta);
   tablilla.hidden = !vista.abierta;
   const pendon = (id: Estandarte, nombre: string, d: string, cuenta = 0): string => `<button type="button" data-mg-estandarte="${id}" aria-pressed="${vista.abierta && vista.estandarte === id}">${dibujoEn(d, 38, mio)}<small>${nombre}</small>${cuenta ? `<b class="pz-cuenta">${cuenta}</b>` : ''}</button>`;
-  pintar(raiz.querySelector<HTMLElement>('.mg-estandartes')!, `${pendon('noticias', 'Noticias', 'levanta', l.length)}${tieneCargo(p) ? pendon('rutas', 'Rutas', 'caravanaEscolta') : ''}${pendon('plazas', 'Plazas', 'ciudad3')}${pendon('ejercitos', 'Ejércitos', 'ejercito')}`);
+  pintar(raiz.querySelector<HTMLElement>('.mg-estandartes')!, `${pendon('noticias', 'Noticias', 'levanta', l.length)}${tieneCargo(p) ? pendon('rutas', 'Rutas', 'caravanaEscolta') : ''}${pendon('plazas', 'Plazas', 'ciudad3')}${pendon('ejercitos', 'Ejércitos', 'ejercito')}${tablones(p).length ? pendon('encargos', 'Encargos', 'encargo') : ''}`);
   if (!vista.abierta) return;
   tablilla.querySelector('h2')!.textContent = titulo ?? TITULO[vista.estandarte];
   tablilla.querySelector<HTMLElement>('.mg-atras')!.hidden = titulo === null;
   lista.hidden = titulo !== null;
   if (titulo !== null) return;
-  pintar(lista, vista.estandarte === 'noticias' ? l.join('') || nadie('Todo está en calma, que tú sepas.') : vista.estandarte === 'rutas' ? listaDeRutas(p, rutas) : vista.estandarte === 'plazas' ? listaDePlazas(p) : listaDeEjercitos(p), undefined, vista.estandarte);
+  pintar(lista, vista.estandarte === 'noticias' ? l.join('') || nadie('Todo está en calma, que tú sepas.') : vista.estandarte === 'rutas' ? listaDeRutas(p, rutas) : vista.estandarte === 'plazas' ? listaDePlazas(p) : vista.estandarte === 'encargos' ? listaDeEncargos(p) : listaDeEjercitos(p), undefined, vista.estandarte);
 }
 
 export function cablearMapaGrande(raiz: HTMLElement, m: MandosDelMapa): void {

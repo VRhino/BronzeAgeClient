@@ -1,66 +1,261 @@
-// El tablón de corcho de una plaza (ventana de Misiones) o de una Facción (ventana de Facción): lo de hoy, lo de la semana y, para quien lo elige, lo de la semana que viene. La lógica, en `tablonLogica.ts`.
+// El tablón de encargos de una ciudad o de una Facción: los papeles clavados y, para quien tiene cargo, la mesa donde los cuelga. La lógica, en `tablonLogica.ts`; su CSS, en `estilos/tablon.css`.
 import type { ProyeccionJugador } from '../apiCliente';
-import type { MisionRecurrente } from '../tiposDominio';
-import { textoEnTiempoReal } from './estadoCliente';
-import { avance, banderin, htmlPremios } from './misionesPiezas';
+import { dibujoA, dibujoEn } from '../dibujos/dibujos';
+import type { Seleccion } from '../mapa/cosas';
+import type { AceptacionEncargo, EncargoDeTablon, PagaEncargo, Point, TipoEncargo } from '../tiposDominio';
+import { mostrar as mostrarAviso } from './avisos';
+import { barra, dibujoDeObjeto } from './casillaObjeto';
+import type { Eleccion } from './elegirSitio';
+import { estadoCliente } from './estadoCliente';
+import { miles } from './juegoVisual';
+import { BIENES, nombreDeBien } from './mercadoComun';
+import type { MisionVista } from './misiones';
+import { banderin, cobrarEncargo, htmlPremios } from './misionesPiezas';
 import { nombreDeHeroe } from './nombres';
 import type { Ejecutar } from './panelCarro';
-import { acto, cinta, escapar, lacre, letrero } from './piezas';
-import { CARGO_NOMBRE, eligesTu, estadoDeTablon, laTuya, MAX_ELEGIDAS, misCargos, premiosDeTablon, quienCobra, type DuenoTablon, type Duracion } from './tablonLogica';
+import { acto, banda, cinta, escapar, lacre, letrero } from './piezas';
+import { OBJETO_DE_PREMIO, premiosDeEncargo } from './recompensasMision';
+import {
+  abiertos, aLaVista, blancoDe, blancosDe, borradoresDe, CARGO_NOMBRE, claveDeEncargo, cuandoVuelve, cuanto, cupoDe, diasDe, enSuyo, enTotal, esTuyo, hecho, laTuya, nombreDePremio, noSeCuelga, ordenDeColgar,
+  pasaDeMedallas, pasoDe, pides, plazoDe, porCobrarDe, porColgar, porQueNo, premias, PREMIOS, reglasDeEncargos, retirable, tablones, TIPOS, titulo, type Blanco, type DuenoTablon, type PorColgar, type Premio,
+} from './tablonLogica';
 import { alTocar, mandar, persona, type Pintado } from './ventanaPlaza';
 
-/** Lo que se va eligiendo para la semana que viene; `null` si no se está eligiendo. */
-let borrador: Record<Duracion, string[]> | null = null;
-export const soltarTablon = (): void => { borrador = null; };
-
-const APORTAN = 6;
-/** Una hoja clavada. `tira`: las que nadie ha cogido, más pequeñas. */
-function hoja(p: ProyeccionJugador, d: DuenoTablon, m: MisionRecurrente, tira: boolean): string {
-  const x = m.definicion, grupal = x.tipo === 'grupal', estado = estadoDeTablon(p, m), acabada = m.hasta <= p.instante, mia = laTuya(p, m), ajena = x.cargo !== undefined && !misCargos(p, d).has(x.cargo);
-  const llena = x.limiteSemanal > 0 && m.aceptadasSemana >= x.limiteSemanal, sello = estado === 'cumplida' ? lacre('Cumplida', 'a') : estado === 'reclamada' ? lacre('Cobrada', 'v') : estado === 'caducada' || acabada ? lacre('Se acabó') : '';
-  const aportes = Object.entries(m.aportes).filter(([, n]) => n > 0).sort(([, a], [, b]) => b - a), quienes = !grupal ? (x.limiteSemanal && !tira ? `<small>${m.aceptadasSemana} de ${x.limiteSemanal} esta semana</small>` : '')
-    : aportes.length ? `<div class="fa-ap">${aportes.slice(0, APORTAN).map(([id, n]) => `<span${letrero(nombreDeHeroe(p, id), [`Ha puesto ${n}.`])} tabindex="0">${persona(p, id, 34)}<b>${n}</b></span>`).join('')}${aportes.length > APORTAN ? `<small>y ${aportes.length - APORTAN} más</small>` : ''}</div>` : '<small>Entre todos. Nadie ha empezado.</small>';
-  const cobra = grupal ? quienCobra(p, d.tipo, d.id) : '', titulo = x.titulo || x.id;
-  const accion = estado === 'cumplida' ? (cobra ? `<small class="fa-mot">${cobra}</small>` : `<button type="button" class="vp-liso fa-si" data-tablon-cobra="${escapar(x.id)}">Recoger</button>`)
-    : mia?.estado === 'en_curso' ? banderin(p, `tablon:${d.id}:${x.id}`, titulo)
-    : grupal || mia || acabada ? '' : ajena ? `<small class="fa-mot">Solo el ${CARGO_NOMBRE[x.cargo!] ?? x.cargo}</small>` : llena ? '<small class="fa-mot">Cogida ya todas las veces de esta semana</small>' : `<button type="button" class="vp-liso fa-si" data-tablon-acepta="${escapar(x.id)}"${tira && x.limiteSemanal ? letrero(titulo, [`Van ${m.aceptadasSemana} de ${x.limiteSemanal} esta semana.`]) : ''}>Aceptarla</button>`;
-  return `<div class="fa-mis${tira ? ' ms-tira' : ''}${estado === 'reclamada' || estado === 'caducada' || (acabada && estado !== 'cumplida') || ((ajena || llena) && !mia) ? ' fa-gris' : ''}"><i></i><h4>${escapar(titulo)}</h4><p${x.explicacion ? ` tabindex="0"${letrero(titulo, [x.explicacion])}` : ''}>${escapar(x.texto)}</p>
-    ${avance(p, grupal ? m.condiciones : mia?.condiciones ?? [])}${quienes}${htmlPremios(p, premiosDeTablon(x, d))}${sello}${accion}</div>`;
+export interface ContextoTablon {
+  proyeccion: ProyeccionJugador;
+  cuerpo: HTMLElement;
+  ejecutar: Ejecutar;
+  repintar: () => void;
+  /** Cierra la ventana y enseña esa cosa en el mapa. */
+  verCosa: (sel: Seleccion, donde: Point) => void;
+  /** Cierra la ventana, elige en el mapa y vuelve. */
+  buscarEnMapa: (e: Eleccion) => void;
 }
 
-/** El corcho de un día o de una semana: primero lo que has cogido o hacéis entre todos; lo libre, debajo y en tiras. */
-function corcho(p: ProyeccionJugador, d: DuenoTablon, duracion: Duracion): string {
-  const t = d.tablon, diaria = duracion === 'diaria', peso = (m: MisionRecurrente): number => ({ cumplida: 0, en_curso: 1, reclamada: 3, caducada: 3 })[estadoDeTablon(p, m) ?? 'en_curso'] + Number(m.hasta <= p.instante);
-  const l = t.misiones.filter((m) => m.definicion.duracion === duracion).sort((a, b) => peso(a) - peso(b)), libre = (m: MisionRecurrente): boolean => m.definicion.tipo === 'individual' && !laTuya(p, m);
-  const grandes = l.filter((m) => !libre(m)), tiras = l.filter(libre);
-  return `<div class="fa-corcho"><h3>${diaria ? 'Hoy' : 'Esta semana'}<small>Cambian en ${textoEnTiempoReal((diaria ? t.renovacionDiaria : t.renovacionSemanal) - p.instante)}</small></h3>${l.length ? '' : '<p class="fa-nadie">Ninguna ahora.</p>'}${
-    grandes.length ? `<div>${grandes.map((m) => hoja(p, d, m, false)).join('')}</div>` : ''}${tiras.length ? `<div class="ms-tiras">${tiras.map((m) => hoja(p, d, m, true)).join('')}</div>` : ''}</div>`;
+let filtro: TipoEncargo | '' = '';
+/** La mesa de colgar: cerrada, con lo que os falta o con un encargo a medias. */
+let mesa: { a?: PorColgar } | null = null;
+/** Lo que el Gobernador va a añadir a un encargo ajeno. */
+let premio: { id: string; paga: Partial<PagaEncargo> } | null = null;
+export const soltarTablon = (): void => { filtro = ''; mesa = premio = null; };
+/** Qué parte del tablón se ve: al cambiar, se olvida el scroll. */
+export const ambitoDeTablon = (): string => (mesa ? (mesa.a ? 'editor' : 'mesa') : filtro);
+
+const TIPO: Record<TipoEncargo, { nombre: string; dibujo: string; que: string; pregunta: string; busca: string; nadie: string }> = {
+  material: { nombre: 'Material', dibujo: 'r-madera', que: 'Traer lo que falta', pregunta: '¿Para qué?', busca: 'la ciudad, el pueblo o la avanzada', nadie: '' },
+  porte: { nombre: 'Porte', dibujo: 'caravana', que: 'Llevar algo a una ciudad', pregunta: '¿A dónde?', busca: 'la ciudad', nadie: '' },
+  escolta: { nombre: 'Escolta', dibujo: 'ejercito', que: 'Acompañar una caravana', pregunta: '¿A quién?', busca: 'la caravana', nadie: 'Ninguna caravana sale' },
+  limpieza: { nombre: 'Bandidos', dibujo: 'bandidos2', que: 'Echar un campamento', pregunta: '¿Cuáles?', busca: 'el campamento', nadie: 'Ninguno a la vista' },
+  guarnicion: { nombre: 'Guarnición', dibujo: 'defensa', que: 'Dejar tropa guardando', pregunta: '¿Dónde?', busca: 'lo que hay que guardar', nadie: '' },
+  ataque: { nombre: 'Ataque', dibujo: 'batalla', que: 'Ir contra un enemigo', pregunta: '¿Contra qué?', busca: 'al enemigo', nadie: 'Nadie en guerra a la vista' },
+};
+const DE_AQUI: Partial<Record<TipoEncargo, string>> = { escolta: 'casco', limpieza: 'batalla', guarnicion: 'columna', ataque: 'ejercito' };
+
+const toca = (orden: string): string => `data-tablon="${escapar(orden)}"`;
+const boton = (orden: string, dentro: string, clase = 'vp-liso', mas = ''): string => `<button type="button" class="${clase}" ${toca(orden)}${mas}>${dentro}</button>`;
+const apagado = (si: boolean): string => (si ? ' disabled' : ''), elegido = (si: boolean): string => ` aria-pressed="${si}"`;
+const mayuscula = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1), sinArticulo = (s: string): string => mayuscula(s.replace(/^(el|la) /, ''));
+const dibujoDe = (b: Blanco, lado: number): string => dibujoEn(b.dibujo, lado, b.color);
+const deAqui = (o: EncargoDeTablon['objetivo'], lado: number): string => dibujoEn(o.recurso ? `r-${o.recurso}` : DE_AQUI[o.tipo]!, lado);
+
+// ---------------------------------------------------------------- un papel
+
+const CABEN = 6;
+/** Quién lo ha cogido, contigo delante, y los sitios que quedan. */
+function gente(p: ProyeccionJugador, e: EncargoDeTablon): string {
+  const l = [...e.aceptaciones].sort((x, y) => Number(y.heroeId === p.heroeId) - Number(x.heroeId === p.heroeId)), ve = e.puestos > CABEN ? l.slice(0, CABEN - 1) : l, mas = l.slice(ve.length), libres = e.puestos - l.length, huecos = Math.max(0, Math.min(CABEN - ve.length - Number(mas.length > 0), libres));
+  const lleva = (a: AceptacionEncargo): string => (a.cumplida ? 'Ya ha cumplido.' : e.cantidad > 1 ? `Lleva ${enSuyo(e.objetivo, hecho(p, e, a))} de ${enSuyo(e.objetivo, e.cantidad)}.` : 'Va a por ello.');
+  return `<div class="en-gente">${ve.map((a) => `<span class="${a.cumplida ? 'si' : ''}${a.heroeId === p.heroeId ? ' yo' : ''}"${letrero(a.heroeId === p.heroeId ? 'Tú' : nombreDeHeroe(p, a.heroeId), [lleva(a)])} tabindex="0">${persona(p, a.heroeId, 38)}<u style="--l:${Math.round((hecho(p, e, a) / e.cantidad) * 100)}%"></u></span>`).join('')}${
+    mas.length ? `<em${letrero('Y más', [`${mas.map((a) => nombreDeHeroe(p, a.heroeId)).join(', ')}.`])} tabindex="0">+${mas.length}</em>` : ''}${'<i></i>'.repeat(huecos)}${libres > huecos ? `<small>${huecos ? `y ${libres - huecos} más` : `Aún ${libres === 1 ? 'cabe' : 'caben'} ${libres}`}</small>` : ''}</div>`;
 }
 
-function htmlElegir(p: ProyeccionJugador, { tablon: t }: DuenoTablon, b: Record<Duracion, string[]>): string {
-  return `<p class="fa-pie">Elige hasta ${MAX_ELEGIDAS} para cada día y ${MAX_ELEGIDAS} para la semana. Empiezan en ${textoEnTiempoReal(t.renovacionSemanal - p.instante)}.${t.conEleccion ? '' : ' Si no eliges, salen las de la primera lista.'}</p>${(['diaria', 'semanal'] as const).map((q) => `${cinta(`${q === 'diaria' ? 'Cada día' : 'Para toda la semana'}: ${b[q].length} de ${MAX_ELEGIDAS}`)}<div class="fa-lista">${
-    t.catalogo.filter((x) => x.duracion === q).map((x) => { const si = b[q].includes(x.id); return `<button type="button" data-tablon-marca="${q}:${escapar(x.id)}" aria-pressed="${si}"${!si && b[q].length >= MAX_ELEGIDAS ? ' disabled' : ''}><i></i><span><b>${escapar(x.titulo || x.id)}</b>${escapar(x.texto)}</span><em>${x.tipo === 'grupal' ? 'Entre todos' : x.cargo ? `Solo el ${CARGO_NOMBRE[x.cargo] ?? x.cargo}` : 'Cada uno'}</em></button>`; }).join('')}</div>`).join('')}`;
+type DePapel = Pick<EncargoDeTablon, 'objetivo' | 'cantidad' | 'puestos' | 'hasta' | 'paga' | 'texto'>;
+/** La cara de un papel: a dónde va, hasta cuándo, qué pide y las palabras de quien lo cuelga. */
+function cara(p: ProyeccionJugador, e: DePapel, b: Blanco): string {
+  const plazo = plazoDe(p, e.hasta), [cifra, que] = cuanto(e);
+  return `<i class="en-clavo"></i><div class="en-escena en-${e.objetivo.tipo}">${deAqui(e.objetivo, 40)}<i></i>${dibujoDe(b, 56)}<em${plazo.ya ? ' class="ya"' : ''}>${plazo.ya ? `Quedan ${plazo.texto}` : `Hasta ${plazo.texto}`}</em></div>
+    <h4>${escapar(titulo(e.objetivo, b))}</h4><p>${cifra ? `<b>${cifra}</b> ` : ''}${que}${e.objetivo.origenId ? `. <span>Sale del almacén</span>` : ''}</p>${e.texto.trim() ? `<q>${escapar(e.texto)}</q>` : ''}`;
+}
+const paga = (p: ProyeccionJugador, e: DePapel, sinMedallas = false): string => htmlPremios(p, premiosDeEncargo(e.paga).map((x) => (sinMedallas && x.clave === OBJETO_DE_PREMIO.medallasHeroe ? { ...x, hoyNo: 'Hoy ya no te caben más del tablón. Mañana, sí' } : x)));
+
+const dibujoDeCargo = (cargo: string, alto: number): string => dibujoA(cargo === 'rey' ? 'corona' : `c-${cargo}`, alto);
+function firma(p: ProyeccionJugador, e: EncargoDeTablon, conNombre: boolean): string {
+  const suyo = e.autorId === p.heroeId, quien = e.autorId ? (suyo ? 'Tú' : nombreDeHeroe(p, e.autorId)) : 'La ciudad';
+  return `<span class="en-firma"${letrero(suyo ? 'Lo pides tú' : `Lo pide ${e.autorId ? quien : 'la ciudad'}`, [e.cargo ? `${CARGO_NOMBRE[e.cargo] ?? e.cargo}.` : 'Llevaba un día sin pedir nada nadie.'])} tabindex="0">${e.autorId ? persona(p, e.autorId, 30) : dibujoA('ciudad3', 28)}${e.cargo ? `<i>${dibujoDeCargo(e.cargo, 18)}</i>` : ''}</span>${conNombre ? `<small>${escapar(quien)}</small>` : ''}`;
 }
 
-/** El tablón; `mas` (HTML) va debajo, salvo mientras se elige. */
+/** Un papel clavado; `enMapa`, el de la carta de lo que pide, que ya está en el mapa. */
+export function papel(p: ProyeccionJugador, d: DuenoTablon, e: EncargoDeTablon, enMapa = false): string {
+  const b = blancoDe(p, e.objetivo.objetivoId), mia = laTuya(p, e), cobra = porCobrarDe(p, e), acabado = Boolean(mia?.cumplida) && !cobra, motivo = mia ? '' : porQueNo(p, d, e), retira = retirable(p, d, e), sinMedallas = !acabado && pasaDeMedallas(p, e), clave = claveDeEncargo(d, e);
+  const pie = acabado ? '<small class="fa-mot">Ya lo has cumplido</small>'
+    : cobra ? (sinMedallas ? '<small class="fa-mot">Mañana lo recoges</small>' : boton(`cobra:${e.id}`, 'Recoger', 'vp-liso fa-si'))
+    : mia ? `${enMapa ? '' : `${banderin(p, clave, titulo(e.objetivo, b))}${b.donde ? boton(`mapa:${e.id}`, dibujoEn('mapa', 26), 'en-ico', ` aria-label="Verlo en el mapa"${letrero('Verlo en el mapa')}`) : ''}`}${boton(`deja:${e.id}`, 'Dejarlo')}`
+    : `${retira ? boton(`retira:${e.id}`, 'Retirarlo', 'vp-liso', letrero('Retirarlo', ['Lo que se apartó para pagarlo vuelve.'])) : ''}${motivo ? `<small class="fa-mot">${motivo}</small>` : boton(`toma:${e.id}`, 'Aceptar', 'vp-liso fa-si')}`;
+  const anade = !enMapa && premias(p, d) && !e.cerrado && !cobra && e.autorId !== p.heroeId, abierto = premio?.id === e.id;
+  return `<div class="en-papel${mia && !acabado ? ' mio' : ''}${cobra ? ' hecho' : ''}${acabado || motivo ? ' gris' : ''}">${cara(p, e, b)}${
+    mia && !mia.cumplida && e.cantidad > 1 ? `<span class="fa-av">${barra(hecho(p, e, mia) / e.cantidad, 'o')}<b>${enSuyo(e.objetivo, hecho(p, e, mia))} de ${enSuyo(e.objetivo, e.cantidad)}</b></span>` : ''}${gente(p, e)}${paga(p, e, sinMedallas)}
+    <div class="en-pie">${firma(p, e, !mia || cobra)}${anade ? boton(`premia:${e.id}`, `${dibujoDeObjeto(OBJETO_DE_PREMIO.medallasHeroe, 26)}<i>+</i>`, 'en-ico', `${elegido(abierto)} aria-label="Añadir premio"${letrero('Añadir premio', ['Pones medallas o planos de los que reparte la ciudad.'])}`) : ''}<span>${pie}</span></div>${
+    cobra ? lacre('Cumplido', 'v') : ''}${abierto && anade ? premiar(d, e) : ''}</div>`;
+}
+
+/** Unos cuantos premios iguales que se encienden hasta el que se toca. */
+const filaDePremio = (k: Premio, n: number, tope: number, orden: string): string => (tope > 0
+  ? `<span class="en-pon">${Array.from({ length: tope }, (_, i) => boton(`${orden}:${k}:${i + 1 === n ? i : i + 1}`, dibujoDeObjeto(OBJETO_DE_PREMIO[k], 30), '', `${elegido(i < n)} aria-label="${i + 1} ${nombreDePremio(k)}"`)).join('')}</span>` : '');
+const TOPE_DE_PREMIO: Record<Premio, number> = { medallasHeroe: 5, medallasUnidad: 5, planos2: 2, planos3: 1 };
+/** Cuántos se pueden dar a cada uno: los que permite el cupo, y no más de cinco medallas del héroe entre todo. */
+const topeDe = (d: DuenoTablon, k: Premio, personas: number, ya = 0): number => Math.min(TOPE_DE_PREMIO[k] - (k === 'medallasHeroe' ? ya : 0), Math.floor((d.tablon.cupo?.[k] ?? 0) / Math.max(1, personas)));
+function premiar(d: DuenoTablon, e: EncargoDeTablon): string {
+  const personas = e.puestos - e.aceptaciones.filter((a) => a.cobrada).length, filas = PREMIOS.map((k) => filaDePremio(k, premio?.paga[k] ?? 0, topeDe(d, k, personas, e.paga.medallasHeroe), 'suma')).join('');
+  return `<div class="en-regalo"><b>Añadir a cada uno</b>${filas || `<p>No os queda nada que repartir ${cuandoVuelve('medallasHeroe')}.</p>`}<div>${boton(`premia:${e.id}`, 'Dejarlo')}${filas ? boton(`da:${e.id}`, 'Ponerlo', 'vp-liso fa-si', apagado(!Object.values(premio?.paga ?? {}).some(Boolean))) : ''}</div></div>`;
+}
+
+// ---------------------------------------------------------------- el corcho
+
+const peso = (p: ProyeccionJugador, d: DuenoTablon, e: EncargoDeTablon): number => { const a = laTuya(p, e); return a?.cobrada ? 6 : a?.cumplida ? 0 : a ? 1 : porQueNo(p, d, e) ? 5 : e.autorId === p.heroeId ? 3 : 2; };
+/** Las medallas del héroe que el tablón te da hoy. */
+function deHoy(p: ProyeccionJugador): string {
+  const tope = reglasDeEncargos().medallasHeroePorDia, van = Math.min(tope, p.heroe.medallasDeEncargosHoy ?? 0);
+  return `<div class="en-hoy"><p><b>${van >= tope ? 'Las de hoy ya son tuyas' : 'Medallas del tablón, hoy'}</b>${van >= tope ? 'Mañana vuelve a haber.' : `Te puedes llevar ${van ? `${tope - van} más` : `hasta ${tope}`}.`}</p><span role="img" aria-label="${van} de ${tope}">${Array.from({ length: tope }, (_, i) => `<i${i < van ? ' class="si"' : ''}>${dibujoDeObjeto(OBJETO_DE_PREMIO.medallasHeroe, 24)}</i>`).join('')}</span></div>`;
+}
+const MUCHOS = 8;
+function corcho(p: ProyeccionJugador, d: DuenoTablon): string {
+  const todos = aLaVista(p, d), hay = TIPOS.filter((q) => todos.some((e) => e.objetivo.tipo === q)), manda = pides(p, d).length > 0, n = abiertos(d), cabe = d.tablon.abiertosMaximo;
+  const l = todos.filter((e) => !filtro || e.objetivo.tipo === filtro).sort((x, y) => peso(p, d, x) - peso(p, d, y) || x.hasta - y.hasta), medalla = (dentro: string): string => `<span class="ms-med">${dentro}</span>`;
+  return `${todos.length > MUCHOS ? `<div class="en-tipos en-filtro">${boton('filtro:', `${medalla(dibujoEn('tribuna', 30))}<b>Todo</b>`, '', elegido(!filtro))}${hay.map((q) => boton(`filtro:${q}`, `${medalla(`${dibujoEn(TIPO[q].dibujo, 30)}<i>${todos.filter((e) => e.objetivo.tipo === q).length}</i>`)}<b>${TIPO[q].nombre}</b>`, '', elegido(filtro === q))).join('')}</div>` : ''}
+    <div class="en-corcho">${manda ? `<div class="en-alto"><span role="img" aria-label="${n} de ${cabe}"${letrero(`Caben ${cabe} encargos`, [d.tipo === 'faccion' || cabe > 7 ? `Hay ${n} colgados.` : 'Con una Sala del Consejo caben catorce.'])} tabindex="0">${Array.from({ length: cabe }, (_, i) => `<i${i < n ? ' class="si"' : ''}></i>`).join('')}</span>${boton('mesa', 'Colgar un encargo', 'vp-liso fa-si', apagado(n >= cabe))}</div>${n >= cabe ? '<p>No queda sitio. Espera a que venza uno o retira alguno.</p>' : ''}` : ''}
+    ${l.length ? `<div class="en-papeles">${l.map((e) => papel(p, d, e)).join('')}</div>` : `<p>${manda ? 'El tablón está vacío.' : 'Nadie pide nada ahora mismo.'}</p>`}</div>`;
+}
+
+// ---------------------------------------------------------------- la mesa: colgar uno
+
+/** Lo que hay para pagar, descontado lo del encargo a medias. */
+function paraPagar(p: ProyeccionJugador, d: DuenoTablon, gasto: Partial<PagaEncargo> = {}): string {
+  const { fondo, cupo } = d.tablon, una = (dentro: string, n: number, nombre: string, detalle: string, de = 0): string => `<span${n < 0 ? ' class="no"' : ''}${letrero(nombre, [detalle])} tabindex="0">${dentro}<b>${miles(n)}</b>${de ? `<u style="--l:${Math.round(Math.max(0, n / de) * 100)}%"></u>` : ''}</span>`;
+  const deCupo = premias(p, d) && cupo ? PREMIOS.flatMap((k) => { const de = cupoDe(p, d)[k], n = cupo[k] - (gasto[k] ?? 0); return de ? una(dibujoDeObjeto(OBJETO_DE_PREMIO[k], 32), n, mayuscula(nombreDePremio(k)), `Quedan ${Math.max(0, n)} de ${de} ${cuandoVuelve(k)}. Con más nivel de ciudad hay más.`, de) : []; }).join('') : '';
+  const deFondo = fondo === undefined ? '' : una(dibujoA('moneda', 26), fondo - (gasto.monedas ?? 0), 'Monedas', d.tipo === 'faccion' ? 'Salen de la capital.' : 'Las que guarda la ciudad.');
+  return deFondo || deCupo ? `<div class="en-cupo"><small>Para pagar</small>${deFondo}${deCupo}</div>` : '';
+}
+function htmlMesa(p: ProyeccionJugador, d: DuenoTablon): string {
+  const faltan = borradoresDe(p, d);
+  return `${paraPagar(p, d)}${faltan.length ? `${cinta('Lo que os falta ahora')}<div class="en-sueltos">${faltan.map((x, i) => {
+    const b = blancoDe(p, x.objetivo.objetivoId), falta = b.falta[x.objetivo.recurso ?? ''], pega = noSeCuelga(d, x);
+    return `<div><i>${deAqui(x.objetivo, 38)}</i><i>${dibujoDe(b, 46)}</i><span><b>${escapar(titulo(x.objetivo, b))}</b>${falta ? `Le faltan ${miles(falta)}` : escapar(b.detalle)}</span><div>${boton(`cambia:${i}`, 'Cambiar')}${boton(`cuelga:${i}`, 'Colgar', 'vp-liso fa-si', `${apagado(Boolean(pega))}${letrero('Colgarlo tal cual', [pega || `Para ${x.puestos === 1 ? 'uno' : x.puestos}, ${x.dias} días y ${x.paga.monedas} monedas para cada uno.`])}`)}</div></div>`;
+  }).join('')}</div>` : ''}${cinta(faltan.length ? 'Pedir otra cosa' : '¿Qué pides?')}<div class="en-tipos">${pides(p, d).map((q) => { const hay = blancosDe(p, d, q).length > 0; return boton(`tipo:${q}`, `<span class="ms-med">${dibujoEn(TIPO[q].dibujo, 34)}</span><b>${TIPO[q].nombre}</b><small>${hay ? TIPO[q].que : TIPO[q].nadie}</small>`, '', apagado(!hay)); }).join('')}</div>`;
+}
+
+const masMenos = (que: string, dentro: string, n: number, minimo: number, maximo: number): string =>
+  `<span class="en-num">${boton(`${que}:-1`, '−', '', `${apagado(n <= minimo)} aria-label="Menos"`)}<b>${dentro}</b>${boton(`${que}:1`, '+', '', `${apagado(n >= maximo)} aria-label="Más"`)}</span>`;
+const A_LA_VISTA = 12, PALABRAS = 90, PUESTOS = 10, PASO_MONEDAS = 10;
+function htmlEditor(p: ProyeccionJugador, d: DuenoTablon, a: PorColgar): string {
+  const { tipo, objetivoId, recurso } = a.objetivo, b = blancoDe(p, objetivoId), gasto = enTotal(a.paga, a.puestos), todos = blancosDe(p, d, tipo), { paso, tope } = pasoDe(a);
+  const ve = todos.slice(0, A_LA_VISTA), donde = ve.some((x) => x.id === objetivoId) ? ve : [b, ...ve.slice(1)], e: DePapel = { ...a, hasta: p.instante + a.dias * 86_400_000 }, juntos = a.puestos > 1;
+  const cada = recurso || tipo === 'guarnicion' ? `<span class="en-cada">${masMenos('cantidad', `${recurso ? dibujoA(`r-${recurso}`, 26) : ''}${enSuyo(a.objetivo, a.cantidad)}`, a.cantidad, paso, tope)}<small>cada uno${juntos && recurso ? `, ${miles(a.cantidad * a.puestos)} en total` : ''}</small></span>` : '';
+  const premios = premias(p, d) ? PREMIOS.map((k) => filaDePremio(k, a.paga[k], Math.max(a.paga[k], topeDe(d, k, a.puestos)), 'paga')).filter(Boolean).join('') : d.tipo === 'plaza' ? '<p>Las medallas y los planos los añade el Gobernador.</p>' : '';
+  return `${paraPagar(p, d, gasto)}<div class="en-taller"><div class="en-muestra"><div class="en-corcho"><div class="en-papel">${cara(p, e, b)}<div class="en-gente">${'<i></i>'.repeat(Math.min(CABEN, a.puestos))}${a.puestos > CABEN ? `<small>y ${a.puestos - CABEN} más</small>` : ''}</div>${paga(p, e)}</div></div></div><div class="en-hace">
+    ${cinta(TIPO[tipo].pregunta)}<div class="en-fila">${donde.map((x) => boton(`donde:${x.id}`, `${dibujoDe(x, 44)}<b>${escapar(sinArticulo(x.nombre))}</b><small>${Object.values(x.falta).some(Boolean) ? 'Le falta material' : escapar(x.detalle)}</small>`, '', elegido(x.id === objetivoId))).join('')}</div>${todos.length > 1 ? boton('busca', `${dibujoA('mapa', 24)}Buscar en el mapa`, 'vp-liso en-busca') : ''}
+    ${recurso ? `${cinta('¿Qué?')}<div class="en-fila en-bienes">${[...new Set([...Object.keys(b.falta), ...BIENES])].map((r) => boton(`bien:${r}`, `${dibujoA(`r-${r}`, 32)}<b>${escapar(nombreDeBien(r))}</b>${b.falta[r] ? `<small>Faltan ${miles(b.falta[r])}</small>` : ''}`, '', elegido(r === recurso))).join('')}</div>` : ''}
+    ${cinta('¿Entre cuántos?')}<div class="en-cuantos"><span>${Array.from({ length: PUESTOS }, (_, i) => boton(`puestos:${i + 1}`, dibujoA('casco', 24), '', `${elegido(i < a.puestos)} aria-label="${i + 1}"`)).join('')}</span>${cada}</div>
+    ${cinta('¿Hasta cuándo?')}<div class="en-dias">${diasDe().map((n) => boton(`dias:${n}`, mayuscula(plazoDe(p, p.instante + n * 86_400_000).texto.replace(/^el /, '')), '', elegido(n === a.dias))).join('')}</div>
+    ${cinta('¿Qué se lleva cada uno?')}<div class="en-paga"><span class="en-cada">${masMenos('monedas', `${dibujoA('moneda', 24)}${a.paga.monedas}`, a.paga.monedas, 0, Math.min(500, Math.floor((d.tablon.fondo ?? Infinity) / a.puestos)))}${juntos && gasto.monedas ? `<small>${miles(gasto.monedas)} en total</small>` : ''}</span>${premios}</div>
+    ${cinta('Unas palabras')}<textarea rows="2" maxlength="${PALABRAS}" data-tablon-texto aria-label="Unas palabras" placeholder="Si quieres decir algo más">${escapar(a.texto)}</textarea></div></div>`;
+}
+
+/** El tablón; `mas` (HTML) va debajo, salvo mientras se cuelga uno. */
 export function pintarTablon(p: ProyeccionJugador, d: DuenoTablon, mas: string): Pintado {
-  const elige = eligesTu(p, d);
-  if (borrador && elige) return { html: htmlElegir(p, d, borrador), pie: `<div class="losa-pie">${acto('Dejarlo como estaba', 'data-tablon-elige="no"')}${acto('Guardar', 'data-tablon-elige="guarda"', { clase: 'fuerte' })}</div>` };
-  return { html: `${corcho(p, d, 'diaria')}${corcho(p, d, 'semanal')}${elige && d.tablon.catalogo.length ? '<div class="bp-lin"><button type="button" class="vp-liso" data-tablon-elige="si">Elegir las de la semana que viene</button></div>' : ''}${mas}` };
+  if (mesa && !pides(p, d).length) mesa = null;
+  if (!mesa) return { html: `${d.tipo === 'plaza' && esTuyo(p, d) ? deHoy(p) : ''}${corcho(p, d)}${mas}` };
+  const { a } = mesa, pega = a ? noSeCuelga(d, a) : '';
+  return {
+    html: a ? htmlEditor(p, d, a) : htmlMesa(p, d),
+    pie: `${pega ? `<p class="fa-pie fa-mot">${pega}</p>` : ''}<div class="losa-pie">${acto(a ? 'Atrás' : 'Volver al tablón', toca('atras'))}${a ? acto('Colgarlo', toca('sella'), { clase: 'fuerte', apagado: Boolean(pega) }) : ''}</div>`,
+  };
 }
 
-export function cablearTablon(c: { cuerpo: HTMLElement; ejecutar: Ejecutar; repintar: () => void }, { id: duenoId, tablon: t }: DuenoTablon): void {
-  alTocar(c.cuerpo, 'data-tablon-acepta', (misionId, b) => void mandar(c, b, 'aceptarMision', { duenoId, misionId }));
-  alTocar(c.cuerpo, 'data-tablon-cobra', (misionId, b) => void mandar(c, b, 'reclamarRecompensa', { duenoId, misionId }));
-  alTocar(c.cuerpo, 'data-tablon-marca', (x) => {
-    const [q, id] = x.split(':') as [Duracion, string], l = borrador?.[q];
-    if (!l) return;
-    if (l.includes(id)) l.splice(l.indexOf(id), 1); else l.push(id);
-    c.repintar();
+// ---------------------------------------------------------------- elegirlo en el mapa
+
+const CAPAS_DE_ELEGIR: ReadonlySet<string> = new Set(['territorios', 'pueblos', 'avanzadas', 'bandidos', 'caravanas', 'enemigos', 'batallas']);
+/** Elegir en el mapa a dónde apunta: vale lo que esté rodeado de oro, y se coge lo más cercano a donde se toque. */
+function enElMapa(p0: ProyeccionJugador, d: DuenoTablon, a: PorColgar, alElegir: (b: Blanco) => void): Eleccion {
+  const { tipo, objetivoId } = a.objetivo, valen = (): Blanco[] => blancosDe(estadoCliente.proyeccionUltima ?? p0, d, tipo).filter((b) => b.donde), lejos = (b: Blanco, q: Point): number => Math.hypot(b.donde!.x - q.x, b.donde!.y - q.y);
+  const elegida = (q: Point): Blanco | undefined => valen().sort((x, y) => lejos(x, q) - lejos(y, q))[0], ahora = blancoDe(p0, objetivoId);
+  const eleccion: Eleccion = {
+    dibujo: 'encargo', pregunta: TIPO[tipo].pregunta, pista: `Toca ${TIPO[tipo].busca}.`, ver: [[ahora, ...valen().slice(0, A_LA_VISTA)].flatMap((b) => b.donde ?? [])], capas: CAPAS_DE_ELEGIR,
+    suelo(ctx, escala) {
+      const suya = eleccion.punto && elegida(eleccion.punto)?.id;
+      for (const b of valen()) {
+        ctx.beginPath(); ctx.ellipse(b.donde!.x * escala, b.donde!.y * escala, 46, 25, 0, 0, 7);
+        ctx.fillStyle = b.id === suya ? '#ffd23fcc' : '#ffd23f55'; ctx.fill(); ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = b.id === suya ? 7 : 2.4; ctx.stroke();
+      }
+    },
+    encima() {},
+    carta(q) {
+      const b = elegida(q);
+      if (!b) return `<header><h2>${escapar(TIPO[tipo].nombre)}</h2></header>${banda}<div class="losa-cuerpo"><p class="vp-pista">Ya no queda nada que elegir.</p></div>`;
+      const falta = Object.entries(b.falta);
+      return `<header><h2>${escapar(titulo({ ...a.objetivo, ...(falta[0] ? { recurso: falta[0][0] } : {}) }, b))}</h2></header>${banda}<div class="losa-cuerpo"><div class="escena">${dibujoDe(b, 88)}</div>${b.detalle ? `<p class="vp-pista">${escapar(b.detalle)}</p>` : ''}${falta.length ? `<p class="vp-pista">Le faltan ${falta.map(([r, n]) => `${miles(n)} de ${nombreDeBien(r).toLowerCase()}`).join(', ')}.</p>` : ''}</div>
+        <div class="losa-pie">${acto('Pedirlo aquí', 'data-eleccion="marcar"', { id: 'encargo', clase: 'fuerte' })}${acto('Otro', 'data-eleccion="otro"')}</div>`;
+    },
+    mandar(q) { const b = elegida(q); if (b) alElegir(b); return Promise.resolve(b ? null : 'Ya no queda nada que elegir.'); },
+  };
+  return eleccion;
+}
+
+// ---------------------------------------------------------------- cablear
+
+type Orden = (x: string, b: HTMLElement, n: string) => void;
+const alPulsar = (cuerpo: HTMLElement, hacer: Record<string, Orden>): void => alTocar(cuerpo, 'data-tablon', (x, b) => { const [que, dato = '', n = ''] = x.split(':'); hacer[que!]?.(dato, b, n); });
+/** Lo que se hace en cualquier papel, esté donde esté: cogerlo, dejarlo, cobrarlo, retirarlo y verlo en el mapa. */
+export function cablearPapeles(c: Pick<ContextoTablon, 'proyeccion' | 'cuerpo' | 'ejecutar'> & Partial<Pick<ContextoTablon, 'verCosa'>>): void {
+  const p = c.proyeccion, encargo = (id: string): EncargoDeTablon | undefined => tablones(p).flatMap((d) => d.tablon.encargos).find((e) => e.id === id), orden = (tipo: string): Orden => (encargoId, b) => void mandar(c, b, tipo, { encargoId });
+  alPulsar(c.cuerpo, {
+    toma: orden('aceptarEncargo'), deja: orden('dejarEncargo'), retira: orden('retirarEncargo'),
+    cobra: (encargoId, b) => { const e = encargo(encargoId); if (e) void cobrarEncargo(c, b, encargoId, premiosDeEncargo(e.paga)); },
+    mapa: (id) => { const e = encargo(id), b = e && blancoDe(p, e.objetivo.objetivoId); if (b?.donde) c.verCosa?.(b.sel, b.donde); },
   });
-  alTocar(c.cuerpo, 'data-tablon-elige', async (que, b) => {
-    if (que === 'guarda' && borrador && !await mandar(c, b, 'elegirTablon', { duenoId, diariasIds: borrador.diaria, semanalesIds: borrador.semanal })) return;
-    borrador = que === 'si' ? { diaria: [...(t.conEleccion ? t.elegidasDiariasIds : t.diariasIds)], semanal: [...(t.conEleccion ? t.elegidasSemanalesIds : t.semanalesIds)] } : null;
+}
+/** La ficha de un encargo cogido: su papel. */
+export function papelDe(p: ProyeccionJugador, m: Pick<MisionVista, 'dueno' | 'duenoId' | 'id'>): string {
+  const d = m.dueno === 'tablon' ? tablones(p).find((x) => x.id === m.duenoId) : undefined, e = d?.tablon.encargos.find((x) => x.id === m.id);
+  return d && e ? `<div class="en-suelta">${papel(p, d, e)}</div>` : '';
+}
+
+/** Abre la mesa con un encargo para eso. */
+export function pedirAyuda(p: ProyeccionJugador, d: DuenoTablon, tipo: TipoEncargo, objetivoId: string): void { soltarTablon(); mesa = { a: porColgar(p, d, tipo, blancoDe(p, objetivoId)) }; }
+
+/** Cambia a dónde apunta: si le falta algo, se pide eso. */
+function apunta(p: ProyeccionJugador, d: DuenoTablon, a: PorColgar, b: Blanco): void {
+  const { objetivo } = porColgar(p, d, a.objetivo.tipo, b);
+  a.objetivo = a.objetivo.recurso && !Object.keys(b.falta).length ? { ...objetivo, recurso: a.objetivo.recurso } : objetivo;
+}
+
+export function cablearTablon(c: ContextoTablon, d: DuenoTablon): void {
+  const p = c.proyeccion, orden = (b: HTMLElement, tipo: string, params: object): Promise<boolean> => mandar(c, b, tipo, params);
+  const cuelga = async (b: HTMLElement, x: PorColgar): Promise<void> => {
+    if (!await orden(b, 'colgarEncargo', ordenDeColgar(d, x))) return;
+    mostrarAviso(`Colgado: ${titulo(x.objetivo, blancoDe(p, x.objetivo.objetivoId))}.`);
+    soltarTablon();
     c.repintar();
+  };
+  const cambia = (hacer: (a: PorColgar) => void): void => { if (mesa?.a) { hacer(mesa.a); c.repintar(); } };
+  alPulsar(c.cuerpo, {
+    filtro: (q) => { filtro = filtro === q ? '' : q as TipoEncargo; c.repintar(); },
+    mesa: () => { mesa = {}; premio = null; c.repintar(); },
+    atras: () => { mesa = mesa?.a ? {} : null; c.repintar(); },
+    premia: (id) => { premio = premio?.id === id ? null : { id, paga: {} }; c.repintar(); },
+    suma: (k, _b, n) => { if (premio) premio.paga[k as Premio] = Number(n); c.repintar(); },
+    da: async (encargoId, b) => { if (premio && await orden(b, 'premiarEncargo', { encargoId, premio: enTotal(premio.paga, 1) })) { premio = null; c.repintar(); } },
+    cuelga: (i, b) => { const x = borradoresDe(p, d)[Number(i)]; if (x) void cuelga(b, x); },
+    cambia: (i) => { mesa = { a: borradoresDe(p, d)[Number(i)] }; c.repintar(); },
+    tipo: (q) => { const tipo = q as TipoEncargo, b = blancosDe(p, d, tipo)[0]; if (b) mesa = { a: porColgar(p, d, tipo, b) }; c.repintar(); },
+    donde: (id) => cambia((a) => apunta(p, d, a, blancoDe(p, id))),
+    busca: () => { const a = mesa?.a; if (a) c.buscarEnMapa(enElMapa(p, d, a, (b) => apunta(p, d, a, b))); },
+    bien: (r) => cambia((a) => { a.objetivo = { ...a.objetivo, recurso: r }; }),
+    puestos: (n) => cambia((a) => { a.puestos = Number(n); }),
+    cantidad: (s) => cambia((a) => { const { paso, tope } = pasoDe(a); a.cantidad = Math.max(paso, Math.min(tope, (Math.floor(a.cantidad / paso) + (Number(s) > 0 ? 1 : a.cantidad % paso ? 0 : -1)) * paso)); }),
+    dias: (n) => cambia((a) => { a.dias = Number(n); a.cantidad = Math.min(a.cantidad, pasoDe(a).tope); }),
+    monedas: (s) => cambia((a) => { a.paga = { ...a.paga, monedas: Math.max(0, a.paga.monedas + Number(s) * PASO_MONEDAS) }; }),
+    paga: (k, _b, n) => cambia((a) => { a.paga = { ...a.paga, [k]: Number(n) }; }),
+    sella: (_x, b) => { if (mesa?.a) void cuelga(b, mesa.a); },
   });
+  c.cuerpo.querySelector<HTMLTextAreaElement>('[data-tablon-texto]')?.addEventListener('input', (ev) => { if (mesa?.a) mesa.a.texto = (ev.target as HTMLTextAreaElement).value; });
 }
