@@ -7,7 +7,7 @@ import { pasoDelCamino } from '../src/ui/caminoPrimeraPlaza';
 const PRECIO = { madera: 64, piedra: 8, trigo: 40 };
 const camp = (extra: object = {}) => ({ id: 'camp-1', posicion: { x: 100, y: 100 }, residentesIds: ['h'], fondos: {}, ...extra });
 const proy = (extra: object = {}): ProyeccionJugador => ({
-  heroeId: 'h', faccionId: 'f-1',
+  heroeId: 'h', faccionId: 'f-1', facciones: [],
   heroe: { id: 'h', escuadrones: [{ id: 's', cantidad: 20 }], almacenPersonal: {}, carro: {} },
   asentamientos: [], asentamientosAvistados: [], asentamientosConocidos: [],
   ejercitos: [], caravanas: [], campamentosBandidos: [], campamentosMercenarios: [camp()],
@@ -76,5 +76,14 @@ describe('Camino a tu primera plaza', () => {
     expect(fundar?.boton?.accion).toEqual({ tipo: 'fundar' });
     const otroLider = pasoDelCamino(proy({ ejercitos: [columna(200, 100, { caravanaFundacionId: 'car-1', liderId: 'otro' })] }), {}, PRECIO);
     expect(otroLider?.boton).toBeUndefined();
+  });
+
+  it('un Recluta aporta, pero ni compra la caravana, ni la saca, ni funda', () => {
+    const facciones = [{ id: 'f-1', miembros: [{ heroeId: 'h', rango: 'recluta' }] }], lleno = camp({ fondos: { 'f-1': PRECIO } }), caravana = { id: 'car-1', tipo: 'construccion', estado: 'disponible', faccionId: 'f-1', origenCampamentoId: 'camp-1' };
+    const pasos = [proy({ facciones, campamentosMercenarios: [lleno] }), proy({ facciones, caravanas: [caravana] }), proy({ facciones, ejercitos: [columna(200, 100, { caravanaFundacionId: 'car-1', liderId: 'h' })] })].map((p) => pasoDelCamino(p, { campamento: lleno as never }, PRECIO));
+    expect(pasos.map((x) => [x?.id, x?.boton])).toEqual([['comprar', undefined], ['llevar', undefined], ['fundar', undefined]]);
+    expect(pasos.every((x) => x?.texto.includes('Eres Recluta'))).toBe(true);
+    const vacio = camp({ fondos: { 'f-1': { madera: 1 } } });
+    expect(pasoDelCamino(proy({ facciones, campamentosMercenarios: [vacio] }), { campamento: vacio as never }, PRECIO)?.boton).toBeDefined();
   });
 });

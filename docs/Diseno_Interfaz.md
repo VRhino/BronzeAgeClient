@@ -232,12 +232,13 @@ remata cabeceras y paneles con la moldura clásica. `opacity: .5` para que sea s
   y la lista de pestañas, y cada una va en su fichero; lo común, en `faccionComun.ts`, y las reglas sin pantalla, en `faccionLogica.ts`. Una acción solo sale a quien puede hacerla:
   - **Reino** (`faccionReino.ts`): la sala del trono, lo que trae el nivel siguiente y «Pide tu atención», donde cada aviso lleva a su sitio; debajo, el resumen y dejar la Facción;
   - **Ciudades** (`faccionCiudades.ts`): cada una con su Gobernador, su orden y su gente, y la hora a la que se os puede asaltar. El Rey nombra Gobernador de cualquiera desde aquí;
-  - **Gente** (`faccionGente.ts`): las dos sillas, quien pide entrar, los ejércitos que están fuera y los ciudadanos, los que más han hecho delante;
+  - **Gente** (`faccionGente.ts`): las dos sillas, la puerta (`faccionPuerta.ts`: abierta, con permiso o cerrada, a quién buscáis y quién pide entrar), los Reclutas por ascender, los ejércitos que están fuera y los ciudadanos, los que más han hecho delante;
+    un Recluta va en crudo, sin los colores (`enCrudo`), hasta que lo ascienden. Lo que no puede hacer no se le ofrece en ninguna ventana (`soyRecluta` y `puedeTenerCargo`, en `faccionLogica.ts`);
   - **Diplomacia** (`faccionDiplomacia.ts`): los tratos en corro alrededor de vuestro escudo. Con muchos, un montón por clase, y las guerras, por frentes: cada señora con sus vasallas. Proponer, firmar y romper salen en
     la ficha de cada reino, y lo que no se puede deshacer se pregunta antes;
   - **Saber** (`faccionSaber.ts`): cada saber es un medallón con el aro que ha llenado el mundo;
   - **Tablón** (`faccionTablon.ts`): las misiones de hoy y de la semana, las hazañas del reino y, para el Rey, elegir las de la semana que viene;
-  - sin Facción (`faccionNueva.ts`): entrar en una, pidiéndolo en varias a la vez, o crear la tuya con su escudo pieza a pieza.
+  - sin Facción (`faccionNueva.ts`): entrar en una (al momento si su puerta está abierta; si no, pidiéndolo, en varias a la vez) o crear la tuya con su escudo pieza a pieza.
 - **El mundo** (`.mundo-screen`, `src/estilos/mundo.css`; maqueta aprobada por Víctor, 2026-12-23): el mapa en 3D (`docs/Mundo_3D.md`) a pantalla completa y, por los bordes
   (`ui/hudMundo.ts`):
   - arriba a la izquierda, el blasón de tu columna: tu escudo, tu nivel, con cuántos vas, qué haces ahora (`ui/queHaces.ts`) y un muñeco por escuadra, o por héroe si vais varios;

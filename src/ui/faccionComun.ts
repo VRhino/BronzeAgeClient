@@ -49,6 +49,12 @@ export function dibujoDeTrato(p: ProyeccionJugador, tipo: string, otraId: string
 }
 export const dibujoDeLazo = (p: ProyeccionJugador, lazo: Lazo, otraId: string, alto: number): string => dibujoDeTrato(p, LAZO[lazo].trato, otraId, alto, lazo === 'senora');
 
+/** Un muñeco con el paño sin teñir: el de quien aún no lleva los colores de la Facción. */
+export const enCrudo = (muneco: string): string => `<span class="fa-crudo">${muneco}</span>`;
+/** El botón que enseña a los que faltan de una lista larga. */
+export const verMas = (n: number, deEntrada: number, abierta: boolean, atributo: string): string => (n > deEntrada
+  ? `<div class="bp-lin"><button type="button" class="vp-liso" ${atributo}>${abierta ? 'Ver menos' : n === deEntrada + 1 ? 'Ver al que falta' : `Ver a los ${n - deEntrada} que faltan`}</button></div>` : '');
+
 /** La chapa de color de lo que os une. */
 export const chapa = (texto: string, color: string): string => `<em class="bp-ti" style="--ti:${color}">${escapar(texto)}</em>`;
 export const chapaDeLazo = (p: ProyeccionJugador, id: string): string => { const t = tratoCon(p, id); return t ? chapa(LAZO[t.lazo].nombre, LAZO[t.lazo].color) : ''; };

@@ -60,8 +60,13 @@ export interface FaccionDelDirectorio {
   derrotada: boolean;
   /** Facción de bots: su Rey es un bot (motor afd53b8). */
   esBot?: boolean;
+  puerta?: PuertaDeFaccion;
+  busca?: string;
   horaDeAsalto?: HoraDeAsalto;
 }
+/** Cómo entran los nuevos: al momento, si se lo conceden o de ninguna manera. */
+export type PuertaDeFaccion = 'abierta' | 'con_permiso' | 'cerrada';
+export type RangoDeFaccion = 'recluta' | 'miembro' | 'embajador' | 'rey';
 
 /** La hora (de Madrid, en punto) a la que se asaltan sus ciudades, y el cambio que el Rey tenga pedido. */
 export interface HoraDeAsalto {
@@ -78,8 +83,13 @@ export interface Faccion {
   nivel: number;
   experiencia?: number;
   ciudadanosIds?: string[];
-  /** Héroes que pidieron entrar (`solicitarIngreso`); el Rey acepta o deniega (`responderSolicitud`). */
-  solicitudesIds?: string[];
+  puerta?: PuertaDeFaccion;
+  /** A quién busca, en palabras de su Rey. */
+  busca?: string;
+  /** Solo la propia: los que piden entrar. */
+  solicitudes?: { heroeId: string; nivel: number; clase: string }[];
+  /** Solo la propia: cuándo pasa el trono a otro si el Rey no vuelve. */
+  relevoReyEn?: number;
   reputacion?: number;
   horaDeAsalto?: HoraDeAsalto;
   /** Ajuste del Rey (backend Doc 2.2, 5.15.1b): sus ataques admiten héroes de otras Facciones. Ausente = no. */
@@ -136,6 +146,8 @@ interface MiembroFaccion {
   participacion: number;
   /** Mercenario con contrato: `temporal` o `permanente`. Ausente en un ciudadano sin marca. */
   marca?: string;
+  /** Ausente en un mercenario. */
+  rango?: RangoDeFaccion;
 }
 
 /** Una condición de una misión recurrente: el contador, lo que lleva y lo que pide. */
@@ -1244,6 +1256,8 @@ export interface HeroeProyectado {
   contratado?: string;
   /** Dónde reside (`Heroe.residencia_id`): la plaza (`as-N`) o el campamento de mercenarios (`camp-N`). Ausente si no reside en ninguno. */
   residenciaId?: string;
+  /** Las Facciones en las que ha pedido entrar y aún no han contestado. */
+  solicitudesFaccionIds?: string[];
   /** Campamentos de bandidos que ha destruido (`bandidos_destruidos_en_ms`: los instantes, en ms de época). */
   bandidosDestruidos?: number[];
   /** Alijos que ha abierto (los ids del artefacto). */
@@ -1605,8 +1619,8 @@ export interface TecnologiaJugador {
   logros: { contador: string; umbral: number; en: number }[];
   /** Lo que lleva cada contador de logro del servidor (`extraido.estano`…), en la forma pública de `HEROE` desde el motor aa70ece6. */
   contadores?: Record<string, number>;
-  /** Plazas vivas del mundo ahora (la N de los umbrales `porPlaza`) y cada parte de logro aún pendiente con su umbral de ahora (motor 8feafd4). */
-  plazas?: number;
+  /** Las ciudades activas con que se miden los logros de la Era (ausente mientras no se fijan) y cada parte de logro aún pendiente con su umbral de ahora. */
+  ciudadesActivas?: number;
   logrosPendientes?: { contador: string; umbral: number }[];
   /** `null` sin Facción. */
   propias: { aparecidas: TecnologiaId[]; adoptadas: TecnologiaId[]; reveladas?: TecnologiaId[] } | null;

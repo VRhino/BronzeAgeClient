@@ -8,15 +8,16 @@ import { cercosDe } from './cercoReglas';
 import { confirmar } from './dialogo';
 import { ejercitosDeLaFaccion } from './ejercitos';
 import { apuroDe, misCiudades, SIN_CIUDADES } from './faccionCiudades';
-import { conSigno, dibujoDeLazo, dibujoDeTrato, escudo, ir, LAZO, lista, ROMANO, type PestanaDeFaccion } from './faccionComun';
+import { conSigno, dibujoDeLazo, dibujoDeTrato, enCrudo, escudo, ir, LAZO, lista, ROMANO, type PestanaDeFaccion } from './faccionComun';
 import { CLASE, dibujoDeCiudad, PROPUESTA } from './faccionDiplomacia';
 import { porMeritos } from './faccionGente';
-import { alianzasActivas, claseDe, deClase, miFaccion, nombreDeFaccion, ofrecenPaz, plazo, propuestas, reglasReputacion, soyRey, trataYo, tratoCon, tratos, type Clase, TITULO } from './faccionLogica';
+import { acojo, alianzasActivas, claseDe, deClase, miFaccion, nombreDeFaccion, ofrecenPaz, plazo, propuestas, reglasReputacion, soyRecluta, soyRey, trataYo, tratoCon, tratos, type Clase, TITULO } from './faccionLogica';
 import { cuantosSaberes, htmlLoProximo, saberPorAprender } from './faccionSaber';
+import { dibujoDePuerta } from './faccionPuerta';
 import { porCobrar } from './faccionTablon';
 import { nombreDeHeroe } from './nombres';
 import { cinta, cuantos, escapar, letrero } from './piezas';
-import { alTocar, mandar, nombre, persona } from './ventanaPlaza';
+import { alTocar, FLECHA, mandar, nombre, persona } from './ventanaPlaza';
 
 const cifra = (n: number): string => Math.floor(n).toLocaleString('es-ES');
 
@@ -32,6 +33,15 @@ function salaDelTrono(color: string): string {
 function podio(p: ProyeccionJugador, cargo: 'Rey' | 'Embajador', id: string | null | undefined): string {
   const rey = cargo === 'Rey';
   return `<div class="fa-podio ${rey ? 'fa-rey' : 'fa-emb'}">${rey ? `<span class="fa-trono">${dibujoA('sitial', 186)}</span>` : ''}${id ? persona(p, id, rey ? 116 : 104) : `<span class="fa-nadie2">${dibujoA('casco', 46)}</span>`}<span class="fa-placa"><b>${id ? nombre(p, id) : 'Sin designar'}</b>${cargo}</span></div>`;
+}
+
+/** Lo que eres de Recluta, lo que podrás hacer y quién te asciende. */
+function eresRecluta(p: ProyeccionJugador): string {
+  const f = miFaccion(p)!, casa = misCiudades(p).find((a) => a.id === p.heroe.residenciaId), asciende = new Map<string, string>();
+  for (const [id, cargo] of [[f.reyId, 'Rey'], [f.embajadorId, 'Embajador'], [casa?.cargos?.gobernadorId, `Gobierna ${casa?.nombre ?? ''}`]] as const) if (id && !asciende.has(id)) asciende.set(id, cargo);
+  return `<div class="fa-soy"><span class="fa-asc">${enCrudo(persona(p, p.heroeId, 92))}${FLECHA}${persona(p, p.heroeId, 92)}</span><div><b>Eres Recluta</b><p>Vives y peleas como los demás. Cuando te asciendan llevarás sus colores y podrás:</p><span class="fa-pod">${
+    [['cofre', 'Sacar del almacén'], ['caravana', 'Crear caravanas'], ['c-gobernador', 'Tener cargos'], ['ciudad1', 'Fundar'], ['batalla', 'Empezar guerras']].map(([d, t]) => `<span>${dibujoA(d!, 34)}${t}</span>`).join('')}</span></div>
+    <div class="fa-asct"><small>Te asciende uno de ellos:</small>${[...asciende].map(([id, cargo]) => `<span>${persona(p, id, 46)}<span><b>${nombre(p, id)}</b>${escapar(cargo)}</span></span>`).join('')}</div></div>`;
 }
 
 /** Lo que trae el nivel siguiente de la Facción, en palabras. */
@@ -66,8 +76,8 @@ function atencion(p: ProyeccionJugador): string[] {
   if (paces.length) l.push(pide(ir('diplomacia', paces.length > 1 ? 'k/guerra' : `f/${paces[0]!.otraId}`), dibujoDeTrato(p, 'paz', paces[0]!.otraId, 38), `${lista(paces.map((t) => nombreDeFaccion(p, t.otraId)))} ${paces.length > 1 ? 'ofrecen' : 'ofrece'} la paz`, 'La guerra acaba si la firmáis también.'));
   if (recibidas.length > 2) l.push(pide(ir('diplomacia'), dibujoA('contrato', 38), `${recibidas.length} reinos os proponen un trato`, `El primero ${plazo(recibidas[0]!.expiraEn, p.instante)}.`));
   else for (const x of recibidas) l.push(pide(ir('diplomacia', `c/${x.id}`), dibujoDeTrato(p, x.tipo, x.otraId, 38, true), PROPUESTA[x.tipo].propone(nombreDeFaccion(p, x.otraId)), `${plazo(x.expiraEn, p.instante).replace(/^c/, 'C')}.`));
-  const piden = rey ? f.solicitudesIds?.length ?? 0 : 0, saber = rey ? saberPorAprender(p) : null, premios = porCobrar(p), abierto = ejercitosDeLaFaccion(p).find((c) => c.politicaDeUnion === 'aceptar');
-  if (piden) l.push(pide(ir('gente'), dibujoA('puerta', 38), piden > 1 ? `${piden} jugadores piden entrar` : `${nombreDeHeroe(p, f.solicitudesIds![0]!)} pide entrar`, 'Tú decides quién pasa.'));
+  const piden = acojo(p) ? f.solicitudes?.length ?? 0 : 0, saber = rey ? saberPorAprender(p) : null, premios = porCobrar(p), abierto = ejercitosDeLaFaccion(p).find((c) => c.politicaDeUnion === 'aceptar');
+  if (piden) l.push(pide(ir('gente'), dibujoDePuerta('con_permiso', 40), piden > 1 ? `${piden} jugadores piden entrar` : `${nombreDeHeroe(p, f.solicitudes![0]!.heroeId)} pide entrar`, 'Tú decides quién pasa.'));
   if (rey && !f.embajadorId && porMeritos(f, true).length > 1) l.push(pide(ir('gente', 'n/embajador'), dibujoA('c-embajador', 38), 'No tienes Embajador', 'Trata con los demás reinos en tu nombre.'));
   if (saber) l.push(pide(ir('saber', saber.id), `<span class="fa-mini">${saber.dibujo}</span>`, `Podéis aprender ${saber.nombre.replace(/^./, (c) => c.toLowerCase())}`, 'La paga el almacén de la capital.'));
   if (premios.length) l.push(pide(ir('tablon'), dibujoA('tribuna', 34), premios.length > 1 ? `Hay ${premios.length} premios por cobrar` : 'Hay un premio por cobrar', `${premios[0]}.`));
@@ -128,7 +138,7 @@ const titulos = (p: ProyeccionJugador): string => `${cinta('Títulos del mundo')
 function pintar(p: ProyeccionJugador): string {
   const f = miFaccion(p)!, l = atencion(p), l2 = misCiudades(p), C = f.capacidad, cap = f.capFundacion, s = cuantosSaberes(p), t = tratos(p).length, gente = C?.miembros ?? f.ciudadanosIds?.length ?? 0;
   const boton = (a: string, dibujo: string, n: number, que: string): string => `<button type="button" ${a}>${dibujo}<b>${n}</b><span>${que}</span></button>`;
-  return `<div class="fa-sala">${salaDelTrono(faccionColor(f.id, p.facciones))}<div class="fa-col">${escudo(p, f.id, 126)}<span class="vp-medalla">${f.nivel}</span></div>${podio(p, 'Rey', f.reyId)}${podio(p, 'Embajador', f.embajadorId)}</div>
+  return `<div class="fa-sala">${salaDelTrono(faccionColor(f.id, p.facciones))}<div class="fa-col">${escudo(p, f.id, 126)}<span class="vp-medalla">${f.nivel}</span></div>${podio(p, 'Rey', f.reyId)}${podio(p, 'Embajador', f.embajadorId)}</div>${soyRecluta(p) ? eresRecluta(p) : ''}
     ${experiencia(f)}
     <div class="fa-cuatro">${boton(ir('gente'), dibujoA('compania', 34), gente, C ? `de ${C.miembrosMaximo} ciudadanos` : 'ciudadanos')}${boton(ir('ciudades'), dibujoA('ciudad2', 34), cap?.plazas ?? l2.length, cap ? `de ${cap.cap} ${cap.cap === 1 ? 'ciudad' : 'ciudades'}` : 'ciudades')}${boton(ir('diplomacia'), dibujoA('relacion', 34), t, t === 1 ? 'reino con trato' : 'reinos con trato')}${boton(ir('saber'), dibujoA('lira', 34), s.n, `saberes, Era ${ROMANO[s.era] ?? s.era}`)}</div>
     ${l.length ? `${cinta('Pide tu atención')}<div class="fa-pides">${l.join('')}</div>` : ''}
@@ -139,7 +149,7 @@ function pintar(p: ProyeccionJugador): string {
 /** Qué pierdes al irte, con tu cargo por delante. */
 function alDejarla(p: ProyeccionJugador): string {
   const f = miFaccion(p)!, otros = (f.ciudadanosIds ?? []).filter((id) => id !== p.heroeId);
-  const cargo = f.reyId === p.heroeId ? (otros.length ? ' y el trono pasa al siguiente ciudadano, por orden de llegada' : '. Eres el último: la Facción se queda sin nadie') : f.embajadorId === p.heroeId ? ' y la Facción se queda sin Embajador' : '';
+  const cargo = f.reyId === p.heroeId ? (otros.length ? ' y el trono pasa al siguiente ciudadano que no sea Recluta, por orden de llegada' : '. Eres el último: la Facción se queda sin nadie') : f.embajadorId === p.heroeId ? ' y la Facción se queda sin Embajador' : '';
   return `Pierdes tu casa y tus cargos${cargo}. Vas al campamento de mercenarios más cercano con lo que llevas encima, y en ${horasDeEnfriamientoDeIngresoEnFaccion()} h no podrás pedir entrar en otra. Crear la tuya sí.`;
 }
 

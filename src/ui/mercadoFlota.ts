@@ -8,6 +8,7 @@ import { destinosDeCaravanaSimple } from './comercioEntreFacciones';
 import { confirmar } from './dialogo';
 import { nombreDeTropa } from './ejercitos';
 import { datosCiudad } from './etiquetaCiudad';
+import { soyRecluta } from './faccionLogica';
 import {
   aparcadasEn, apuntarCreada, capacidadDe, cargaDe, carrosLlenos, circuitoDe, clavePerdida, cupoEn, datosDeFlota, enCamino, enLaPlaza, esperaEnCasa, esperaParaCrear, estaDentro, flotaDe, fuenteDeEscolta, fuerzaDelCarro,
   mandaLaFlota, mismoSitio, nombreDeCaravana, ocultarPerdida, olvidarCreada, perdidasVisibles, preparacionDe, recienCreada, resideEn, tiran, velocidadDe, type DatosDeFlota,
@@ -103,17 +104,20 @@ function fichaPerdida(x: CaravanaPerdida, p: ProyeccionJugador): string {
   return `<div class="me-cara perdida"><span class="me-esc">${dibujoA('calavera', 42)}<span class="me-roto">${Array.from({ length: Math.min(6, x.carros) }, () => carreta('basico', undefined, [], 0.42)).join('')}</span></span><span class="me-dat"><b>${escapar(nombreDeCaravana({ id: x.caravanaId, nombre: x.nombre || undefined }))}</b><small>${escapar((TEXTO_CAUSA_PERDIDA[x.causa ?? ''] ?? 'se perdió').replace(/^./, (l) => l.toUpperCase()))}, hace ${plazo(p.instante - x.perdidaEn)}</small><small>${cuantos(x.carros, 'carro')}</small><span class="me-chips">${fichas(x.contenido)}</span></span><button type="button" class="vp-liso me-x" data-perdida-quitar="${escapar(clavePerdida(x))}" aria-label="Quitar esta ficha">✕</button></div>`;
 }
 
+/** Quien vive aquí la maneja; un Recluta solo la escolta y la descarga. */
+const lleva = (c: ContextoPlaza): boolean => c.resideAqui && !soyRecluta(c.proyeccion);
+
 function htmlFlota(c: ContextoPlaza): Pintado {
-  const { proyeccion: p, asentamiento: a } = c, d = datosDeFlota(a, c.refrescar), cabe = cupoEn(p, a), espera = esperaParaCrear(p, a), perdidas = perdidasVisibles(a, p);
+  const { proyeccion: p, asentamiento: a } = c, mia = lleva(c), d = datosDeFlota(a, c.refrescar), cabe = cupoEn(p, a), espera = esperaParaCrear(p, a), perdidas = perdidasVisibles(a, p);
   const rango = (x: Caravana): number => (esDeOtra(x, a) ? 1 : enLaPlaza(x, a) ? 0 : 2), todas = [...flotaDe(p, a), ...aparcadasEn(p, a)].sort((x, y) => rango(x) - rango(y));
   const lleno = cabe.maxCaravanas !== undefined && cabe.caravanas >= cabe.maxCaravanas, motivo = !cabe.mercado ? 'Falta el Mercado' : lleno ? 'No caben más' : espera ? `En ${plazo(espera)}` : '';
   const deQuien = `Tu Mercado de nivel ${cabe.mercado}${cabe.albergue ? ` y tu Albergue de nivel ${cabe.albergue}` : ''}`;
   const carta = (x: Caravana): string => { const s = situacion(x, c); return `<button type="button" class="me-cara${esDeOtra(x, a) ? ' otra' : ''}" data-caravana="${escapar(x.id)}"><span class="me-esc${enLaPlaza(x, a) ? ' dentro' : ''}">${escena(p, x, 0.46)}</span><span class="me-dat"><b>${escapar(nombreDeCaravana(x))}</b><small>${s.dice}</small>${senas(c, x)}${llenado(x, d)}</span>${s.sello}</button>`; };
   return {
     encima: `<div class="me-cab">${dibujoA('mercado', 62)}<span class="me-cups"><span${letrero('Caravanas', [cabe.mercado ? `${deQuien} ${cabe.albergue ? 'dan' : 'da'} sitio para ${cabe.maxCaravanas ?? 0}.` : 'Hace falta un Mercado que funcione.'])} tabindex="0">Caravanas ${cuentas(cabe.caravanas, cabe.maxCaravanas)}</span><span${letrero('Carros', cabe.sueltos ? ['En azul, los sueltos.'] : [])} tabindex="0">Carros ${cuentas(cabe.carros, cabe.maxCarros, cabe.sueltos)}</span>${d?.escoltaPts === undefined ? '' : `<span${letrero('Escolta', ['El Liderazgo que cabe en la escolta de cada caravana. No gasta el tuyo.'])} tabindex="0">Escolta ${liderazgo(d.escoltaPts)}</span>`}</span>
-      ${c.resideAqui ? `<button type="button" class="me-crear" data-crear${motivo ? ' disabled' : ''}><i>+</i>Crear${motivo && `<small>${motivo}</small>`}</button>` : ''}</div>`,
-    html: `${c.resideAqui ? '' : fila(dibujoA('caravana', 40), 'La flota la llevan los que viven aquí', fuenteDeEscolta(p, a, false) ? 'Tú puedes dejarles escolta de tu columna mientras están en casa.' : '', '', 'vp-aviso')}
-      ${todas.length ? `<div class="me-flota">${todas.map(carta).join('')}</div>` : nada('caravana', 'Ninguna caravana', c.resideAqui ? 'Crea la primera: es gratis. Luego ponle un carro y un animal.' : 'La plaza aún no tiene.')}
+      ${mia ? `<button type="button" class="me-crear" data-crear${motivo ? ' disabled' : ''}><i>+</i>Crear${motivo && `<small>${motivo}</small>`}</button>` : ''}</div>`,
+    html: `${mia ? '' : fila(dibujoA('caravana', 40), c.resideAqui ? 'Los Reclutas no llevan la flota' : 'La flota la llevan los que viven aquí', c.resideAqui ? 'Puedes ponerles escolta y descargarlas mientras están en casa.' : fuenteDeEscolta(p, a, false) ? 'Tú puedes dejarles escolta de tu columna mientras están en casa.' : '', '', 'vp-aviso')}
+      ${todas.length ? `<div class="me-flota">${todas.map(carta).join('')}</div>` : nada('caravana', 'Ninguna caravana', mia ? 'Crea la primera: es gratis. Luego ponle un carro y un animal.' : 'La plaza aún no tiene.')}
       ${perdidas.length ? `${cinta('Perdidas')}<div class="me-flota">${perdidas.map((x) => fichaPerdida(x, p)).join('')}</div>` : ''}
       ${cabe.sueltos ? `${cinta('Carros sueltos en la plaza')}<div class="me-suel">${a.carrosLibres!.map((r) => `<span${letrero(nombreDelCarro(r), ['Engánchalo a una caravana en el taller.'])} tabindex="0">${carreta(r.tipoCarro, r.animal, [], 0.5, 'var(--faccion)')}</span>`).join('')}</div>` : ''}`,
   };
@@ -126,7 +130,7 @@ const nombreDelCarro = (r: Carro): string => `${CARRO[r.tipoCarro] ?? r.tipoCarr
 /** Lo que se le puede hacer. */
 function permisos(x: Caravana, c: ContextoPlaza): { taller: boolean; casa: boolean; descarga: boolean; aparcada: boolean; escolta: ReturnType<typeof fuenteDeEscolta> } {
   const { proyeccion: p, asentamiento: a, resideAqui: vive } = c, otra = esDeOtra(x, a), aqui = enLaPlaza(x, a), casa = !otra && aqui && (x.estado ?? 'disponible') === 'disponible', enSuCasa = !otra && aqui && (x.estado === 'en_taller' || esperaEnCasa(x));
-  return { taller: vive && !otra && x.estado === 'en_taller', casa: vive && casa, descarga: vive && (casa || esperaEnCasa(x) && !otra) && estaDentro(p, a), aparcada: otra && resideEn(p, x.origenAsentamientoId) !== false, escolta: enSuCasa ? fuenteDeEscolta(p, a, vive) : null };
+  return { taller: lleva(c) && !otra && x.estado === 'en_taller', casa: lleva(c) && casa, descarga: vive && (casa || esperaEnCasa(x) && !otra) && estaDentro(p, a), aparcada: otra && resideEn(p, x.origenAsentamientoId) !== false, escolta: enSuCasa ? fuenteDeEscolta(p, a, vive) : null };
 }
 
 function htmlEscolta(x: Caravana, c: ContextoPlaza, d: DatosDeFlota | null, fuente: ReturnType<typeof fuenteDeEscolta>): string {
@@ -149,12 +153,12 @@ function htmlUna(x: Caravana, c: ContextoPlaza): Pintado {
   return {
     encima: volver('La flota', 'data-la-flota'),
     html: `<div class="me-gr ${puede.taller ? 'taller' : aqui ? 'dentro' : ''}">${puede.taller ? `<div class="me-huecos">${(x.carros ?? []).map((r, i) => hueco(r, 'data-carro', 'carro', i)).join('')}${carrosLlenos(cupoEn(p, a)) ? '' : `<button type="button" class="me-hue mas" data-otro-carro aria-pressed="${elegido?.t === 'nuevo'}"><i>+</i>Otro carro</button>`}</div>` : escena(p, x, 0.78)}</div>
-      <div class="me-nom"><span>${nombrando && c.resideAqui ? campoDeNombre(x.nombre ?? '') : `<h3>${escapar(nombreDeCaravana(x))}${c.resideAqui && !otra && aqui ? `<button type="button" class="me-lap" data-renombrar aria-label="Cambiar el nombre">${dibujoA('misiones', 22)}</button>` : ''}</h3>`}<small>${s.dice}</small>${senas(c, x)}</span>${s.sello}</div>
+      <div class="me-nom"><span>${nombrando && lleva(c) ? campoDeNombre(x.nombre ?? '') : `<h3>${escapar(nombreDeCaravana(x))}${lleva(c) && !otra && aqui ? `<button type="button" class="me-lap" data-renombrar aria-label="Cambiar el nombre">${dibujoA('misiones', 22)}</button>` : ''}</h3>`}<small>${s.dice}</small>${senas(c, x)}</span>${s.sello}</div>
       ${datos(`<div class="dato"${letrero('Lo que carga', ['Un carro sin animal no carga nada.'])}>${barra(cabe ? cargaDe(x) / cabe : 0)}<b>${miles(cargaDe(x))}${cabe === null ? '' : ` de ${miles(cabe)}`}</b><span>carga</span></div>`, `<div class="dato"${letrero('La velocidad', ['La marca el animal más lento.'])}><b>${v ? decimal(Math.round(v * 10) / 10) : 'Nada'}</b><span>velocidad</span></div>`, otra ? '' : `<div class="dato"><b>${plazo(preparacionDe(x))}</b><span>en prepararse</span></div>`)}
-      ${otra ? `<p class="vp-pista">${puede.aparcada ? `Es de ${nombreDePlaza(p, x.origenAsentamientoId)}: puedes cargarla, descargarla y mandarla a casa.` : `La manejan los que viven en ${nombreDePlaza(p, x.origenAsentamientoId)}.`}</p>` : ''}
+      ${otra ? `<p class="vp-pista">${puede.aparcada ? `Es de ${nombreDePlaza(p, x.origenAsentamientoId)}: puedes ${soyRecluta(p) ? '' : 'cargarla, '}descargarla y mandarla a casa.` : `La manejan los que viven en ${nombreDePlaza(p, x.origenAsentamientoId)}.`}</p>` : ''}
       ${puede.taller ? `${cinta('Carros sueltos')}${sueltos.length ? `<div class="me-suel">${sueltos.map((r, i) => hueco(r, 'data-suelto', 'suelto', i)).join('')}</div>` : '<p class="vp-nadie">Ninguno</p>'}` : ''}
       ${carga.length ? `${cinta('Lleva')}<div class="me-chips">${carga.map(([r, n]) => (tocable ? `<button type="button" class="me-chip" data-bajar="${r}" aria-pressed="${elegido?.t === 'carga' && elegido.r === r && !elegido.sube}"${letrero(nombreDeBien(r), ['Toca para descargarlo.'])}>${dibujoA(`r-${r}`, 30)}<b>${miles(n)}</b></button>` : ficha(r, n))).join('')}${tocable && carga.length > 1 ? '<button type="button" class="vp-liso" data-bajar-todo>Descargar todo</button>' : ''}</div>` : ''}
-      ${puede.aparcada ? `${cinta('Lo que hay en el almacén')}${estante(a, (r) => vasija(r, `data-subir="${r}"`, miles(Math.floor(cuantoHay(a, r))), llenoDe(a, r), ['Toca para cargarlo.'], { elegida: elegido?.t === 'carga' && elegido.r === r && elegido.sube, apagada: cabe !== null && cargaDe(x) >= cabe }))}` : ''}
+      ${puede.aparcada && !soyRecluta(p) ? `${cinta('Lo que hay en el almacén')}${estante(a, (r) => vasija(r, `data-subir="${r}"`, miles(Math.floor(cuantoHay(a, r))), llenoDe(a, r), ['Toca para cargarlo.'], { elegida: elegido?.t === 'carga' && elegido.r === r && elegido.sube, apagada: cabe !== null && cargaDe(x) >= cabe }))}` : ''}
       ${otra ? '' : htmlEscolta(x, c, d, puede.escolta)}
       ${ruta ? `${cinta(x.encargo!.modo === 'ruta' ? 'Su ruta' : 'Su envío')}${htmlParadas(p, x)}<div class="vp-linea2"><button type="button" class="vp-liso" data-ver-ruta>Verla en Rutas</button></div>` : ''}`,
     ficha: elegido ? htmlElegido(x, c, d) : undefined,
@@ -176,7 +180,7 @@ function botones(x: Caravana, c: ContextoPlaza, d: DatosDeFlota | null): string 
     if (accionesDeCarros(x, true, true, cupoEn(p, a).mercado > 0).descartar) acciones.push(acto('Deshacerla', 'data-deshacer', { clase: 'peligroso' }));
     if (!tiran(x).length) falta = 'Ponle un carro con su animal';
     acciones.push(acto(recienCreada(x.id) ? 'Terminarla' : 'Sacarla del taller', 'data-terminar', { id: 'martillo', clase: 'fuerte', apagado: Boolean(falta) }));
-  } else if (c.resideAqui && !esDeOtra(x, a) && x.estado === 'preparando') acciones.push(acto('No salir', 'data-no-salir', { clase: 'peligroso' }));
+  } else if (lleva(c) && !esDeOtra(x, a) && x.estado === 'preparando') acciones.push(acto('No salir', 'data-no-salir', { clase: 'peligroso' }));
   else if (puede.casa) {
     const ruta = motivoSinEncargo(p, a, c.resideAqui) === null;
     acciones.push(acto('Al taller', 'data-al-taller', { id: 'martillo' }));

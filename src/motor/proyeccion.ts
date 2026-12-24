@@ -151,11 +151,11 @@ function sigilo(s: pb.Faccion['sigilo']): d.Sigilo {
 function faccion(f: pb.Faccion, ahora: number): d.Faccion {
   return {
     id: f.id, nombre: f.nombre, sigilo: sigilo(f.sigilo), reyId: f.reyId ?? null, embajadorId: f.embajadorId ?? null, nivel: f.nivel,
-    experiencia: mil(f.experiencia), ciudadanosIds: f.ciudadanosIds, solicitudesIds: f.solicitudes.map((s) => s.heroeId), tratosDeHoy: f.tratosDeHoy.map((t) => ({ faccionId: t.faccionId, hasta: instante(t.hastaMs)! })), reputacion: valorDeRitmo(f.reputacion, ahora),
+    experiencia: mil(f.experiencia), ciudadanosIds: f.ciudadanosIds, solicitudes: f.solicitudes.map((s) => ({ heroeId: s.heroeId, nivel: s.nivel, clase: s.clase })), puerta: f.puerta as d.PuertaDeFaccion, busca: f.busca || undefined, relevoReyEn: instante(f.relevoReyEnMs), tratosDeHoy: f.tratosDeHoy.map((t) => ({ faccionId: t.faccionId, hasta: instante(t.hastaMs)! })), reputacion: valorDeRitmo(f.reputacion, ahora),
     admiteOtrasEnAtaques: f.admiteOtrasEnAtaques, capitalDesignadaEn: instante(f.capitalDesignadaEnMs),
     capitalId: f.capitalId, derrotadaPor: f.derrotadaPor, esBot: f.esBot, horaDeAsalto: horaDeAsalto(f),
     liga: f.liga ? { miembrosIds: f.liga.miembrosIds, tieneVasallaje: f.liga.tieneVasallaje, granReyId: f.liga.granReyId } : undefined,
-    miembros: f.miembros.length ? f.miembros.map((m) => ({ heroeId: m.heroeId, residenciaId: m.residenciaId, cargos: m.cargos, participacion: Number(m.participacion), marca: m.marca })) : undefined,
+    miembros: f.miembros.length ? f.miembros.map((m) => ({ heroeId: m.heroeId, residenciaId: m.residenciaId, cargos: m.cargos, participacion: Number(m.participacion), marca: m.marca, rango: m.rango as d.RangoDeFaccion | undefined })) : undefined,
     capacidad: f.capacidad ? { miembros: f.capacidad.miembros, miembrosMaximo: f.capacidad.miembrosMaximo, permanentes: f.capacidad.permanentes, permanentesMaximo: f.capacidad.permanentesMaximo } : undefined,
     tablon: f.tablon ? tablon(f.tablon) : undefined,
     capFundacion: f.capFundacion ? { cap: f.capFundacion.cap, plazas: f.capFundacion.plazas, caravanas: f.capFundacion.caravanas } : undefined,
@@ -607,7 +607,7 @@ function heroe(h: pb.Heroe, escuadrones: pb.Escuadron[], ahora: number): d.Heroe
     mando: h.mando ? { xp: h.mando.xp, nivel: h.mando.nivel, plazas: h.mando.plazas } : undefined,
     lealtades: h.lealtades.length ? h.lealtades.map((l) => ({ mercenarioId: l.mercenarioId, valor: l.valor, descuentoPct: l.descuentoPct })) : undefined,
     cesiones: h.cesiones.length ? h.cesiones.map(propuestaCesion) : undefined,
-    residenciaId: h.residenciaId,
+    residenciaId: h.residenciaId, solicitudesFaccionIds: h.solicitudesFaccionIds,
     bandidosDestruidos: h.bandidosDestruidosEnMs.map((t) => instante(t)!),
     alijosAbiertos: h.alijosAbiertos,
     volverABaseDesde: instante(h.volverABaseDesdeMs),
@@ -840,7 +840,7 @@ export function proyectar(c: Contexto): ProyeccionJugador | PartidaSinHeroe {
   const heroePb = ambitoHeroe.entidades.get(`${TipoEntidad.HEROE}:${heroeId}`);
   if (heroePb?.case !== 'heroe') return sinHeroe(c);
   const h = heroePb.value;
-  const faccionId = h.faccionId ?? c.bienvenida.faccionId ?? null;
+  const faccionId = h.faccionId ?? null;
 
   // Lo propio: HEROE, FACCION, ASENTAMIENTO y CAMPAMENTO. Lo de fuera: VISTA.
   const propiasFacciones = deAmbito('FACCION:', 'faccion');
@@ -913,7 +913,7 @@ export function proyectar(c: Contexto): ProyeccionJugador | PartidaSinHeroe {
     faccionId,
     mapaId: c.mapaId,
     facciones: [...todasFacciones.values()].map((f) => faccion(f, ahora)),
-    directorioFacciones: directorio.length ? directorio.map((f) => ({ id: f.id, nombre: f.nombre, sigilo: sigilo(f.sigilo), nivel: f.nivel, ciudadanos: f.ciudadanos, ciudadanosMaximo: f.ciudadanosMaximo || undefined, derrotada: f.derrotada, esBot: f.esBot, horaDeAsalto: horaDeAsalto(f) })) : undefined,
+    directorioFacciones: directorio.length ? directorio.map((f) => ({ id: f.id, nombre: f.nombre, sigilo: sigilo(f.sigilo), nivel: f.nivel, ciudadanos: f.ciudadanos, ciudadanosMaximo: f.ciudadanosMaximo || undefined, derrotada: f.derrotada, esBot: f.esBot, puerta: f.puerta as d.PuertaDeFaccion, busca: f.busca || undefined, horaDeAsalto: horaDeAsalto(f) })) : undefined,
     // Lo de siempre: SOLO la plaza donde el jugador está (cero o un elemento), con todo su interior.
     asentamientos: interior ? [asentamiento(interior, ahora)] : [],
     // Las de tu Facción con su interior (motor 5776ab69): almacén, población, obras, ascenso y guarnición en FACCION, refrescados en cada paso de
@@ -995,7 +995,7 @@ export function proyectar(c: Contexto): ProyeccionJugador | PartidaSinHeroe {
     })(),
     heroesVisibles: heroesAjenos.map(heroePublico),
     nombresDeCompaneros: nombres,
-    clasesDeCompaneros: Object.fromEntries([...deAmbito('HEROE:', 'grupo').flatMap((g) => g.miembros), ...deAmbito('FACCION:', 'faccion').flatMap((f) => f.miembros)].filter((m) => m.clase).map((m) => [m.heroeId, m.clase])),
+    clasesDeCompaneros: Object.fromEntries([...deAmbito('HEROE:', 'grupo').flatMap((g) => g.miembros), ...deAmbito('FACCION:', 'faccion').flatMap((f) => [...f.miembros, ...f.solicitudes])].filter((m) => m.clase).map((m) => [m.heroeId, m.clase])),
     nombresDeDirigentes: {},
     misiones: {
       heroe: h.misiones.map(mision),
@@ -1014,7 +1014,7 @@ export function proyectar(c: Contexto): ProyeccionJugador | PartidaSinHeroe {
         era: est.era, eraDesde: instante(est.eraDesdeMs) ?? 0,
         logros: est.logrosCumplidos.map((l) => ({ contador: l.contador, umbral: Number(l.umbral), en: instante(l.enMs) ?? 0 })),
         contadores: Object.fromEntries(Object.entries(est.contadores ?? {}).map(([c, v]) => [c, Number(v)])),
-        plazas: est.plazas || undefined,
+        ciudadesActivas: est.ciudadesActivas,
         logrosPendientes: (est.logrosPendientes ?? []).map((l) => ({ contador: l.contador, umbral: Number(l.umbral) })),
         propias: faccionId ? { aparecidas: tf?.aparecidas ?? [], adoptadas: tf?.adoptadas ?? [], reveladas: tf?.reveladas ?? [] } : null,
         reveladas: (tf?.detalleReveladas ?? []).map((r) => ({ tecnologiaId: r.tecnologiaId, descubridorFaccionId: r.descubridoraFaccionId, hito: [], cumplidas: r.cumplidas })),

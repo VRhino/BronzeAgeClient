@@ -10,10 +10,21 @@ export const soyRey = (p: ProyeccionJugador): boolean => miFaccion(p)?.reyId ===
 /** El Rey o el Embajador: los que llevan los tratos. */
 export const trataYo = (p: ProyeccionJugador): boolean => soyRey(p) || miFaccion(p)?.embajadorId === p.heroeId;
 
+export type Miembro = NonNullable<Faccion['miembros']>[number];
+const miFicha = (p: ProyeccionJugador): Miembro | undefined => miFaccion(p)?.miembros?.find((m) => m.heroeId === p.heroeId);
+/** Quien acaba de entrar: juega como los demás, pero no saca del almacén, no tiene cargos ni caravanas, no funda y no empieza guerras. */
+export const soyRecluta = (p: ProyeccionJugador): boolean => miFicha(p)?.rango === 'recluta';
+export const puedeTenerCargo = (m: Miembro): boolean => !m.marca && m.rango !== 'recluta';
+const gobierno = (p: ProyeccionJugador): string | undefined => miFicha(p)?.cargos.find((c) => c.startsWith('gobernador@'))?.slice('gobernador@'.length);
+/** Quien contesta a los que piden entrar: el Rey, el Embajador y los Gobernadores. */
+export const acojo = (p: ProyeccionJugador): boolean => trataYo(p) || gobierno(p) !== undefined;
+/** A un Recluta lo ascienden y lo echan el Rey, el Embajador y el Gobernador de la ciudad donde vive. */
+export const mandoEnRecluta = (p: ProyeccionJugador, m: Miembro): boolean => m.rango === 'recluta' && (trataYo(p) || (m.residenciaId !== undefined && m.residenciaId === gobierno(p)));
+
 /** Una Facción como la conoce el cliente: completa o, si no llega, lo que dice de ella el directorio. */
 export function laFaccion(p: ProyeccionJugador, id: string): Faccion | undefined {
   const d = p.directorioFacciones?.find((f) => f.id === id);
-  return p.facciones.find((f) => f.id === id) ?? (d && { id: d.id, nombre: d.nombre, sigilo: d.sigilo, nivel: d.nivel, esBot: d.esBot });
+  return p.facciones.find((f) => f.id === id) ?? (d && { id: d.id, nombre: d.nombre, sigilo: d.sigilo, nivel: d.nivel, esBot: d.esBot, puerta: d.puerta, busca: d.busca });
 }
 export const nombreDeFaccion = (p: ProyeccionJugador, id: string): string => laFaccion(p, id)?.nombre ?? id;
 export const colorDeFaccion = (p: ProyeccionJugador, id: string): string => faccionColor(id, [...p.facciones, ...(p.directorioFacciones ?? [])]);

@@ -818,8 +818,8 @@ interface BalancePublico {
 }
 import type { CondicionHito } from './tiposDominio';
 /** El grupo `tecnologia` del balance (Doc 6): catálogo de tecnologías, Eras, tarifas de adopción, Aedas y épicas. */
-/** Una parte del logro de una tecnología: umbral fijo o `porPlaza` (× las plazas vivas del mundo, mínimo 1; motor 8feafd4). */
-export interface ParteLogro { contador: string; umbral?: number; porPlaza?: number }
+/** Una parte del logro de una tecnología: umbral fijo, `porPlaza` (por cada ciudad activa) o una de cada tantas ciudades activas, entre un mínimo y un máximo. */
+export interface ParteLogro { contador: string; umbral?: number; porPlaza?: number; unaDeCada?: number; minimo?: number; maximo?: number }
 
 export interface CatalogoTecnologia {
   TECNOLOGIAS: Record<string, { nombre: string; era: string; deArranque?: boolean; logro?: ParteLogro & { ademas?: ParteLogro }; hito: CondicionHito[]; bonusProduccion?: { recurso: string; factor: number } }>;
@@ -1147,7 +1147,7 @@ export async function ejecutarComando(_gameId: string, tipo: string, params: unk
 }
 
 /** Rechazos cuyo mensaje del motor lleva un instante crudo (`desde 582300140`): se pasa a lo que falta, en el tiempo del jugador. */
-const RECHAZOS_CON_INSTANTE = new Set(['residencia.cooldown', 'economia.politica_alimentaria_en_enfriamiento', 'heroe.volver_base_enfriamiento']);
+const RECHAZOS_CON_INSTANTE = new Set(['residencia.cooldown', 'faccion.cooldown_ingreso', 'economia.politica_alimentaria_en_enfriamiento', 'heroe.volver_base_enfriamiento']);
 
 function detalleLegible(codigo: string | undefined, mensaje: string | undefined, ahora: number): string | undefined {
   if (mensaje && codigo && RECHAZOS_CON_INSTANTE.has(codigo)) {

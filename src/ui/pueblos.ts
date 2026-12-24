@@ -580,7 +580,7 @@ export const FICHA_PUEBLO: FichaMapaExtra = {
       ventanas.guarnicion = () => ventanaDeGuarnicion(p, x, c.ejecutar);
     }
     if (cargaALaPuerta(p, x)) {
-      ventanas.almacen = () => ventanaDeTrasvase(p, [sitioDelPueblo(x)], c.ejecutar, c.repintar);
+      ventanas.almacen = () => ventanaDeTrasvase(p, [sitioDelPueblo(p, x)], c.ejecutar, c.repintar);
     }
     return ventanas;
   },
@@ -596,8 +596,8 @@ function cargaALaPuerta(p: ProyeccionJugador, x: PuebloDeMapa): boolean {
 }
 
 /** El almacén del pueblo para la ventana «Almacén» (a la puerta y dentro). */
-export function sitioDelPueblo(x: PuebloDeMapa) {
-  return sitioDePueblo(x, nombreSinNivel(x), produce(x));
+export function sitioDelPueblo(p: ProyeccionJugador, x: PuebloDeMapa) {
+  return sitioDePueblo(p, x, nombreSinNivel(x), produce(x));
 }
 
 /** «Entrar» en el pueblo: con tu columna a su puerta, en uno de tu Facción o de una aliada o vasalla (el acceso es el de la plaza madre). Entra

@@ -31,14 +31,21 @@ const NOMBRE: Record<EstadoCarta, [string, string]> = {
 };
 
 /** Lo que lleva el mundo de una parte del logro de un saber: entera si ya lo tenéis o lo podéis tener, aunque después haya más ciudades y pida más. */
-function llevan(E: EstadoArbol, id: string, x: ParteLogro): number {
-  const u = umbralDe(E, x);
-  return E.adoptadas.includes(id) || E.aparecidas.includes(id) || E.reveladas.has(id) || parteCumplida(E, x) ? u : Math.min(E.contadores?.[x.contador] ?? 0, u);
+function llevan({ G, E }: Arbol, id: string, x: ParteLogro, u: number): number {
+  return E.adoptadas.includes(id) || E.aparecidas.includes(id) || E.reveladas.has(id) || parteCumplida(G, E, id, x) ? u : Math.min(E.contadores?.[x.contador] ?? 0, u);
 }
 /** Cuánto del logro del mundo está hecho, de 0 a 1. */
-function avanceDelMundo({ G, E }: Arbol, id: string): number {
-  const l = partesLogro(G.D.tec[id]!);
-  return l.length ? l.reduce((t, x) => t + llevan(E, id, x) / Math.max(1, umbralDe(E, x)), 0) / l.length : 1;
+function avanceDelMundo(a: Arbol, id: string): number {
+  const l = partesLogro(a.G.D.tec[id]!);
+  return l.length ? l.reduce((t, x) => { const u = umbralDe(a.G, a.E, id, x); return t + (u === undefined ? 0 : llevan(a, id, x, u) / Math.max(1, u)); }, 0) / l.length : 1;
+}
+/** Lo que el mundo lleva de una parte del logro; sin meta todavía, cuándo se sabrá. */
+function delMundo(a: Arbol, id: string, x: ParteLogro): string {
+  const u = umbralDe(a.G, a.E, id, x), que = escapar(textoContador(x.contador)), era = a.G.nodos.get(id)!.era, n = (v: number): string => v.toLocaleString('es-ES');
+  if (u === undefined) return `<div><small><b>${mayuscula(que)}</b>. ${era > eraOrd(a.G.D, a.E.eraMundo) ? `Cuánto hará falta se sabrá al empezar la Era ${ROMANO[era]}.` : 'Cuánto hará falta se sabrá al tercer día de la partida, según las ciudades que haya.'}</small></div>`;
+  const v = llevan(a, id, x, u), ciudades = `Ahora cuentan ${n(Math.max(1, a.E.ciudadesActivas ?? 1))}: las que tienen a alguien que ha jugado en la última semana.`;
+  const pide = x.porPlaza ? [`${n(x.porPlaza)} por cada ciudad del mundo.`, ciudades] : x.unaDeCada ? [`Una de cada ${x.unaDeCada} ciudades del mundo, de ${x.minimo} a ${x.maximo}.`, ciudades] : [];
+  return `<div>${barra(v / Math.max(1, u), v >= u ? '' : 'o')}<small${pide.length ? letrero('Entre todas las Facciones', pide) : ''}><b>${n(Math.floor(v))}</b> de ${n(u)} ${que}</small></div>`;
 }
 
 /** Con qué dibujo se enseña lo que no abre ninguna tropa o tiene uno mejor; las demás, con la primera tropa que abren. */
@@ -100,7 +107,7 @@ function vuestro(p: ProyeccionJugador, { G, E }: Arbol, id: string): { c: Condic
 function queLeFalta(p: ProyeccionJugador, a: Arbol, id: string): string {
   const e = estadoDe(a.G, a.E, id);
   if (e === 'adoptable') return 'Podéis aprenderla ya';
-  if (e === 'bloqueada') return `El mundo va al ${Math.floor(avanceDelMundo(a, id) * 100)}\u00a0%`;
+  if (e === 'bloqueada') return partesLogro(a.G.D.tec[id]!).some((x) => umbralDe(a.G, a.E, id, x) === undefined) ? 'Aún no se sabe cuánto pide' : `El mundo va al ${Math.floor(avanceDelMundo(a, id) * 100)}\u00a0%`;
   const falta = vuestro(p, a, id).find((x) => !x.cumple);
   return falta ? `Os falta: ${textoDeHito(a.G, falta.c)}` : 'Os falta algo';
 }
@@ -212,7 +219,7 @@ function ficha(p: ProyeccionJugador, a: Arbol, id: string): string {
       : !dentro ? `<span class="fa-mot">Entra en ${nombreCapital} para aprenderla.</span>` : acto('Aprenderla', `data-fa-aprende="${escapar(id)}"`, { clase: 'fuerte' });
   return `<div class="bp-fc">${medallon(a, id, 78)}<span><b>${escapar(k.nombre)}</b>${chapa(...NOMBRE[e])}<small>Era ${ROMANO[eraOrd(D, k.era)] ?? ''}, ${escapar(D.eras[k.era]?.nombre ?? '')}</small></span></div>
     ${k.deArranque ? '<p class="fa-pie">Toda Facción la sabe desde que nace.</p>' : ''}
-    ${partes.length ? `<div class="fa-req"><h4>El mundo</h4>${partes.map((x) => { const u = umbralDe(E, x), v = llevan(E, id, x); return `<div>${barra(v / Math.max(1, u), v >= u ? '' : 'o')}<small${x.porPlaza ? letrero('Entre todas las Facciones', [`${x.porPlaza.toLocaleString('es-ES')} por cada ciudad del mundo. Ahora hay ${Math.max(1, E.plazas ?? 1).toLocaleString('es-ES')}.`]) : ''}><b>${Math.floor(v).toLocaleString('es-ES')}</b> de ${u.toLocaleString('es-ES')} ${escapar(textoContador(x.contador))}</small></div>`; }).join('')}
+    ${partes.length ? `<div class="fa-req"><h4>El mundo</h4>${partes.map((x) => delMundo(a, id, x)).join('')}
       ${antes.length ? `<p>Alguien del mundo ha de saber antes ${escapar(lista(antes.map((q) => D.tec[q]!.nombre)))}.</p>` : ''}${aeda === null ? '' : `<p>${dibujoA('lira', 24)}La descubrió otra Facción y os la ha contado un Aeda. Uno de paso por vuestra ciudad os la vende por ${aeda.toLocaleString('es-ES')} de oro, sin pediros lo de abajo.</p>`}</div>` : ''}
     ${k.hito.length ? `<div class="fa-req"><h4>Vosotros</h4><ul>${vuestro(p, a, id).map(({ c, cumple }) => { const dentroLi = `<i class="${cumple ? 'si' : cumple === undefined ? 'nose' : ''}"></i>${escapar(textoDeHito(G, c))}`; return `<li>${c.tipo === 'tecnologia' && !cumple && (G.nodos.get(c.id)?.era ?? 99) <= visible ? `<button type="button" class="fa-lig" ${ir('saber', c.id)}>${dentroLi}</button>` : `<span>${dentroLi}</span>`}</li>`; }).join('')}</ul></div>` : ''}
     ${abren || piden.length ? `<div class="fa-req">${abren ? `<h4>Abre</h4>${abren}` : ''}${piden.length ? `<h4>Hace falta para</h4>${tropitas(piden, 44)}` : ''}</div>` : ''}

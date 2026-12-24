@@ -46,6 +46,20 @@ describe('qué se puede según dónde esté', () => {
     expect((await una(car('car-3', 'en_taller'))).ve()).not.toMatch(/data-terminar[^>]* disabled/);
     expect((await una(car('car-3', 'disponible', [{ tipoCarro: 'basico' }]))).ve()).not.toMatch(/data-enviar|data-dar-ruta/);
   });
+  test('un Recluta ni la crea, ni la toca en el taller, ni la manda; escoltarla y descargarla, sí', async () => {
+    const abre = async (x: { id: string }): Promise<string> => {
+      mirando.caravana = null;
+      const c = contextoDe(a, { caravanas: [x], facciones: [{ id: 'f', miembros: [{ heroeId: 'h', rango: 'recluta', cargos: [] }] }] } as never, { cargo: null }), f = enUso(htmlCaravanas, cablearCaravanas, c);
+      expect(f.ve()).not.toContain('data-crear');
+      expect(texto(f.ve())).toContain('Los Reclutas no llevan la flota');
+      await f.toca('data-caravana', x.id);
+      return f.ve();
+    };
+    const taller = await abre(car('car-2', 'en_taller')), casa = await abre(car('car-1', 'disponible', [buey], { contenido: { trigo: 10 } }));
+    expect(taller + casa).not.toMatch(/data-(terminar|deshacer|otro-carro|carro|suelto|al-taller|enviar|dar-ruta|renombrar)[ =]/);
+    expect(taller).toContain('data-escoltar');
+    expect(casa).toContain('data-bajar="trigo"');
+  });
   test('con ruta no va al taller', async () => {
     const encargo = { modo: 'ruta', destinoAsentamientoId: 'as-2', paradaActual: 'destino', vueltas: 0, fase: '' };
     expect((await una(car('car-4', 'en_transito', [buey], { encargo }))).ve()).not.toContain('data-al-taller');

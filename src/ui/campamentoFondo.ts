@@ -7,6 +7,7 @@ import { carroDe } from './almacenPuerta';
 import { barra } from './casillaObjeto';
 import { vivesEn } from './campamento';
 import { fuentesDePago } from './columnaQuePaga';
+import { soyRecluta } from './faccionLogica';
 import type { ContextoCampamento } from './ganchos';
 import { miles } from './juegoVisual';
 import { nombreDeBien } from './mercadoComun';
@@ -41,13 +42,13 @@ function cuentas(p: ProyeccionJugador, c: CampamentoMercenarios, alCargar?: () =
 export function htmlFondo({ proyeccion: p, campamento: c, refrescar }: ContextoCampamento): Pintado {
   const { precio, partes, deMas, completo, caravana } = cuentas(p, c, refrescar);
   if (!precio) return { html: nada('caravana', 'Un momento', 'Cargando el precio de la caravana.') };
-  const van = partes.reduce((t, x) => t + x.hay, 0), de = partes.reduce((t, x) => t + x.de, 0), lista = Boolean(caravana), dentro = caravana?.estado === 'disponible';
+  const van = partes.reduce((t, x) => t + x.hay, 0), de = partes.reduce((t, x) => t + x.de, 0), lista = Boolean(caravana), dentro = caravana?.estado === 'disponible', recluta = soyRecluta(p);
   const escena = `<div class="st-acampa st-obra">${dibujo('sala-noche')}<div>${carreta('basico', 'buey', partes.filter((x) => lista || x.hay).map((x) => x.r), 1.15)}</div>${lista ? lacre('Lista', 'v') : ''}</div>`;
   const sacar = (r: string, hay: number): string => (hay >= 1 ? `<button type="button" class="st-mm" data-sacar="${r}" aria-label="Sacar ${Math.min(PASO, hay)} de ${nombreDeBien(r)}">−${Math.min(PASO, hay)}</button>` : '');
   if (lista) {
     return {
-      html: `${escena}<div class="st-enc">${dibujoA('hogar', 44)}<span><b>${dentro ? 'Vuestra Caravana de Fundación espera aquí dentro' : 'Vuestra Caravana de Fundación ya ha salido'}</b>${dentro ? 'Se la lleva cualquiera de tu Facción al salir.' : caravana?.titularId === p.heroeId ? 'La llevas tú: busca un buen sitio y fundad.' : 'La lleva uno de los tuyos.'}</span></div>`,
-      pie: dentro ? `<div class="losa-pie">${acto('Salir con ella', 'data-salir-con-ella', { id: 'puerta', clase: 'fuerte' })}</div>` : undefined,
+      html: `${escena}<div class="st-enc">${dibujoA('hogar', 44)}<span><b>${dentro ? 'Vuestra Caravana de Fundación espera aquí dentro' : 'Vuestra Caravana de Fundación ya ha salido'}</b>${dentro ? recluta ? 'Se la lleva cualquiera de tu Facción que no sea Recluta.' : 'Se la lleva cualquiera de tu Facción al salir, menos los Reclutas.' : caravana?.titularId === p.heroeId ? 'La llevas tú: busca un buen sitio y fundad.' : 'La lleva uno de los tuyos.'}</span></div>`,
+      pie: dentro && !recluta ? `<div class="losa-pie">${acto('Salir con ella', 'data-salir-con-ella', { id: 'puerta', clase: 'fuerte' })}</div>` : undefined,
     };
   }
   const tengo = (r: string): number => lados(p, c).reduce((t, [, bienes]) => t + Math.floor(bienes[r] ?? 0), 0);
@@ -56,7 +57,7 @@ export function htmlFondo({ proyeccion: p, campamento: c, refrescar }: ContextoC
       ${partes.map((x) => { const n = Math.min(PASO, x.falta, tengo(x.r)); return `<div class="st-ponF${x.falta ? '' : ' si'}">${hueco(`r-${x.r}`, x.hay / x.de)}<span class="st-que"><b>${nombreDeBien(x.r)}</b>${barra(x.hay / x.de, x.falta ? 'o' : '')}<small>${x.falta ? `${miles(x.hay)} de ${miles(x.de)}. Tú tienes ${miles(tengo(x.r))}` : 'Completo'}</small></span>${sacar(x.r, x.hay)}${
         x.falta ? `<button type="button" class="st-mm" data-poner="${x.r}" aria-label="Poner ${n} de ${nombreDeBien(x.r)}"${n ? '' : ' disabled'}>+${n || Math.min(PASO, x.falta)}</button>` : lacre('Hecho', 'v')}</div>`; }).join('')}
       ${deMas.map((x) => fila(dibujoA(`r-${x.r}`, 34), nombreDeBien(x.r), `Hay ${miles(x.hay)} de más: la caravana no lo pide.`, sacar(x.r, x.hay))).join('')}`,
-    pie: `<div class="losa-pie">${completo ? acto('Comprar la caravana', 'data-comprar-caravana', { id: 'caravana', clase: 'fuerte' })
+    pie: `<div class="losa-pie">${completo && recluta ? '<span class="st-pega">Ya está todo. La compra alguien que no sea Recluta.</span>' : completo ? acto('Comprar la caravana', 'data-comprar-caravana', { id: 'caravana', clase: 'fuerte' })
       : partes.some((x) => x.falta && tengo(x.r)) ? acto('Poner todo lo que llevas', 'data-poner-todo', { id: 'alijo', clase: 'fuerte' }) : '<span class="st-pega">No llevas nada de lo que falta. Cómpralo en el Mercado.</span>'}</div>`,
   };
 }

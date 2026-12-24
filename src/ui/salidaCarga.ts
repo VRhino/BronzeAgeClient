@@ -4,6 +4,7 @@ import { dibujoA } from '../dibujos/dibujos';
 import { RECURSO_NOMBRE } from '../paletas';
 import type { Caravana } from '../tiposDominio';
 import { carroDe } from './almacenPuerta';
+import { soyRecluta } from './faccionLogica';
 import { mostrar as mostrarAviso } from './avisos';
 import { carroALaVista } from './baseBienes';
 import { barra } from './casillaObjeto';
@@ -25,8 +26,8 @@ const PUNADO = 50;
 
 const queSeMira = (l: Vagon[]): Vagon | undefined => l.find((x) => x.va && x.c.id === mirada);
 const plazaDe = (s: Salida) => (s.l.tipo === 'residencia' || s.l.tipo === 'plazaAjena' ? s.l.asentamiento : undefined);
-/** El almacén de la plaza con el que se carga una caravana; en otra Facción o fuera de una plaza, ninguno. */
-const almacenPara = (s: Salida, c: Caravana) => { const a = plazaDe(s); return a && c.tipo === 'comercial' && a.faccionId === s.p.faccionId && !tomada(s) ? a : undefined; };
+/** El almacén de la plaza con el que se carga una caravana; en otra Facción, fuera de una plaza o si eres Recluta, ninguno. */
+const almacenPara = (s: Salida, c: Caravana) => { const a = plazaDe(s); return a && c.tipo === 'comercial' && a.faccionId === s.p.faccionId && !tomada(s) && !soyRecluta(s.p) ? a : undefined; };
 
 function tarjeta(id: string, vista: boolean, si: boolean, titulo: string, imagen: string, lleva: number, cabe: number | null, fundacion = false): string {
   return `<div class="st-tarj${si ? ' si' : ''}${vista ? ' st-vista' : ''}"><button type="button" data-vagon="${escapar(id)}" aria-pressed="${si}"${letrero(titulo, [si ? 'Sale contigo. Toca para ver su carga.' : 'Se queda. Toca para llevártela.'])}><span class="st-vi">${imagen}</span><b>${escapar(titulo)}</b>${

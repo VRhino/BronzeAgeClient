@@ -82,10 +82,20 @@ describe('la ventana «Almacén» a la puerta', () => {
     expect(abierto(proy(), [sitioDePlaza(proy(), plaza({ ...cerrada, cargos: { tesoreroId: 'heroe-1' } } as Partial<Asentamiento>))]).ve()).toContain('data-subir="trigo"');
   });
 
+  test('un Recluta deja en la plaza y en el pueblo, pero no saca', () => {
+    const p = proy();
+    p.facciones[0]!.miembros![0]!.rango = 'recluta';
+    for (const sitio of [sitioDePlaza(p, plaza()), sitioDePueblo(p, { id: 'pueblo-4', almacen: { madera: 25 }, capacidad: 30 }, 'Madera de Micenas', ['madera'])]) {
+      const html = abierto(p, [sitio]).ve();
+      expect(html).not.toContain('data-subir');
+      expect(boton(html, 'data-bajar="madera"')).not.toContain('disabled');
+    }
+  });
+
   test('en un pueblo solo se deja lo que produce, hasta su capacidad', () => {
     const p = proy();
     p.ejercitos[0]!.suministro = { madera: 10, cobre: 8 };
-    const f = abierto(p, [sitioDePueblo({ id: 'pueblo-4', almacen: { cobre: 25 }, capacidad: 30 }, 'Cobre de Micenas', ['cobre'])]);
+    const f = abierto(p, [sitioDePueblo(p, { id: 'pueblo-4', almacen: { cobre: 25 }, capacidad: 30 }, 'Cobre de Micenas', ['cobre'])]);
     expect(boton(f.ve(), 'data-bajar="madera"')).toContain('disabled');
     expect(boton(f.ve(), 'data-bajar="madera"')).toContain('El pueblo solo guarda lo que produce.');
     expect(f.ve()).toContain('Al pueblo solo se le deja lo que produce');

@@ -9,7 +9,7 @@ import { cercosDe, reglasCerco } from './cercoReglas';
 import { confirmar } from './dialogo';
 import { abre, lista, ROMANO, vista, type PestanaDeFaccion } from './faccionComun';
 import { dibujoDeCiudad } from './faccionDiplomacia';
-import { miFaccion, nombreDeFaccion, soyRey } from './faccionLogica';
+import { miFaccion, nombreDeFaccion, puedeTenerCargo, soyRey } from './faccionLogica';
 import { htmlEfectosIconos } from './hudPlaza';
 import { cuentaAtras, miles } from './juegoVisual';
 import { nombreDeHeroe } from './nombres';
@@ -118,12 +118,12 @@ function fichaDeCiudad(p: ProyeccionJugador, a: Asentamiento): string {
     <div class="bp-act"><button type="button" class="vp-liso" data-fa-mapa="${a.posicion.x},${a.posicion.y}">Ver en el mapa</button>${soyRey(p) && !a.tomada ? `<button type="button" class="vp-liso" ${abre(`g/${a.id}`)}>${g ? 'Cambiar Gobernador' : 'Nombrar Gobernador'}</button>` : ''}</div>`;
 }
 
-/** Quién puede gobernarla: los ciudadanos que viven en ella y no son mercenarios, los que más han hecho delante. */
+/** Quién puede gobernarla: los ciudadanos que viven en ella y no son mercenarios ni Reclutas, los que más han hecho delante. */
 function fichaDeNombrar(p: ProyeccionJugador, a: Asentamiento): string {
-  const g = gobernador(a), l = (miFaccion(p)?.miembros ?? []).filter((m) => m.residenciaId === a.id && !m.marca && m.heroeId !== g).sort((x, y) => (a.participacion?.[y.heroeId] ?? 0) - (a.participacion?.[x.heroeId] ?? 0) || y.participacion - x.participacion);
+  const g = gobernador(a), l = (miFaccion(p)?.miembros ?? []).filter((m) => m.residenciaId === a.id && puedeTenerCargo(m) && m.heroeId !== g).sort((x, y) => (a.participacion?.[y.heroeId] ?? 0) - (a.participacion?.[x.heroeId] ?? 0) || y.participacion - x.participacion);
   return `<div class="bp-fc">${emblema('gobernador', 60)}<span><b>¿Quién gobierna ${escapar(a.nombre ?? a.id)}?</b><small>${CARGOS.gobernador.que}</small></span></div>
     ${l.length ? `<div class="fa-elige">${l.map((m) => `<button type="button" data-fa-gob="${escapar(a.id)}/${escapar(m.heroeId)}">${persona(p, m.heroeId, 60)}<b>${m.heroeId === p.heroeId ? 'Tú' : nombre(p, m.heroeId)}</b><small>${cargosDe(a, m.heroeId).map((c) => CARGOS[c].nombre).join(', ') || cuantos(m.participacion, 'punto')}</small></button>`).join('')}</div>`
-    : `<p class="fa-nadie">${g ? 'Nadie más vive' : 'Nadie vive'} en ella. Solo la gobierna un ciudadano que tenga allí su base.</p>`}`;
+    : `<p class="fa-nadie">Nadie${g ? ' más' : ''} puede. Solo la gobierna un ciudadano que tenga allí su base y ya no sea Recluta.</p>`}`;
 }
 
 function ficha(p: ProyeccionJugador): string | undefined {

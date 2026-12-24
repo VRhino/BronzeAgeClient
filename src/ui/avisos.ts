@@ -18,7 +18,7 @@ import { MINIMO_FORMACION } from './ejercitos';
 import { estadoCliente, textoEnTiempoReal } from './estadoCliente';
 import { nombreDeHeroe } from './nombres';
 import { enumerar, informeDeEvento, textoDeBotin, type InformeDeCombate } from './informeCombate';
-import { plazo } from './faccionLogica';
+import { nombreDeFaccion, plazo } from './faccionLogica';
 import { textoDeMision } from './misiones';
 import { RECURSOS_POR_INDICE, RECURSO_NOMBRE } from '../paletas';
 import { textoDeHechoAeda } from './aedas';
@@ -41,6 +41,13 @@ import { TEXTO_DE_LIBERACION } from './ordenPublico';
 const CODIGOS_DE_AVISO = new Set(['asentamiento.observado', 'columna.observada', 'caravana.observada', 'asentamiento.informe_pedido']);
 const MAX_HISTORIAL = 80;
 
+/** Lo que otros deciden sobre ti en una Facción. */
+const TU_SITIO_EN_LA_FACCION: Record<string, (faccion: string) => string> = {
+  'faccion.ciudadania_union': (f) => `Ya eres de ${f}. Empiezas de Recluta.`,
+  'faccion.solicitud_denegada': (f) => `${f} no te deja entrar.`,
+  'faccion.ascenso': (f) => `Asciendes a Miembro de ${f}: ya puedes sacar del almacén, ampliar caravanas, tener cargos y fundar.`,
+  'faccion.expulsado': (f) => `Te echan de ${f}.`,
+};
 /** El `motivo` de `faccion.prestigio` (motor `prestigio.rs`). */
 const MOTIVO_DE_PRESTIGIO: Record<number, string> = {
   1: 'una victoria contra otra Facción', 2: 'conquistar una plaza', 3: 'fundar una plaza', 4: 'subir una plaza de nivel', 5: 'comerciar con otra Facción',
@@ -462,6 +469,12 @@ export function procesar(e: EventoDominio, heroeId: string, modo: Modo): void {
     const producido = RECURSOS_POR_INDICE[Number((e.payload as { insumo?: number } | undefined)?.insumo)];
     const texto = producido ? `Un taller de la plaza hace ahora ${(RECURSO_NOMBRE[producido] ?? producido).toLowerCase()}.` : undefined;
     if (texto) anotar({ ...base, texto, clase: 'mirada', titulo: 'Obras', categoria: 'economia', urgente: false, clave: `${e.codigo}|${e.version}` }, modo);
+    return;
+  }
+  if (e.codigo in TU_SITIO_EN_LA_FACCION) {
+    const p = (e.payload ?? {}) as { heroeId?: string; faccionId?: string }, proy = estadoCliente.proyeccionUltima;
+    if (p.heroeId !== heroeId || !proy) return;
+    anotar({ ...base, texto: TU_SITIO_EN_LA_FACCION[e.codigo]!(nombreDeFaccion(proy, p.faccionId ?? '')), clase: 'baja', titulo: 'Facción', categoria: 'diplomacia', urgente: true, clave: `${e.codigo}|${e.version}` }, modo);
     return;
   }
   if (e.codigo === 'faccion.prestigio') {

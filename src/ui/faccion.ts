@@ -6,7 +6,7 @@ import { ciudadesPiden, PESTANA_CIUDADES } from './faccionCiudades';
 import { dibujoDeTrato, escudo, vista, type ContextoFaccion, type PestanaDeFaccion, type PestanaFaccion } from './faccionComun';
 import { diplomaciaPide, PESTANA_DIPLOMACIA } from './faccionDiplomacia';
 import { gentePide, PESTANA_GENTE } from './faccionGente';
-import { miFaccion, soyRey } from './faccionLogica';
+import { miFaccion, soyRecluta, soyRey } from './faccionLogica';
 import { cablearSinFaccion, ladoSinFaccion, pintarSinFaccion } from './faccionNueva';
 import { PESTANA_REINO } from './faccionReino';
 import { PESTANA_SABER, saberPide } from './faccionSaber';
@@ -41,7 +41,7 @@ export function htmlFaccion(p: ProyeccionJugador, repintar: () => void): string 
     const x = pintarSinFaccion(p);
     return marco(cabecera('Sin Facción', CERRAR, 'territorio'), `${x.lengua ?? ''}${cuerpoConFicha(x)}${x.pie ?? ''}`);
   }
-  const x = PESTANAS[vista.pestana].pintar(p, repintar), cargo = soyRey(p) ? 'Rey' : f.embajadorId === p.heroeId ? 'Embajador' : 'Ciudadano';
+  const x = PESTANAS[vista.pestana].pintar(p, repintar), cargo = soyRey(p) ? 'Rey' : f.embajadorId === p.heroeId ? 'Embajador' : soyRecluta(p) ? 'Recluta' : p.heroe.contratado ? 'Mercenario' : 'Miembro';
   const tira = `<span class="bp-tira"><b class="fa-cargo">${cargo}</b><span class="vp-medalla"${letrero(`Nivel ${f.nivel}`, ['El de la Facción. Sube con lo que hacéis todos.'])} tabindex="0">${f.nivel}</span></span>`;
   return marco(cabecera(f.nombre, CERRAR, '', tira).replace('<header>', `<header>${escudo(p, f.id, 36)}`), `
     <nav class="losa-lengua bp-pes fa-pes">${(Object.entries(PESTANAS) as [PestanaFaccion, Def][]).map(([id, d]) => { const n = d.pide?.(p) ?? 0; return `<button type="button" data-fa-ir="${id}:" aria-pressed="${id === vista.pestana}">${d.dibujo(p)}<span>${d.nombre}</span>${n ? `<i>${n}</i>` : ''}</button>`; }).join('')}</nav>
