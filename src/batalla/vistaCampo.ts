@@ -376,7 +376,7 @@ export class Vista3D {
       this.grupo.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(eje), new THREE.LineBasicMaterial({ color: 0xffffff })));
     }
 
-    if (pueblo) this.grupo.add(pueblo.bandidos ? pintarBandidos(c, pueblo.bandidos, [...pueblo.campamentos.atacante.tramos, ...pueblo.campamentos.defensor.tramos]) : pueblo.planta ? pintarAldea(c, pueblo.planta, colorEn(c, col, pueblo.planta.centro)) : pintarPueblo(c, pueblo));
+    if (pueblo) this.grupo.add(pueblo.bandidos ? pintarBandidos(c, pueblo.bandidos, [...pueblo.campamentos.atacante.tramos, ...pueblo.campamentos.defensor.tramos], terreno.suelo) : pueblo.planta ? pintarAldea(c, pueblo.planta, colorEn(c, col, pueblo.planta.centro)) : pintarPueblo(c, pueblo));
 
     // La niebla, al final del anillo de fondo (autor, 2026-11-25): por la distancia al centro del campo (la del cuadrado, como su borde), no
     // a la cámara; empieza a `NIEBLA_DESDE` del anillo y lo tapa entero en su borde, así no se ve dónde se corta el mapa.

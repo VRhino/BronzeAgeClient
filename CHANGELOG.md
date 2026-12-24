@@ -3,6 +3,17 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.109] — 2026-12-24 · Los campamentos de bandidos, más vistosos
+
+Novedades:
+- Los campamentos de bandidos se ven mejor: empalizadas de troncos afilados, muros de piedra con sus brechas, tiendas de lona y de pieles, carros de bueyes, hogueras con su caldero, botín sobre pieles y barricadas de estacas.
+- Las rocas son peñas talladas, con peñascos encima y piedras al pie.
+- La tierra está pisada alrededor de las tiendas, las hogueras y las banderas, con sendas entre ellas.
+- Las hogueras de señales arden con llamas vivas, chispas y una columna de humo; apagadas, queda la leña negra y un hilo de humo.
+- En «Las tres hogueras» hay más bandidos.
+
+Cliente: decorados de los campamentos de bandidos por código en `src/batalla/decorados.ts` (`Taller`: piezas con color por vértice fundidas en una malla de sombreado plano, más las de los vientos, las llamas, el humo y las sombras), montados en `vistaBandidos.ts`. La empalizada, el muro y el corral salen de `pintarPueblo` (fuera su parámetro `muros`). Las rocas, una cáscara facetada (Delaunay) sobre el relieve del campo. El suelo pisado, solo en el color del suelo. El carro de la batalla (`nuevoCarro`) es el carro de bueyes nuevo, con su lona teñida aparte; el del mapa del mundo no cambia. `hogueraDeSenales` pasa a `decorados.ts` y su `humo` es lo que se ve apagada. Prueba nueva `pruebas/batallaDecorados.test.ts`: en las diez escenas, como mucho 120 000 triángulos y 25 mallas, y nada de más de 0,6 m fuera de lo que no se pisa. Ni el servidor ni las escenas cambian.
+
 ## [0.271.108] — 2026-12-23 · Bandidos de nivel 5: la fortaleza y las tres hogueras
 
 Novedades:

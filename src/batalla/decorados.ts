@@ -12,7 +12,7 @@ export type P = { x: number; y: number };
 export type Tramo = { a: P; b: P };
 
 /** Un número fijo entre 0 y 1 por sitio (y un `k` para sacar varios del mismo). */
-export const az = (x: number, y: number, k = 0) => azar(Math.round(x * 37), Math.round(y * 41), k);
+const az = (x: number, y: number, k = 0) => azar(Math.round(x * 37), Math.round(y * 41), k);
 
 /** Lo que se va montando: piezas de colores fundidas en una malla de sombreado plano (`solido`; `vientos`, lo que puede asomar de su huella),
  * las llamas, el humo y las sombras. */
@@ -69,13 +69,13 @@ function malla(gs: G[], material: THREE.Material, nombre: string): THREE.Mesh {
 }
 
 // las formas, con su base en y = 0
-export const caja = (an: number, al: number, fo: number) => new THREE.BoxGeometry(an, al, fo).translate(0, al / 2, 0);
-export const cilindro = (r0: number, r1: number, al: number, n = 6, abierto = false) => new THREE.CylinderGeometry(r1, r0, al, n, 1, abierto).translate(0, al / 2, 0);
-export const cono = (r: number, al: number, n = 6) => new THREE.ConeGeometry(r, al, n, 1, true).translate(0, al / 2, 0);
+const caja = (an: number, al: number, fo: number) => new THREE.BoxGeometry(an, al, fo).translate(0, al / 2, 0);
+const cilindro = (r0: number, r1: number, al: number, n = 6, abierto = false) => new THREE.CylinderGeometry(r1, r0, al, n, 1, abierto).translate(0, al / 2, 0);
+const cono = (r: number, al: number, n = 6) => new THREE.ConeGeometry(r, al, n, 1, true).translate(0, al / 2, 0);
 /** Un tronco tumbado a lo largo de x, de `l` m, con su centro en el origen y su base en y = 0. */
-export const rollo = (r: number, l: number, n = 6) => new THREE.CylinderGeometry(r, r, l, n).rotateZ(Math.PI / 2).translate(0, r, 0);
+const rollo = (r: number, l: number, n = 6) => new THREE.CylinderGeometry(r, r, l, n).rotateZ(Math.PI / 2).translate(0, r, 0);
 /** Un canto de pocas caras, de radios (rx, ry, rz), con su base algo por debajo de y = 0. */
-export function canto(rx: number, ry: number, rz: number, semilla: number): G {
+function canto(rx: number, ry: number, rz: number, semilla: number): G {
   const g = new THREE.IcosahedronGeometry(1, 0), p = g.getAttribute('position');
   for (let i = 0; i < p.count; i++) {
     const x = p.getX(i), y = p.getY(i), z = p.getZ(i), k = 0.75 + 0.45 * azar(Math.round(x * 9), Math.round(y * 9) + Math.round(z * 9) * 17, semilla);
@@ -84,7 +84,7 @@ export function canto(rx: number, ry: number, rz: number, semilla: number): G {
   return g;
 }
 /** Una pieza de (a) a (b) en el espacio: `g` va a lo largo de y desde y = 0 hasta y = 1. */
-export function entre(g: G, a: THREE.Vector3, b: THREE.Vector3): G {
+function entre(g: G, a: THREE.Vector3, b: THREE.Vector3): G {
   const d = new THREE.Vector3().subVectors(b, a), l = d.length();
   return g.scale(1, l, 1).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize())).translate(a.x, a.y, a.z);
 }
@@ -299,7 +299,7 @@ function paño(a: number[], b: number[], c: number[], d: number[]): G {
 }
 
 /** El humo y las chispas: puntos que suben, crecen y se deshacen solos en la tarjeta (sin texturas), con su reloj. */
-export class Humo {
+class Humo {
   private readonly base: number[] = [];
   private readonly param: number[] = [];
   private readonly col: number[] = [];
@@ -371,7 +371,7 @@ MATERIAL_LLAMA.onBeforeCompile = (s) => {
 };
 
 /** Una lengua de fuego de `alto` m con su base en (x, y, z): un cono retorcido con su fase propia. */
-export function lengua(t: Taller, x: number, y: number, z: number, r: number, alto: number, color: number, fase: number): void {
+function lengua(t: Taller, x: number, y: number, z: number, r: number, alto: number, color: number, fase: number): void {
   const g = pintar(new THREE.ConeGeometry(r, alto, 5, 2, true).translate(x, y + alto / 2, z), color), n = g.getAttribute('position').count;
   g.setAttribute('lengua', new THREE.BufferAttribute(new Float32Array(Array.from({ length: n }, () => [fase, y, alto]).flat()), 3));
   t.llamas.push(g);
@@ -468,9 +468,10 @@ export function carroConBuey(lona: THREE.Material): THREE.Group {
 /** El carro en el campo, en `t`, con su centro en `q` y mirando a `giro` (el buey delante): de pie con su buey y su lona, o volcado de lado,
  * con una rueda suelta, la lanza rota y la carga por el suelo. */
 export function carroEn(t: Taller, q: P, giro: number, escala: number, volcado: boolean): void {
-  const p = piezasDelCarro(volcado), y = t.h(q.x, q.y), m = new THREE.Matrix4().makeRotationY(Math.PI / 2 - giro).multiply(new THREE.Matrix4().makeScale(escala, escala, escala));
-  if (volcado) m.multiply(new THREE.Matrix4().makeTranslation(-0.2, 1.05, 0)).multiply(new THREE.Matrix4().makeRotationZ(Math.PI / 2 - 0.08));
-  m.setPosition(q.x, y - 0.05, q.y);
+  const p = piezasDelCarro(volcado), m = new THREE.Matrix4().makeTranslation(q.x, t.h(q.x, q.y) - 0.05, q.y).multiply(new THREE.Matrix4().makeRotationY(Math.PI / 2 - giro)).multiply(new THREE.Matrix4().makeScale(escala, escala, escala));
+  // de pie, centrado en su huella con el buey (va de -1,5 a 5,6 m); volcado, de lado y centrado de través
+  if (!volcado) m.multiply(new THREE.Matrix4().makeTranslation(0, 0, -2));
+  else m.multiply(new THREE.Matrix4().makeTranslation(1.1, 1.05, 0)).multiply(new THREE.Matrix4().makeRotationZ(Math.PI / 2 - 0.08));
   const lona = pintar(p.lona, volcado ? COLOR.lonaVieja : COLOR.lona);
   for (const g of [...p.madera, lona]) t.solido.push(g.applyMatrix4(m));
   const c = Math.cos(giro), s = Math.sin(giro), en = (u: number, v: number) => ({ x: q.x + u * c - v * s, y: q.y + u * s + v * c });
@@ -482,7 +483,7 @@ export function carroEn(t: Taller, q: P, giro: number, escala: number, volcado: 
   for (let i = 0; i < 4; i++) {
     const p2 = en(-1.4 + i * 0.9, -1.6 - (i % 2) * 0.6);
     if (i === 2) t.suelo(rollo(0.24, 0.7, 6), COLOR.barro, p2.x, p2.y, giro + 1, 0);
-    else t.suelo(cilindro(0.3, 0.24, 0.5, 6).rotateX(1.3), [COLOR.lona, COLOR.paja, COLOR.lonaVieja][i % 3]!, p2.x, p2.y + 0.2, giro + i, -0.25);
+    else t.suelo(cilindro(0.26, 0.22, 0.5, 6).rotateX(1.3), [COLOR.lona, COLOR.paja, COLOR.lonaVieja][i % 3]!, p2.x, p2.y, giro + i, 0.05);
   }
 }
 
@@ -622,9 +623,9 @@ export function roca(t: Taller, poligono: P[]): void {
   g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
   t.solido.push(g);
   // peñascos encima, cantos al pie
-  const dentro = ps.slice(pie.length + borde.length);
+  const dentro = ps.slice(pie.length + borde.length).filter((q) => Math.min(...borde.map((b) => Math.hypot(b.x - q.x, b.y - q.y))) > 4);
   for (let i = 0; i < Math.min(6, Math.floor(dentro.length / 12)); i++) {
-    const q = dentro[Math.floor(az(i, dentro.length, 35) * dentro.length)]!, r = 0.6 + 0.9 * az(q.x, q.y, 36);
+    const q = dentro[Math.floor(az(i, dentro.length, 35) * dentro.length)]!, r = 0.5 + 0.6 * az(q.x, q.y, 36);
     t.pon(canto(r * 1.3, r, r * 1.1, i), [COLOR.roca, COLOR.piedra][i % 2]!, q.x, t.h(q.x, q.y) + 0.3, q.y, az(q.x, q.y, 37) * 6);
   }
   pie.forEach((p, i) => { if (az(p.x, p.y, 38) < 0.3) t.suelo(canto(0.3, 0.22, 0.25, i), COLOR.piedraOscura, p.x, p.y, i, 0.05); });
@@ -666,9 +667,9 @@ export function barricada(t: Taller, a: P, b: P): void {
   for (let d = 0.4; d < l; d += 1.2) {
     const x = a.x + ux * d, y = a.y + uy * d, s = t.h(x, y);
     for (const lado of [-1, 1]) {
-      const pie = new THREE.Vector3(x - uy * lado * 0.9, s - 0.1, y + ux * lado * 0.9), punta = new THREE.Vector3(x + uy * lado * 0.7, s + 1.6, y - ux * lado * 0.7);
+      const pie = new THREE.Vector3(x - uy * lado * 0.9, s - 0.1, y + ux * lado * 0.9), punta = new THREE.Vector3(x + uy * lado * 0.25, s + 1.5, y - ux * lado * 0.25);
       t.pon(entre(cilindro(0.07, 0.06, 1, 5), pie, punta), COLOR.madera, 0, 0, 0);
-      t.pon(entre(cono(0.06, 1, 5), punta, punta.clone().add(punta.clone().sub(pie).normalize().multiplyScalar(0.35))), COLOR.estaca, 0, 0, 0);
+      t.pon(entre(cono(0.06, 1, 5), punta, punta.clone().add(punta.clone().sub(pie).normalize().multiplyScalar(0.3))), COLOR.estaca, 0, 0, 0);
     }
     t.sombra(x, y, 0.5, 1, giro, 0.25);
   }
