@@ -364,16 +364,20 @@ function asaltar(batalla: Batalla, libres: Bloque[], tareas: Map<Bloque, Tarea>)
   const q = batalla.pisos!, asedio = q.obra.asedio, aPie = () => libres.filter((x) => x.tropa.velocidad < VELOCIDAD_CABALLERIA);
   const tomar = (b: Bloque | undefined, t: Tarea = { radio: 0, asalto: true }) => b && (libres.splice(libres.indexOf(b), 1), tareas.set(b, t));
   const libre = (id: string | undefined) => libres.find((x) => x.id === id);
+  // a por una torre o un juego, a la carrera mientras no haya enemigos cerca
+  const tranquila = (b: Bloque) => !batalla.bloques.some((e) => e.lado !== b.lado && activo(e) && distancia(b, e) <= IA.formar);
+  const aCarrera = (b: Bloque) => void ('mover' in b.orden && (b.orden.correr = tranquila(b)));
   // las torres: la que empuja, a su sitio; la parada, la escuadra de a pie más cercana
   for (const t of batalla.torres ?? []) {
     if (t.estado === 'rota' || t.estado === 'arrimada') continue;
     const b = libre(t.estado === 'empujada' ? t.lleva : t.cogiendo);
     if (b) {
       tomar(b);
+      if (t.estado === 'parada') aCarrera(b);
       if (t.estado === 'empujada' && t.sitio === undefined) arrimarTorre(batalla, null, b.id, asedio.indexOf(mejorPor(asedio, (s) => mide(s, t))!));
     } else if (t.estado === 'parada' && !(t.cogiendo && !deIa(batalla, t.cogiendo)) && aPie().length > 1) {
       const c = mejorPor(aPie(), (x) => mide(x, t))!;
-      if (!empujarTorre(batalla, null, c.id, t.id)) tomar(c);
+      if (!empujarTorre(batalla, null, c.id, t.id, tranquila(c))) tomar(c);
     }
   }
   // las escalas: la que lleva, a su tramo (y, al llegar defendido, a otro mejor cerca, una vez); la tirada, la escuadra de a pie más cercana
@@ -382,6 +386,7 @@ function asaltar(batalla: Batalla, libres: Bloque[], tareas: Map<Bloque, Tarea>)
     const b = libre(e.estado === 'suelo' ? e.cogiendo : e.lleva);
     if (b) {
       tomar(b);
+      if (e.estado === 'suelo') aCarrera(b);
       const plan = planes.get(e);
       if (e.estado === 'llevada' && !e.sitio) {
         const p = elegirTramo(batalla, b, e);
@@ -393,7 +398,7 @@ function asaltar(batalla: Batalla, libres: Bloque[], tareas: Map<Bloque, Tarea>)
       }
     } else if (e.estado === 'suelo' && !(e.cogiendo && !deIa(batalla, e.cogiendo)) && aPie().length > 1) {
       const c = mejorPor(aPie(), (x) => mide(x, e))!;
-      if (!cogerEscala(batalla, null, c.id, e.id)) tomar(c);
+      if (!cogerEscala(batalla, null, c.id, e.id, tranquila(c))) tomar(c);
     }
   }
   // arriba: con defensores cerca, a por ellos; si no, al torreón de la puerta de fuera más cercana que no es suya
