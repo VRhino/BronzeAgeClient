@@ -18,7 +18,7 @@ export const MURO = ['', 'Empalizada', 'Muro de piedra', 'Muralla con adarve'];
 /** El anillo que se mira, de qué plaza. */
 let mirado: { plaza: string; id: string } | null = null;
 
-const enPie = (r: Recinto): number => (r.avance + 1) / Math.max(1, r.celdas.length);
+const enPie = (r: Recinto): number => r.avance / Math.max(1, r.celdas.length);
 export const cerrado = (r: Recinto): boolean => enPie(r) >= 1;
 /** La muralla que se puede levantar por primera vez en una plaza de ese nivel. */
 export const nivelDeMurallaCon = (nivelDePlaza: number): number => Number(Object.entries(reglas()?.nivelAsentamientoPorNivelDeRecinto ?? {}).find(([, n]) => n === nivelDePlaza)?.[0] ?? 0);
@@ -49,7 +49,7 @@ const porCiento = (bono: number): string => `+${Math.round((bono - 1) * 100)} %`
 
 /** La obra de un anillo: lo que va, el tramo de ahora o por qué está parada, y lo que cuesta cada tramo. */
 function obra(c: ContextoPlaza, x: ReglasMuralla, r: Recinto, parada: boolean): string {
-  const { asentamiento: a } = c, sube = r.mejorandoA !== undefined, nivel = r.mejorandoA ?? r.nivel, hechos = sube ? r.mejoradas ?? 0 : r.avance + 1, quedan = r.celdas.length - hechos;
+  const { asentamiento: a } = c, sube = r.mejorandoA !== undefined, nivel = r.mejorandoA ?? r.nivel, hechos = sube ? r.mejoradas ?? 0 : r.avance, quedan = r.celdas.length - hechos;
   const coste = costeDeTramo(x, nivel, sube), tramo = minutosPorTramo(a, x, nivel), clase = r.celdas[hechos]?.clase, veces = clase === 'puerta' ? x.factorPuerta : clase === 'torre' ? x.factorTorre : 1;
   const falta = faltan(a, Object.fromEntries(Object.entries(coste).map(([k, n]) => [k, n * veces])));
   const como = parada ? `<em>${falta.length ? `Falta ${falta.join(' y ')}.` : 'Lo que hay está en la reserva.'} Sigue sola en cuanto ${falta.length === 1 ? 'llegue' : 'lleguen'}.</em>` : `El próximo tramo, en ${cuentaAtras(r.siguienteCeldaEn)}. ${quedan > 1 ? `Quedan ${quedan}, ${duracion(quedan * tramo)} en total.` : 'Es el último.'}`;
@@ -90,7 +90,7 @@ export function cablearMuralla(c: ContextoPlaza): void {
   });
   alTocar(cuerpo, 'data-dejar-muro', async (recintoId, b) => {
     const r = a.recintos?.find((y) => y.id === recintoId);
-    if (await confirmar(`Se pierde todo lo levantado de este anillo${r ? `, ${cuantos(r.avance + 1, 'tramo')},` : ''} y no se devuelve nada.`, { titulo: '¿Abandonar la obra?', aceptar: 'Abandonarla', peligro: true })) await mandar(c, b, 'abandonarRecinto', { asentamientoId: a.id, recintoId });
+    if (await confirmar(`Se pierde todo lo levantado de este anillo${r ? `, ${cuantos(r.avance, 'tramo')},` : ''} y no se devuelve nada.`, { titulo: '¿Abandonar la obra?', aceptar: 'Abandonarla', peligro: true })) await mandar(c, b, 'abandonarRecinto', { asentamientoId: a.id, recintoId });
   });
 }
 

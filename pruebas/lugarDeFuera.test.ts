@@ -47,6 +47,10 @@ describe('lo que se lee', () => {
   test('el blasón dice qué es, de quién y si es de tu Facción', () => {
     const c = dentro(mina()), v = dentro(fuerte({ propia: false, enRuinas: true }));
     expect(texto(htmlBlasonDeFuera(c.proyeccion, c.lugar))).toMatch(/^I Mina de cobre De Micenas De tu Facción/);
+    for (const [nombre, dice] of [['Mina de cobre', 'I Mina de cobre De Micenas'], ['Opis', 'I Opis Mina de cobre de Micenas']] as const) {
+      const n = dentro(mina({ nombre }));
+      expect(texto(htmlBlasonDeFuera(n.proyeccion, n.lugar))).toContain(dice);
+    }
     expect(texto(htmlBlasonDeFuera(v.proyeccion, v.lugar))).toMatch(/En ruinas, de Micenas Estás de visita/);
   });
   test('la barra, lo guardado; de visita, nada', () => {

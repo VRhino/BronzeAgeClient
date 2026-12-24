@@ -175,7 +175,7 @@ describe('pausar el consumo', () => {
 
   test('la pausa se lee en el letrero de la Nutrición', () => {
     const a = plaza({ consumoPausado: ['carne', 'pan', 'queso'], nutricionPoblacion: 80, comida: COMIDA });
-    expect(textoPausados(a)).toBe('🥩 Carne, 🍞 Pan y 🧀 Queso');
+    expect(textoPausados(a)).toBe('Carne, Pan y Queso');
     expect(lineaDeNutricion(a)).toContain('Consumo pausado');
     expect(htmlBarraPlaza(a, e)).toContain('Consumo pausado');
     expect(lineaDeNutricion(plaza())).toBeNull();

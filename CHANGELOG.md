@@ -3,6 +3,15 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.114] — 2026-12-24 · Arreglos pequeños
+
+Novedades:
+- La ventana de la muralla y la del mantenimiento cuentan bien los tramos en pie: antes daban uno de más, y un anillo salía cerrado cuando aún le faltaba el último.
+- Al elegir dónde naces, el mapa se acerca y se aleja con dos dedos.
+- Si el servidor entra en mantenimiento durante una batalla, ahora ves el aviso.
+
+Cliente: `Recinto.avance` son las celdas levantadas (así lo manda el motor), no la última. `#servidor-reiniciando` se ve también con la batalla abierta. `nacerMapa` lleva los dedos como `mapaDeRutas`. El blasón de un pueblo sin nombre propio no repite su tipo, y salen los emojis de `textoPausados` y del hecho `sequito.repuesto`. Mismo motor.
+
 ## [0.271.113] — 2026-12-24 · Pueblos y avanzadas por dentro
 
 Novedades:

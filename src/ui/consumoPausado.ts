@@ -2,7 +2,7 @@
 // pierde el empuje que daba y nada lo sustituye. Lo pausan el Gobernador o el Tesorero, residentes y dentro, tocando su plato en La comida › La mesa.
 // Lo pausado llega en `Asentamiento.consumoPausado` y lo ve toda la Facción.
 import { bloqueDeDatos, type ProyeccionJugador } from '../apiCliente';
-import { RECURSO_ICONO, RECURSO_NOMBRE } from '../paletas';
+import { RECURSO_NOMBRE } from '../paletas';
 import type { Asentamiento } from '../tiposDominio';
 import { dentroDePlaza, resideEnPlaza, tieneCargoEnPlaza } from './cargosPlaza';
 
@@ -19,11 +19,10 @@ export const pausaConsumo = (p: ProyeccionJugador, a: Asentamiento): boolean =>
   !a.tomada && resideEnPlaza(p, a) && dentroDePlaza(p, a) && (tieneCargoEnPlaza(p, a, 'gobernador') || tieneCargoEnPlaza(p, a, 'tesorero'));
 
 const nombre = (r: string): string => RECURSO_NOMBRE[r] ?? r;
-const icono = (r: string): string => RECURSO_ICONO[r] ?? '📦';
 
-/** Lo pausado en una línea («🥩 Carne y 🍞 Pan»), o `''`. */
+/** Lo pausado en una línea («Carne y Pan»), o `''`. */
 export function textoPausados(a: Asentamiento): string {
-  const l = (a.consumoPausado ?? []).map((r) => `${icono(r)} ${nombre(r)}`);
+  const l = (a.consumoPausado ?? []).map(nombre);
   return l.length <= 1 ? l.join('') : `${l.slice(0, -1).join(', ')} y ${l[l.length - 1]}`;
 }
 
