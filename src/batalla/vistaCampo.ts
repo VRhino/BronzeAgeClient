@@ -7,8 +7,8 @@ import { colorDeCopa, especieDe, geometrias } from '../mundo3d/especies';
 import { azar } from '../mundo3d/ruido';
 import { colorDeMata, GEO as GEO_MATAS, TIPOS_DE_MATA } from '../mundo3d/matas';
 import { colorDelSuelo } from '../mundo3d/terreno';
-import { Agua, CORRIENTE } from '../mundo3d/agua';
-import { juntoAlMar, mojarOrilla, piedrasYJuncos } from './orillas';
+import { franjaDeOrilla, mallaDelAgua } from './agua';
+import { distanciaAlAgua, enElAgua, mojarOrilla, piedrasYJuncos, sinJunco } from './orillas';
 import { accionDe, POR_DEFECTO, type Tabla } from './teclas';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { COLORES } from '../mundo3d/maquetas';
@@ -306,6 +306,10 @@ export class Vista3D {
     this.arboles = terreno.arboles;
     this.arboles.visible = this.conArboles;
     this.grupo.add(terreno.grupo);
+    // la orilla mojada, por píxel (no en la visita: ella moja el suelo por vértice)
+    // (sobre el suelo de la ciudad, que va `0,03` ul por encima del terreno: `pintarPlaza`)
+    const franja = franjaDeOrilla(c, pueblo?.plaza ? 0.03 * CIUDAD3D.metrosPorUl + 0.05 : 0.08);
+    if (franja) this.grupo.add(franja);
     const relieve = pueblo?.planta ?? pueblo?.fuerte;
     if (relieve?.relieve) pintarRelieve(c, relieve, terreno.suelo);
     if (pueblo?.bandidos) pintarRelieve(c, pueblo.bandidos, terreno.suelo);
@@ -317,10 +321,11 @@ export class Vista3D {
     if (nDeco) {
       const material = new THREE.MeshLambertMaterial({ color: 0xffffff, vertexColors: true });
       const porTipo: number[][] = TIPOS_DE_MATA.map(() => []);
-      // (los juncos, tampoco en la playa del mar)
+      // (los juncos, tampoco en el mar ni en su playa; en el agua de la lámina, que va más fina que las zonas, solo piedras y juncos)
       for (let k = 0; k < nDeco; k++) {
         const x = c.decoracion[5 * k]!, z = c.decoracion[5 * k + 1]!, t = c.decoracion[5 * k + 2]!;
-        if (!construido(x, z) && !(t === JUNCO && juntoAlMar(c, x, z))) porTipo[t]!.push(k);
+        if (construido(x, z) || (t === JUNCO ? sinJunco(c, x, z) : t !== PIEDRA && enElAgua(c, x, z))) continue;
+        porTipo[t]!.push(k);
       }
       const mt = new THREE.Matrix4(), s = new THREE.Vector3(), qt = new THREE.Quaternion(), eu = new THREE.Euler(), p = new THREE.Vector3(), tono = new THREE.Color();
       porTipo.forEach((lista, t) => {
@@ -453,14 +458,19 @@ function pintarPlaza(c: Campo, f: NonNullable<Trazado['plaza']>, base: number): 
   calzada.actualizar(ciudad);
   alzarMalla(plano.malla, 'plaza', altura);
   alzarMalla(calzada.malla, 'plaza', altura);
-  // el suelo de la ciudad y sus calles, no sobre el agua: se ve el río o el mar (y, en la calle que lo cruza, su puente)
+  // el suelo de la ciudad y sus calles, no donde el agua lo cubre (unos 0,3 m): se ve el río o el mar (y, en la calle que lo cruza, su
+  // puente); donde cubre menos, el agua pasa por encima del suelo y la orilla sale por donde el suelo la corta
   const n = c.nAlturas, cg = Math.cos(f.giro), sg = Math.sin(f.giro);
-  const mojado = (x: number, z: number) => {
+  const verticeEn = (x: number, z: number) => {
     const i = Math.round((f.centro.x + (x * cg - z * sg) * k + c.lado / 2) / c.pasoAlturas), j = Math.round((f.centro.y + (x * sg + z * cg) * k + c.lado / 2) / c.pasoAlturas);
-    return i >= 0 && j >= 0 && i < n && j < n && !Number.isNaN(c.lamina[j * n + i]!);
+    return i >= 0 && j >= 0 && i < n && j < n ? j * n + i : -1;
   };
+  const mojado = (x: number, z: number) => { const v = verticeEn(x, z); return v >= 0 && c.lamina[v]! - c.alturas[v]! > 0.3; };
   sinAgua(plano.malla, mojado);
   sinAgua(calzada.malla, mojado);
+  // junto al agua, el suelo de la ciudad (a trozos grandes, que no siguen la orilla) baja bajo el terreno, que lleva la orilla mojada
+  const alAgua = distanciaAlAgua(c);
+  bajarJuntoAlAgua(plano.malla, (x, z) => { const v = verticeEn(x, z); return v >= 0 ? (0.5 / k) * (1 - Math.min(1, alAgua[v]! / 14)) : 0; });
   const llano = new THREE.Group();
   llano.add(plano.malla, calzada.malla);
   llano.position.y = 0.03;
@@ -516,6 +526,17 @@ function sinAgua(m: THREE.Mesh, mojado: (x: number, z: number) => boolean): void
   const indice = g.index ? Array.from(g.index.array) : Array.from({ length: p.count }, (_, i) => i), quedan: number[] = [];
   for (let t = 0; t + 2 < indice.length; t += 3) if (seco[indice[t]!] && seco[indice[t + 1]!] && seco[indice[t + 2]!]) quedan.push(indice[t]!, indice[t + 1]!, indice[t + 2]!);
   if (quedan.length < indice.length) g.setIndex(quedan);
+}
+
+/** Baja cada vértice de la malla `m` (del suelo de una ciudad) lo que diga `cuanto` (x, z en ul de la ciudad; en ul). */
+function bajarJuntoAlAgua(m: THREE.Mesh, cuanto: (x: number, z: number) => number): void {
+  const p = m.geometry.getAttribute('position') as THREE.BufferAttribute, v = new THREE.Vector3();
+  m.updateMatrix();
+  for (let i = 0; i < p.count; i++) {
+    v.fromBufferAttribute(p, i).applyMatrix4(m.matrix);
+    p.setY(i, p.getY(i) - cuanto(v.x, v.z));
+  }
+  p.needsUpdate = true;
 }
 
 /** Lleva al terreno una malla del suelo de una ciudad (la pintada, las calzadas), vértice a vértice, con `alturaEn` (x, z en ul de la ciudad):
@@ -832,16 +853,14 @@ const PIEDRA = TIPOS_DE_MATA.indexOf('piedra'), JUNCO = TIPOS_DE_MATA.indexOf('j
 
 /** La altura del mundo (m) de una altura del campo: la que miran el color del suelo y las especies (costa, colina, montaña). */
 const alturaDelMundo = (c: Campo, h: number) => c.alturaBase + h / c.zoomAltura;
-/** La orilla mojada de los ríos del mapa de mundo (`src/mundo3d/paisaje.ts`): su ancho en u y su color. */
-const ORILLA_MUNDO = 1.2;
+/** La tierra oscura junto al agua, como la de los ríos del mapa de mundo (`src/mundo3d/paisaje.ts`), pero de 20 m: la de allí, 1,2 u, son 90. */
+const ORILLA_TIERRA = 20;
 const COLOR_ORILLA = new THREE.Color(0x6b5d40);
 /** La bajada al vado: el color de la grava del vado del mapa de mundo (`paisaje.ts`), algo más oscura por pisada. */
 const COLOR_BAJADA = new THREE.Color(0xb8a57c);
 /** El lecho bajo el agua: grava clara donde hay poca y oscuro donde cubre. */
 const COLOR_GRAVA = new THREE.Color(0xc9b98f);
-/** Las olas del agua del mapa de mundo, en la batalla: cuántos metros son una u de sus olas (las más largas, unos 11 m), cuánto más se
- * marcan, y lo que corre un río (m/s). */
-const ESCALA_OLAS = 3, FUERZA_OLAS = 3;
+/** Lo que corre un río (m/s). */
 const CORRIENTE_CAMPO = 1.2;
 const COLOR_LECHO = new THREE.Color(0x6f6650);
 const suaveEntre = (a: number, b: number, x: number) => {
@@ -882,7 +901,7 @@ function etiqueta(texto: string, color: number, alto: number, en: THREE.Vector3)
 
 /** El suelo de `terrenoDelCampo` en las filas `desde`..`hasta` de las alturas: sus posiciones (`pos`) y sus colores (`col`). Al cambiar lo
  * construido en la vista de un asentamiento, solo las filas que cambian (`rehacerFilasDelSuelo`). */
-function pintarSuelo(c: Campo, pos: Float32Array, col: Float32Array, oscuro: number, desde: number, hasta: number): void {
+function pintarSuelo(c: Campo, pos: Float32Array, col: Float32Array, oscuro: number, desde: number, hasta: number, mojar: boolean): void {
   const L = c.lado, J = c.jugable, fuera = (x: number, z: number) => Math.abs(x) > J / 2 || Math.abs(z) > J / 2;
   // el suelo, con el color del mapa de mundo (`colorDelSuelo`): por la altura de verdad, la pendiente, el bosque y la fertilidad del sitio;
   // bajo el agua, el color del lecho
@@ -911,13 +930,13 @@ function pintarSuelo(c: Campo, pos: Float32Array, col: Float32Array, oscuro: num
         const pendiente = pendienteEn(i, j), w = aMundo(x, z);
         const bosque = Math.min(1, Math.max(0, celdaDeZonas(c, c.bosque, x, z)));
         color.setRGB(...colorDelSuelo(alturaDelMundo(c, c.alturas[k]!), pendiente, bosque, muestra(c.recorte.fertilidad, w.x, w.y), w.x, w.y));
-        // la tierra mojada junto al agua, como la orilla del río del mapa de mundo (1,2 u, oscura junto al agua y desvaída hacia fuera)
-        const dAgua = celdaDeZonas(c, c.aAgua, x, z), t = dAgua / (ORILLA_MUNDO * c.escala);
+        // la tierra oscura junto al agua, desvaída hacia fuera
+        const t = distanciaAlAgua(c)[k]! / ORILLA_TIERRA;
         if (zona !== ZONA.arena && t < 1) color.lerp(COLOR_ORILLA, 0.8 * (1 - suaveEntre(0.1, 1, t)));
         // la bajada al vado: tierra pisada, como el camino de grava del vado del mapa de mundo, desvaída hacia los lados y ladera arriba
         if (c.pisado[k]! > 0) color.lerp(COLOR_BAJADA, 0.75 * c.pisado[k]!);
       }
-      if (Number.isNaN(c.lamina[k]!)) mojarOrilla(c, k, x, z, color);
+      if (mojar && Number.isNaN(c.lamina[k]!)) mojarOrilla(c, k, x, z, color);
       if (fuera(x, z)) color.multiplyScalar(oscuro);
       col.set([color.r, color.g, color.b], k * 3);
     }
@@ -950,7 +969,7 @@ function normalesDelSuelo(c: Campo, pos: Float32Array, nor: Float32Array, desde:
  * colores y normales, y solo eso sube a la tarjeta. */
 export function rehacerFilasDelSuelo(suelo: THREE.Mesh, c: Campo, oscuro: number, desde: number, hasta: number): void {
   const g = suelo.geometry, n = c.nAlturas, [pos, col, nor] = (['position', 'color', 'normal'] as const).map((a) => g.getAttribute(a) as THREE.BufferAttribute);
-  pintarSuelo(c, pos!.array as Float32Array, col!.array as Float32Array, oscuro, desde, hasta);
+  pintarSuelo(c, pos!.array as Float32Array, col!.array as Float32Array, oscuro, desde, hasta, true);
   normalesDelSuelo(c, pos!.array as Float32Array, nor!.array as Float32Array, Math.max(0, desde - 1), Math.min(n - 1, hasta + 1));
   for (const at of [pos!, col!, nor!]) {
     at.clearUpdateRanges();
@@ -1033,7 +1052,8 @@ export function terrenoDelCampo(c: Campo, oscuro: number, material: THREE.Materi
   const L = c.lado, J = c.jugable, fuera = (x: number, z: number) => Math.abs(x) > J / 2 || Math.abs(z) > J / 2;
   const n = c.nAlturas, pos = new Float32Array(n * n * 3), col = new Float32Array(n * n * 3);
   const aMundo = (x: number, z: number) => ({ x: c.recorte.centro.x + x / c.escala, y: c.recorte.centro.y + z / c.escala });
-  if (pintar) pintarSuelo(c, pos, col, oscuro, 0, n - 1);
+  // (la batalla moja la orilla aparte, por píxel: `franjaDeOrilla`)
+  if (pintar) pintarSuelo(c, pos, col, oscuro, 0, n - 1, false);
   // fuera del área jugable (y de un margen), el suelo a trozos de 4 × 4 celdas: lo lejano no necesita tanto detalle
   const margen = J / 2 + 16, indices = indicesDelSuelo(n, bastoFuera ? 4 : 1, (i, j) => Math.abs(-L / 2 + i * c.pasoAlturas) <= margen && Math.abs(-L / 2 + j * c.pasoAlturas) <= margen);
   const geo = new THREE.BufferGeometry();
@@ -1045,51 +1065,9 @@ export function terrenoDelCampo(c: Campo, oscuro: number, material: THREE.Materi
   const suelo = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true })), grupo = new THREE.Group();
   grupo.add(suelo);
 
-  // el agua, a la resolución de las alturas (2 m): una lámina por vértice con agua (y su vecino en seco, que el suelo tapa, para que la orilla
-  // no salga en escalera), con el agua del mapa de mundo (`Agua`): olas, brillo del sol, cielo reflejado, espuma en la orilla y, en los ríos,
-  // las olas bajando con la corriente; espuma también en los rápidos
-  const lam = Float32Array.from(c.lamina);
-  for (let j = 0, k = 0; j < n; j++) {
-    for (let i = 0; i < n; i++, k++) {
-      if (!Number.isNaN(c.lamina[k]!)) continue;
-      for (const v of [i > 0 ? k - 1 : -1, i + 1 < n ? k + 1 : -1, j > 0 ? k - n : -1, j + 1 < n ? k + n : -1]) if (v >= 0 && !Number.isNaN(c.lamina[v]!)) { lam[k] = c.lamina[v]!; break; }
-    }
-  }
-  const aPos: number[] = [], aProf: number[] = [], aCorre: number[] = [], aRapido: number[] = [], aOscuro: number[] = [], aIdx: number[] = [], indice = new Int32Array(n * n).fill(-1);
-  const verticeDeAgua = (k: number): number => {
-    if (indice[k]! >= 0) return indice[k]!;
-    const i = k % n, j = (k - i) / n, x = -L / 2 + i * c.pasoAlturas, z = -L / 2 + j * c.pasoAlturas;
-    const en = (v: number) => (v >= 0 && v < n * n && !Number.isNaN(lam[v]!) ? lam[v]! : lam[k]!);
-    const gx = (en(i + 1 < n ? k + 1 : -1) - en(i > 0 ? k - 1 : -1)) / (2 * c.pasoAlturas), gz = (en(k + n) - en(k - n)) / (2 * c.pasoAlturas), caida = Math.hypot(gx, gz);
-    // la corriente baja por donde baja la lámina; el mar y los lagos, planos, quietos
-    const corre = caida > 1e-4 ? CORRIENTE_CAMPO / (CORRIENTE * ESCALA_OLAS * caida) : 0;
-    aPos.push(x, lam[k]! + 0.05, z);
-    aProf.push(Math.max(0, lam[k]! - c.alturas[k]!));
-    aCorre.push(-gx * corre, -gz * corre);
-    aRapido.push(suaveEntre(0.03, 0.15, caida));
-    aOscuro.push(fuera(x, z) ? 1.5 - 1.5 * oscuro : 0);
-    return (indice[k] = aPos.length / 3 - 1);
-  };
-  for (let j = 0; j < n - 1; j++) {
-    for (let i = 0; i < n - 1; i++) {
-      const a = j * n + i, b = a + 1, d = a + n, e = d + 1;
-      if ([a, b, d, e].some((v) => Number.isNaN(lam[v]!))) continue;
-      aIdx.push(verticeDeAgua(a), verticeDeAgua(d), verticeDeAgua(b), verticeDeAgua(b), verticeDeAgua(d), verticeDeAgua(e));
-    }
-  }
-  if (aIdx.length) {
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(aPos, 3));
-    g.setAttribute('profundidad', new THREE.Float32BufferAttribute(aProf, 1));
-    g.setAttribute('corriente', new THREE.Float32BufferAttribute(aCorre, 2));
-    g.setAttribute('rapido', new THREE.Float32BufferAttribute(aRapido, 1));
-    g.setAttribute('oscurece', new THREE.Float32BufferAttribute(aOscuro, 1));
-    g.setIndex(aIdx);
-    g.computeVertexNormals();
-    const agua = new Agua(undefined, ESCALA_OLAS, FUERZA_OLAS), lamina = new THREE.Mesh(g, agua.mar);
-    lamina.onBeforeRender = () => agua.actualizar(performance.now() / 1000);
-    grupo.add(lamina);
-  }
+  // el agua: su lámina hasta donde la corta el suelo, con el agua de la batalla (`agua.ts`)
+  const agua = mallaDelAgua(c, fuera, oscuro, CORRIENTE_CAMPO);
+  if (agua) grupo.add(agua);
 
   // los árboles, como en el mapa de mundo: la especie de cada sitio (`especieDe`: por la altura y el agua cercana), sus geometrías y el
   // color de su copa, a su tamaño de verdad (la copa de 0,5 u son 6 m)
