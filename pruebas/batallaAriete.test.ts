@@ -100,18 +100,32 @@ describe('el ariete', { timeout: 300_000 }, () => {
     }
   });
 
-  test('su tejado: los arqueros de lo alto del muro le dan a él y no a los que lo empujan', () => {
-    const b = fuerte([['milicia_lanceros', 20]], [['arqueros', 20]]), a = de(b, 'atacante'), x = de(b, 'defensor'), p = puertaDe(b, arieteDe(b)!);
-    apartar(b, [a, x]);
-    const t = aLaPuerta(b, a, p, 30);
-    // ya empujándolo, los arqueros, en lo alto del muro junto a la puerta
-    poner(x, dePuerta(p, -3), 2, Math.atan2(dePuerta(p, 1).y - p.hoja.y, dePuerta(p, 1).x - p.hoja.x));
-    // con su vida (la mitad de la de una torre), 20 arqueros lo rompen en ~30 s: 20 s, entero
-    correr(b, 20);
-    expect(x.piso).toBe(2);
+  /** El ariete a 30 m de la puerta principal, empujado por 20, con `escuadras` de 20 arqueros en lo alto del muro junto a ella, que le tiran
+   * desde que lo empujan. */
+  function bajoElMuro(escuadras: number) {
+    const b = fuerte([['milicia_lanceros', 20]], Array.from({ length: escuadras }, () => ['arqueros', 20] as [string, number])), a = de(b, 'atacante'), p = puertaDe(b, arieteDe(b)!);
+    const xs = b.bloques.filter((x) => x.lado === 'defensor');
+    apartar(b, [a, ...xs]);
+    const t = aLaPuerta(b, a, p, 30), fuera = Math.atan2(dePuerta(p, 1).y - p.hoja.y, dePuerta(p, 1).x - p.hoja.x);
+    xs.forEach((x, k) => poner(x, { x: dePuerta(p, -3).x + Math.cos(fuera + Math.PI / 2) * (k * 10 - 5), y: dePuerta(p, -3).y + Math.sin(fuera + Math.PI / 2) * (k * 10 - 5) }, 2, fuera));
+    return { b, a, p, t, xs };
+  }
+
+  test('su tejado: los arqueros de lo alto del muro le dan a él (al 30 %) y no a los que lo empujan; con una escuadra tirándole, rompe la puerta', () => {
+    const { b, a, p, t, xs } = bajoElMuro(1);
+    correr(b, 300, () => p.rota || t.estado === 'rota');
+    expect(xs[0]!.piso).toBe(2);
+    expect(p.rota).toBe(true);
     expect(t.estado).toBe('empujada');
+    expect(t.vida).toBeLessThan(ARIETE.vida);
     expect(a.soldados).toBe(20);
-    expect(t.vida).toBeLessThan(ARIETE.vida * 0.5);
+  });
+
+  test('con dos escuadras de arqueros tirándole, cae antes de romper la puerta', () => {
+    const { b, p, t } = bajoElMuro(2);
+    correr(b, 300, () => p.rota || t.estado === 'rota');
+    expect(t.estado).toBe('rota');
+    expect(p.rota).toBe(false);
   });
 
   test('roto se queda donde cayó, y la puerta deja de perder vida', () => {

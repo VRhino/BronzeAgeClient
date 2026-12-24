@@ -411,8 +411,9 @@ Cifras en `servidor-batalla/torres.ts` (`ARIETE`, por ajustar jugando); lo demá
   menos, más despacio (10, en 2 min). Rota, se abre, y el ariete deja de golpear.
 - **Su tejado.** De los tiros a los que lo empujan, se come los de frente (como la torre) y los de arriba: los de lo alto del muro y los que caen
   en arco. Los hombres de a pie del otro bando pegados a él le pegan `TORRE.golpe` por s, como a la torre.
-- **Romperlo.** `ARIETE.vida`, la mitad de la de una torre (13000): una escuadra de 20 arqueros tirándole lo rompe en unos 30 s, antes de que
-  rompa una puerta. Roto, se queda donde cayó, un montón de maderos, ruedas y pieles.
+- **Romperlo.** `ARIETE.vida`, la mitad de la de una torre (13000). Los tiros le hacen `ARIETE.tiros` (el 30 %) de su daño; los golpes, todo:
+  una escuadra de 20 arqueros tirándole desde el muro no lo para antes de que rompa la puerta; dos, sí. Roto, se queda donde cayó, un montón de
+  maderos, ruedas y pieles.
 - **La IA del atacante.** Contra la empalizada, una escuadra de a pie va a por él antes que a la empalizada (si le queda otra para ella); con muro
   de piedra, la que queda después del reparto del asalto (§11). Lo lleva a la puerta de fuera cerrada más cercana a él; con una de fuera ya
   rota o suya, lo suelta.

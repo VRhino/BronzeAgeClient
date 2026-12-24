@@ -14,7 +14,7 @@ import { pensarIa } from './ia';
 import { CATEGORIA, MODOS, TROPAS_DE_LANZA, type Reasigna, type Categoria, type EstadoBloque, type Hace, type Lado, type Modo, type Razon, type Rect } from './protocolo';
 import { blancoDe, blancosDe, cerca as cercanos, mismoPiso, taponar, vecinosDe, type Vecinos } from './pelea';
 import { CLASE, danarTorre, escalaDe, escalear, olvidarEscalas, olvidarTorres, puertear, torreDe, torrear, trepa, velocidadDeTorre, type Pisos, type Puerta } from './muro';
-import { subidaDeTorre, type Torre } from './torres';
+import { ARIETE, subidaDeTorre, type Torre } from './torres';
 import { ESCALA, type Escala } from './escalas';
 import { aCaja, celdasLibres, choca, despejado, libre, sacar, solidosDe, tope, type Solidos } from './solidos';
 
@@ -1757,7 +1757,7 @@ export function paso(batalla: Batalla, dt = REGLAS.paso): void {
     if (v.llega > batalla.t + dt) return true;
     const k = !v.hombre ? -1 : v.a.hombres ? v.a.hombres.indexOf(v.hombre as Hombre) : v.j < v.a.soldados ? v.j : -1;
     if (k >= 0 && enCampo(v.a)) dar(v.de, v.a, v.dano, k);
-    if (v.torre) danarTorre(batalla, v.torre, v.dano);
+    if (v.torre) danarTorre(batalla, v.torre, v.dano * (v.torre.ariete ? ARIETE.tiros : 1));
     // la andanada de jabalinas que le llega de frente, una vez por andanada: le rompe el escudo y le quita moral
     if (v.jabalina !== undefined && enCampo(v.a) && v.a.jabalinazo !== v.jabalina) {
       const j = REGLAS.jabalina;

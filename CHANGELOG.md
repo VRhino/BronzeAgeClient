@@ -7,10 +7,10 @@ commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend
 
 Novedades:
 - Nuevo: el ariete. En cada asedio con puertas, el atacante tiene uno delante de la puerta principal: una escuadra lo empuja hasta ella y la rompe en un minuto.
-- Su tejado de pieles protege a los que lo empujan de las flechas de la muralla y de las de frente; pero aguanta la mitad que una torre, y roto se queda en el campo hecho un montón de maderos.
+- Su tejado de pieles protege a los que lo empujan de las flechas de la muralla y de las de frente, y las flechas apenas le hacen daño: una escuadra de arqueros no lo para, dos sí. Roto, se queda en el campo hecho un montón de maderos.
 - El defensor le tira desde la muralla y, si tiene otra puerta, sale por ella a por los que lo empujan.
 
-Servidor: el ariete es una torre más (`Torre.ariete`, cifras en `ARIETE`, `torres.ts`); sale en `alzarMuro` frente a la puerta principal; `embestir` (`muro.ts`, orden `{arrimar:{puerta}}`) lo lleva a una puerta y `torrear` la golpea con él; los tiros de arriba y de frente se los come él (`disparar`, `reglas.ts`); y la IA lo lleva a la puerta (`embestidas`) y sale a por él por otra puerta (`salirAlAriete`, `ia.ts`). Cliente: su figura (`src/batalla/ariete.ts`), su tronco que se balancea al golpear, y el clic derecho en la puerta. Docs §13. Pruebas en `pruebas/batallaAriete.test.ts`.
+Servidor: el ariete es una torre más (`Torre.ariete`, cifras en `ARIETE`, `torres.ts`); sale en `alzarMuro` frente a la puerta principal; `embestir` (`muro.ts`, orden `{arrimar:{puerta}}`) lo lleva a una puerta y `torrear` la golpea con él; los tiros de arriba y de frente se los come él, al 30 % (`ARIETE.tiros`, `disparar`, `reglas.ts`); y la IA lo lleva a la puerta (`embestidas`) y sale a por él por otra puerta (`salirAlAriete`, `ia.ts`). Cliente: su figura (`src/batalla/ariete.ts`), su tronco que se balancea al golpear, y el clic derecho en la puerta. Docs §13. Pruebas en `pruebas/batallaAriete.test.ts`.
 
 ## [0.271.122] — 2026-12-24 · Torres en cuesta y batallas que abren antes
 
