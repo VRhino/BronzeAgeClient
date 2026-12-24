@@ -11,7 +11,7 @@ export interface ReglasOrden {
   recuperacionPorMinuto: number;
   /** De mejor a peor; cada uno empieza en su `desde`. */
   estados: { id: string; desde: number }[];
-  politicas: Record<string, number>;
+  decisiones: Record<string, number>;
   guarnicionMaximo?: number;
   /** Los campamentos de descontento: `tramos` de mejor a peor, cada uno desde su `desde` con su `tope` de vivos; y lo que pesa cada uno en el medidor (puntos, con signo). */
   descontento: { tramos: { desde: number; tope: number }[]; puntosPorCampamento: number; puntosMaximo: number };

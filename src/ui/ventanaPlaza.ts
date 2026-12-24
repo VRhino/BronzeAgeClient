@@ -25,7 +25,7 @@ export function motivoDePago(a: Asentamiento, coste: Record<string, number>): st
 
 /** Un coste, cada recurso con su dibujo; en rojo, lo que el almacén no cubre. Sin plaza (`null`), lo que no paga su almacén. */
 export const precio = (a: Asentamiento | null, coste: Record<string, number>, alto = 22): string =>
-  `<span class="vp-precio">${Object.entries(coste).map(([r, n]) => `<span${a && cuantoHay(a, r) < n ? ' class="no"' : ''}${letrero(RECURSO_NOMBRE[r] ?? r, a ? [`Hay ${miles(cuantoHay(a, r))}`] : [])}>${dibujoA(`r-${r}`, alto)}${miles(n)}</span>`).join('')}</span>`;
+  `<span class="vp-precio">${Object.entries(coste).map(([r, n]) => `<span${a && cuantoHay(a, r) < n ? ' class="no"' : ''}${letrero(RECURSO_NOMBRE[r] ?? r, a ? [`Hay ${miles(cuantoHay(a, r))}`] : [])}>${dibujoA(`r-${r}`, alto)}${cifra(n)}</span>`).join('')}</span>`;
 
 /** Con cuántos minutos por delante algo del almacén ya se acaba. */
 export const DURA_POCO_MIN = 360;

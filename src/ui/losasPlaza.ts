@@ -1,4 +1,5 @@
 // Las ventanas de barro de la plaza: su cabecera, sus lengüetas y lo que pinta cada parte. Su CSS, en `estilos/ventanas.css`.
+import { arrasados } from './arrasada';
 import { aperturaPara, grupoEnPlaza, puedeAbrirLaForja } from './armeria';
 import { cablearAbrirForja, cablearForja, htmlAbrirForja, htmlForja } from './armeriaForja';
 import { cablearTienda, htmlTienda } from './armeriaTienda';
@@ -24,7 +25,8 @@ import { dibujoA } from '../dibujos/dibujos';
 import { cablearMesa, cablearRaciones, htmlMesa, htmlRaciones } from './panelComida';
 import { cablearFundar, fundacionLista, htmlFundar } from './panelFundacionDePlaza';
 import { cablearGente, htmlGente } from './panelGente';
-import { cablearCargos, cablearPoliticas, htmlCargos, htmlPoliticas, htmlVecinos } from './panelGobierno';
+import { cablearDecisiones, decisionPorTomar, htmlDecisiones } from './panelDecisiones';
+import { cablearCargos, htmlCargos, htmlVecinos } from './panelGobierno';
 import { cablearGuarnicion, hayGuarnicion, htmlGuarnicion } from './panelGuarnicion';
 import { htmlMantenimiento } from './panelMantenimiento';
 import { cablearMuralla, hayMuralla, htmlMuralla } from './panelMuralla';
@@ -32,6 +34,7 @@ import { cablearConstruir, htmlConstruir } from './panelObras';
 import { cablearFiestas, cablearPasando, htmlFiestas, htmlPasando, htmlPorque } from './panelOrden';
 import { cablearTerritorio, htmlTerritorio } from './panelTerritorio';
 import { cablearPuerta, htmlPuerta } from './panelPuerta';
+import { cablearRehacer, htmlRehacer } from './panelRehacer';
 import { banda, cabecera, lenguetas } from './piezas';
 import { cablearReclutar, cablearTropaDeCampamento, htmlReclutar, htmlTropaDeCampamento } from './reclutar';
 import { pintar } from './repintado';
@@ -60,9 +63,11 @@ const PARTES_DE_TABERNA: Parte[] = [
 ];
 
 const LOSAS: Record<VentanaDeBarro, Losa> = {
-  construccion: { titulo: 'Construir', dibujo: 'construir', partes: [{ id: 'construir', nombre: 'Construir', pintar: htmlConstruir, cablear: cablearConstruir }] },
+  construccion: { titulo: 'Construir', dibujo: 'construir', partes: [
+    { id: 'rehacer', nombre: 'Rehacer', pintar: htmlRehacer, cablear: cablearRehacer, visible: (c) => arrasados(c.asentamiento).length > 0 }, { id: 'construir', nombre: 'Construir', pintar: htmlConstruir, cablear: cablearConstruir },
+  ] },
   gobierno: { titulo: 'Gobierno', dibujo: 'gobierno', partes: [
-    { id: 'cargos', nombre: 'Cargos', pintar: htmlCargos, cablear: cablearCargos }, { id: 'politicas', nombre: 'Políticas', pintar: htmlPoliticas, cablear: cablearPoliticas }, { id: 'vecinos', nombre: 'Vecinos', pintar: htmlVecinos },
+    { id: 'cargos', nombre: 'Cargos', pintar: htmlCargos, cablear: cablearCargos }, { id: 'decisiones', nombre: 'Decisiones', pintar: htmlDecisiones, cablear: cablearDecisiones, avisa: (c) => decisionPorTomar(c) > 0 }, { id: 'vecinos', nombre: 'Vecinos', pintar: htmlVecinos },
   ] },
   defensa: { titulo: 'Defensa', dibujo: 'defensa', partes: [
     { id: 'muralla', nombre: 'Muralla', pintar: htmlMuralla, cablear: cablearMuralla, visible: hayMuralla }, { id: 'guarnicion', nombre: 'Guarnición', pintar: htmlGuarnicion, cablear: cablearGuarnicion, visible: hayGuarnicion }, { id: 'puerta', nombre: 'Puerta', pintar: htmlPuerta, cablear: cablearPuerta },

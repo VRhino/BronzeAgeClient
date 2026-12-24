@@ -57,8 +57,9 @@ describe('la flota con el Albergue', () => {
     expect(cupoDeFlota(3, 3)).toEqual({ caravanas: 18, carros: 40 });
   });
 
-  test('la «Ampliación de Flota» suma una caravana más; sin Mercado no hay cupo', () => {
-    expect(cupoDeFlota(2, 1, 1)).toEqual({ caravanas: 8, carros: 14 });
+  test('la decisión «Flota» da la mitad más de caravanas y carros; sin Mercado no hay cupo', () => {
+    expect(cupoDeFlota(1, 0, 1.5)).toEqual({ caravanas: 3, carros: 5 });
+    expect(cupoDeFlota(2, 2, 1.5)).toEqual({ caravanas: 15, carros: 29 });
     expect(cupoDeFlota(0, 3)).toBeNull();
   });
 });

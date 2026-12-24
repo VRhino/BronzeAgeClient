@@ -203,6 +203,8 @@ body:has(.mundo-screen.con-ventana) .chat-raiz { display: none; }
 .mu-guardia > span { display: flex; align-items: flex-end; gap: 5px; }
 .mu-guardia small { font-size: 12.5px; line-height: 1.25; }
 .mu-guardia small b { display: block; font: 700 15px/1.2 var(--fuente-titulo); }
+.mu-decisiones { display: grid; grid-template-columns: repeat(auto-fit, minmax(74px, 1fr)); gap: 4px; text-align: center; }
+.mu-decisiones small { display: block; font-size: 12px; line-height: 1.2; }
 .mu-botin { padding: 9px 8px; text-align: center; background: var(--barro-claro); box-shadow: inset 0 0 0 1px #8a5a3466; }
 .mu-botin > b { display: block; margin-bottom: 5px; font: 700 13px var(--fuente-titulo); }
 .mu-botin .recursos + .recursos { margin-left: 12px; }

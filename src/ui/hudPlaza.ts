@@ -16,7 +16,7 @@ import { lineaDeNutricion } from './consumoPausado';
 import { NOMBRE_ESTADO, coberturaDeMortalidad, htmlCuenco, lineasDeEstado } from './raciones';
 import { entregaDeObra, obraDeFuera } from './pueblos';
 import { gravedadDeOrden, htmlPlacaOrden, reglas } from './ordenPublico';
-import { htmlGravedad } from './incidentes';
+import { htmlGravedad, textoDeRuina } from './incidentes';
 import { romano } from './ventanaHeroeAjeno';
 
 type Escapar = (valor: string) => string;
@@ -261,8 +261,8 @@ export interface BlasonHud {
   capital: 'si' | 'puede' | null;
   /** Si está abierta la carta de tu base, que sale con la casa y con la corona. */
   abierto: boolean;
-  /** El medallón abre la subida de nivel (plaza de tu Facción); `listo`, se puede pedir ya y brilla. */
-  ascenso: 'listo' | 'abrir' | null;
+  /** El medallón abre la subida de nivel (plaza de tu Facción); `listo`, se puede pedir ya y brilla; `baja`, la arrasaron y perdió nivel. */
+  ascenso: 'listo' | 'baja' | 'abrir' | null;
   /** La línea de la población, bajo la Facción; `null` si no llega (plaza ajena). */
   poblacion: PoblacionBlason | null;
   /** Los iconos de los efectos (`htmlEfectosIconos`), bajo la población; si no caben, `recortarEfectos`. */
@@ -310,9 +310,9 @@ export function htmlBlasonHud(b: BlasonHud, esc: Escapar): string {
   const marcas = (b.residencia === null ? '' : marca('hogar', b.residencia === 'dentro', b.residencia === 'dentro' ? 'Resides aquí: es tu base' : 'No resides aquí'))
     + (b.capital === null ? '' : marca('corona', b.capital === 'si', b.capital === 'si' ? 'Capital de la Facción' : 'No es la capital: como Rey, puedes designarla'));
   const nivel = romano(b.nivel);
-  const subida = b.ascenso === 'listo' ? `Ya puede subir a nivel ${romano(b.nivel + 1)}: toca para verlo.` : 'Toca para ver qué pide subir de nivel.';
+  const subida = b.ascenso === 'listo' ? `Ya puede subir a nivel ${romano(b.nivel + 1)}: toca para verlo.` : b.ascenso === 'baja' ? `La arrasaron y perdió nivel. Toca para ver qué pide volver al ${romano(b.nivel + 1)}.` : 'Toca para ver qué pide subir de nivel.';
   const medallon = b.ascenso
-    ? `<button type="button" class="pz-nivel${b.ascenso === 'listo' ? ' listo' : ''}" data-ascenso${letrero(`Nivel ${nivel}`, [subida])} aria-label="Nivel ${b.nivel}. ${subida}">${nivel}</button>`
+    ? `<button type="button" class="pz-nivel ${b.ascenso}" data-ascenso${letrero(`Nivel ${nivel}`, [subida])} aria-label="Nivel ${b.nivel}. ${subida}">${nivel}</button>`
     : `<span class="pz-nivel" title="Plaza de nivel ${b.nivel}">${nivel}</span>`;
   const rinde = b.nivelActual !== undefined && b.nivelActual !== b.nivel
     ? `<button type="button" class="pz-rinde" data-rinde-como title="Por el mantenimiento, funciona como una plaza de nivel ${b.nivelActual}: toca para ver por qué">Rinde como nivel ${romano(b.nivelActual)}<b aria-hidden="true">?</b></button>` : '';
@@ -341,12 +341,12 @@ export function cablearBlasonHud(el: HTMLElement, x: AccionesBlason): void {
 
 // ---------------------------------------------------------------- las cintas de peligro y las obras
 
-/** La cinta de la plaza tomada: cómo se retoma, cuándo baja de nivel y los habitantes por debajo de los cuales ya no muere nadie (esto, solo a su Facción). */
+/** La cinta de la plaza tomada: cómo se retoma, cuándo cae en ruinas, cuándo baja de nivel y los habitantes por debajo de los cuales ya no muere nadie (esto, solo a su Facción). */
 function htmlTomada(a: Asentamiento, tomada: NonNullable<Asentamiento['tomada']>): string {
   const nivel = a.nivelActual ?? tomada.nivel;
   const baja = tomada.proximoDeterioro !== undefined && nivel > 1;
   const fuerza = reglas()?.rebeldes?.poderDePlazaPorNivel;
-  return `<span class="fr-levanta" data-tomada>${dibujo('levanta')}<span><strong>Tomada por los rebeldes</strong>Se retoma desde fuera${fuerza !== undefined ? ` (los rebeldes pesan ${fuerza * tomada.nivel})` : ''}</span>`
+  return `<span class="fr-levanta" data-tomada>${dibujo('levanta')}<span><strong>Tomada por los rebeldes</strong>Se retoma desde fuera${fuerza !== undefined ? ` (los rebeldes pesan ${fuerza * tomada.nivel})` : ''}${tomada.ruinaEn === undefined ? '' : `<br>${textoDeRuina(tomada.ruinaEn)}`}</span>`
     + `<span>${baja ? `<strong title="Cuándo pierde el siguiente nivel">${romano(nivel)} → ${romano(nivel - 1)} en ${cuentaAtras(tomada.proximoDeterioro)}</strong>` : ''}`
     + `${tomada.poblacionMinima !== undefined ? `<span title="Por debajo de esta población ya no muere nadie de hambre">No baja de ${tomada.poblacionMinima} almas</span>` : ''}</span></span>`;
 }

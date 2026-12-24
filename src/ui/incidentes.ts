@@ -6,7 +6,7 @@ import type { AvanzadaDeMapa, BatallaVisible, PuebloDeMapa } from '../tiposDomin
 import { columnaALaPuerta, miColumna } from './ejercitos';
 import { reglas } from './ordenPublico';
 import { rasgo } from './fichaMundo';
-import { cuentaAtras } from './juegoVisual';
+import { ahora, cuentaAtras } from './juegoVisual';
 import { segundosParaEntrar } from './saqueo';
 
 /** Qué es la estructura que sufre el incidente (el pueblo extractor, la aldea o la atalaya). */
@@ -74,9 +74,12 @@ export function motivoSinRetomar(p: ProyeccionJugador, a: { id: string; faccionI
   return columna?.tipo === 'personal' || columna?.escuadronIds.length === 0 ? 'Retomarla es cosa de un ejército con soldados: tu columna sola no basta.' : '';
 }
 
+/** Cuándo cae en ruinas una plaza tomada; con la hora ya pasada, la batalla que hay en ella lo retrasa. */
+export const textoDeRuina = (en: number): string => (en > ahora() ? `Cae en ruinas en ${cuentaAtras(en)}` : 'Cae en ruinas al acabar la batalla');
+
 /** Lo de los rebeldes en la carta de una plaza: tomada, o con un levantamiento convocado (con su hora, si la ves); vacío si no hay nada. */
-export function rasgoDeRebeldes(a: { tomada?: unknown; levantamiento?: { batallaEn?: number } }): string {
-  if (a.tomada) return rasgo('levanta', 'Tomada por los rebeldes');
+export function rasgoDeRebeldes(a: { tomada?: { ruinaEn?: number }; levantamiento?: { batallaEn?: number } }): string {
+  if (a.tomada) return rasgo('levanta', `Tomada por los rebeldes${a.tomada.ruinaEn === undefined ? '' : `. ${textoDeRuina(a.tomada.ruinaEn)}`}`);
   if (!a.levantamiento) return '';
   const en = cuentaAtras(a.levantamiento.batallaEn);
   return rasgo('levanta', `Levantamiento ${en ? `en ${en}` : 'convocado'}`);

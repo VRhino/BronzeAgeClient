@@ -84,8 +84,11 @@ import { cablearOrden, dibujoDeBandidos, escudoDe, htmlFicha, lejania, nombreDeB
 import { cablearPanelEjercito, columnaALaPuerta, ejercitosDeLaFaccion, htmlPanelEjercito } from './ui/ejercitos';
 import { invalidar, olvidarEdicion, pintar, vaciar } from './ui/repintado';
 import { cablearGuarnicion, htmlGuarnicion } from './ui/panelGuarnicion';
-import { htmlInformeDePlaza, nombreDeFaccion } from './ui/interaccionAjena';
+import { htmlDecisionesAjenas, htmlInformeDePlaza, nombreDeFaccion } from './ui/interaccionAjena';
+import { cintaDeDecision, decisionPorTomar } from './ui/panelDecisiones';
 import { cablearObras, minutosDeObra } from './ui/panelObras';
+import { cintaDeArrasada } from './ui/panelRehacer';
+import { nivelPerdido } from './ui/arrasada';
 import { esDeBarro, pintarLosa, pintarLosaDeCampamento, pintarLosaDeFuera } from './ui/losasPlaza';
 import { alTocar, mandar } from './ui/ventanaPlaza';
 import { quitarMapa } from './ui/mapaDeRutas';
@@ -519,13 +522,14 @@ interface AsentamientoEnMapa {
   levantamiento?: AsentamientoAvistado['levantamiento'];
   arrasadaHasta?: number;
   reconquista?: AsentamientoAvistado['reconquista'];
+  decisiones?: string[];
 }
 
 /** Los asentamientos que hay en la proyección con posición en el mapa: los avistados (en vivo) y los
  * recordados (última foto). Los propios llegan por una de esas dos listas cuando no se está dentro. */
 function asentamientosDelMapa(proyeccion: ProyeccionJugador): AsentamientoEnMapa[] {
   return [
-    ...proyeccion.asentamientosAvistados.map((a) => ({ id: a.id, nombre: a.nombre, faccionId: a.faccionId, nivel: a.nivel, posicion: a.posicion, recordado: null, tieneMuralla: a.tieneMuralla, mercadoActivo: a.mercadoActivo, armeriaActiva: a.armeriaActiva, protegidaHasta: a.protegidaHasta, fundadoEn: a.fundadoEn, tomada: a.tomada, levantamiento: a.levantamiento, arrasadaHasta: a.arrasadaHasta, reconquista: a.reconquista })),
+    ...proyeccion.asentamientosAvistados.map((a) => ({ id: a.id, nombre: a.nombre, faccionId: a.faccionId, nivel: a.nivel, posicion: a.posicion, recordado: null, tieneMuralla: a.tieneMuralla, mercadoActivo: a.mercadoActivo, armeriaActiva: a.armeriaActiva, protegidaHasta: a.protegidaHasta, fundadoEn: a.fundadoEn, tomada: a.tomada, levantamiento: a.levantamiento, arrasadaHasta: a.arrasadaHasta, reconquista: a.reconquista, decisiones: a.decisiones })),
     ...proyeccion.asentamientosConocidos.map((a) => ({ id: a.asentamientoId, nombre: a.nombre, faccionId: a.faccionId, nivel: a.nivel, posicion: a.posicion, recordado: a.conocidoEn })),
   ];
 }
@@ -707,7 +711,7 @@ const FICHA_PLAZA: FichaMapaExtra = {
       dice: [`Nivel ${a.nivel}, de ${escaparHtml(nombreDeFaccion(p, a.faccionId))}.`, lejania(p, a.posicion), !viva && `Como la viste hace ${textoEnTiempoReal(p.instante - a.recordado!)}.`],
       cuerpo: `${viva ? rasgos(
         a.tieneMuralla !== undefined && rasgo('e-muralla', a.tieneMuralla ? 'Con muralla' : 'Sin muralla', [], a.tieneMuralla), a.mercadoActivo !== undefined && rasgo('mercado', a.mercadoActivo ? 'Con mercado' : 'Sin mercado', [], a.mercadoActivo),
-        a.armeriaActiva === true && rasgo('armeria', 'Con Armería', ['Tienda y forja.']), rasgoDeProteccion(a, p.instante, renderSeleccionMapa), rasgoDeRebeldes(a)) : ''}${htmlCercosDeCiudad(p, a)}${propia ? '' : htmlInformeDePlaza(p, a.id)}`,
+        a.armeriaActiva === true && rasgo('armeria', 'Con Armería', ['Tienda y forja.']), rasgoDeProteccion(a, p.instante, renderSeleccionMapa), rasgoDeRebeldes(a)) : ''}${htmlCercosDeCiudad(p, a)}${propia ? '' : `${htmlInformeDePlaza(p, a.id)}${htmlDecisionesAjenas(p, a)}`}`,
       lugar: a.posicion, acciones: puertaDePlaza(p, a).acciones,
       motivo: !conEjercito ? '' : !propia && !faccionAmiga(p, a.faccionId) ? 'Un ejército solo entra en una plaza de su Facción o de una aliada.' : soyLider ? '' : 'Solo el Líder hace entrar al ejército.',
     });
@@ -1865,7 +1869,7 @@ const RIEL: { id: VentanaPlaza; titulo: string; corto?: string; dibujo: string; 
 /** La ventana que abre «Entrar» en la carta de cada edificio en pie, y por qué parte. */
 const VENTANA_DE_EDIFICIO: Record<string, [VentanaPlaza, string?]> = {
   barracon: ['reclutamiento'], galeriaDeTiro: ['reclutamiento'], caballerizas: ['reclutamiento'], taberna: ['taberna'], mercado: ['mercado'], albergueCaravanas: ['mercado', 'caravanas'],
-  armeria: ['armeria'], centroUrbano: ['gobierno'], salaConsejo: ['gobierno', 'politicas'],
+  armeria: ['armeria'], centroUrbano: ['gobierno'], salaConsejo: ['gobierno', 'decisiones'],
 };
 function ventanaDeEdificio(e: Edificio): (() => void) | null {
   const p = estadoCliente.proyeccionUltima, a = p?.asentamientos[0], x = e.estado === 'activo' ? VENTANA_DE_EDIFICIO[e.tipo] : undefined;
@@ -1939,11 +1943,12 @@ function renderPanelEdificios(): void {
   pintarBlasones(p, a);
   const ocupacion = document.querySelector<HTMLElement>('.asent-ocupacion');
   if (ocupacion) {
-    const html = `${ventanaPlaza === 'cerco' ? '' : htmlCintaDeCerco(p, a.id)}${htmlOcupacion(a)}`;
+    const c = contextoPlaza(p, a, ocupacion), html = `${ventanaPlaza === 'cerco' ? '' : htmlCintaDeCerco(p, a.id)}${htmlOcupacion(a)}${ventanaPlaza || ajena ? '' : cintaDeArrasada(c) + cintaDeDecision(c)}`;
     ocupacion.hidden = !html;
     pintar(ocupacion, html, () => {
       ocupacion.querySelector('[data-ver-orden]')?.addEventListener('click', () => irAVentana('orden', 'pasando'));
       ocupacion.querySelector('[data-ver-cerco]')?.addEventListener('click', () => abrirVentanaPlaza('cerco'));
+      alTocar(ocupacion, 'data-cinta-ir', (donde) => irAVentana(...(donde.split(':') as [VentanaPlaza, string])));
     }, 'ocupacion');
   }
   const cargo = cargoConstructor(a, p.heroeId);
@@ -1961,7 +1966,7 @@ function renderPanelEdificios(): void {
     // sin sitio para más gente, Construcción lleva el «!» (Víctor, 2026-11-07): hace falta una Vivienda
     const insignia = v.id === 'construccion' && faltaVivienda(a) ? '<b class="asent-aviso-atencion" title="No cabe más gente: hace falta una Vivienda">!</b>'
       : v.id === 'construccion' && enMarcha ? `<b class="pz-cuenta">${enMarcha}</b>`
-      : v.id === 'cerco' ? '<b class="pz-cuenta">!</b>'
+      : v.id === 'cerco' || (v.id === 'gobierno' && decisionPorTomar({ proyeccion: p, asentamiento: a })) ? '<b class="pz-cuenta">!</b>'
       : v.id === 'mercenarios' && mercenariosQuePidenAtencion(p, a) ? `<b class="pz-cuenta" title="Contratos a punto de vencer o por valorar">${mercenariosQuePidenAtencion(p, a)}</b>` : '';
     const apagada = !ventanaUsable(v.id, a);
     return `<button type="button" data-ventana-plaza="${v.id}" title="${apagada ? 'Tomada: no se puede usar' : v.titulo}" aria-label="${v.titulo}" aria-pressed="${v.id === ventanaPlaza}"${apagada ? ' aria-disabled="true"' : ''}>${dibujo(v.dibujo, v.id === 'cerco' ? faccionColor(cercosDe(p, a.id)[0]!.atacanteId, p.facciones) : '')}<span>${v.corto ?? v.titulo}</span>${apagada ? dibujo('candado') : insignia}</button>`;
@@ -2137,7 +2142,7 @@ function pintarBlasones(p: ProyeccionJugador, a: Asentamiento): void {
       capital: corona,
       abierto: ventanaPlaza === 'base',
       // titila con su «!» solo para quien puede pedir la subida, el Gobernador; los demás de la Facción ven el medallón quieto
-      ascenso: propia ? (a.cargos?.gobernadorId === p.heroeId && ascensoPosible(p, a, renderPanelEdificios) ? 'listo' : 'abrir') : null,
+      ascenso: propia ? (a.cargos?.gobernadorId === p.heroeId && ascensoPosible(p, a, renderPanelEdificios) ? 'listo' : nivelPerdido(a) ? 'baja' : 'abrir') : null,
       poblacion: poblacionDelBlason(a, renderPanelEdificios),
       efectos: htmlEfectosIconos(a, escaparHtml),
     };

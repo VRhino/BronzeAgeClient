@@ -14,7 +14,7 @@ import { colgado, cumplido, precioColgado, puesto, SENTIDOS } from './mercadoPue
 import { acto, escapar, letrero } from './piezas';
 import { aLaPuerta, distanciaAlBorde } from './puerta';
 import { cablearReglas, htmlRegla, vivo, type Regla } from './regla';
-import { factorDePoliticas } from './tipsPlaza';
+import { factorDeDecisiones } from './decisiones';
 import { alTocar, FLECHA, mandar, nombreDeRecurso, reloj, type Pintado } from './ventanaPlaza';
 
 /** La orden elegida y cuánto de ella; `con`, la de compra que la paga, y sin ella, con oro. */
@@ -33,7 +33,7 @@ function motivoSinMostrador(p: ProyeccionJugador, plazaId: string): string {
 }
 
 // shortcut: de una plaza ajena no se ven sus políticas y la comisión de fuera va sin su factor; si llegan, multiplicarla por su `factorComisionExterna`.
-const tasaDe = (p: ProyeccionJugador, a: Asentamiento): number => tasaDelMostrador(a.faccionId === p.faccionId, factorDePoliticas(a, 'factorComisionExterna'));
+const tasaDe = (p: ProyeccionJugador, a: Asentamiento): number => tasaDelMostrador(a.faccionId === p.faccionId, factorDeDecisiones(a, 'factorComisionExterna'));
 
 const quedan = (o: OrdenMercado): number => o.cantidad - o.cantidadCumplida;
 /** Las órdenes que casan con esta para no usar oro: al comprar, lo que la plaza quiere y llevas; al vender, lo que vende. */

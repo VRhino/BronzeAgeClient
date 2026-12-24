@@ -35,7 +35,9 @@ const MENSAJES: Record<string, string> = {
   'relacion.propuesta_caducada': 'La propuesta caducó.',
   'diplomacia.invalida': 'La diplomacia no admite esa acción ahora.',
   'diplomacia.relacion_no_indicada': 'Falta indicar la relación.',
-  'politica.invalida': 'Esa política no se puede adoptar ahora.',
+  'decision.desconocida': 'Esa decisión no existe.',
+  'decision.nivel_no_alcanzado': 'La ciudad aún no ha llegado a ese nivel.',
+  'decision.ya_tomada': 'La decisión de ese nivel ya está tomada.',
   // Héroe y campamento
   'heroe.invalido': 'El héroe no puede hacer eso (no cabe en el Liderazgo o el cupo, falta algo, o el nombre está vacío).',
   'heroe.ya_existe': 'Ya tienes un héroe en esta partida.',

@@ -107,12 +107,12 @@ Los cinco siguientes no llevan `heroeId`: el actor es su propio héroe. Los mand
 - [x] `dejarFaccion` — `{}` · Facción › Reino, al pie (`ui/faccionReino.ts`)
 - [x] `cambiarResidencia` — `destinoId`, `heroeId` (nuevo 2026-09-08, Doc 2.5) · atómico: deja la residencia actual (libera vivienda, vacía cargos locales viejos) + toma una nueva en otra plaza de tu Facción con hueco y permiso; tu campamento se muda contigo y tu guarnición se suelta (2026-09-14). Prerrequisito de consolidar una conquista · botón «Hacer de esta plaza mi base» en la barra de la plaza (solo en una plaza de tu Facción donde no resides)
 
-### Cargos y políticas
+### Cargos y decisiones
 
 - [x] `asignarRey` — `{ faccionId, heroeId }` · Facción › Gente › Ceder el trono (`ui/faccionGente.ts`)
 - [x] `asignarEmbajador` — `{ faccionId, heroeId }` · Facción › Gente, en la silla del Embajador o en la ficha del ciudadano (`ui/faccionGente.ts`)
 - [x] `asignarCargoLocal` — `asentamientoId`, `cargo`, `heroeId` · Gobierno › Cargos (`ui/panelGobierno.ts`; el Rey nombra Gobernador; el Gobernador, el resto) y Facción › Ciudades, donde el Rey nombra Gobernador de cualquiera (`ui/faccionCiudades.ts`)
-- [x] `activarPolitica` — `asentamientoId`, `cargo`, `politicaId` · Gobierno › Políticas (cada cargo, las de su lista; el Gobernador, todas)
+- [x] `elegirDecision` — `asentamientoId`, `decisionId` · Gobierno › Decisiones (el Gobernador, desde dentro y con su base en la ciudad; una por nivel y para siempre)
 
 ### Construcción y gestión local
 

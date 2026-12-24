@@ -254,34 +254,6 @@ describe('el Reino', () => {
   });
 });
 
-describe('Tablón', () => {
-  const m = (id: string, tipo: string, estado: string, extra: object = {}) => ({ definicion: { id, tipo, duracion: 'diaria', titulo: id, texto: 'Hazlo', explicacion: '', limiteSemanal: 0, recompensas: [] }, estado, hasta: 1e9, aceptadasSemana: 0, aceptaciones: [], aportes: {}, condiciones: [], ...extra });
-  const tablon = { misiones: [m('Sola', 'individual', 'activa'), m('Juntos', 'grupal', 'cumplida')], renovacionDiaria: 1e6, renovacionSemanal: 1e7, catalogo: [m('Sola', 'individual', '').definicion, m('Juntos', 'grupal', '').definicion], conEleccion: false, diariasIds: ['Sola'], semanalesIds: [], elegidasDiariasIds: [], elegidasSemanalesIds: [] };
-
-  test('cada uno acepta las suyas; lo de todos lo cobra el Rey', async () => {
-    elegirEnFaccion('tablon');
-    const v = ventana(proy({ mia: { tablon } }));
-    await v.toca('data-tablon-acepta', 'Sola');
-    await v.toca('data-tablon-cobra', 'Juntos');
-    expect(v.ejecutar.mock.calls).toEqual([['aceptarMision', { duenoId: 'f-1', misionId: 'Sola' }], ['reclamarRecompensa', { duenoId: 'f-1', misionId: 'Juntos' }]]);
-    const otro = ventana(proy({ mia: { ...comoOtro, tablon } }));
-    expect(otro.ve()).not.toContain('data-tablon-cobra');
-    expect(otro.lee()).toContain('La cobra el Rey');
-    expect(otro.ve()).not.toContain('data-tablon-elige');
-  });
-
-  test('el Rey elige las de la semana que viene a partir de las que iban a salir', async () => {
-    elegirEnFaccion('tablon');
-    const v = ventana(proy({ mia: { tablon } }));
-    await v.toca('data-tablon-elige', 'si');
-    await v.toca('data-tablon-marca', 'diaria:Juntos');
-    await v.toca('data-tablon-marca', 'diaria:Sola');
-    await v.toca('data-tablon-elige', 'guarda');
-    expect(v.ejecutar.mock.calls).toEqual([['elegirTablon', { duenoId: 'f-1', diariasIds: ['Juntos'], semanalesIds: [] }]]);
-    expect(v.ve()).toContain('data-tablon-elige="si"');
-  });
-});
-
 describe('Saber: si cumplís lo que os toca', () => {
   const edificio = (tipo: string, nivelInterno = 1, estado = 'activo') => ({ id: tipo, tipo, nivelInterno, estado, posicion: { x: 0, y: 0 } });
   const p = proy({ tecnologia: { capitalId: 'as-1' }, plazasPropias: [ciudad('as-1', 'Tirinto', { edificios: [edificio('mercado', 2), edificio('fundicion', 1, 'en_construccion')], almacen: { cobre: { cantidad: 3, capacidad: 9 } } }), ciudad('as-2', 'Pilos', { nivel: 3 })] });

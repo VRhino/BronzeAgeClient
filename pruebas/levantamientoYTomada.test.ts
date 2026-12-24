@@ -11,7 +11,7 @@ import { EstadoBatalla } from '../src/contrato/gen/bronzeage/v1/battle_pb';
 import { MensajeDeServidorSchema, type MensajeDeServidor } from '../src/contrato/gen/bronzeage/v1/session_pb';
 
 const BLOQUE = {
-  deterioroPorMinuto: 0.1, recuperacionPorMinuto: 0.05, politicas: {},
+  deterioroPorMinuto: 0.1, recuperacionPorMinuto: 0.05, decisiones: {},
   estados: [
     { id: 'prosperidad', desde: 80 }, { id: 'estabilidad', desde: 50 }, { id: 'normalidad', desde: 20 }, { id: 'tension', desde: -10 }, { id: 'descontento', desde: -40 },
     { id: 'insurgencia', desde: -70 }, { id: 'rebelion', desde: -99.999 }, { id: 'colapso', desde: -100 },

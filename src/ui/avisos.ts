@@ -19,6 +19,9 @@ import { estadoCliente, textoEnTiempoReal } from './estadoCliente';
 import { nombreDeHeroe } from './nombres';
 import { enumerar, informeDeEvento, textoDeBotin, type InformeDeCombate } from './informeCombate';
 import { nombreDeFaccion, plazo } from './faccionLogica';
+import { catalogoDeDecisiones, efectosDe } from './decisiones';
+import { CARGOS } from './panelGobierno';
+import { romano } from './ventanaHeroeAjeno';
 import { textoDeMision } from './misiones';
 import { RECURSOS_POR_INDICE, RECURSO_NOMBRE } from '../paletas';
 import { textoDeHechoAeda } from './aedas';
@@ -286,6 +289,13 @@ function plazaDeTuFaccion(id: string): { nombre: string; punto: { x: number; y: 
   return plaza && plaza.faccionId === proy.faccionId ? { nombre: plaza.nombre ?? 'tu plaza', punto: plaza.posicion } : null;
 }
 
+/** Quién pierde la silla por llevar días fuera y a quién pasa; sin heredero, queda vacía. */
+function textoDeRelevo(p: ProyeccionJugador, q: { heroeId?: string; cargo: string; asentamientoId?: string; relevadoId?: string }): string {
+  const rey = q.cargo === 'rey', silla = rey ? 'el trono' : `la silla de ${CARGOS[q.cargo as keyof typeof CARGOS]?.nombre ?? q.cargo} de ${plazaDeTuFaccion(q.asentamientoId ?? '')?.nombre ?? 'una plaza'}`;
+  const pasa = !q.heroeId ? 'y queda vacía' : q.heroeId === p.heroeId ? 'y pasa a ti' : `y pasa a ${nombreDeHeroe(p, q.heroeId)}`;
+  return q.relevadoId === p.heroeId ? `Pierdes ${silla} por llevar días fuera, ${pasa}.` : `${nombreDeHeroe(p, q.relevadoId ?? '')} lleva días fuera: pierde ${silla}, ${pasa}.`;
+}
+
 /** Los hechos del levantamiento y de la plaza tomada que se avisan en la lista (las convocatorias de batalla, además, con su toast). */
 const CODIGOS_DE_REBELDES = new Set(['orden.levantamiento_convocado', 'orden.levantamiento_cancelado', 'orden.levantamiento_empieza', 'orden.levantamiento_sofocado', 'orden.plaza_tomada', 'orden.retoma_fallida', 'orden.plaza_retomada']);
 /** Los que son urgentes: la convocatoria, el comienzo y la caída de la plaza. */
@@ -475,6 +485,17 @@ export function procesar(e: EventoDominio, heroeId: string, modo: Modo): void {
     const p = (e.payload ?? {}) as { heroeId?: string; faccionId?: string }, proy = estadoCliente.proyeccionUltima;
     if (p.heroeId !== heroeId || !proy) return;
     anotar({ ...base, texto: TU_SITIO_EN_LA_FACCION[e.codigo]!(nombreDeFaccion(proy, p.faccionId ?? '')), clase: 'baja', titulo: 'Facción', categoria: 'diplomacia', urgente: true, clave: `${e.codigo}|${e.version}` }, modo);
+    return;
+  }
+  if (e.codigo === 'cargo.relevo') {
+    const q = (e.payload ?? {}) as { heroeId?: string; cargo: string; faccionId?: string; asentamientoId?: string; relevadoId?: string }, proy = estadoCliente.proyeccionUltima;
+    if (!proy || q.faccionId !== proy.faccionId) return;
+    anotar({ ...base, texto: textoDeRelevo(proy, q), clase: 'baja', titulo: 'Relevo', categoria: 'diplomacia', urgente: [q.heroeId, q.relevadoId].includes(heroeId), clave: `${e.codigo}|${e.version}` }, modo);
+    return;
+  }
+  if (e.codigo === 'decision.elegida') {
+    const d = catalogoDeDecisiones()[Number((e.payload as { decision?: number } | undefined)?.decision)], plaza = plazaDeTuFaccion(e.asentamientoId ?? '');
+    if (d && plaza) anotar({ ...base, texto: `${plaza.nombre} elige ${d.nombre}, su decisión del nivel ${romano(d.nivel)}: ${enumerar(efectosDe(d).map(([, t]) => t))}.`, clase: 'mirada', titulo: 'Decisión', categoria: 'economia', urgente: false, clave: `${e.codigo}|${e.version}` }, modo);
     return;
   }
   if (e.codigo === 'faccion.prestigio') {

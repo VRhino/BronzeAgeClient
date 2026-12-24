@@ -117,8 +117,8 @@ describe('el tooltip de los edificios de Construir', () => {
     estadoCliente.proyeccionUltima = null;
   });
 
-  test('la Sala del Consejo da una política más al Gobernador', () => {
-    expect(sinEtiquetas(htmlTipEdificio(plaza(3), 'salaConsejo'))).toContain('hueco más de política');
+  test('con la Sala del Consejo caben más encargos', () => {
+    expect(sinEtiquetas(htmlTipEdificio(plaza(3), 'salaConsejo'))).toContain('caben más encargos');
   });
 
   test('un tipo que no está en el catálogo no tiene tooltip', () => {
@@ -191,7 +191,7 @@ describe('el tooltip de los recursos del Almacén', () => {
     const t = sinEtiquetas(htmlTipRecurso(plaza(1), 'oro'));
     expect(t).toContain('La recaudación: los impuestos de la población de la plaza');
     expect(t).toContain('Reclutar: lo paga cada soldado, y cada caballo aparte');
-    expect(t).toContain('Presión Fiscal');
+    expect(t).toContain('Recaudación');
   });
 
   test('la leche no se come: es de la quesera; sale de los rebaños', () => {

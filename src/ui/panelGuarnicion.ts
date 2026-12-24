@@ -3,8 +3,10 @@
 import { dibujoA, figura } from '../dibujos/dibujos';
 import type { ProyeccionJugador } from '../apiCliente';
 import type { Asentamiento, Escuadron } from '../tiposDominio';
+import { dibujoRoto } from './arrasada';
 import { columnaALaPuerta, deLaColumna, miColumna } from './ejercitos';
 import type { ContextoPlaza } from './ganchos';
+import { enumerar } from './informeCombate';
 import { mercenariosParaGuarnicion, puedeQuitarle, type ObjetivoDeGuarnicion } from './mercenarios';
 import { reglas as reglasDelOrden } from './ordenPublico';
 import { cinta, cuantos, escapar, tropa } from './piezas';
@@ -46,6 +48,9 @@ function tuLado(c: ContextoPlaza): 'campamento' | 'columna' | null {
 const enLaMuralla = ({ proyeccion: p, asentamiento: a, resideAqui }: ContextoPlaza): Escuadron[] =>
   p.heroe.escuadrones.filter((s) => (resideAqui && s.contenedor.tipo === 'campamento' && s.enGuarnicion) || (s.contenedor.tipo === 'plaza' && s.contenedor.asentamientoId === a.id));
 
+/** Los edificios que dan sitio en la muralla de una plaza. */
+const CUARTELES: Record<string, string> = { barracon: 'el Barracón', galeriaDeTiro: 'la Galería de tiro' };
+
 /** Cuántos muñecos caben sobre las almenas. */
 const EN_ALMENAS = 13;
 
@@ -79,8 +84,8 @@ export function htmlPuesto(p: ProyeccionJugador, s: Puesto): string {
   let caben = EN_ALMENAS;
   const arriba = grupos.map((l, i) => { const van = l.slice(0, caben); caben -= van.length; return van.length ? `<span${i === 0 ? ' class="mio"' : ''}>${van.map((t) => figura(`t-${t}`, 60)).join('')}</span>` : ''; }).join('');
 
-  const nadie = '<p class="vp-nadie">Nadie</p>';
-  const tuyas = !lado && !mias.length ? '' : `${cinta('Las tuyas')}${cupo === undefined ? '' : cupo ? cupoDeTropa(uso, cupo) : fila(dibujoA('e-barracon', 44), 'Aquí no cabe tropa', 'Hace falta un Barracón o una Galería de tiro.')}
+  const nadie = '<p class="vp-nadie">Nadie</p>', caidos = Object.keys(CUARTELES).filter((t) => s.muro && s.madre?.edificios.some((e) => e.tipo === t && e.arrasado));
+  const tuyas = !lado && !mias.length ? '' : `${cinta('Las tuyas')}${cupo === undefined ? ''  : cupo ? cupoDeTropa(uso, cupo) : caidos.length ? fila(dibujoRoto(caidos[0]!, 44), 'Aquí no cabe más tropa', `Hay que rehacer ${enumerar(caidos.map((t) => CUARTELES[t]!))}. La que está se queda.`, '', 'grave') : fila(dibujoA('e-barracon', 44), 'Aquí no cabe tropa', 'Hace falta un Barracón o una Galería de tiro.')}
     <div class="vp-dos"><div><h4>${en}</h4><div class="vp-cola">${mias.map((x) => cartaDeEscuadra(x, 'data-sacar', 'Sacar', !lado)).join('') || nadie}</div></div>
       ${lado ? `<div class="campo"><h4>En tu ${lado}</h4><div class="vp-cola">${s.dejar.map((x) => { const no = uso + x.costeLiderazgo > (cupo ?? Infinity); return cartaDeEscuadra(x, 'data-dejar', no ? 'No cabe' : 'Dejar', no); }).join('') || nadie}</div></div>` : ''}</div>
     <p class="vp-pista">${s.pista}</p>`;

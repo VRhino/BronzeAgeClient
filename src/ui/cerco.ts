@@ -3,13 +3,14 @@ import { bloqueDeDatos, capacidadDeViveres, instanteDeMundo, type ProyeccionJuga
 import { ciudadDeNivel, dibujo } from '../dibujos/dibujos';
 import { relacionCon } from '../mundo/relacion';
 import { RECURSO_NOMBRE, faccionColor } from '../paletas';
-import type { AsentamientoAvistado, Brecha, CercoDeMapa } from '../tiposDominio';
+import type { Asentamiento, AsentamientoAvistado, Brecha, CercoDeMapa } from '../tiposDominio';
 import {
   arrasadaAun, asaltoDe, cabenEnElAsalto, cercoActual, cercosDe, ciudadDe, colaDe, columnasDentro, costeDeCerco, cuando, cuandoCorto, cuandoToca, diaCorto, diaDe, diasHasta, horasDeHoy, loQueLleva, mandaEn,
   minutosAlPlantar, minutosDeComida, primerAsalto, quedan, reconquistaHasta, reglasCerco, requisitosDeCerco, siguienteBrecha, textoDeComida, topeDelAlmacen, type Ciudad, type ReglasCerco,
 } from './cercoReglas';
 import { htmlGana, htmlVentaja, reabrirFinal } from './cercoFinal';
 import { htmlMuralla } from './cercoMuralla';
+import { factorDeDecisiones } from './decisiones';
 import { confirmar } from './dialogo';
 import { filaHeroe, miColumna } from './ejercitos';
 import { ritmoDelMundo, textoEnTiempoReal } from './estadoCliente';
@@ -220,9 +221,9 @@ export function htmlAsalto(p: ProyeccionJugador, c: CercoDeMapa, r: ReglasCerco,
 // ---------------------------------------------------------------- te cercan
 
 /** Lo que cuesta cerrar una brecha: sus celdas, al precio de su muralla. */
-export function costeDeBrecha(b: Brecha, nivel: number): [string, number][] {
-  const tarifa = bloqueDeDatos<{ tarifaPorCelda?: Record<string, Record<string, number>> }>('MURALLA')?.tarifaPorCelda?.[String(nivel)] ?? {};
-  return Object.entries(tarifa).map(([x, n]) => [x, n * b.celdas]);
+export function costeDeBrecha(a: Asentamiento, b: Brecha): [string, number][] {
+  const tarifa = bloqueDeDatos<{ tarifaPorCelda?: Record<string, Record<string, number>> }>('MURALLA')?.tarifaPorCelda?.[a.recintos?.find((x) => x.id === b.recintoId)?.nivel ?? 1] ?? {}, factor = factorDeDecisiones(a, 'factorCosteMuralla');
+  return Object.entries(tarifa).map(([x, n]) => [x, n * b.celdas * factor]);
 }
 
 function htmlQuienCerca(p: ProyeccionJugador, cercos: CercoDeMapa[], r: ReglasCerco): string {
@@ -242,7 +243,7 @@ function htmlSuMuralla(p: ProyeccionJugador, ciudad: Ciudad, cercos: CercoDeMapa
   const fin = (b: Brecha): string => {
     if (b.cierraEn) return lacre(textoEnTiempoReal(b.cierraEn - p.instante), 'a');
     if (!cierra) return '';
-    const coste = costeDeBrecha(b, a.recintos?.find((x) => x.id === b.recintoId)?.nivel ?? 1);
+    const coste = costeDeBrecha(a, b);
     return `<span class="cerco-cierra">${recursos(coste)}${acto('Cerrar', `data-cerco="cerrar:${b.id}"`, { apagado: coste.some(([x, n]) => (a.almacen?.[x]?.cantidad ?? 0) < n) })}</span>`;
   };
   return `${htmlMuro(p, ciudad, p.faccionId!, r, siguiente)}${ciudad.muralla === false ? '' : pista('Os abren como mucho una al día, os cerquen cuantos os cerquen. No se cierran solas.')}

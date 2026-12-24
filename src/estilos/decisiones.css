@@ -1,0 +1,84 @@
+/* Las decisiones de la ciudad (`ui/panelDecisiones.ts`, clases de-) y lo arrasado (`ui/arrasada.ts` y `ui/panelRehacer.ts`, clases ar-). Maqueta aprobada por Víctor. */
+
+/* las cinco estelas */
+.vp .de-fila { display: grid; grid-template-columns: repeat(5, 1fr); align-items: end; gap: 9px; padding: 16px 14px 12px; background: linear-gradient(#a06c36, #7a4a24); border-bottom: 4px double var(--barniz); }
+.vp .de-estela { position: relative; display: flex; flex-direction: column; align-items: center; min-width: 0; color: #fff3dc; }
+.vp .de-losa { position: relative; display: grid; place-items: center; width: 100%; height: calc(82px + var(--alza, 0px)); padding: 8px 4px 18px; border-radius: 44px 44px 5px 5px; background: linear-gradient(100deg, #f4ead2, #d9c9a4 60%, #b39c72); box-shadow: inset 0 0 0 2px #7d6a48, inset 0 0 0 5px #efe2c2, inset 0 0 0 6px #a08a60, 0 4px 7px #0008; }
+.vp .de-n2 { --alza: 7px; }
+.vp .de-n3 { --alza: 14px; }
+.vp .de-n4 { --alza: 21px; }
+.vp .de-n5 { --alza: 28px; }
+.vp .de-losa > b { font: 700 42px/1 var(--fuente-titulo); color: #7a4a10; }
+.vp .de-estela .vp-medalla { position: relative; width: 30px; height: 30px; margin-top: -17px; font-size: 12.5px; font-style: normal; }
+.vp .de-estela small { min-height: 15px; margin-top: 5px; font: 700 12.5px/1.1 var(--fuente-titulo); text-align: center; }
+.vp .de-estela:hover .de-losa { filter: brightness(1.07); }
+.vp .de-estela[aria-pressed="true"] .de-losa { box-shadow: inset 0 0 0 2px #7d6a48, 0 0 0 3px #ffd76a, 0 4px 9px #000a; }
+.vp .de-falta .de-losa { background: radial-gradient(circle at 50% 38%, #fff6cf, #f0c85a 70%, #c9912c); animation: de-late 1.6s infinite; }
+@keyframes de-late { 50% { box-shadow: inset 0 0 0 2px #7d6a48, 0 0 0 3px #fff0b8, 0 0 16px 6px #ffd23f; } }
+.vp .de-lejos .de-losa { background: #0002; box-shadow: none; border: 2px dashed #f1dcae88; }
+.vp .de-lejos .vp-medalla { filter: grayscale(0.8) brightness(0.85); }
+.vp .de-lejos small { font-weight: 600; color: #f1dcae; }
+.vp .de-rota .de-losa { filter: grayscale(0.55) brightness(0.82); border-radius: 0 0 5px 5px; clip-path: polygon(0 34%, 14% 26%, 26% 40%, 41% 24%, 55% 37%, 70% 22%, 84% 36%, 100% 27%, 100% 100%, 0 100%); }
+.vp .de-rota .de-losa > .dibujo { margin-top: 26px; }
+.vp .de-rota small { color: #ffc9a8; }
+
+/* las cartas de un nivel y lo que cambian las tomadas */
+.vp .de-cartas { display: grid; grid-template-columns: 1fr 1fr; gap: 11px; padding: 2px 14px 12px; }
+.vp .de-cartas.de-3 { grid-template-columns: repeat(3, 1fr); }
+.vp .de-cartas .vp-edif { justify-content: flex-start; gap: 5px; padding: 10px 6px 11px; }
+.vp .de-cartas .vp-edif > b { font-size: 16px; }
+.vp .de-cartas button.vp-edif { box-shadow: 0 0 0 2px #c99a35, 0 3px 8px #3d1a0c66; }
+.vp .de-cartas button.vp-edif:hover { background: #fff6d8; box-shadow: 0 0 0 3px #e0a52c, 0 4px 12px #3d1a0c88; }
+.vp .de-cartas .lacrado { position: absolute; right: 5px; top: 5px; width: 50px; height: 50px; font-size: 11px; }
+.vp .de-cartas .de-no { opacity: 0.5; filter: grayscale(0.5); }
+.vp .de-ef { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.vp .de-ef .vp-ef { padding-block: 2px 3px; line-height: 1.25; text-align: center; }
+.vp .de-resumen { display: grid; grid-template-columns: 1fr 1fr; align-items: start; gap: 7px 11px; padding: 2px 14px 14px; }
+.vp .de-resumen > div { display: grid; gap: 7px; }
+.vp .de-cambia { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 4px 9px; font-size: 13.5px; font-weight: 600; line-height: 1.2; color: #2f4a16; background: #dfe6b4; box-shadow: inset 0 0 0 1.5px #7d9a4a; }
+.vp .de-cambia.mal { color: #7a2413; background: #efcfb4; box-shadow: inset 0 0 0 1.5px #b5583a; }
+
+/* un edificio roto */
+.ar-roto { position: relative; display: inline-grid; place-items: end center; }
+.ar-roto > .dibujo:first-child { filter: saturate(0.5) contrast(0.62) sepia(0.2); clip-path: polygon(0 52%, 12% 36%, 24% 54%, 37% 32%, 47% 52%, 60% 40%, 71% 58%, 84% 44%, 100% 56%, 100% 100%, 0 100%); }
+.ar-roto > .dibujo + .dibujo { position: absolute; inset: 0; margin: auto; }
+
+/* la fila de lo que se rehace */
+.vp .ar-cab { display: flex; align-items: center; gap: 14px; padding: 12px 12px 10px; font-size: 14px; color: #f7e6c4; background: linear-gradient(#6d4a34, #46291a); border-bottom: 4px double var(--barniz); }
+.vp .ar-cab > .dibujo { flex: none; }
+.vp .ar-cab b { display: block; font: 700 19px/1.15 var(--fuente-titulo); color: #fff3dc; }
+.vp .ar-orden { position: absolute; left: 5px; top: 5px; z-index: 1; display: grid; place-items: center; min-width: 24px; height: 24px; border-radius: 50%; font: 700 13px/1 Inter, sans-serif; color: #ffe9a8; background: #43190b; box-shadow: 0 0 0 1.5px #c99a35; }
+.vp .ar-obra { margin-top: auto; padding: 0 9px; border-radius: 9px; font: 700 12px/18px Inter, sans-serif; color: #2a1206; background: #f0b93a; }
+.vp .ar-espera .vp-enpie { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 112px; padding: 7px 8px; opacity: 0.86; }
+.vp .ar-espera small { font-weight: 600; }
+.vp .ar-sel { flex: 1; font-size: 13.5px; color: #f1dcae; }
+.vp .ar-sel b { font: 700 15px var(--fuente-titulo); }
+
+/* subir de nivel: los que perdió */
+.vp .vp-niv .vp-eta.cayo { position: relative; }
+.vp .vp-niv .vp-eta.cayo::after { content: ""; position: absolute; left: 50%; top: -3px; margin-left: -9px; border: 9px solid transparent; border-bottom: 0; border-top: 13px solid #c8372b; }
+
+/* las cintas de la plaza */
+.ciudad-screen .asent-ocupacion > .ar-cinta { background: linear-gradient(#6d5644, #3a2a1f); }
+.ciudad-screen .asent-ocupacion > .de-cinta { background: linear-gradient(#ffe9a8, #d9a63e); }
+.ciudad-screen .asent-ocupacion > .de-cinta, .ciudad-screen .asent-ocupacion > .de-cinta > span, .ciudad-screen .asent-ocupacion > .de-cinta strong { color: #3d1a0c; }
+.asent-ocupacion > :is(.ar-cinta, .de-cinta) strong { display: block; }
+@media (min-width: 1191px) and (max-width: 1420px) and (min-height: 521px) { .ciudad-screen .asent-ocupacion:has(> .ar-cinta, > .de-cinta) { left: 50%; } }
+
+@container (max-width: 400px) {
+  .vp .de-fila { gap: 5px; padding: 12px 8px 9px; }
+  .vp .de-losa { height: calc(66px + var(--alza, 0px) * 0.7); padding: 6px 2px 15px; border-radius: 32px 32px 5px 5px; }
+  .vp .de-losa .dibujo { zoom: 0.74; }
+  .vp .de-estela small { min-height: 25px; font: 600 10px/1.15 Inter, sans-serif; }
+  .vp .de-cartas { gap: 8px; padding-inline: 9px; }
+  .vp .de-cartas.de-3 { grid-template-columns: 1fr 1fr; }
+  .vp .de-cartas .vp-ef { padding-inline: 6px; font-size: 11.5px; }
+}
+@media (max-width: 520px) {
+  .vp .losa-lengua:has(> :nth-child(6)) { gap: 2px; padding-inline: 5px; }
+  .vp .losa-lengua:has(> :nth-child(6)) button { padding-inline: 0; font-size: 9.5px; }
+  .vp .vp-turnos:has(.ar-sel) { flex-wrap: wrap; }
+  .vp .vp-turnos:has(.vp-mueve) .ar-sel { flex: 1 0 100%; }
+  .vp .vp-turnos:has(.ar-sel) .vp-mueve button { flex: 1; padding: 0 4px; text-align: center; }
+}
+@media (prefers-reduced-motion: reduce) { .vp .de-falta .de-losa { animation: none; } }
