@@ -234,13 +234,14 @@ function mandarPuertas(batalla: Batalla, lado: Lado): void {
   }
 }
 
-/** Lo que el atacante amenaza del muro: el sitio adonde va o donde está arrimada cada torre, la cabeza de cada escala que apoya o tiene apoyada
+/** Lo que el atacante amenaza del muro: el sitio de cada torre (adonde va, donde está arrimada o, parada, el más cercano), la cabeza de cada escala que apoya o tiene apoyada
  * y la hoja de cada puerta de fuera que golpean. */
 function amenazas(batalla: Batalla): P[] {
   const asedio = batalla.pisos?.obra.asedio ?? [];
   return [
-    // la que empujan sin sitio aún, al más cercano: la defensa lo ve venir
-    ...(batalla.torres ?? []).flatMap((t) => (t.estado === 'arrimada' || t.estado === 'empujada' ? [t.sitio !== undefined ? asedio[t.sitio]! : mejorPor(asedio, (s) => mide(s, t))!] : [])),
+    // la que aún no tiene sitio (parada o empujada), al más cercano: la defensa la ve desde el principio y espera allí, que por el muro tarda
+    // más en llegar que la torre
+    ...(batalla.torres ?? []).flatMap((t) => (t.estado !== 'rota' ? [t.sitio !== undefined ? asedio[t.sitio]! : mejorPor(asedio, (s) => mide(s, t))!] : [])),
     ...(batalla.escalas ?? []).flatMap((e) => ((e.estado === 'apoyando' || e.estado === 'puesta') && e.lado !== 'defensor' && e.sitio ? [cabezaDe(e.sitio)] : [])),
     ...(batalla.puertas ?? []).flatMap((p) => (p.fuera && !p.rota && p.vida < PUERTA.vida ? [p.hoja] : [])),
   ];

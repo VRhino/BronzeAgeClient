@@ -296,7 +296,8 @@ Cifras en `servidor-batalla/torres.ts` (`TORRE`, por ajustar jugando); lo demás
   escuadra de 20 arqueros le quita unos 480 por s y la tiene a tiro los últimos ~28 m: con una llega con la mitad; con dos cae a unos 4 m.
   Si cae arrimada, se quita su subida y muere uno de cada dos de los que hay en ella; los demás, al piso que pisan.
 - **Si la sueltan.** Si la escuadra que la empuja huye o cae, la torre se queda parada donde está y otra la puede coger.
-- **La IA del defensor.** Sus escuadras de tiro suben al muro junto a lo amenazado (el sitio adonde va una torre, la cabeza de una escala
+- **La IA del defensor.** Sus escuadras de tiro suben al muro junto a lo amenazado (el sitio adonde va una torre o, mientras no tenga, el más cercano a ella, desde que empieza la batalla:
+  por el muro tardan más que ella; la cabeza de una escala
   que se apoya, una puerta que golpean: `amenazas` en `ia.ts`), repartidas, y tiran a los que empujan una torre si los tienen a tiro, antes
   que a otro blanco; y manda una
   escuadra de a pie a lo alto del muro del sitio adonde va o donde está (en `repartir`, tras las de las escalas). El uso de las torres por la IA
