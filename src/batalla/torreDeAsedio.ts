@@ -13,6 +13,8 @@ export interface TorreMontada {
   grupo: THREE.Group;
   entera: THREE.Group;
   puente: THREE.Group;
+  /** Lo alto de su plataforma (m): donde va el puente alzado. */
+  alto: number;
   rota: THREE.Group;
   atar: () => void;
 }
@@ -94,5 +96,5 @@ export function montarTorre(alto: number): TorreMontada {
   const enteraYPuente = new THREE.Group(), grupo = new THREE.Group();
   enteraYPuente.add(armazon, puente, ...cuerdas);
   grupo.add(enteraYPuente, rota);
-  return { grupo, entera: enteraYPuente, puente, rota, atar };
+  return { grupo, entera: enteraYPuente, puente, alto: H, rota, atar };
 }

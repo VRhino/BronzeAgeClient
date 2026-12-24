@@ -56,10 +56,11 @@ for (const [nombre, amp] of [['suaves', 0.3], ['fuertes', 1]] as const) test(`co
     expect(arriba).not.toBeNull();
     expect(arriba! - suelo(e.x - (ux * e.ancho) / 2, e.y - (uy * e.ancho) / 2)).toBeLessThanOrEqual(f.arriba + ESCALON);
   }
-  // las torres: su pie, a medio metro o menos de la altura del pie del muro, para que el puente case
+  // las torres: su pie, a un escalón o menos de la altura del pie del muro (la torre, alta para el más alto de sus sitios, baja el puente al borde
+  // del suyo); y, si la plaza se queda sin sitios, un juego de escalas más por torre (`ponerMuroDePlaza`)
   for (const s of f.asedio) {
     const d = s.cara + TORRE.lado / 2, arriba = arribaDePlaza(f, s.x - s.nx * (s.cara - 1), s.y - s.ny * (s.cara - 1), suelo)!;
-    expect(Math.abs(arriba - f.arriba - suelo(s.x + s.nx * d, s.y + s.ny * d))).toBeLessThanOrEqual(0.5);
+    expect(Math.abs(arriba - f.arriba - suelo(s.x + s.nx * d, s.y + s.ny * d))).toBeLessThanOrEqual(ESCALON + 0.01);
   }
   console.log(`lomas ${nombre}: muro de ${Math.min(...centros).toFixed(1)} a ${Math.max(...centros).toFixed(1)} m, paso mayor ${peor.toFixed(2)} m, ${ofrecidas.length} escalas de ${f.muros.filter((m) => m.fuera).length} tramos, ${f.asedio.length} torres de ${plazaEnCampo(t, c.spawns!)!.asedio.length + plazaEnCampo(t, c.spawns!)!.masAsedio.length} sitios`);
 });

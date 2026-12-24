@@ -51,6 +51,15 @@ describe('el asalto a una plaza', { timeout: 600_000 }, () => {
     expect(bloqueada(b.banderas!, fl('defensor-C'))).toBe(false);
   });
 
+  test('piedra sin sitio para su torre (en cuesta, `plazaSobreRelieve`): un juego de escalas más en su lugar', () => {
+    const { b, f } = asedio(3), sin = { ...f, asedio: [], masAsedio: [] };
+    b.escalas = [];
+    b.torres = [];
+    ponerMuroDePlaza(b, sin);
+    expect(b.torres!.length).toBe(0);
+    expect(b.escalas!.length).toBe(ESCALA.juegos.piedra + TORRE.torres.piedra);
+  });
+
   test('empalizada: no se sube; la máquina la golpea y una escuadra tumba un trozo en un minuto, por donde se entra', () => {
     const { b } = asedio(2);
     expect(b.escalas!.length).toBe(0);

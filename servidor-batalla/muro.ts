@@ -95,7 +95,9 @@ export function ponerMuroDePlaza(batalla: Batalla, f: Plaza): void {
     const media = (v: (q: (typeof g)[number]) => number) => g.reduce((s, q) => s + v(q), 0) / g.length, nx = media((q) => q.n.x), ny = media((q) => q.n.y), l = Math.hypot(nx, ny) || 1;
     return { x: media((q) => q.x), y: media((q) => q.y), nx: nx / l, ny: ny / l };
   });
-  alzarMuro(batalla, f, f.banderas.base, f.banderas.atacante, sin ? 0 : ESCALA.juegos[clave], sin ? 0 : TORRE.torres[clave]);
+  // sin sitio para ninguna torre (sobre el relieve, `plazaSobreRelieve`), un juego de escalas más por cada torre que no va: no pierde material
+  const torres = sin ? 0 : TORRE.torres[clave];
+  alzarMuro(batalla, f, f.banderas.base, f.banderas.atacante, sin ? 0 : ESCALA.juegos[clave] + (f.asedio.length ? 0 : torres), torres);
   batalla.puertas!.forEach((p, i) => {
     if (interior) [p.abierta, p.dueno] = [true, 'atacante'];
     else if (i === 0 && f.puertaAbierta) p.abierta = true;

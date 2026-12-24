@@ -23,7 +23,7 @@ import { arribaDePlaza, plazaSobreRelieve } from './campo/plaza';
 import { COLOR } from '../ciudad3d/config';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { ESCALA, pisaEn, sitioDeEscala } from '../../servidor-batalla/escalas';
-import { enCarril, subidaDeTorre, TORRE } from '../../servidor-batalla/torres';
+import { enCarril, subidaDeTorre, TORRE, type SitioDeTorre } from '../../servidor-batalla/torres';
 import { montarTorre, type TorreMontada } from './torreDeAsedio';
 import { sueloDe } from '../../servidor-batalla/solidos';
 import { esBandidos1 } from './campo/bandidos';
@@ -807,22 +807,26 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     g.rotation.y = Math.PI / 2 - Math.atan2(s.ny, s.nx);
     vista.escena.add(g);
   }
+  /** Lo que ha de subir una torre arrimada en el sitio `s`: el paso del muro (y su pretil) sobre el suelo donde se arrima. */
+  const altoDeTorre = (s: SitioDeTorre): number => {
+    const c = { x: s.x + s.nx * (s.cara + TORRE.lado / 2), y: s.y + s.ny * (s.cara + TORRE.lado / 2) }, pie = alturaDelCampo(campo, c.x, c.y);
+    return (alturaArriba(s.x - s.nx * (s.cara - 1), s.y - s.ny * (s.cara - 1)) ?? pie + 10) - pie + 1.1;
+  };
   function pintarTorres(ts: TorreVisto[]): void {
-    ts.forEach((t, i) => {
+    ts.forEach((t) => {
       let f = figurasTorre.get(t.id);
       if (!f) {
-        // su alto, el del paso del muro de su sitio (y su pretil) sobre el suelo donde se arrima
-        const s = obra!.asedio[t.sitio ?? i % obra!.asedio.length]!, c = { x: s.x + s.nx * (s.cara + TORRE.lado / 2), y: s.y + s.ny * (s.cara + TORRE.lado / 2) };
-        const pie = alturaDelCampo(campo, c.x, c.y), arriba = alturaArriba(s.x - s.nx * (s.cara - 1), s.y - s.ny * (s.cara - 1)) ?? pie + 10;
-        figurasTorre.set(t.id, (f = montarTorre(arriba - pie + 1.1)));
+        // su alto, el del paso del muro (y su pretil) sobre el suelo donde se arrima, en el más alto de sus sitios (en cuesta, `plazaSobreRelieve`)
+        figurasTorre.set(t.id, (f = montarTorre(Math.max(...obra!.asedio.map(altoDeTorre)))));
         vista.escena.add(f.grupo);
       }
       const rota = t.estado === 'rota';
       f.grupo.position.set(t.x, alturaDelCampo(campo, t.x, t.y), t.y);
       f.grupo.rotation.y = -t.rumbo;
       [f.entera.visible, f.rota.visible] = [!rota, rota];
-      // el puente: alzado mientras va, bajado sobre el muro al arrimarla
+      // el puente: alzado mientras va, arriba; bajado sobre el muro al arrimarla, a la altura de su borde
       f.puente.rotation.z = t.estado === 'arrimada' ? 0 : Math.PI / 2;
+      f.puente.position.y = (t.estado === 'arrimada' && t.sitio !== undefined ? altoDeTorre(obra!.asedio[t.sitio]!) : f.alto) + 0.2;
       f.atar();
     });
   }

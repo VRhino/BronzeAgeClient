@@ -480,13 +480,14 @@ export function arribaDePlaza(f: Plaza & { centro: P; giro: number }, x: number,
 /** El escalón entre dos terrazas de la muralla (`limitarMuro`): un cuarto de celda, en m. */
 export const ESCALON = CELDA / 4;
 
-/** La plaza `f` (en el campo) sobre el `suelo` de su campo: las torres de asedio, solo donde el pie de la torre queda a medio metro o menos de
- * la altura del pie del muro (si no, el puente no casa: otro tramo, de `masAsedio`); y `llega`, si una escala en el sitio `c` (`sitioDeEscala`)
+/** La plaza `f` (en el campo) sobre el `suelo` de su campo: las torres de asedio, solo donde el pie de la torre queda a un escalón o menos de
+ * la altura del pie del muro (otro tramo, de `masAsedio`; la torre se hace alta para el más alto de sus sitios y baja el puente al borde del
+ * suyo, `vista.ts`); y `llega`, si una escala en el sitio `c` (`sitioDeEscala`)
  * llega del suelo al borde: no donde lo que sube pasa de lo que mide el muro más un escalón. El largo de la escala, el que haga falta. */
 export function plazaSobreRelieve<F extends Plaza & { centro: P; giro: number }>(f: F, suelo: (x: number, y: number) => number): F & { llega: (c: Caja) => boolean } {
   const torre = (s: SitioDeTorre): boolean => {
     const a = arribaDePlaza(f, s.x - s.nx * (s.cara - 1), s.y - s.ny * (s.cara - 1), suelo), d = s.cara + TORRE.lado / 2;
-    return a !== null && Math.abs(a - f.arriba - suelo(s.x + s.nx * d, s.y + s.ny * d)) <= 0.5;
+    return a !== null && Math.abs(a - f.arriba - suelo(s.x + s.nx * d, s.y + s.ny * d)) <= ESCALON + 0.01;
   };
   const llega = (c: Caja): boolean => {
     const ux = Math.cos(c.giro), uy = Math.sin(c.giro), a = arribaDePlaza(f, c.x + ux * (c.ancho / 2 - ESCALA.dentro / 2), c.y + uy * (c.ancho / 2 - ESCALA.dentro / 2), suelo);
