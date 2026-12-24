@@ -97,6 +97,26 @@ describe('la máquina que ataca', { timeout: 300_000 }, () => {
     expect(lejos(meta(s), cabezaDe(c))).toBeGreaterThan(5);
   });
 
+  test('el defensor no cambia de escuadra un sitio porque otra quede más cerca de camino', () => {
+    const b = fuerte([['milicia_lanceros', 25]], [['milicia_lanceros', 25], ['milicia_lanceros', 25], ['milicia_lanceros', 25], ['milicia_lanceros', 25]]), q = b.pisos!;
+    const suyos = b.bloques.filter((x) => x.lado === 'defensor');
+    for (const x of b.bloques) x.mando = x.lado === 'defensor' ? { ia: x.lado } : ({ humano: 'yo' } as never);
+    Object.assign(de(b, 'atacante'), { x: b.jugable / 2 - 15, y: b.jugable / 2 - 15 });
+    const m = q.muros.filter((x) => x.fuera).find((x) => sitioDeEscala(q.obra, q.dentro, pisaEn(q.suelo.noSePisa), x, [])?.vale)!;
+    const c = sitioDeEscala(q.obra, q.dentro, pisaEn(q.suelo.noSePisa), m, [])!.c;
+    Object.assign(b.escalas![0]!, { estado: 'puesta', lado: 'atacante', sitio: c });
+    const enLaEscala = () => {
+      b.iaEn = 0;
+      pensarIa(b, 0);
+      return suyos.find((x) => 'mover' in x.orden && lejos(x.orden.mover, cabezaDe(c)) < 1)!;
+    };
+    const a = enLaEscala();
+    expect(a).toBeDefined();
+    // va de camino a la escalera y se aleja en planta: otra queda más cerca de la cabeza
+    Object.assign(a, { x: c.x + 200, y: c.y });
+    expect(enLaEscala().id).toBe(a.id);
+  });
+
   test('su caballería espera fuera, junto a su bandera, mientras no haya una puerta abierta', () => {
     const b = fuerte([['milicia_lanceros', 25], ['exploradores_caballo', 10]], [['milicia_lanceros', 25]]);
     const c = b.bloques.find((x) => x.lado === 'atacante' && x.tropa.id === 'exploradores_caballo') as Bloque, base = b.banderas!.find((f) => f.de === 'atacante')!;
