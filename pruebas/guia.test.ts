@@ -4,7 +4,7 @@ import { expect, it } from 'vitest';
 const wiki = new URL('../public/wiki/', import.meta.url);
 const lista = (carpeta: string): string[] => readdirSync(new URL(carpeta, wiki));
 const lee = (fichero: string): string => readFileSync(new URL(fichero, wiki), 'utf8');
-const casos = (texto: string, busca: RegExp): string[] => [...texto.matchAll(busca)].map((m) => m[1]);
+const casos = (texto: string, busca: RegExp): string[] => [...texto.matchAll(busca)].map((m) => m[1]!);
 
 const paginas = new Map(lista('.').filter((f) => f.endsWith('.html')).map((f) => [f, lee(f)]));
 const todo = [...paginas.values(), lee('wiki.css'), lee('wiki.js')].join('\n');
