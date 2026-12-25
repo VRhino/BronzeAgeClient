@@ -1,6 +1,6 @@
 // La 0.206.0 (motor 457c278, datos de `pruebas/plaza/datos.json`): el equipo de siete huecos, la mochila y el almacén de objetos, lo que se puede
-// hacer con cada pieza según dónde está el héroe (D2 y D22), las cifras de una forjada, los avisos de botín y de objeto usado, los objetos de la
-// diaria individual y de una recompensa de misión, y las cinco órdenes. Sin DOM.
+// hacer con cada pieza según dónde está el héroe (D2 y D22), las cifras de una forjada, los avisos de botín y de objeto usado, los objetos de un
+// encargo y de una recompensa de misión, y las cinco órdenes. Sin DOM.
 import { beforeAll, describe, expect, test, vi } from 'vitest';
 import datos from './plaza/datos.json';
 import type { ProyeccionJugador } from '../src/apiCliente';
@@ -12,7 +12,7 @@ vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => datos })
 const { bloqueDeDatos } = await import('../src/apiCliente');
 const { fichaDeObjeto } = await import('../src/ui/clasesHeroe');
 const o = await import('../src/ui/objetosHeroe');
-const { premiosDeDiaria, premiosDeMision } = await import('../src/ui/recompensasMision');
+const { premiosDeEncargo, premiosDeMision } = await import('../src/ui/recompensasMision');
 const { traducirOrden } = await import('../src/motor/ordenes');
 const { explicarError } = await import('../src/ui/erroresServidor');
 
@@ -109,11 +109,9 @@ describe('la ficha de la pieza', () => {
     expect(o.cifrasDe({ itemDefinitionId: 'torso_media_cobre' })).toMatchObject({ salud: 474, defensa: { perforante: 5 } });
   });
 
-  test('qué es, qué hace y su icono', () => {
-    expect(o.textoDeTipo(fichaDeObjeto('torso_pesada_cobre')!)).toBe('Armadura pesada · torso');
+  test('qué hace', () => {
     expect(o.textoDeEfecto(fichaDeObjeto('medalla_tropa_pequena')!)).toContain('Da 12 de experiencia');
     expect(o.textoDeEfecto(fichaDeObjeto('cofre_monturas')!)).toMatch(/^Una montura: .+\u00a0%\)/);
-    expect(['crisol', 'plano_2', 'cofre_monturas', 'montura_estepa'].map(o.iconoDeObjeto)).toEqual(['🏺', '📜', '🧰', '🐎']);
   });
 });
 
@@ -133,13 +131,13 @@ describe('los avisos', () => {
 });
 
 describe('los premios de objeto', () => {
-  test('la diaria individual da además lo de `BOTIN_OBJETOS.misionDiaria`', () => {
-    expect(premiosDeDiaria().map((x) => x.nombre)).toEqual(['Crisol', 'Medalla de tropa pequeña', 'Medalla del héroe muy pequeña']);
+  test('los de un encargo: la participación de siempre y lo que ponga su paga', () => {
+    expect(premiosDeEncargo({ monedas: 50, medallasHeroe: 1, medallasUnidad: 0, planos2: 2, planos3: 0 }).map((x) => `${x.cifra} ${x.nombre}`)).toEqual(['10 de participación', '50 monedas', '1 Medalla del héroe muy pequeña', '2 Plano de tier II']);
   });
 
   test('una recompensa de tipo objeto, con su nombre y a dónde va', () => {
     const [premio] = premiosDeMision({}, [{ tipo: 'objeto', clave: 'medalla_tropa_grande', cantidad: 1 }], 'personal');
-    expect(premio).toMatchObject({ tipo: 'objeto', icono: '🎖️', nombre: 'Medalla de tropa grande' });
+    expect(premio).toMatchObject({ tipo: 'objeto', clave: 'medalla_tropa_grande', nombre: 'Medalla de tropa grande' });
     expect(premio!.destino).toContain('mochila');
   });
 });
@@ -157,15 +155,5 @@ describe('las órdenes y sus rechazos', () => {
     expect(explicarError('equipo.incompatible')).not.toBe('equipo.incompatible');
     expect(explicarError('almacen_objetos.fuera_de_tu_residencia')).toContain('residencia');
     expect(explicarError('mochila.llena')).toContain('mochila');
-  });
-});
-
-describe('el tooltip de una pieza en el tablón de mercenarios', () => {
-  test('un hueco con pieza pide la ficha de la pieza, la misma de la pestaña Equipo', async () => {
-    await import('../src/ui/mercenarios');
-    const { contenidoTip } = await import('../src/ui/tipFicha');
-    const tip = contenidoTip({ dataset: { tip: 'objeto:arco_lanza_cobre' } } as unknown as HTMLElement);
-    expect(tip).toBe(o.htmlFichaDePieza({ itemDefinitionId: 'arco_lanza_cobre' }, (t) => t));
-    expect(tip).toContain(`<h4>${fichaDeObjeto('arco_lanza_cobre')!.nombre}</h4>`);
   });
 });

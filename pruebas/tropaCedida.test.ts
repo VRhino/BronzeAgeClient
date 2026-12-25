@@ -20,7 +20,7 @@ describe('tropa cedida', () => {
     const d = { tropa: 'honderos', lugar: 1, donde: 7, batalla: 0, gana: 0, bajas: 12, experiencia: 2500, aniquilada: 1 };
     expect(textoDeCedida('escuadra.combatio', d, p)).toBe('Tu escuadra de honderos combatió en la plaza Ur y perdió: 12 bajas, +2.5 de experiencia, y quedó aniquilada.');
     expect(textoDeCedida('escuadra.combatio', { ...d, lugar: 2, donde: 3 }, p)).toContain('Lagash');
-    expect(textoDeCedida('escuadra.combatio', { ...d, lugar: 4, donde: 2, gana: 1, aniquilada: 0 }, p)).toContain('la caravana Caravana car-2 y ganó');
+    expect(textoDeCedida('escuadra.combatio', { ...d, lugar: 4, donde: 2, gana: 1, aniquilada: 0 }, p)).toContain('la caravana Caravana 2 y ganó');
   });
   it('la entrada de un combate con números abre el informe del mismo instante, y sin él no abre nada', () => {
     const base = { clase: 'combate', categoria: 'combate', urgente: false } as const;

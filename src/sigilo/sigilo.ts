@@ -103,6 +103,8 @@ function corona(): string {
 export interface OpcionesSigilo {
   /** Añade la corona del Gran Rey (Doc 2.8.1). */
   granRey?: boolean;
+  /** Con el canto de bronce y contorno oscuro, como los demás dibujos de las ventanas de barro. */
+  canto?: boolean;
 }
 
 /** El sigilo como SVG en línea, de `ancho` píxeles de ancho. Sin sigilo, el neutro. */
@@ -114,26 +116,26 @@ export function svgSigilo(sigilo: Sigilo | undefined, ancho = 48, opciones: Opci
   const relleno = colorHex(s.colorEmblemaId);
   const emblema = svgEmblema(s.emblemaId, relleno, haloPara(relleno));
   const escala = forma.s;
-  const alto = opciones.granRey ? 150 : 120;
-  return `<svg class="sigilo" width="${ancho}" height="${Math.round((ancho * alto) / 100)}" viewBox="0 ${opciones.granRey ? -30 : 0} 100 ${alto}" role="img" aria-label="${s.formaId} ${s.campoId} ${s.emblemaId}${opciones.granRey ? ' (Gran Rey)' : ''}">`
+  const margen = opciones.canto ? 9 : 0, arriba = opciones.granRey ? 30 : 0;
+  const caja = [-margen, -margen - arriba, 100 + 2 * margen, 120 + 2 * margen + arriba] as const;
+  return `<svg class="sigilo" width="${ancho}" height="${Math.round((ancho * caja[3]) / caja[2])}" viewBox="${caja.join(' ')}" role="img" aria-label="${s.formaId} ${s.campoId} ${s.emblemaId}${opciones.granRey ? ' (Gran Rey)' : ''}">`
     + `<clipPath id="${id}"><path d="${forma.d}"/></clipPath>`
+    + (opciones.canto ? `<path d="${forma.d}" fill="#d9a63e" stroke="#1a1008" stroke-width="17" stroke-linejoin="round"/><path d="${forma.d}" fill="none" stroke="#d9a63e" stroke-width="9" stroke-linejoin="round"/>` : '')
     + `<g clip-path="url(#${id})">${campo(s.campoId, colorHex(s.colorPrimarioId), colorHex(s.colorSecundarioId))}${orla(s.orlaId, forma.d, colorHex(s.colorOrlaId))}</g>`
-    + `<path d="${forma.d}" fill="none" stroke="${opciones.granRey ? '#e0b83a' : '#0008'}" stroke-width="${opciones.granRey ? 5 : 3}"/>`
+    + (opciones.canto ? '' : `<path d="${forma.d}" fill="none" stroke="${opciones.granRey ? '#e0b83a' : '#0008'}" stroke-width="${opciones.granRey ? 5 : 3}"/>`)
     + (emblema ? `<g transform="translate(${forma.cx - 50 * escala} ${forma.cy - 50 * escala}) scale(${escala})">${emblema}</g>` : '')
     + (opciones.granRey ? corona() : '')
     + '</svg>';
 }
 
-/** Una pieza sola del sigilo en grises, para los cuadros de «Crear facción» (como `Sigilos.SvgPieza` de Conquest): `forma` la silueta,
- * `campo` el fondo sobre el escudo clásico, `orla` el borde sobre el escudo clásico y `emblema` el emblema sobre el escudo neutro. */
+/** Una pieza sola del sigilo en barro, para los cuadros de «Crear la tuya»: `forma` la silueta, `campo` el fondo y `orla` el borde sobre el escudo clásico, y `emblema` el emblema suelto. */
 export function svgPiezaSigilo(tipo: 'forma' | 'campo' | 'orla' | 'emblema', id: string, ancho = 38): string {
-  if (tipo === 'emblema') return svgSigilo({ ...SIGILO_NEUTRO, emblemaId: id }, ancho);
-  const claro = '#b4b9c1', oscuro = '#4a4f57';
-  const clasico = FORMAS.clasico!.d;
-  const contorno = (d: string, relleno = 'none') => `<path d="${d}" fill="${relleno}" stroke="#0008" stroke-width="3"/>`;
+  const claro = '#dcb67a', oscuro = '#8a5a34', tinta = '#4a1c0e', clasico = FORMAS.clasico!.d;
+  if (tipo === 'emblema') return `<svg class="sigilo" width="${ancho}" height="${ancho}" viewBox="0 0 100 100" aria-hidden="true">${svgEmblema(id, tinta, 'none')}</svg>`;
+  const contorno = (d: string, relleno = 'none') => `<path d="${d}" fill="${relleno}" stroke="${tinta}" stroke-width="5"/>`;
   const dentro = tipo === 'forma' ? contorno(FORMAS[id]?.d ?? clasico, claro)
     : `<clipPath id="sgp-${tipo}-${id}"><path d="${clasico}"/></clipPath><g clip-path="url(#sgp-${tipo}-${id})">`
-      + (tipo === 'campo' ? campo(id, oscuro, claro) : `<rect width="100" height="120" fill="#2a2e35"/>${orla(id, clasico, claro)}`)
+      + (tipo === 'campo' ? campo(id, oscuro, claro) : `<rect width="100" height="120" fill="${claro}"/>${orla(id, clasico, oscuro)}`)
       + `</g>${contorno(clasico)}`;
   return `<svg class="sigilo" width="${ancho}" height="${Math.round(ancho * 1.2)}" viewBox="0 0 100 120" aria-hidden="true">${dentro}</svg>`;
 }

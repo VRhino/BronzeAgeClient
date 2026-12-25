@@ -158,7 +158,7 @@ async function arrancar(): Promise<void> {
   // la vista previa de fundar: la zona inicial (6 u) alrededor del héroe y las parcelas de bosque de dentro, todas libres
   $('fundar').addEventListener('change', (e) => {
     const si = (e.target as HTMLInputElement).checked, centro = { ...cabeza };
-    fundacion = si ? { centro, radio: 6, sitios: null, valido: true, prohibidos: [], nodos: true, posibles: [], parcelas: (mapa.parcelas ?? []).filter((q) => Math.hypot(q.centro.x - centro.x, q.centro.y - centro.y) <= 6).map((q) => ({ centro: q.centro, estado: 'libre' as const })) } : null;
+    fundacion = si ? { centro, tierra: [circulo(centro, 6)], sitios: null, valido: true, prohibidos: [], nodos: true, posibles: [], parcelas: (mapa.parcelas ?? []).filter((q) => Math.hypot(q.centro.x - centro.x, q.centro.y - centro.y) <= 6).map((q) => ({ centro: q.centro, estado: 'libre' as const })) } : null;
   });
   setInterval(() => {
     const c = vista.camara;

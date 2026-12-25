@@ -4,6 +4,7 @@ import { afterAll, expect, test } from 'vitest';
 import WebSocket from 'ws';
 import { BattleTicketSchema } from '../src/contrato/gen/bronzeage/v1/battle_pb';
 import { BANDERAS_POR_TIPO } from '../servidor-batalla/banderas';
+import { escenaDeBandidos } from '../src/batalla/campo/bandidos';
 import { VERSION, type CampoDeBatalla } from '../servidor-batalla/protocolo';
 import { abrir, arrancar } from './batalla/rele';
 import { MESAS, ticketDe } from './batalla/tickets';
@@ -33,7 +34,8 @@ test.each(Object.entries(MESAS))('la mesa «%s» abre una batalla con su ticket 
   // antes de empezar, del enemigo no llega nada: solo tus bloques y los de tus aliados (y en una caravana, solo tus carros)
   expect(new Set(campo.bloques.map((x) => x.lado))).toEqual(new Set([campo.lado]));
   expect(campo.heroes!.every((h) => h.lado === campo.lado)).toBe(true);
-  // las banderas solo en los tipos de su tabla
-  expect(campo.banderas.length > 0).toBe(mesa.contexto.case! in BANDERAS_POR_TIPO);
+  // las banderas solo en los tipos de su tabla y en las escenas de bandidos que las traen (o traen hogueras)
+  const e = escenaDeBandidos(ticketDe(tipo));
+  expect(campo.banderas.length > 0).toBe(mesa.contexto.case! in BANDERAS_POR_TIPO || !!(e?.bandera || e?.banderas || e?.hogueras));
   if (tipo === 'caravana') expect(new Set(campo.carros.map((c) => c.de))).toEqual(new Set([campo.lado]));
 }, 30_000);

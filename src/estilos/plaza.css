@@ -1,7 +1,7 @@
 /* La plaza (`.ciudad-screen`, maqueta aprobada por Víctor, 2026-12-23). Lo que lleva `.hud-barro` vale también en el mundo (`mundo.css`). Lo que comparte con el campamento, los pueblos y las avanzadas (`.plaza-3d`) sigue en `style.css`. */
 .ciudad-screen { --col-izq: 326px; --minimapa: 172px; --riel-alto: 88px; }
-:where(.pz-blason, .pz-barra, .pz-riel, .pz-obras) button, .pz-salir { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: inherit; cursor: pointer; }
-.hud-barro :is(.pz-blason, .pz-barra, .pz-riel, .jugador-botones) :focus-visible, .hud-barro :is(.pz-salir, .mapa-avatar):focus-visible { outline: 3px solid #ffe08a; outline-offset: 2px; }
+:where(.pz-blason, .pz-barra, .pz-riel, .pz-obras) button, .pz-salir { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: inherit; cursor: var(--cursor-pulsar); }
+.hud-barro :is(.pz-blason, .pz-barra, .pz-riel, .jugador-botones) :focus-visible, .hud-barro :is(.pz-salir, .mapa-avatar, .mapa-efecto):focus-visible { outline: 3px solid #ffe08a; outline-offset: 2px; }
 
 /* ---- la columna de la izquierda ---- */
 .ciudad-screen.plaza-3d .asent-izq { top: 6px; left: 6px; width: 332px; padding: 8px 8px 12px; gap: 16px; max-height: calc(100% - 140px); }
@@ -14,6 +14,8 @@
 button.pz-nivel:hover { filter: brightness(1.12); }
 .pz-nivel.listo { animation: pz-late 1.6s infinite; }
 .pz-nivel.listo::after { content: ""; position: absolute; right: -7px; top: -6px; border: 6px solid transparent; border-top: 0; border-bottom: 9px solid #57a83c; filter: drop-shadow(0 0 1px #14300c) drop-shadow(0 0 1px #14300c); }
+.pz-nivel.baja { background: radial-gradient(circle at 35% 30%, #ffd9b0, #c8703e 55%, #7a2f14); }
+.pz-nivel.baja::after { content: ""; position: absolute; right: -7px; top: -4px; border: 6px solid transparent; border-bottom: 0; border-top: 9px solid #d8412c; filter: drop-shadow(0 0 1px #2a0a04) drop-shadow(0 0 1px #2a0a04); }
 @keyframes pz-late { 50% { box-shadow: 0 0 0 1.5px #1a1008, 0 0 0 3px #fff0b8, 0 0 12px 5px #ffd23f; } }
 .pz-blason h1 { margin: 0; font: 700 23px/1.05 var(--fuente-titulo); color: #4a1c0e; overflow-wrap: break-word; }
 .pz-blason:has(.pz-marca) h1 { margin-right: 34px; }
@@ -74,10 +76,10 @@ button.pz-nivel:hover { filter: brightness(1.12); }
 .pz-casilla:hover .pz-casilla-ctl, .pz-casilla:focus-within .pz-casilla-ctl { display: flex; }
 .pz-casilla-ctl button { padding: 2px 4px; font-size: 10px; background: #7a5227; color: #fff0cc; }
 .pz-casilla-ctl button:hover:not(:disabled) { background: #a9793f; }
-.pz-casilla-ctl button:disabled { opacity: 0.35; cursor: default; }
+.pz-casilla-ctl button:disabled { opacity: 0.35; }
 
 /* ---- la barra: el almacén por dentro de cada hueco, la columna, el cuenco y la tira del Orden ---- */
-.pz-barra { position: absolute; top: 14px; left: calc(50% + 126px); transform: translateX(-50%); z-index: 3; display: flex; flex-wrap: wrap; justify-content: center; width: max-content; max-width: calc(100% - 462px); padding: 3px 5px 4px; background: var(--bronce-placa); box-shadow: var(--marco); border-radius: 3px; }
+.pz-barra { --efe: calc(var(--efectos, 0) * 55px); position: absolute; top: 14px; left: calc(50% + 126px - var(--efe) / 2); transform: translateX(-50%); z-index: 3; display: flex; flex-wrap: wrap; justify-content: center; width: max-content; max-width: calc(100% - 462px - var(--efe)); padding: 3px 5px 4px; background: var(--bronce-placa); box-shadow: var(--marco); border-radius: 3px; }
 .pz-almacen { display: flex; align-items: center; gap: 7px; padding: 3px 10px; }
 .pz-medidores { display: flex; align-items: stretch; }
 .pz-bien { display: flex; flex-direction: column; align-items: center; width: 56px; color: #fff0cc; font: 700 14px/18px var(--fuente-titulo); white-space: nowrap; }
@@ -86,6 +88,7 @@ button.pz-nivel:hover { filter: brightness(1.12); }
 .pz-vacio { padding: 8px; color: #cdb583; }
 .pz-estado { position: relative; display: grid; place-items: center; min-height: 60px; padding: 3px 10px; }
 .pz-medidores > * { box-shadow: -1px 0 #a9793f77; }
+.pz-medidores:first-child > :first-child { box-shadow: none; }
 .pz-estado > .dibujo { width: 40px; height: 48px; }
 .pz-almacen:hover, .pz-estado:hover { filter: brightness(1.15); }
 .pz-baja { position: absolute; right: 6px; bottom: 6px; font: 700 15px/1 Inter, sans-serif; color: #ffb52e; text-shadow: 0 0 2px #1a1008, 0 0 2px #1a1008; }
@@ -94,7 +97,7 @@ button.pz-nivel:hover { filter: brightness(1.12); }
 .pz-cuenco.estado-grave { color: #ffb46a; }
 .pz-cuenco.estado-hambruna { color: #ff9b7a; }
 .pz-racion { position: absolute; right: -4px; top: -2px; width: 26px; height: 21px; padding: 2px; color: #2a1206; background: #d9a63e; border-radius: 50%; box-shadow: 0 0 0 1.5px #1a1008; }
-.ciudad-screen .pz-barra .asent-pie-orden { display: flex; flex-direction: column; justify-content: center; min-width: 0; padding: 3px 10px 18px; background: none; border: 0; box-shadow: -1px 0 #a9793f77; cursor: pointer; }
+.ciudad-screen .pz-barra .asent-pie-orden { display: flex; flex-direction: column; justify-content: center; min-width: 0; padding: 3px 10px 18px; background: none; border: 0; box-shadow: -1px 0 #a9793f77; cursor: var(--cursor-pulsar); }
 .pz-barra .asent-pie-titulo { display: none; }
 .pz-barra.tomada > .pz-almacen, .pz-barra.tomada .pz-estado { filter: brightness(0.55) saturate(0.6); }
 
@@ -110,6 +113,13 @@ button.pz-nivel:hover { filter: brightness(1.12); }
 .hud-barro .mapa-avatar { top: 14px; right: 14px; width: 66px; height: 66px; padding: 0; display: grid; place-items: center; border: 0; background: radial-gradient(circle, #4f7fb5, #1d3558); box-shadow: 0 0 0 2px #1a1008, 0 0 0 6px #d8b878, 0 0 0 8px #1a1008, 0 6px 14px #000a; }
 .hud-barro .mapa-avatar .dibujo { width: 50px; height: 48px; }
 .hud-barro .mapa-avatar i { position: absolute; right: -5px; bottom: -5px; width: 26px; height: 26px; border-radius: 50%; background: #d9a63e; color: #2a1206; font: 700 13px/26px var(--fuente-titulo); text-align: center; box-shadow: 0 0 0 2px #1a1008; }
+/* lo que ayuda y lo que estorba al héroe: un aro que se vacía; lo más urgente, junto al medallón */
+.mapa-efectos { position: absolute; right: 96px; top: 15px; z-index: 3; display: flex; flex-direction: row-reverse; gap: 9px; }
+.mapa-efecto { position: relative; display: grid; justify-items: center; gap: 5px; width: 46px; padding: 0; border: 0; background: none; cursor: var(--cursor-pulsar); --aro: #ffd23f; --fondo: #3a2412; }
+.mapa-efecto.malo { --aro: #ff6a45; --fondo: #5a1710; }
+.mapa-efecto > span { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; background: radial-gradient(circle, var(--fondo) 58%, transparent 60%), conic-gradient(var(--aro) var(--queda), #1a1008 0); box-shadow: 0 0 0 2px #1a1008, 0 4px 9px #000a; }
+.mapa-efecto:hover > span { box-shadow: 0 0 0 2px #1a1008, 0 0 0 4px var(--aro); }
+.mapa-efecto > b { padding: 3px 6px; border-radius: 9px; font: 700 12.5px/1 Inter, sans-serif; color: #fff0cc; background: #1a1008e0; white-space: nowrap; }
 .hud-barro:is(.plaza-3d, .mundo-screen) .jugador-botones { position: absolute; top: 106px; right: 0; margin: 0; flex-direction: column; align-items: flex-end; gap: 6px; }
 .hud-barro:is(.plaza-3d, .mundo-screen) .jugador-botones button { position: relative; width: 70px; height: 66px; padding: 4px 4px 0 14px; display: flex; flex-direction: column; justify-content: flex-start; align-items: center; gap: 3px; color: var(--oro-claro); background: linear-gradient(90deg, #6b2a17, #8f3a20); border: 0; border-radius: 0; box-shadow: none; clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 11px 50%); }
 .hud-barro:is(.plaza-3d, .mundo-screen) .jugador-botones button:hover { filter: brightness(1.2); }
@@ -118,8 +128,6 @@ button.pz-nivel:hover { filter: brightness(1.12); }
 .hud-barro .jugador-nombre { display: block; margin-left: -5px; font: 600 11.5px/16px Inter, sans-serif; letter-spacing: -0.3px; white-space: nowrap; }
 .hud-barro:is(.plaza-3d, .mundo-screen) .jugador-botones .jugador-badge { position: absolute; margin: 0; padding: 0 4px; top: 3px; right: 4px; min-width: 18px; height: 18px; border-radius: 9px; background: #ffd23f; color: #2a1608; font: 700 12px/18px Inter, sans-serif; }
 .hud-barro:is(.plaza-3d, .mundo-screen) .jugador-botones .jugador-badge.peligro { background: #c8372b; color: #fff; }
-.ciudad-screen .asent-der { top: max(104px, calc(var(--pie-fin, 0px) + 14px)); right: 98px; width: 250px; bottom: 214px; }
-.ciudad-screen:has(.asent-ocupacion:not([hidden])) .asent-der { top: calc(var(--pie-fin, 0px) + 84px); }
 
 /* ---- abajo: la puerta, la repisa y el minimapa ---- */
 .pz-salir { position: absolute; left: 14px; bottom: 14px; z-index: 3; width: 158px; text-align: center; }
@@ -136,7 +144,6 @@ button.pz-nivel:hover { filter: brightness(1.12); }
 .pz-riel button[aria-pressed="true"] { background: radial-gradient(circle at 50% 30%, #ffd76a99, #a9793f55); color: #fff3d4; font-weight: 600; }
 .pz-cuenta { position: absolute; right: 7px; top: 2px; min-width: 20px; height: 20px; border-radius: 10px; background: #ffd23f; color: #2a1608; font: 700 12px/20px Inter, sans-serif; text-align: center; box-shadow: 0 0 0 1.5px #1a1008; }
 .pz-riel .asent-aviso-atencion { top: 2px; right: 7px; }
-.pz-riel button[aria-disabled="true"] { cursor: not-allowed; }
 .pz-riel button[aria-disabled="true"] > .dibujo:first-child { filter: grayscale(0.8) brightness(0.6); }
 .pz-riel button > .dibujo + span + .dibujo { position: absolute; right: 8px; top: 4px; width: 24px; height: 26px; }
 .ciudad-screen.plaza-3d .asent-minimapa { right: 16px; bottom: 16px; border: 0; border-radius: 50%; box-shadow: 0 0 0 2px #1a1008, 0 0 0 9px #8a5f2e, 0 0 0 11px #d8b878, 0 0 0 13px #1a1008, 0 8px 20px #000b; }
@@ -144,24 +151,11 @@ button.pz-nivel:hover { filter: brightness(1.12); }
 /* el chat: cerrado, junto a la puerta; abierto, encima */
 body:has(.ciudad-screen) .chat-raiz { --chat-izq: 190px; --chat-abajo: 24px; }
 body:has(.ciudad-screen) .chat-raiz.abierto { --chat-izq: 16px; --chat-abajo: 146px; }
-body:has(.chat-raiz.abierto):not(:has(.ciudad-screen :is(.asent-ventana, .jugador-panel):not([hidden]))) .ciudad-screen.plaza-3d .asent-izq { max-height: calc(100% - 426px); }
+body:has(.chat-raiz.abierto):not(:has(.ciudad-screen .jugador-panel:not([hidden]))) .ciudad-screen.plaza-3d .asent-izq { max-height: calc(100% - 490px); }
 
 /* ---- el marco de las ventanas: cabecera de barniz y bandas de espirales; por dentro, lo de cada una ---- */
-.hud-barro .asent-ventana { padding-bottom: 26px; background: #1c130b; border: 0; box-shadow: var(--marco); }
-.hud-barro:is(.plaza-3d, .mundo-screen) .asent-ventana .asent-ventana-cab { position: relative; gap: 9px; margin-bottom: 26px; padding: 5px 6px 5px 14px; background: linear-gradient(var(--barniz), #43190b); border: 0; color: var(--oro-claro); }
-.hud-barro:is(.plaza-3d, .mundo-screen) .asent-ventana .asent-ventana-cab::after, .hud-barro .asent-ventana::after { content: ""; position: absolute; left: 0; right: 0; top: 100%; width: auto; height: 26px; margin: 0; box-sizing: border-box; opacity: 1; background: var(--barro) var(--espirales) 0 0 / 20px 20px; border: solid var(--barniz); border-width: 3px 0; }
-.hud-barro .asent-ventana::after { top: auto; bottom: 0; }
-.hud-barro .asent-ventana-titulo h2 { font-size: 19px; letter-spacing: 0; }
-.hud-barro .asent-ventana-icono .dibujo { width: 38px; height: 34px; }
-.hud-barro .asent-ventana-cerrar { width: 38px; height: 38px; font-size: 18px; border: 0; background: none; color: var(--oro-claro); }
-.hud-barro .asent-ventana-cerrar:hover { color: #fff3d4; }
-.hud-barro .asent-ventana[data-ancho="completa"] { right: 92px; }
-.hud-barro .asent-ventana[data-ancho="centrada"] { left: calc(50% + 126px); width: min(960px, calc(100% - 462px)); }
-.ciudad-screen:has(.asent-ventana[data-ancho="completa"]:not([hidden])) :is(.asent-izq, .asent-minimapa), .ciudad-screen:has(.asent-ventana:not([hidden])) .misiones-rastreador { visibility: hidden; }
-body:has(.ciudad-screen .asent-ventana:not([hidden])) .chat-raiz { display: none; }
 /* los paneles de los estandartes: Base y Facción, a toda la altura; los pequeños, junto a la columna */
 .hud-barro :where(.jugador-panel) { left: 350px; top: calc(var(--pie-fin, 0px) + 14px); }
-.hud-barro .jugador-panel.jugador-panel-completo { top: 8px; bottom: 8px; left: 8px; right: 92px; }
 
 /* ---- pantallas más pequeñas ---- */
 @media (max-width: 1330px) and (min-height: 521px) {
@@ -178,11 +172,9 @@ body:has(.ciudad-screen .asent-ventana:not([hidden])) .chat-raiz { display: none
 @media (max-width: 1190px) and (min-height: 521px) {
   .ciudad-screen { --minimapa: 120px; }
   .pz-riel { left: calc(50% + 16px); max-width: calc(100% - 352px); }
-  .hud-barro .asent-ventana[data-ancho="centrada"] { left: calc(50% - 38px); width: min(960px, calc(100% - 108px)); }
-  .hud-barro:has(.asent-ventana[data-ancho="centrada"]:not([hidden])) .asent-izq { visibility: hidden; }
   .pz-riel button { font-size: 11px; letter-spacing: -0.2px; }
-  body:has(.ciudad-screen) .chat-raiz:not(.abierto) { --chat-izq: 16px; --chat-abajo: 140px; }
-  .ciudad-screen.plaza-3d .asent-izq { max-height: calc(100% - 190px); }
+  body:has(.ciudad-screen) .chat-raiz:not(.abierto) { --chat-izq: 16px; --chat-abajo: 132px; }
+  .ciudad-screen.plaza-3d .asent-izq { max-height: calc(100% - 194px); }
 }
 /* un móvil o una ventana de pie: la barra baja junto a la repisa, en dos filas cada una */
 @media (max-width: 760px) and (min-height: 521px) {
@@ -193,6 +185,14 @@ body:has(.ciudad-screen .asent-ventana:not([hidden])) .chat-raiz { display: none
   .hud-barro:is(.plaza-3d, .mundo-screen) .jugador-botones button { width: 54px; height: 37px; justify-content: center; padding-top: 0; }
   .hud-barro .jugador-nombre { display: none; }
   .hud-barro .jugador-botones svg { width: 30px; height: 28px; }
+  .mapa-efectos { right: 3px; top: 66px; gap: 5px; width: 60px; justify-content: center; }
+  .mapa-efecto, .mapa-efecto > span { width: 25px; }
+  .mapa-efecto > span { height: 25px; }
+  .mapa-efecto .dibujo { zoom: 0.56; }
+  .mapa-efecto > b, .mapa-efecto:nth-child(n + 3) { display: none; }
+  .mapa-efectos:has(:nth-child(3))::before { counter-reset: mas calc(var(--efectos) - 2); content: "+" counter(mas); position: absolute; left: -7px; top: -5px; z-index: 1; padding: 2px 4px; border-radius: 7px; font: 700 10.5px/1 Inter, sans-serif; color: #fff0cc; background: #1a1008; }
+  .hud-barro:has(.mapa-efecto):is(.plaza-3d, .mundo-screen) .jugador-botones { top: 98px; }
+  .hud-barro:has(.mapa-efecto):is(.plaza-3d, .mundo-screen) .jugador-botones button { height: 32px; }
   .pz-riel { left: 14px; right: 14px; bottom: 14px; transform: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(62px, 1fr)); width: auto; max-width: none; }
   .pz-riel button { width: auto; height: 58px; }
   .pz-riel button > .dibujo:first-child { height: 36px; }
@@ -204,23 +204,18 @@ body:has(.ciudad-screen .asent-ventana:not([hidden])) .chat-raiz { display: none
   .pz-salir { bottom: 384px; width: auto; display: flex; align-items: center; padding: 1px 10px 1px 4px; background: linear-gradient(#f3d58c, #b27e38); box-shadow: var(--marco); border-radius: 3px; }
   .pz-salir .dibujo { width: 48px; height: 36px; margin: 0; }
   .pz-salir span { padding: 0; font-size: 14px; background: none; box-shadow: none; }
-  .ciudad-screen .asent-minimapa, .ciudad-screen .misiones-rastreador { display: none; }
-  .hud-barro:is(.plaza-3d, .mundo-screen) :is(.asent-ventana, .jugador-panel-completo) { inset: 10px; width: auto; max-height: none; transform: none; z-index: 8; }
+  .ciudad-screen .asent-minimapa { display: none; }
   .hud-barro :where(.jugador-panel) { left: 16px; top: 74px; z-index: 8; }
-  .ciudad-screen .asent-der, .ciudad-screen:has(.asent-ocupacion:not([hidden])) .asent-der { top: 14px; bottom: 436px; left: 14px; right: 76px; width: auto; z-index: 4; }
   .ciudad-screen .asent-ocupacion { top: auto; bottom: 436px; left: 10px; transform: none; max-width: calc(100% - 72px); }
   .ciudad-screen .asent-ocupacion .dibujo { display: none; }
   .ciudad-screen .asent-ocupacion > span { padding: 6px 20px; gap: 8px; font-size: 12px; line-height: 1.25; white-space: normal; }
   .ciudad-screen .asent-ocupacion strong { font-size: 14px; }
   .ciudad-screen.plaza-3d:has(.asent-ocupacion:not([hidden])) .asent-izq { max-height: calc(100% - 545px); }
-  body:has(.ciudad-screen) .chat-raiz.abierto { --chat-abajo: 384px; }
-  body:has(.ciudad-screen) .chat-raiz:not(.abierto) { --chat-izq: 218px; --chat-abajo: 384px; }
   .ciudad-screen:has(.pz-barra[hidden]) .pz-salir { bottom: 112px; }
-  body:has(.ciudad-screen .pz-barra[hidden]) .chat-raiz:is(.abierto, :not(.abierto)) { --chat-abajo: 112px; }
+  body:has(.ciudad-screen .pz-barra[hidden]) .chat-raiz:not(.abierto) { --chat-abajo: 168px; }
 }
 /* móvil apaisado: toda la pantalla va al 60 %, así que lo pequeño crece y se quedan los dibujos */
 @media (max-height: 520px) and (orientation: landscape) and (pointer: coarse) {
-  .hud-barro:is(.plaza-3d, .mundo-screen) .asent-ventana { left: 10px; right: 96px; width: auto; max-width: none; z-index: 8; }
   .ciudad-screen.plaza-3d .asent-izq { zoom: 1.05; }
   .pz-obras .pz-obra:nth-child(n + 2), .pz-cola { display: none; }
   .pz-riel button { height: 62px; }

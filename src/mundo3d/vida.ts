@@ -55,7 +55,7 @@ export function bandadas(cx: number, cy: number): Bandada[] {
 }
 
 /** Un pájaro en V: el cuerpo en el origen mirando a +z y las alas hacia ±x, con las dos caras. */
-function pajaro(): THREE.BufferGeometry {
+export function pajaro(): THREE.BufferGeometry {
   const e = AVES.envergadura / 2, pos = [
     0, 0, 0.05, -e, 0.01, -0.03, 0, 0, -0.02,
     0, 0, 0.05, 0, 0, -0.02, e, 0.01, -0.03,

@@ -9,15 +9,16 @@
   body:has(.jugador-panel:not([hidden]) > .bp) .chat-raiz { display: none; }
 }
 @media (min-width: 1181px) {
-  .ciudad-screen:has(.jugador-panel:not([hidden]) > .bp) :is(.pz-salir, .pz-medidores) { visibility: hidden; }
+  .ciudad-screen:has(.jugador-panel:not([hidden]) > .bp) :is(.pz-salir, .pz-medidores:not(:only-child)) { visibility: hidden; }
   .ciudad-screen:has(.jugador-panel:not([hidden]) > .bp) .pz-barra { left: 350px; transform: none; }
   .ciudad-screen:has(.jugador-panel:not([hidden]) > .bp) .pz-riel { left: 16px; transform: none; }
+  body:has(.ciudad-screen .jugador-panel:not([hidden]) > .bp) .chat-raiz:not(.abierto) { --chat-izq: 16px; --chat-abajo: 140px; }
   .ciudad-screen:has(.jugador-panel:not([hidden]) > .bp) .pz-riel button { flex-basis: 64px; width: 64px; font-size: 11px; }
 }
 .bp-fantasma { position: fixed; z-index: 100; transform: translate(-50%, -50%); pointer-events: none; filter: drop-shadow(0 6px 6px #0009); }
 .bp-fantasma .dibujo { display: block; }
 .bp .losa-cuerpo { container-type: inline-size; padding-bottom: 16px; }
-.bp .losa-cuerpo.bp-con { padding-bottom: min(340px, 46vh); }
+.losa .losa-cuerpo.bp-con { padding-bottom: min(340px, 46vh); }
 .bp .cinta { margin: 18px 14px 10px; }
 .bp .vp-fila { width: 100%; text-align: left; }
 .bp button.vp-fila:hover, .bp .vp-fila[aria-pressed="true"] { background: #fff3d077; }
@@ -50,6 +51,19 @@
 .vp .bp-h4 { margin: 9px 14px 6px; font: 700 14.5px var(--fuente-titulo); color: #4a1c0e; }
 .vp .bp-avi { display: flex; align-items: center; gap: 11px; margin: 10px 14px; padding: 8px 12px; background: #e9c98c; box-shadow: inset 0 0 0 2px #a8602c; }
 .vp .bp-avi.r { background: #efc0a4; box-shadow: inset 0 0 0 2px #b3361f; }
+.vp .bp-afe > .bp-avi p { flex: 1; min-width: 0; }
+.vp .bp-que { margin: 0 3px 0 6px; font: 700 17px/1 var(--fuente-titulo); color: #8f2413; white-space: nowrap; }
+.vp .bp-mdl { display: flex; align-items: center; gap: 13px; margin: 12px 14px 0; padding: 8px 13px; background: linear-gradient(100deg, #f0dcaa, #fbf1d2 30% 80%, #ecd6a0); box-shadow: 0 0 0 2px #c99a35, 0 3px 6px #3d1a0c44; }
+.vp .bp-mdl > span:first-of-type { flex: 1; min-width: 0; }
+.vp .bp-mdl b { display: block; font: 700 16px/1.2 var(--fuente-titulo); color: #4a1c0e; }
+.vp .bp-mdl small { display: block; font-size: 13px; line-height: 1.35; }
+.vp .bp-mdl .bp-bar { margin: 5px 0 4px; }
+.vp .bp-mdt { background: #f3e2ba; box-shadow: inset 0 0 0 1px #8a5a34; }
+.vp .bp-mds { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 7px; }
+.vp .bp-mds button { position: relative; display: flex; flex-direction: column; align-items: center; gap: 1px; min-width: 62px; padding: 5px 7px 4px; border-radius: 5px; background: #fff3d0; box-shadow: 0 0 0 1.5px #8a5a34; }
+.vp .bp-mds button:hover { box-shadow: 0 0 0 3px #c99a35; }
+.vp .bp-mds b { font-size: 13.5px; }
+.vp .bp-mds i { position: absolute; right: -6px; top: -7px; min-width: 21px; height: 21px; padding: 0 4px; border-radius: 11px; font: 700 12px/21px Inter, sans-serif; text-align: center; color: #fff0cc; background: #5a2412; box-shadow: 0 0 0 1.5px #1a1008; }
 
 /* pestañas */
 .vp .bp-pes { gap: 3px; padding: 8px 9px 0; }
@@ -313,8 +327,6 @@
 .vp .bp-hoy i.si { background: radial-gradient(circle at 35% 30%, #fff0b8, #d9a63e 60%, #8a5f2e); }
 .vp .bp-hoy small { display: block; margin-top: 7px; font-size: 13px; }
 .vp .bp-ficha .datos { margin: 6px 14px; }
-.vp .bp-recinto { display: flex; align-items: center; gap: 10px; padding: 4px 16px; }
-.vp .bp-recinto .bp-bar { flex: 1; }
 .vp .bp-ti.bp-gana { background: #477a2a; }
 .vp .bp-ti.bp-pierde { background: #a3281a; }
 .vp .bp-plas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; padding: 0 14px; }
@@ -386,6 +398,8 @@
 }
 @media (max-width: 760px) and (min-height: 521px) {
   .jugador-panel:has(> .bp) { inset: 8px; width: auto; }
+  .vp .bp-mdt { flex-direction: column; align-items: stretch; }
+  .vp .bp-mds { justify-content: flex-start; }
   .vp .bp-cif { gap: 6px 5px; padding: 6px 6px; }
   .vp .bp-cif > span { gap: 4px; padding: 4px 6px 4px 4px; font-size: 12.5px; }
   .vp .bp-pes { gap: 2px; padding: 7px 5px 0; }
@@ -409,7 +423,7 @@
   .bp > header h2 { font-size: 16px; }
   .bp .losa-x { height: 32px; }
   .vp .bp-ficha { max-height: 86%; }
-  .bp .losa-cuerpo.bp-con { padding-bottom: 210px; }
+  .losa .losa-cuerpo.bp-con { padding-bottom: 210px; }
 }
 .vp .bp-aju { display: grid; gap: 8px; padding: 4px 14px; }
 .vp .bp-aju .vp-liso { text-align: center; }

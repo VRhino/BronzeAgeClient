@@ -1,7 +1,10 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
-import { elegirConsejo, type CatalogoDeCarga } from '../src/ui/pantallaCarga';
+import { describe, expect, it, vi } from 'vitest';
+import type { CatalogoDeCarga } from '../src/ui/pantallaCarga';
+
+vi.stubGlobal('location', { protocol: 'http:', host: 'localhost' });
+const { elegirConsejo } = await import('../src/ui/pantallaCarga');
 
 // Las pantallas de carga (docs/Pantallas_De_Carga.md): cómo se elige el consejo, y que el catálogo que va con el cliente vale.
 

@@ -9,6 +9,3 @@ export function nombreDeAeda(id: string): string {
   const n = Number(/(\d+)$/.exec(id)?.[1]);
   return Number.isFinite(n) && n >= 1 ? NOMBRES_ITINERANTES[(n - 1) % NOMBRES_ITINERANTES.length]! : id;
 }
-
-/** El color de la lira y del cartel de un Aeda: lana clara, sin Facción. */
-export const COLOR_AEDA = '#e9d8a6';

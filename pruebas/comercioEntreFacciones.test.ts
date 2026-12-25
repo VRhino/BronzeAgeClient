@@ -1,18 +1,23 @@
-// Acuerdo comercial, rutas a otras Facciones y caravana simple (diseño de comercio y caravanas §4, §5 y §6): con quién se comercia, qué parada ajena
-// se ofrece y con qué recursos y precios, el acuerdo en la diplomacia, el «Tomar» a distancia y los avisos. Sin DOM: sobre el HTML.
-import { describe, expect, it, vi } from 'vitest';
+// Acuerdo comercial, rutas a otras Facciones y caravana simple (diseño de comercio y caravanas §4, §5 y §6): con quién se comercia, qué se compra y se vende
+// en una parada ajena y a qué precio, el acuerdo en la diplomacia, el «Tomar» a distancia y los avisos. Sin DOM: sobre el HTML.
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import type { ProyeccionJugador } from '../src/apiCliente';
 import { traducirOrden } from '../src/motor/ordenes';
+import { contextoDe, enUso, texto } from './plaza/contexto';
+import datos from './plaza/datos.json';
 
 vi.stubGlobal('location', { protocol: 'http:', host: 'localhost' });
-vi.stubGlobal('fetch', vi.fn(() => new Promise(() => {})));
-const { comerciaCon, destinosDeCaravanaSimple, oroDelCircuito, recursosDeParadaAjena, seOfreceComoParada, tieneAcuerdoComercial } = await import('../src/ui/comercioEntreFacciones');
-const { htmlDiplomacia, htmlPropuesta } = await import('../src/ui/panelDiplomacia');
-const { htmlFormulario } = await import('../src/ui/encargoCaravana');
-const { SUBPESTANA_REGION } = await import('../src/ui/tabernaRegion');
+vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => datos })));
+const { comerciaCon, destinosDeCaravanaSimple, oroDelCircuito, recursosDeParadaAjena, tieneAcuerdoComercial } = await import('../src/ui/comercioEntreFacciones');
+const { proponibles } = await import('../src/ui/faccionLogica');
+const { cablearRegion, hayRegion, htmlRegion } = await import('../src/ui/mercadoRegion');
 const avisos = await import('../src/ui/avisos');
 const { estadoCliente } = await import('../src/ui/estadoCliente');
 const { explicarError } = await import('../src/ui/erroresServidor');
+
+const { catalogoDeCaravanas } = await import('../src/apiCliente');
+
+beforeAll(async () => { await new Promise<void>((listo) => { if (catalogoDeCaravanas(listo)) listo(); }); });
 
 const orden = (id: string, asentamientoId: string, tipo: 'compra' | 'venta', recurso: string, precioUnitario: number, extra: object = {}) =>
   ({ id, asentamientoId, tipo, recurso, cantidad: 100, cantidadCumplida: 0, precioUnitario, creadoEn: 0, expiraEn: 1e9, estado: 'activa', ...extra });
@@ -48,44 +53,10 @@ describe('con quién se comercia', () => {
 });
 
 describe('las paradas de otra Facción', () => {
-  it('solo ofrece una plaza ajena si se comercia con ella y tiene órdenes activas', () => {
-    const argos = { id: 'as-9', faccionId: 'f-2' };
-    expect(seOfreceComoParada(proy({ acuerdos: ['f-2'], ordenes: ordenesArgos }), argos)).toBe(true);
-    expect(seOfreceComoParada(proy({ ordenes: ordenesArgos }), argos)).toBe(false); // sin acuerdo
-    expect(seOfreceComoParada(proy({ acuerdos: ['f-2'] }), argos)).toBe(false); // sin órdenes
-    expect(seOfreceComoParada(proy({ acuerdos: ['f-2'], ordenes: [ordenesArgos[2]!] }), argos)).toBe(false); // la cancelada no cuenta
-    expect(seOfreceComoParada(proy(), { id: 'as-2', faccionId: 'f-1' })).toBe(true);
-  });
   it('vender: los recursos con orden de compra; comprar: los de venta; cada uno con el precio de su orden', () => {
     const p = proy({ acuerdos: ['f-2'], ordenes: [...ordenesArgos, orden('o-4', 'as-9', 'compra', 'madera', 1.5, { cantidad: 10, cantidadCumplida: 4 }), orden('o-5', 'as-9', 'compra', 'piedra', 1, { cantidadCumplida: 100 })] });
     expect(recursosDeParadaAjena(p, 'as-9', 'dejar')).toEqual([{ recurso: 'trigo', precio: 2, pendiente: 100 }, { recurso: 'madera', precio: 1.5, pendiente: 6 }]);
     expect(recursosDeParadaAjena(p, 'as-9', 'recoger')).toEqual([{ recurso: 'vino', precio: 5, pendiente: 100 }]);
-  });
-  it('el formulario de la parada ajena enseña solo esos recursos y esconde las plazas sin acuerdo', () => {
-    const caravana = { id: 'car-1', tipo: 'comercial', origenAsentamientoId: 'as-1', estado: 'disponible', posicionActual: { x: 0, y: 0 } } as never;
-    const p = proy({ acuerdos: ['f-2'], ordenes: ordenesArgos });
-    const html = htmlFormulario(caravana, p, p.asentamientos[0]!, 100, (t) => t);
-    expect(html).toContain('Argos');
-    expect(html).not.toContain('Ilion'); // Troya: sin acuerdo
-    // la parada 1 es la propia (Pilos): cambiar a Argos pinta la ajena con sus órdenes
-    const k = { modo: 'ruta', destinoAsentamientoId: 'as-9', paradaOrigen: { recoger: [{ recurso: 'trigo', cantidad: 10 }], esperarExistencias: false, dejar: [], desecharSobrante: false }, paradaDestino: { recoger: [], esperarExistencias: false, dejar: [], desecharSobrante: false }, vueltas: 0, paradaActual: 'origen', fase: '', cancelado: false };
-    const ajena = htmlFormulario({ ...(caravana as object), id: 'car-2', encargo: k } as never, p, p.asentamientos[0]!, 100, (t) => t);
-    const parada = ajena.slice(ajena.indexOf('Parada 1'));
-    expect(parada).toContain('data-enc-dej-poner="1:trigo"'); // vender: trigo (orden de compra) y que alguna parada recoge
-    expect(parada).toContain('data-enc-rec-poner="1:vino"'); // comprar: vino (orden de venta)
-    expect(parada).not.toContain('data-enc-rec-poner="1:cobre"'); // la orden cancelada no sirve
-    expect(parada).not.toContain('data-enc-rec-poner="1:trigo"'); // nadie le vende trigo
-  });
-  it('si el borrador se abrió sin plazas que ofrecer y luego llegan las órdenes, la parada es la que marcan los chips (fallo de Víctor, 2026-12-11)', () => {
-    const caravana = { id: 'car-3', tipo: 'comercial', origenAsentamientoId: 'as-1', estado: 'disponible', posicionActual: { x: 0, y: 0 } } as never;
-    const sola = (ordenes: object[]) => { const p = proy({ acuerdos: ['f-2'], ordenes }); (p as { asentamientos: unknown[] }).asentamientos = [p.asentamientos[0]]; return p; };
-    htmlFormulario(caravana, sola([]), sola([]).asentamientos[0]!, 100, (t) => t); // sin órdenes: el borrador nace sin plaza
-    const p = sola(ordenesArgos);
-    const html = htmlFormulario(caravana, p, p.asentamientos[0]!, 100, (t) => t);
-    const parada = html.slice(html.indexOf('Parada 1'));
-    expect(parada).toContain('plaza ajena: vende y compra a sus órdenes');
-    expect(parada).toContain('data-enc-rec-poner="1:vino"');
-    expect(parada).not.toContain('data-enc-rec-poner="1:madera"');
   });
 });
 
@@ -97,37 +68,18 @@ describe('la caravana simple', () => {
 });
 
 describe('el acuerdo comercial en la diplomacia', () => {
-  const e = (t: string): string => t;
+  const ofrece = (p: ProyeccionJugador): string | undefined => proponibles(p, 'f-2').find(([t]) => t === 'comercio')?.[1];
   it('se ofrece a quien no lo tiene ni está en guerra, y a Rey o Embajador', () => {
-    const p = proy();
-    expect(htmlPropuesta(p, p.facciones[0]!, 'f-2', e)).toContain('data-propuesta-poner="comercio"');
-    expect(htmlPropuesta(proy({ acuerdos: ['f-2'] }), p.facciones[0]!, 'f-2', e)).not.toContain('data-propuesta-poner="comercio"');
-    expect(htmlPropuesta(proy({ relaciones: [rel('guerra')] }), p.facciones[0]!, 'f-2', e)).not.toContain('data-propuesta-poner="comercio"');
-    expect(htmlPropuesta(proy({ propuestas: [{ id: 'prop-1', tipo: 'comercio', faccionAId: 'f-2', faccionBId: 'f-1', expiraEn: 1 }] }), p.facciones[0]!, 'f-2', e)).not.toContain('data-propuesta-poner="comercio"');
-    const sinCargo = proy({ faccion: { reyId: 'h-9' } });
-    expect(htmlPropuesta(sinCargo, sinCargo.facciones[0]!, 'f-2', e)).toBe('');
+    expect(ofrece(proy())).toBe('');
+    expect(ofrece(proy({ acuerdos: ['f-2'] }))).toBeUndefined();
+    expect(ofrece(proy({ relaciones: [rel('guerra')] }))).toBeUndefined();
+    expect(ofrece(proy({ propuestas: [{ id: 'prop-1', tipo: 'comercio', faccionAId: 'f-2', faccionBId: 'f-1', expiraEn: 1 }] }))).toBe('Ya está propuesto');
+    expect(ofrece(proy({ faccion: { reyId: 'h-9', embajadorId: 'h-1' } }))).toBe('');
+    expect(proponibles(proy({ faccion: { reyId: 'h-9' } }), 'f-2')).toEqual([]);
   });
   it('la alianza no impide firmarlo aparte, y una propuesta de alianza pendiente tampoco', () => {
-    const p = proy({ relaciones: [rel('alianza')] });
-    expect(htmlPropuesta(p, p.facciones[0]!, 'f-2', e)).toContain('data-propuesta-poner="comercio"');
-    const q = proy({ propuestas: [{ id: 'prop-2', tipo: 'alianza', faccionAId: 'f-2', faccionBId: 'f-1', expiraEn: 1 }] });
-    expect(htmlPropuesta(q, q.facciones[0]!, 'f-2', e)).toContain('data-propuesta-poner="comercio"');
-  });
-  it('el acuerdo firmado se ve con «Romper acuerdo»; la alianza dice que ya comercia', () => {
-    const p = proy({ acuerdos: ['f-2'], relaciones: [rel('alianza', 'f-1', 'f-3')] });
-    const html = htmlDiplomacia(p, p.facciones[0]!, e);
-    expect(html).toContain('Acuerdo comercial con Hattusa');
-    expect(html).toContain('data-dipl-romper-acuerdo="f-2"');
-    expect(html).toContain('Ya comerciáis');
-    const ficha = htmlDiplomacia(p, p.facciones[0]!, e, { id: 'f-3', nombre: 'Troya' });
-    expect(ficha).not.toContain('Acuerdo comercial con Hattusa');
-  });
-  it('la propuesta pendiente se lee como acuerdo comercial y se contesta con las órdenes de siempre', () => {
-    const recibida = proy({ propuestas: [{ id: 'prop-3', tipo: 'comercio', faccionAId: 'f-2', faccionBId: 'f-1', expiraEn: 1e9 }] });
-    const html = htmlDiplomacia(recibida, recibida.facciones[0]!, e);
-    expect(html).toContain('Hattusa te propone un acuerdo comercial');
-    expect(html).toContain('data-dipl-responder="prop-3" data-tipo="comercio" data-aceptar="si"');
-    expect(htmlDiplomacia(proy({ propuestas: [{ id: 'prop-4', tipo: 'comercio', faccionAId: 'f-1', faccionBId: 'f-2', expiraEn: 1e9 }] }), recibida.facciones[0]!, e)).toContain('Propones un acuerdo comercial a Hattusa');
+    expect(ofrece(proy({ relaciones: [rel('alianza')] }))).toBe('');
+    expect(ofrece(proy({ propuestas: [{ id: 'prop-2', tipo: 'alianza', faccionAId: 'f-2', faccionBId: 'f-1', expiraEn: 1 }] }))).toBe('');
   });
   it('las órdenes del contrato existen y los rechazos nuevos tienen su texto; el que ya no existe, no', () => {
     expect(traducirOrden('proponerAcuerdoComercial', { faccionAId: 'f-1', faccionBId: 'f-2' })).toMatchObject({ case: 'proponerAcuerdoComercial', value: { faccionAId: 'f-1', faccionBId: 'f-2' } });
@@ -140,10 +92,20 @@ describe('el acuerdo comercial en la diplomacia', () => {
 describe('el oro de una parada ajena', () => {
   const parada = (recoger: object[] = [], dejar: object[] = []) => ({ recoger, dejar, esperarExistencias: false, desecharSobrante: false }) as never;
   const p = proy({ acuerdos: ['f-2'], ordenes: ordenesArgos });
-  it('cobra lo que vende a sus órdenes de compra y paga lo que compra a las de venta, con la tasa y redondeando hacia arriba; primero vende', () => {
-    // origen recoge 100 de trigo; en Argos vende todo a 2 (100 × 2 × 0,92 = 184) y compra 20 de vino a 5 (20 × 5 × 1,08 = 108)
+  it('paga lo que compra con lo que vende, y lo que sobra lo cobra en oro con la tasa y redondeando hacia arriba', () => {
+    // origen recoge 100 de trigo; en Argos 55 de trigo a 2 (× 0,92) pagan 20 de vino a 5, y los otros 45 se cobran: 45 × 2 × 0,92 = 82,8
     const r = oroDelCircuito(p, ['as-1', 'as-9'], [parada([{ recurso: 'trigo', cantidad: 100 }]), parada([{ recurso: 'vino', cantidad: 20, precioMax: 5 }], [{ recurso: 'trigo', precioMin: 2 }])], [false, true], 0.08, 50);
-    expect(r).toEqual([undefined, { paga: 108, cobra: 184, saldo: 126 }]);
+    expect(r).toEqual([undefined, { paga: 0, cobra: 83, saldo: 133 }]);
+  });
+  it('si lo que vende no llega, lo que falta se paga en oro; y una orden a cambio, sin recoger nada, no da oro', () => {
+    const lleva = (n: number) => parada([{ recurso: 'trigo', cantidad: n }]), trigo = [{ recurso: 'trigo', precioMin: 2 }];
+    // 10 de trigo pagan 3 de vino (3,68); los otros 17 en oro: 17 × 5 × 1,08 = 91,8; y el de trigo que sobra se cobra
+    expect(oroDelCircuito(p, ['as-1', 'as-9'], [lleva(10), parada([{ recurso: 'vino', cantidad: 20, precioMax: 5 }], trigo)], [false, true], 0.08, 200)[1]).toEqual({ paga: 92, cobra: 2, saldo: 110 });
+    // 10 de trigo y 20 de aceite, este solo a cambio, pagan 3 y 14 de vino antes de tocar el oro; los otros 3: 3 × 5 × 1,08 = 16,2
+    const dosCosas = proy({ acuerdos: ['f-2'], ordenes: [...ordenesArgos, { ...orden('o-8', 'as-9', 'compra', 'aceite', 4), aCambio: true }] });
+    expect(oroDelCircuito(dosCosas, ['as-1', 'as-9'], [parada([{ recurso: 'trigo', cantidad: 10 }, { recurso: 'aceite', cantidad: 20 }]), parada([{ recurso: 'vino', cantidad: 20, precioMax: 5 }], [...trigo, { recurso: 'aceite', precioMin: 4 }])], [false, true], 0.08, 200)[1]).toEqual({ paga: 17, cobra: 2, saldo: 185 });
+    const aCambio = proy({ acuerdos: ['f-2'], ordenes: ordenesArgos.map((o) => ({ ...o, aCambio: o.tipo === 'compra' })) });
+    expect(oroDelCircuito(aCambio, ['as-1', 'as-9'], [lleva(100), parada([], trigo)], [false, true], 0.08, 50)[1]).toEqual({ paga: 0, cobra: 0, saldo: 50 });
   });
   it('sin bastante oro en la capital el saldo queda en negativo; un precio que la orden no cumple no mueve nada', () => {
     const r = oroDelCircuito(p, ['as-1', 'as-9'], [parada(), parada([{ recurso: 'vino', cantidad: 20, precioMax: 5 }])], [false, true], 0.08, 100);
@@ -154,21 +116,21 @@ describe('el oro de una parada ajena', () => {
 });
 
 describe('tomar a distancia', () => {
-  const contexto = (p: ProyeccionJugador) => ({ proyeccion: p, asentamiento: p.asentamientos[0], escapar: (t: string) => t, resideAqui: true, refrescar: () => {}, ejecutar: async () => null }) as never;
+  const contexto = (p: ProyeccionJugador) => ({ ...contextoDe({}), proyeccion: p, asentamiento: p.asentamientos[0]! });
   const ordenes = [orden('o-1', 'as-9', 'venta', 'vino', 5), orden('o-2', 'as-8', 'venta', 'cobre', 4)];
-  const flota = [{ id: 'car-1', tipo: 'comercial', origenAsentamientoId: 'as-1', estado: 'disponible', capacidad: 50 }];
-  it('solo se ofrece «Tomar» en las plazas con las que se comercia; las demás, solo para ver', () => {
-    const p = { ...proy({ acuerdos: ['f-2'], ordenes }), caravanas: flota, informesRegion: [] } as unknown as ProyeccionJugador;
-    p.facciones[0]!.informesRegion = [{ region: 3, tipo: 'ordenes', compradoEn: 0, caducaEn: 1e9, libreEn: 1e9 }];
-    const html = SUBPESTANA_REGION.html(contexto(p));
-    expect(html).toContain('data-region-tomar="o-1"');
-    expect(html).not.toContain('data-region-tomar="o-2"');
-    expect(html).toContain('solo para ver');
+  const flota = [{ id: 'car-1', tipo: 'comercial', origenAsentamientoId: 'as-1', estado: 'disponible', carros: [{ tipoCarro: 'basico', animal: 'buey' }] }];
+  it('solo se manda una caravana a las plazas con las que se comercia; las demás, solo para ver', async () => {
+    const p = { ...proy({ acuerdos: ['f-2'], ordenes }), caravanas: flota } as unknown as ProyeccionJugador, f = enUso(htmlRegion, cablearRegion, contexto(p));
+    await f.toca('data-orden', 'o-2');
+    expect(texto(f.ve())).toContain('Solo para ver: no tenéis acuerdo comercial.');
+    expect(f.ve()).not.toContain('data-tomar');
+    await f.toca('data-orden', 'o-1');
+    expect(f.ve()).toContain('data-tomar');
   });
   it('sin informe, la pestaña sale si ves órdenes de una Facción con la que comercias', () => {
-    expect(SUBPESTANA_REGION.visible!(contexto(proy({ acuerdos: ['f-2'], ordenes })))).toBe(true);
-    expect(SUBPESTANA_REGION.visible!(contexto(proy({ ordenes })))).toBe(false);
-    expect(SUBPESTANA_REGION.visible!(contexto(proy({ acuerdos: ['f-2'], ordenes, relaciones: [rel('guerra')] })))).toBe(false);
+    expect(hayRegion(contexto(proy({ acuerdos: ['f-2'], ordenes })))).toBe(true);
+    expect(hayRegion(contexto(proy({ ordenes })))).toBe(false);
+    expect(hayRegion(contexto(proy({ acuerdos: ['f-2'], ordenes, relaciones: [rel('guerra')] })))).toBe(false);
   });
 });
 
