@@ -3,7 +3,7 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
-## [0.271.125] — 2026-12-25 · Las piezas de asedio se ven mejor
+## [0.271.153] — 2026-12-25 · Las piezas de asedio se ven mejor
 
 Novedades:
 - Con una escuadra elegida, al pasar el ratón por las escalas, la torre o el ariete se ilumina un aro y aparece qué hace el clic derecho; si no se puede coger, te dice por qué (solo los de a pie, ya la lleva otra escuadra, la tuya ya lleva una o está rota).
@@ -13,7 +13,7 @@ Novedades:
 
 Para pasar el ratón por una pieza, `asedioBajo` (src/batalla/vista.ts) mira, en el mismo orden que el clic derecho, lo que hay bajo el cursor y si vale: lo usan el cursor de mano, los aros y el rótulo de siempre (`.bt-atiro`). Lo que dice sobre una pieza sale de `cogerPieza` (src/batalla/apuntarAsedio.ts), con las reglas de coger del servidor; su prueba, `pruebas/batallaApuntarAsedio.test.ts`.
 
-## [0.271.124] — 2026-12-24 · El ariete
+## [0.271.152] — 2026-12-24 · El ariete
 
 Novedades:
 - Nuevo: el ariete. En cada asedio con puertas, el atacante tiene uno delante de la puerta principal: una escuadra lo empuja hasta ella y la rompe en un minuto.
@@ -25,7 +25,7 @@ Novedades:
 
 Servidor: el ariete es una torre más (`Torre.ariete`, cifras en `ARIETE`, `torres.ts`); sale en `alzarMuro` frente a la puerta principal; `embestir` (`muro.ts`, orden `{arrimar:{puerta}}`) lo lleva a una puerta y `torrear` la golpea con él; los tiros de arriba y de frente se los come él, al 30 % (`ARIETE.tiros`, `disparar`, `reglas.ts`); y la IA lo lleva a la puerta (`embestidas`) y sale a por él por otra puerta (`salirAlAriete`, `ia.ts`); sin puerta a la que se llegue (`Batalla.sinPuerta`), la IA atacante no va a una puerta abierta ni a romper una. Cliente: su figura (`src/batalla/ariete.ts`), su tronco que se balancea al golpear, y el clic derecho en la puerta. Docs §13. Pruebas en `pruebas/batallaAriete.test.ts`.
 
-## [0.271.123] — 2026-12-24 · La ciudad en su sitio, también junto al mar
+## [0.271.151] — 2026-12-24 · La ciudad en su sitio, también junto al mar
 
 Novedades:
 - El asedio de una ciudad junto al mar o en cuesta se juega en su sitio, sobre su terreno de verdad, como en la visita, y ya no en un llano.
@@ -46,7 +46,7 @@ El suelo pintado (`borroso`, `ciudad3d/suelo.ts`, y la máscara de `difuminarSue
 
 La puerta de piedra: el eje de la batalla es el de la visita (`ejeDePuerta`, `ciudad3d/murallas.ts`), los lienzos se recortan hasta dejar libre el paso que se ve (`MEDIO_PASO` a cada lado) y una puerta de dos celdas lleva una jamba en medio; las hojas, de la altura del hueco (`hojasDePiedra`, las mismas de la visita). La subida del torreón (`Plaza.escaleras`), la boca de dentro de su paso, es subida en la rejilla del muro (`alzarMuro`); quien sale de ella bajo el torreón va al piso del destino de su escuadra (`Ruta.piso`), y la visita le pone sus vanos (`vanosDeEscalera`). Las demás subidas (`subidasPosibles`), pegadas al muro sin meterse en él o de frente a él, y solo las que alcanza el defensor: `plazaEnCampo` guardaba la plaza de antes de elegirlas. Si el palacio queda fuera del recinto que se defiende, la base va junto al centro urbano. Las calles y caminos de la visita (`Trazado.calles`) se abren en el suelo de la batalla (`abrirCalles`, `servidor-batalla/solidos.ts`), y el defensor nace solo donde se llega a pie a su puerta principal (`sitiosDePlaza`). La plaza de armas y el parque no son sólidos, y de la plaza, solo su centro (4 m). Pruebas en `pruebas/batallaPlazaPuerta.test.ts`, `pruebas/batallaPlazaSubida.test.ts` y `pruebas/batallaPlazaAbierta.test.ts`.
 
-## [0.271.122] — 2026-12-24 · Torres en cuesta y batallas que abren antes
+## [0.271.150] — 2026-12-24 · Torres en cuesta y batallas que abren antes
 
 Novedades:
 - La torre de asedio también sirve en cuesta: se hace tan alta como pida el más alto de sus sitios y baja el puente justo al borde de la muralla donde se arrima.
@@ -55,7 +55,7 @@ Novedades:
 
 Servidor: `plazaSobreRelieve` (`campo/plaza.ts`) acepta los sitios de torre cuyo pie queda a un escalón o menos del pie del muro; la vista hace la torre con el alto del más alto de sus sitios (`altoDeTorre`) y pone el puente a la altura del de su sitio (`TorreMontada.alto`, `torreDeAsedio.ts`); sin sitios, `ponerMuroDePlaza` (`muro.ts`) da un juego de escalas más por torre. La carga: `cubica` (`campo/generador.ts`) sin funciones creadas en cada llamada (con tsx, el servidor les ponía nombre a cada una), el seno y el coseno de cada octava una vez, y `aplanarHuellas` (`campo/aldea.ts`) solo en el recuadro de cada grupo (sus huellas, su margen y el talud más largo que puede salir); el mismo campo, muestra a muestra. Pruebas en `pruebas/batallaPlazaMuroEnCuesta.test.ts` y `pruebas/batallaPlaza.test.ts`. Mesa: en el asedio, la retoma y el levantamiento, `&plaza=1`, `3` y `5` son las plazas de verdad del banco de la plaza 3D (`aldea`, `pueblo` y `ciudad`) en su sitio del mundo del motor, sobre su terreno (`&mundo=x,y`; por omisión, el de Lámpsaco); la 2 y la 4, o con `&muestra=1`, las de muestra en el llano.
 
-## [0.271.121] — 2026-12-24 · La plaza de la batalla, la de la visita
+## [0.271.149] — 2026-12-24 · La plaza de la batalla, la de la visita
 
 Novedades:
 - La plaza de la batalla es la misma que ves al visitarla: las mismas calles y caminos, los mismos edificios con sus obras, sus mejoras y sus bueyes, la misma época, el mismo estandarte y la muralla que aún está por levantar.
@@ -66,7 +66,7 @@ Novedades:
 
 Cliente: contrato 0.85.0 (`003feaa`), regenerado. `src/batalla/campo/plaza.ts`: `Plaza.visita` (nivel, época, ascenso, trazado, recintos, celdas por levantar y sigilo, del bando dueño), `ciudadDePlaza` y `dePlano` (de `vistaCampo.ts`), `contextoDePlaza` (asedio, retoma y levantamiento), `arribaDePlaza` sobre el relieve y `plazaSobreRelieve` (escalas que llegan y torres que casan, de `masAsedio`). `campo/ticket.ts`: el recorte de la foto, el campo centrado entre las placas de la plaza (`alSitioDeLaPlaza`) y aplanado como en la visita (`asentarPlaza`). El aplanado, compartido con la visita en `ciudad3d/aplanado.ts` (`gruposDeCiudad`, `huellasDe`, `rellanos`, `MARGEN`, `TALUD`); la muralla, a un escalón como mucho entre celdas (`limitarMuro` en `campo/aldea.ts`, `muroParaAplanar` y `enRampa` en `ciudad3d/murallas.ts`), en la visita y en la batalla; `alzarPiezas` y `alzarMalla`, en `vistaCampo.ts`. El servidor recibe el relieve de la plaza del hilo de campos (`campoAparte.ts`). Pruebas: `pruebas/batallaPlazaComoLaVisita.test.ts`, `batallaPlazaMuroEnCuesta.test.ts` y `batallaPlazaRetomaYLevantamiento.test.ts`; `fotoDeAsentamiento` y `recorteDelLugar` en `pruebas/batalla/tickets.ts`.
 
-## [0.271.120] — 2026-12-24 · Las plazas
+## [0.271.148] — 2026-12-24 · Las plazas
 
 Novedades:
 - El asedio se juega en tu plaza de verdad: sus casas, talleres y templos donde los tienes, dañados si lo están, y sus calles entre ellos.
@@ -81,49 +81,49 @@ Novedades:
 
 Servidor: `src/batalla/campo/plaza.ts` (`planoDePlaza`, `plazaEnCampo`, cifras en `PLAZA`), `servidor-batalla/muro.ts` (`ponerMuroDePlaza`, `estaquear`), las banderas de la plaza en `batalla.ts` (`trasTodas` en `reglas.ts`), el objetivo `tesoro` en `servidor.ts` y la máquina en `ia.ts` (`repartir`). Vista en `vistaCampo.ts` (`pintarPlaza`, `empalizada`); la muralla de la visita, en `ciudad3d/murallas.ts` (`GRUESO`). Mesa: `?tipo=asedio&plaza=1..5&brechas=0..3`, con `&fase=murallas|interior`, `&abierta=1` y `&lado=defensor`; en todas, `&heroes=N` (hasta 15) llena los dos bandos con héroes de la máquina y `&mirar=1` deja solo mirar. Docs en `docs/Batallas_Por_Individuos.md` §12; pruebas en `pruebas/batallaPlaza.test.ts`. La retoma y el levantamiento aún no traen la plaza en el ticket.
 
-## [0.271.119] — 2026-12-24 · Quien ya subió, sigue adelante
+## [0.271.147] — 2026-12-24 · Quien ya subió, sigue adelante
 
 Novedades:
 - En la ciudadela, las escuadras de la máquina que ya han subido a la muralla no vuelven atrás a subir otra vez por la escala.
 
 Servidor: `servidor-batalla/ia.ts` (`asaltar`): sin puertas de fuera que tomar, la de lo alto iba a una bandera y, al pisar una subida o el suelo, volvía a la escala, sin fin. Ahora la que ya estuvo arriba no entra en el reparto de las subidas (`subieron`). Prueba en `pruebas/batallaAsalto.test.ts`.
 
-## [0.271.118] — 2026-12-24 · La misma escuadra a la misma escala
+## [0.271.146] — 2026-12-24 · La misma escuadra a la misma escala
 
 Novedades:
 - Al asaltar, las escuadras de la máquina ya no se turnan una escala a medio camino: la que va a subir por ella, sube.
 
 Servidor: `servidor-batalla/ia.ts` (`asaltar`): cada subida (escala puesta o torre arrimada) conserva su escuadra con `guardian`, como los sitios del defensor; antes, la más cercana en cada decisión. Prueba en `pruebas/batallaAsalto.test.ts`.
 
-## [0.271.117] — 2026-12-24 · De camino, sin cambiar de idea
+## [0.271.145] — 2026-12-24 · De camino, sin cambiar de idea
 
 Novedades:
 - Al asaltar, las escuadras de la máquina que van a una escala o a una puerta siguen hasta allí aunque de camino pasen por una escalera de la muralla.
 
 Servidor: `servidor-batalla/ia.ts` (`asaltar`): el filtro de 0.271.114 (solo va a una escala la que está en el suelo o a su pie) dejaba sin su escala a la que pisaba de camino una subida fija, y en la ciudadela iba y venía entre la escala y una bandera. Ahora basta una regla: la que va a un torreón lo conserva (`aTorreon`) y no se la manda a una escala; las demás, como antes. Sobra `ASALTO.trepando`. Prueba en `pruebas/batallaAsalto.test.ts`.
 
-## [0.271.116] — 2026-12-24 · Camino de la torre de la puerta
+## [0.271.144] — 2026-12-24 · Camino de la torre de la puerta
 
 Novedades:
 - En la ciudadela, las escuadras de la máquina que van a tomar una puerta desde la muralla ya no se quedan yendo y viniendo entre la escalera y la puerta de abajo.
 
 Servidor: `servidor-batalla/ia.ts` (`asaltar`): la que iba a un torreón lo conserva aunque su camino pase por el suelo (`aTorreon`); si no, abajo la mandaba a romper la puerta y en la subida volvía al torreón. Lo destapó el arreglo de 0.271.114. Prueba en `pruebas/batallaAsalto.test.ts`.
 
-## [0.271.115] — 2026-12-24 · Cada defensa, en su sitio
+## [0.271.143] — 2026-12-24 · Cada defensa, en su sitio
 
 Novedades:
 - Las escuadras de la máquina que defienden un fuerte ya no se cambian el puesto una y otra vez: cada una va al suyo y lo guarda.
 
 Servidor: `servidor-batalla/ia.ts` (`repartir`, `guardian`): el defensor daba cada escala, torre y puerta a la más cercana en cada decisión, y dos podían cambiárselas sin fin. Ahora la que lo tiene lo conserva. Prueba en `pruebas/batallaAsalto.test.ts`.
 
-## [0.271.114] — 2026-12-24 · La que iba y venía por el muro
+## [0.271.142] — 2026-12-24 · La que iba y venía por el muro
 
 Novedades:
 - Al asaltar, las escuadras de la máquina que ya andan por lo alto de la muralla no se quedan yendo y viniendo al pasar por una escalera: siguen hasta la puerta.
 
 Servidor: `servidor-batalla/ia.ts` (`asaltar`): al pisar una subida fija (piso 3) contaba como «abajo» y se la mandaba a la cabeza de una escala; en el muro (piso 2), al torreón de la puerta. Alternaba cada 2 s. Ahora solo va por una escala o una torre la que está en el suelo o a `ASALTO.trepando` m de su pie. Prueba en `pruebas/batallaAsalto.test.ts`.
 
-## [0.271.113] — 2026-12-24 · Acorralada, se queda y pelea
+## [0.271.141] — 2026-12-24 · Acorralada, se queda y pelea
 
 Novedades:
 - Una escuadra sin bajada en la muralla se queda y pelea de verdad: ya no amaga con huir una y otra vez.
@@ -131,14 +131,14 @@ Novedades:
 
 Servidor: `servidor-batalla/reglas.ts`. `acorralada` cuenta también a la que está en la subida misma (piso 3): antes huía y volvía cada 2 s, y si era la del héroe restaba moral a todo su bando cada vez. Con `heroeRestado`, el héroe resta una vez por huida (hasta rehacerse). Prueba en `pruebas/batallaMuroPisable.test.ts`.
 
-## [0.271.112] — 2026-12-24 · La escuadra que se quedaba al pie de su escala
+## [0.271.140] — 2026-12-24 · La escuadra que se quedaba al pie de su escala
 
 Novedades:
 - Al asaltar un fuerte o una ciudadela, las escuadras de la máquina ya no se quedan paradas a media escala: suben hasta arriba.
 
 Servidor: `servidor-batalla/ia.ts` (`cuerpoACuerpo`): a una meta de lo alto del muro no se ha llegado hasta pisar ese piso, aunque esté dentro de la tolerancia en planta. Prueba en `pruebas/batallaAsalto.test.ts`.
 
-## [0.271.111] — 2026-12-24 · La máquina que ataca
+## [0.271.139] — 2026-12-24 · La máquina que ataca
 
 Novedades:
 - Cuando la máquina asalta un fuerte o una ciudadela, empuja sus torres, lleva sus escalas a los tramos de muralla con menos defensa y manda gente a romper una puerta.
@@ -150,7 +150,7 @@ Novedades:
 
 Servidor: `servidor-batalla/ia.ts` (`asaltar`, `elegirTramo`, `cubrir`, cifras en `ASALTO`); las órdenes de escalas y torres de `muro.ts` aceptan la de la IA (`heroe` null). Docs en `docs/Batallas_Por_Individuos.md` §11; pruebas en `pruebas/batallaAsalto.test.ts`.
 
-## [0.271.110] — 2026-12-24 · Las torres de asedio
+## [0.271.138] — 2026-12-24 · Las torres de asedio
 
 Novedades:
 - El asaltante tiene una torre de asedio en el fuerte y dos en la ciudadela, cada una a unos 150 m de la muralla, frente a su sitio.
@@ -162,7 +162,7 @@ Novedades:
 
 Servidor y cliente: `servidor-batalla/torres.ts` (cifras y geometría), `muro.ts` (`empujarTorre`, `arrimarTorre`, `torrear`, `danarTorre`; arrimada, su subida es `CLASE.puente` con el mismo `apoyar` de las escalas), los sitios `asedio` de los planos del fuerte y la ciudadela, órdenes `coger.torre` y `arrimar`, `Paso.torres`. Docs en `docs/Batallas_Por_Individuos.md` §10; pruebas en `pruebas/batallaTorres.test.ts`.
 
-## [0.271.109] — 2026-12-23 · La ciudadela, con muralla que se pisa y escalas
+## [0.271.137] — 2026-12-23 · La ciudadela, con muralla que se pisa y escalas
 
 Novedades:
 - En la ciudadela se sube a la muralla, se forma y se pelea arriba, como en el fuerte.
@@ -172,7 +172,7 @@ Novedades:
 
 Servidor y cliente: la ciudadela (de `claude/atalaya-ciudadela`) con el muro y las escalas: `obraDeFuerte`, `arribaDelFuerte` y `ponerMuro` van por etapa (2 y 3; la atalaya, sin muro), `ESCALA.juegos.ciudadela`; la IA del defensor tiene abiertas las de dentro mientras conserva todas sus banderas menos la base. Docs en `docs/Batallas_Por_Individuos.md` §9.3; pruebas en `pruebas/batallaEscalas.test.ts` («la ciudadela»).
 
-## [0.271.108] — 2026-12-23 · Las escalas de asalto
+## [0.271.136] — 2026-12-23 · Las escalas de asalto
 
 Novedades:
 - En el asalto a un fuerte hay tres juegos de escalas delante de tu campamento: clic derecho en uno y una escuadra de a pie se lo carga.
@@ -184,7 +184,7 @@ Novedades:
 
 Servidor y cliente: los juegos (`servidor-batalla/escalas.ts`, `ESCALA`) y su sitio, el mismo en los dos (`sitioDeEscala`); apoyada, la escala es una subida más del mapa de pisos (`CLASE.escala`), puesta y quitada en su sitio con sus zonas retocadas (`retocarZonas`), sin más tirón que abrir una puerta; las órdenes `coger` y `escalar`, `Paso.escalas` y cinco rechazos nuevos; quien trepa va a su paso, sin pegar y con un 50 % más de daño; la caída (`muro.ts`, `escalear`); y la IA del defensor a su cabeza. El cliente pinta los juegos, la escala a cuestas, la que se alza, la apoyada y la rota, y a los que trepan a su altura, con la escala fantasma verde o roja. Reglas en `docs/Batallas_Por_Individuos.md` §9; pruebas en `pruebas/batallaEscalas.test.ts`; la mesa, `?tipo=fuerte`.
 
-## [0.271.107] — 2026-12-23 · Se pelea en lo alto del muro
+## [0.271.135] — 2026-12-23 · Se pelea en lo alto del muro
 
 Novedades:
 - En el fuerte se sube a la muralla por sus escaleras de piedra y se forma y se pelea arriba, como abajo: clic derecho o una línea sobre el muro.
@@ -198,7 +198,7 @@ Novedades:
 
 Servidor y cliente: dos pisos (`servidor-batalla/muro.ts`), caminos por los dos con sus zonas, golpes, empujes y choques por piso, el tiro con la altura, las puertas (abrir, cerrar, tomar y romper) y la IA del fuerte (sin hombres que se quedan en el muro sin su escuadra, y abrir una puerta ya no da tirones); el cliente manda `piso: 2` al muro, pinta arriba a los de `arriba` y las hojas de `puertas` en su estado (el modelo del fuerte ya no trae las suyas). Las reglas, en `docs/Batallas_Por_Individuos.md` §8; corregidas las del asedio en `docs/Analisis_Batallas_Bandidos.md`. Pruebas en `pruebas/batallaMuroPisable.test.ts`; la mesa juega la defensa con `?tipo=fuerte&lado=defensor`.
 
-## [0.271.106] — 2026-12-23 · La atalaya y la ciudadela
+## [0.271.134] — 2026-12-23 · La atalaya y la ciudadela
 
 Novedades:
 - El asalto a una atalaya se libra en su plano: un cerro bajo con una empalizada de dos puertas, la torre de vigía, el pozo, la leñera y arboledas alrededor. Los dos bandos llegan de lados distintos y se la disputan: gana el centro quien lo tome, y con él puede ir a por la base enemiga.
@@ -213,7 +213,7 @@ Novedades:
 
 Cliente: los planos salen de `pruebas/planos-aldea/avanzadas.py --escena` (`atalaya-v1.json`) y `avanzadas2.py --etapa 3 --escena` (`ciudadela-v2.json`), con el formato del fuerte; `campo/fuerte.ts`, `montarFuerte` y `ciudadDeFuerte` sirven las tres etapas. `bloqueada` admite `tras` (las banderas que han de caer antes). Los muros son sólidos y no se andan. La mesa `avanzada` pasa a llamarse `atalaya` y hay una nueva, `ciudadela`; pruebas en `pruebas/batallaAvanzadas.test.ts`. Las decisiones, en `docs/Mundo_3D.md` («La atalaya y la ciudadela»). El A* sabe de antemano, por zonas de la rejilla, cuándo no hay camino: en la ciudadela, buscar hasta agotar la rejilla costaba hasta 1,6 s por paso. El río de la ciudadela sigue `LARGO_RIO` (600 m) por cada cabo con el ancho y el rumbo de sus últimas filas; los caminos de la atalaya (`avanzadas.py`) acaban 6 m dentro de su puerta; la ladera de la visita es de hierba en las tres etapas.
 
-## [0.271.105] — 2026-12-23 · El fuerte, en piedra
+## [0.271.133] — 2026-12-23 · El fuerte, en piedra
 
 Novedades:
 - El asalto a un fuerte tiene su plano propio: un cerro con un cortado de roca, una muralla de piedra con torres y una puerta grande con su torreón.
@@ -223,6 +223,341 @@ Novedades:
 - La defensa empieza dentro del fuerte y el asaltante delante de su campamento; nadie aparece dentro de una casa, un muro o una cerca.
 
 Cliente: el plano sale de `pruebas/planos-aldea/avanzadas2.py --escena` a `src/batalla/campo/fuerte-v2.json`; `campo/fuerte.ts` lo lleva al trazado (obstáculos, relieve, campamento, banderas y suministros) y `ciudad3d/modelos.ts` (`montarFuerte`) lo pinta en la batalla y en la visita. La muralla es un sólido y las puertas están abiertas: ni se anda por la muralla ni hay escalas; el adarve y sus pretiles solo se ven. Las cercas son sólidas, el despliegue usa los sitios del plano (`sitiosDeFuerte`), también para los que se unen (`incorporar`: el defensor, junto a su base aunque la batalla haya empezado) y el suelo se tiñe por `RelieveDeAldea.tinte`. El servidor ya no cae si una escuadra empujaría a un hombre que acaba de morir (`empujables`). Pruebas cortas de rutas por las cuatro bocas y de 15 contra 15 en `pruebas/batallaFuerte.test.ts`, y la mesa `?tipo=fuerte`. Las decisiones, en `docs/Mundo_3D.md` («El fuerte v2»).
+
+## [0.271.132] — 2026-12-25 · La calle mayor la eliges tú
+
+Novedades:
+- Al fundar eliges por dónde va la calle mayor de tu ciudad: de norte a sur o de este a oeste. Por sus dos puntas se entra: ahí irán las puertas de la muralla, y por ahí te atacarán. La ves pintada en el suelo antes de fundar.
+- Ya se puede fundar junto a un río o al mar. Allí la calle mayor la decide el agua.
+- En tu ciudad, la calle mayor se ve como una sola calle ancha.
+
+- Pide el motor con contrato 0.88.0 (`OrdenFundar.calle_mayor`), que pide partida nueva. El contrato regenerado trae también lo del trazado nuevo (0.87.0), que aún no se pinta aquí.
+- `calleAlFundar` (`ui/sitioDeFundacion.ts`) da las puntas de la calle, o nada si hay agua a menos de 956 m, con el relieve fino si se tiene; la elección, en `ui/ventanaFundar.ts`; el dibujo, en `dibujos/calleMayor.ts`; la calle en el suelo, en `mundo3d/marcas.ts` y `mapa/sitio.ts`. El respaldo de `ORILLA_RIO.radio.plaza` pasa de 8 a 1,35, el del motor.
+- `redDeCalles` (`ciudad3d/calles.ts`): un camino de dos celdas de ancho es explanada, no dos sendas con huecos. Es la misma línea que lleva el PR 159.
+
+## [0.271.131] — 2026-12-24 · Bandidos de nivel 2 a 5
+
+Novedades:
+- Las guaridas de bandidos de nivel 2 a 5 ya no son una pelea en campo abierto: hay nueve distintas, y cada una es siempre la misma. Al tocarla en el mapa ves cuál es y cuántos la guardan.
+- Desde el nivel 2 ganas acabando con todos o cumpliendo lo que pide cada una. Te lo dice antes de empezar.
+- Nivel 2: una emboscada en el bosque, un paso estrecho entre rocas y tres carros que huyen. Fíjate en los pájaros: donde vuelan, hay alguien escondido.
+- Nivel 3: la guarida, con empalizada y una patrulla que vuelve, y el rescate de un carro robado al otro lado de un río con dos vados.
+- Nivel 4: el caudillo. Haz huir a su escuadra y ganas. Unas veces viene él a buscarte y otras espera en su campamento, con jinetes.
+- Nivel 5: una fortaleza con muralla y tres banderas, y tres hogueras que llaman a más bandidos hasta que las apagas. Id al menos dos héroes.
+- Los campamentos se ven mucho mejor: empalizadas de troncos, muros de piedra, tiendas, carros con su buey, botín, barricadas, peñas talladas y hogueras que arden y echan humo.
+- Tienen las cuestas y los árboles del sitio del mapa donde están, y sus rocas, caminos y bosques salen en el minimapa.
+
+- Mismo motor (rama del rediseño, contrato sin cambios) y sin partida nueva.
+- Las escenas, en datos: `src/batalla/campo/bandidos-{1..5}*.json`; `escenaDelCampamento(id, nivel)` elige una por un hash de la id, y la usan el servidor, la vista y la ficha del mundo (`main.ts`), que cuenta sus bandidos. La plantilla por nivel sigue para el saqueo de caravana.
+- Servidor: `vigia` (`ia.ts`) con alarma, escondidos (`oculto`, fuera del paso del otro bando), `oye`, `patrulla`, `ruta`, `sale`, `sigue` y `puesto`; carros con `huye`, `casa` del robado, `caudillo`, `hogueras` y `oleada`. Razones nuevas `carros_tomados`, `caudillo` y `hogueras` (al motor, OBJETIVOS_CAPTURADOS) y `carros_escapados` (TIEMPO_AGOTADO). `docs/Analisis_Batallas_Bandidos.md` §3.15.
+- El terreno del campamento sigue el relieve de su sitio (12 % como mucho); un río o un acantilado ya no lo dejan en el campo llano. Las escuadras del despliegue que caen en una roca retroceden hasta donde se pisa.
+- Decorados por código en `src/batalla/decorados.ts` (una malla de color por vértice por escena), montados en `vistaBandidos.ts`. `batallaDecorados.test.ts` fija el tope: 120 000 triángulos y 25 mallas. El carro de bueyes nuevo sale también en las batallas de caravana.
+- En la interfaz: las hogueras y los carros escapados en `htmlMetas`, el objetivo en la preparación, los avisos «¡Emboscada!» y «Les llegan refuerzos.», los finales nuevos en `textoDelFin` y los círculos de llegada en el minimapa. Un suministro que empieza sin dueño (campamentos y afueras de las aldeas) ya no se llama «tu suministro». Los carros de un campamento no llevan carta: van solos.
+
+## [0.271.130] — 2026-12-24 · Elige casa
+
+Novedades:
+- Si acabas de llegar, una guía de seis capítulos te lleva de tu primera batalla a tu primer encargo. Cada uno te dice qué toca, te lleva con un botón y paga medallas. Puedes saltarte los que quieras, sin su premio.
+- En el tercero eliges casa: unirte a una Facción o fundar la tuya. Dos cartas te enseñan lo que ganas con cada una.
+- El campamento de mercenarios tiene tablón: qué Facciones buscan gente, cuántos de los suyos han jugado hoy y a cuánto queda su ciudad.
+- En ese tablón hay tres encargos para quien empieza, a 100 monedas cada uno.
+- Si estás sin Facción y llegas a la puerta de una ciudad que busca gente, te ofrece entrar allí mismo.
+- Al dejar una Facción, un círculo junto a tu medallón cuenta lo que te falta para poder entrar en otra.
+- Si tu Facción se queda sin ciudad, el tablón del campamento te enseña las dos salidas que tienes.
+
+- Contrato del motor 5bdf98c (partida nueva): `Heroe` 68 a 71 y 73, `CampamentoMercenarios` 26 y 27, `FaccionDelDirectorio` 14 y 15, y las órdenes `elegirRama` y `saltarCapitulo`. Nuevos `ui/capitulos.ts`, `ui/guia.ts`, `ui/eligeCasa.ts` y `ui/tablonCampamento.ts`; se va `ui/caminoPrimeraPlaza.ts`. Guía: los seis capítulos, elegir casa y el tablón del campamento.
+
+## [0.271.129] — 2026-12-24 · El regalo del día y tu semana
+
+Novedades:
+- El tablón de tu ciudad te dice si aún te espera el regalo del primer encargo del día.
+- Debajo ves a los tres que más ayudaron la semana pasada y de dónde sale tu Participación de esta: encargos, batallas, guarnición y tropas que pelean sin ti.
+- Cada día cuentan para tu Participación los cinco primeros encargos. Los demás se cumplen y se cobran igual, y el papel te avisa.
+- Al colgar un encargo ves cuántas monedas hay para pagar.
+- El tablón de tu ciudad se ve también desde fuera de ella.
+- Una guardia se pide solo donde cabe tropa.
+- Si una de vuestras ciudades cae en ruinas, te llega un aviso, y la Crónica dice cuál era y de quién.
+
+- Contrato del motor d401895 (partida nueva): `TablonDeEncargos.fondo`, `Heroe` 67 y 74, `Asentamiento` 114 y `nombre` y `faccionId` en `asentamiento.ruinas`. Nuevo `ui/tablonSemana.ts`. Con ese motor, las rayas rojas de la avanzada rival en obras ya tienen respuesta. Guía: tu semana.
+
+## [0.271.128] — 2026-12-24 · El tablón del cerco
+
+Novedades:
+- El campamento de un cerco tiene su propio tablón: te dice qué ayuda, cuánto suma cada cosa y quién ayuda más.
+- Todo suma solo, sin aceptar nada: traer trigo, madera y piedra, escoltar, cortar convoyes, frenar una salida y estar en el asalto.
+- El Rey, un General o quien plantó el cerco pueden pedir ayuda y colgar hasta tres encargos.
+- La ciudad cercada tiene el suyo: traer trigo, cerrar brechas, ganar una salida y estar en la defensa.
+- Al acabar el cerco salen los tres que más ayudaron, y quedan en la Crónica.
+
+- Contrato del motor d401895 (partida nueva): `Cerco` 27 a 31 y `PuestoDeCerco`; encargos `salida` y `asalto` con `cerco-N` de dueño; hechos `cerco.ayuda` y `primeros` en `cerco.acabado`. Nuevos `ui/cercoTablon.ts` y `ui/cercoTareas.ts`. El filtro del tablón ya no se queda puesto cuando desaparecen sus botones. Guía: el tablón del cerco.
+
+## [0.271.127] — 2026-12-24 · El tablón de encargos
+
+Novedades:
+- El tablón cambia por completo: en vez de misiones que salen solas, los que mandan cuelgan lo que hace falta de verdad y pagan a quien lo hace.
+- Hay seis clases de encargo: traer material, llevar algo a otra ciudad, escoltar una caravana, echar a unos bandidos, guardar un sitio y atacar a un enemigo.
+- Cada papel dice qué se pide, hasta cuándo, quién lo ha cogido, cuántos sitios quedan y qué se lleva cada uno.
+- El que aceptas lo puedes llevar en pantalla y ver dónde es en el mapa. Al cumplirlo te avisa, y lo cobras en Misiones.
+- Si tienes un cargo, el tablón te enseña lo que os falta y lo cuelgas con un toque, o lo escribes a tu gusto y eliges el sitio en el mapa.
+- En el mapa grande, el estandarte «Encargos» marca dónde hace falta gente. Desde la carta de un sitio puedes pedir ayuda para él.
+- El Gobernador puede añadir medallas y planos al encargo de otro cargo.
+- Tu Facción tiene su propio tablón, que llevan el Rey y el Embajador.
+
+- Contrato del motor 9e83024 (partida nueva): `TablonDeEncargos` en `Asentamiento` 113 y `Faccion` 40, y sus seis órdenes; fuera las misiones recurrentes (`aceptar_mision`, `elegir_tablon`). Nuevos `ui/tablonMapa.ts` y `estilos/tablon.css`; `ui/tablon.ts` y `ui/tablonLogica.ts`, rehechos. Guía: el tablón y cómo colgar un encargo.
+
+## [0.271.126] — 2026-12-24 · Las ciudades grandes ya no bloquean la tarjeta
+
+Novedades:
+- Las ciudades grandes cargan antes, en la visita y en la batalla, y ya no pueden dejar bloqueada la tarjeta gráfica.
+
+El suelo pintado (`borroso`, `ciudad3d/suelo.ts`, y la máscara de `difuminarSuelo`, `ciudad3d/vista.ts`): lo difuminado se pinta sin filtro en un lienzo aparte y pasa al suelo con un solo `drawImage` con `blur`. Con la tarjeta (Chrome con Skia Graphite), cada relleno con `blur` guardaba una capa hasta acabar el lienzo, y uno por calle pedía más de 11 GB al abrir la visita de una ciudad de nivel 5 (`pruebas/ciudad3d`, `ciudad.bin`); con el cambio, ~1 GB. Se ve igual (diferencia media por canal de 0,015 sobre 255 en el suelo de una plaza de nivel 5). Prueba: `pruebas/sueloBorroso.test.ts`.
+
+## [0.271.125] — 2026-12-24 · Lo que te afecta, a la vista
+
+Novedades:
+- Junto al medallón de tu héroe sale un círculo por cada cosa que te afecta, con lo que le queda: si estás herido, si a tu tropa le faltan víveres y si llevas una medalla puesta.
+- Al tocar un círculo se abre tu base y te explica qué te pasa y hasta cuándo.
+- Las medallas del héroe ya no dan experiencia de golpe: con una puesta aprendes más en cada batalla durante dos horas, que solo corren mientras juegas.
+- Tus medallas están en tu base, junto a tu héroe, para ponerte una con dos toques. Cuando se acaba, un aviso te dice cuántas te quedan.
+- El informe de cada batalla dice cuánta experiencia ganas y cuánta te da la medalla.
+- Si tu tropa pasa hambre, ves cuánto falta para que empiece a irse.
+
+- Contrato del motor 3a1abde (partida nueva): `medalla_experiencia_pct`, `medalla_vence_en_ms` y el hecho `heroe.experiencia_de_batalla`. Nuevo `ui/efectosHeroe.ts`; fuera `ui/estados.ts`. Guía: lo que te afecta y las medallas.
+
+## [0.271.124] — 2026-12-24 · La tierra tiene forma
+
+Novedades:
+- Las fronteras siguen el terreno: corren por el llano y se frenan en montes, bosques y ríos. Las que habéis visto se recuerdan aunque estéis lejos.
+- El sitio de una aldea o de una atalaya se elige en el mapa. Una línea dorada marca dónde cabe, y al tocar un punto una carta dice si vale, por qué, y lo que daría.
+- La tercera aldea va en la tierra que gana la ciudad con el nivel 2, la cuarta en la del nivel 3, y así.
+- Las atalayas, los fuertes y las ciudadelas empujan la frontera, también dentro de la tierra de otra Facción. Antes de marcarlos ves a rayas la tierra que ganaríais.
+- Al fundar ves la forma de la tierra con la que nacería la ciudad.
+- Si otra Facción marca una avanzada que os quitaría tierra, os llega un aviso.
+- Si nadie de una Facción entra en el juego en diez días, sus ciudades quedan abandonadas. El mapa las enseña apagadas y dice cuándo pierden un nivel o caen en ruinas.
+- Un pueblo saqueado sigue trabajando, pero durante 12 horas no vigila ni sujeta la frontera. Su carta dice cuánto le queda.
+
+- Contrato del motor 3a1abde (partida nueva): `base_por_nivel`, `abandonada_desde_ms`, `pierde_nivel_en_ms`, `sin_sujetar_hasta_ms` y la zona de las plazas conocidas; petición `pedir_frontera` y respuesta `frontera_prevista`; hecho `zona.avanzada_rival`. Nuevos `mapa/sitio.ts` y `ui/elegirSitio.ts`; fuera `mundo/zonasRecordadas.ts`. Guía: dónde va cada aldea y la frontera, con tres capturas.
+
+## [0.271.123] — 2026-12-24 · Cinco decisiones
+
+Novedades:
+- Las políticas desaparecen. En su lugar, cada ciudad toma una decisión por nivel, para siempre: cómo se construye, de qué vive, cómo se defiende, cómo viaja y cómo comercia. La elige su Gobernador, y antes de elegir ve lo que gana y lo que paga.
+- Si arrasan tu ciudad, ves qué edificios han quedado rotos y en qué orden se levantan. Lo hacen solos, a mitad de precio y de tiempo; tú puedes cambiar los turnos o dejar alguno sin rehacer.
+- La muralla caída también se levanta sola, a mitad de precio.
+- Una ciudad arrasada baja de nivel: el medallón, la ventana de subir y Gobierno te dicen qué perdió y qué pide para volver.
+- Quien pasa cinco días sin entrar en el juego pierde sus cargos. Su silla avisa antes de que ocurra, y los avisos cuentan quién la pierde y quién la gana.
+- Una ciudad en manos de los rebeldes te dice cuándo caerá en ruinas.
+- Al cercar una ciudad, o al mirarla de cerca, ves las decisiones que ha tomado.
+
+- Contrato del motor 3a1abde (partida nueva): `decisiones`, `decisiones_elegibles`, `relevos`, `ruina_en_ms`, `via_rapida`, `Edificio.arrasado`, `Recinto.arrasado` y `EstadoTecnologia.ciudades_activas` por Era. Orden nueva `elegirDecision`; fuera `activarPolitica` y los tablones de misiones recurrentes, cuya interfaz se queda sin datos hasta los encargos. Nuevos `decisiones.ts`, `panelDecisiones.ts`, `arrasada.ts` y `panelRehacer.ts`. Guía: decisiones, rehacer lo arrasado y relevo de cargos, con cuatro capturas.
+
+## [0.271.122] — 2026-12-24 · Hasta los cimientos
+
+Novedades:
+- Al tomar una ciudad ya no se saquea: podéis arrasarla. Os lleváis parte de su oro y ella sigue siendo suya, pero baja de nivel, sin muralla y con edificios rotos. Una de nivel 1 desaparece para siempre.
+- A una ciudad arrasada no la asalta nadie en siete días. El mapa la enseña ardiendo y te dice hasta cuándo.
+- Si os quitan una ciudad tenéis siete días para reconquistarla con ventaja: cercarla cuesta la mitad, vais los primeros en el turno y no os piden prestigio.
+- Esperar turno ante una ciudad suma un 25 % más de peso cada día, sin tope.
+- Podéis atacar a una columna de otra Facción que vaya sin caravanas sin empezar una guerra. Cuesta 2 de reputación, y su carta lo dice antes.
+- Al acabar un cerco, los dos bandos ven cómo ha quedado la ciudad: su nivel, la gente que se ha ido y el oro que se han llevado.
+- Arreglado: en el móvil tumbado, el reloj de una petición tapaba el botón de cerrar de las ventanas del mundo.
+
+- Contrato del motor 0dd5ad5 (partida nueva): `arrasada_hasta_ms` y `reconquista` de la ciudad, `Cerco.reconquista`, los finales 1 a 3 y el motivo 8 de `cerco.acabado`. Dibujos nuevos `arrasada1` a `arrasada3`. Guía: el cerco, con dos capturas rehechas y una nueva.
+
+## [0.271.121] — 2026-12-24 · Llamad a la puerta
+
+Novedades:
+- Quien entra en una Facción empieza de Recluta: vive y pelea como los demás, pero aún no saca del almacén, no lleva caravanas, no tiene cargos, no funda y no empieza guerras. Lo ascienden el Rey, el Embajador o el Gobernador de su ciudad.
+- El Rey elige cómo se entra: puerta abierta, con permiso o cerrada. Y escribe a quién buscáis, para que lo lea quien busca Facción.
+- Al buscar Facción ves la puerta de cada una y a quién busca. En las abiertas entras al momento.
+- También el Embajador y los Gobernadores dejan pasar a quien pide entrar, y ven su clase y su nivel.
+- El Rey puede echar a cualquiera; el Embajador y los Gobernadores, a los Reclutas.
+- Si el Rey lleva muchos días sin entrar, su silla avisa de a qué hora pasa el trono a otro.
+- El juego te avisa cuando entras en una Facción, cuando te dicen que no, cuando te ascienden y cuando te echan.
+- Lo que el mundo ha de hacer para descubrir cada saber depende ahora de cuántas ciudades haya, y la ventana de Saber lo explica.
+- Arreglado: al dejar tu Facción, o si te echaban, seguías viéndola hasta volver a entrar en el juego.
+
+- Contrato del motor ef8f7d8 (partida nueva; no se fusiona hasta que lo haga esa rama): `Faccion.solicitudes`, `puerta`, `busca`, `relevo_rey_en_ms`, el rango de cada miembro y `EstadoTecnologia.ciudades_activas`. Órdenes nuevas: `fijarPuertaDeFaccion`, `fijarBuscaDeFaccion`, `ascenderRecluta` y `expulsarDeFaccion`. Nuevo `faccionPuerta.ts`. `proyectar` ya no toma la Facción de la bienvenida cuando el héroe no tiene ninguna.
+
+## [0.271.120] — 2026-12-24 · Una cosa por otra
+
+Novedades:
+- En el mercado de otra ciudad ya no hace falta oro: puedes pagar lo que venden con lo que ellos compran. Eliges con qué pagas y ves cuánto das y cuánto te llevas.
+- Al comprar algo para tu ciudad puedes pedirlo «A cambio»: no aparta oro, y quien lo traiga se lleva algo de lo que vendéis.
+- Tú eliges cuánto tiempo está en pie lo que vendes o pides: 1, 3 o 7 días.
+- Las rutas hacen lo mismo solas: lo que la caravana vende en una ciudad paga lo que compra allí, y el oro solo pone lo que falte.
+- El primer trato del día con otra Facción da reputación a las dos, y el mercado te avisa antes de cerrarlo.
+- Se van los trueques: todo eso se hace ahora con los contratos del mercado.
+
+- Contrato 0.86.0 (motor d9aa824, partida nueva; no se fusiona hasta que lo haga esa rama). Fuera `mercadoTrueques.ts`, los trueques de `caravanasAdjuntas.ts` y la palanca «Reservada». Nuevos `tratoACambio` (`mercadoLogica.ts`, espejo de `servir_a_cambio`) y `CRUCE` (`mercadoComun.ts`); `mercadoMostrador.ts` manda `comerciarACambio`, y `mercadoPuestos.ts`, `aCambio` y `duracionMs`. `oroDelCircuito` empareja en cada parada ajena lo que se deja con lo que se recoge antes de mover oro. La guía (`public/wiki/mercado.html`), al día, con sus capturas.
+## [0.271.119] — 2026-12-24 · La guía, de nuevo
+
+Novedades:
+- La Guía del jugador es nueva de arriba abajo: textos cortos, dibujos y capturas del juego de hoy.
+- Empieza por un camino de cinco pasos, de crear tu cuenta a fundar tu primera plaza.
+- Cuatro páginas que faltaban: Orden y comida, El cerco, Batallas, y Compañía y chat.
+- Se lee bien en el móvil.
+- Al preguntarte si te mudas a la plaza nueva, el aviso ya dice lo que de verdad esperas para volver a cambiar de casa: 2 horas, no 3 días.
+
+- `public/wiki/`: 27 páginas con el aspecto de la interfaz nueva; la lista de páginas está en `wiki.js`. Los dibujos salen de los del juego con `scripts/dibujos-wiki.mjs`. `pruebas/guia.test.ts` vigila enlaces, imágenes y la lista. Detalle en `docs/Diseno_Interfaz.md`.
+
+## [0.271.118] — 2026-12-24 · Cargas dibujadas
+
+Novedades:
+- Las pantallas de carga estrenan diecinueve escenas dibujadas, una para cada consejo: la muralla con sus puertas, la caravana con escolta, el campamento de noche, la taberna…
+- Con el móvil tumbado, el título y el consejo ya no tapan el dibujo.
+
+- `public/carga/`: una imagen WebP por consejo, con su mismo id, en lugar de las nueve fotos que solo usaba la carga. Las tres del fondo de la entrada se quedan. Cómo se dibujan: `docs/Pantallas_De_Carga.md`.
+
+## [0.271.117] — 2026-12-24 · Las tierras, también en las rutas
+
+Novedades:
+- El mapa de las rutas y el de la taberna enseñan las tierras de cada Facción, con el suelo más claro para que resalten las ciudades y los caminos.
+- Un botón nuevo del mapa las enciende y las apaga, y se acuerda de cómo lo dejaste.
+
+- `mapaDeRutas.ts`: `pintarTierras` sobre un velo claro, y los caminos posibles con borde. El botón (`data-tierras`) guarda su estado en `localStorage` (`bronzeage.rutas.tierras`); apagado, el mapa es el de antes. Territorio no cambia.
+
+## [0.271.116] — 2026-12-24 · La cara de los tuyos
+
+Novedades:
+- Los héroes de tu grupo y de tu Facción salen siempre con su clase, aunque no los tengas a la vista. Antes se veían en sombra.
+- La ficha de un amigo que está en el mundo también enseña su clase.
+
+- Contrato 0.84.0 (`MiembroGrupo.clase`, `MiembroFaccion.clase` y `FichaDeHeroe.clase`). `proyeccion.clasesDeCompaneros` junta las del grupo y la Facción, y `persona` (`ui/ventanaPlaza.ts`) las usa cuando el héroe no se ve. Con un motor anterior siguen en sombra. Tocar a un amigo pide siempre su ficha: al deshacerse el grupo se quedaba sin nivel ni Facción.
+
+## [0.271.115] — 2026-12-24 · El mapa grande
+
+Novedades:
+- El mapa es nuevo: un mundo dibujado, con sus montes, bosques y ríos, donde cada ciudad, ejército, caravana o campamento es una miniatura del color de su Facción.
+- Lo que pasa se ve en el sitio: el fuego de un levantamiento, el cuenco vacío del hambre, el asedio o el Aeda que está en la plaza.
+- A la izquierda enciendes y apagas lo que quieres ver, y abajo tienes vistas ya hechas: Guerra, Comercio, Plazas y Limpio.
+- A la derecha, las noticias, tus plazas y los ejércitos de tu Facción. Tocas uno y el mapa te lleva hasta él.
+- Al tocar algo en el mapa sale su ficha con lo que puedes hacer, y puedes marchar hacia allí sin salir del mapa.
+- Si tienes un cargo, ves las rutas de la Facción, dónde corren peligro y el orden de cada plaza, y puedes mandar volver a las caravanas de tu plaza.
+- El minimapa es nuevo: las ciudades de tu Facción que quedan lejos salen en su borde.
+- Al elegir el sitio de una aldea ves de entrada toda la tierra donde cabe.
+- El mapa de las rutas, el de la taberna y el de Territorio tienen el mismo suelo dibujado.
+
+Cliente: el mapa lo pinta `src/mapa/` y sus paneles son de `ui/mapaGrande.ts` (`estilos/mapa.css`). Las capas del mapa van aparte de las del mundo (`bronzeage.mapa.capas`). Fuera, el pintor anterior: marcas, capas temáticas y rótulos de `render.ts`, `iconosMapa`, `sigilo/lienzo`, `minimapaMundo` y el botón de capas. El suelo de las rutas, la taberna y Territorio sale de `pintarFondo`; con eso se van `pintarTerreno`, su niebla y el evaluador de ruido de `src/terreno/`, que solo servía para mapas sin artefacto. Mismo motor.
+
+## [0.271.114] — 2026-12-24 · Arreglos pequeños
+
+Novedades:
+- La ventana de la muralla y la del mantenimiento cuentan bien los tramos en pie: antes daban uno de más, y un anillo salía cerrado cuando aún le faltaba el último.
+- Al elegir dónde naces, el mapa se acerca y se aleja con dos dedos.
+- Si el servidor entra en mantenimiento durante una batalla, ahora ves el aviso.
+
+Cliente: `Recinto.avance` son las celdas levantadas (así lo manda el motor), no la última. `#servidor-reiniciando` se ve también con la batalla abierta. `nacerMapa` lleva los dedos como `mapaDeRutas`. El blasón de un pueblo sin nombre propio no repite su tipo, y salen los emojis de `textoPausados` y del hecho `sequito.repuesto`. Mismo motor.
+
+## [0.271.113] — 2026-12-24 · Pueblos y avanzadas por dentro
+
+Novedades:
+- Los pueblos, las aldeas y las avanzadas por dentro tienen la misma cara que tu ciudad: su blasón, su barra con lo que guardan y su repisa con ventanas.
+- En la ventana del lugar ves sus niveles, lo que rinde, lo que falta para subirlo o repararlo y quién está dentro contigo.
+- La guarnición y el almacén son iguales por dentro que a la puerta: tocas una tropa para dejarla o recogerla, y tocas algo en tu carro para dejarlo.
+- Toca el almacén o el barracón de un pueblo para abrir su ventana.
+- En un fuerte o una ciudadela ves tus víveres arriba y los llenas con su trigo de un toque.
+- Al mirar de cerca a un héroe de otra Facción ves su tropa, con cuántos hombres le quedan a cada una, y lo que lleva puesto, pieza a pieza.
+
+Cliente: campamento, pueblo y avanzada comparten pantalla (`montarInterior` en `main.ts`, clases `.interior-…`); las ventanas de los dos últimos están en `ui/{lugarDeFuera,guarnicionDeFuera}`, con su lista en `losasPlaza.ts`, y reutilizan las fichas de Territorio, `panelGuarnicion` y `panelAlmacen`. `ventanaHeroeAjeno`, rehecha con las piezas comunes; con ella la ventana de la puerta tiene una sola forma. Sin uso, y fuera: `hudInterior`, `eleccion`, `iconosEdificio`, `liderazgo`, `menuJugadorMovil`, `hudBronce.css`, `ventanaNivel.css` y lo que quedaba del estilo anterior en `style.css`. Queda con el estilo anterior el mapa grande.
+
+## [0.271.112] — 2026-12-24 · La entrada
+
+Novedades:
+- El juego se abre ante la puerta de una ciudad. Entras o creas tu cuenta en la misma tablilla, y lo que esté mal se dice junto a su campo, sin borrarte nada.
+- Cada partida es un nicho con tu héroe dentro. Si aún no tienes, ves su sombra y el botón te lleva a crearlo.
+- Crear tu héroe va en dos pasos: primero quién eres, con las clases de pie en un friso, su arma, su tropa y tu nombre; y después dónde naces, sobre el mapa.
+- Al elegir dónde naces ves qué minerales y animales tiene cerca cada campamento, qué tropas se contratan en él y qué campamento le queda al lado. Puedes poner dos frente a frente.
+- La pantalla de carga enseña el mundo de ahora, con tu héroe andando hacia el sitio al que vas, y sus consejos están al día.
+- En el móvil ya no hay que girarlo: todo el juego se juega también de pie.
+
+Cliente: pantallas nuevas en `ui/{pantallaAcceso,pantallaPartidas,novedades}` y `ui/nacer{,Quien,Donde,Mapa}` (clases `ent-…`, en `estilos/entrada.css` y `nacer.css`), que sustituyen a `eleccionCampamento` y al selector de clase; `PartidaListada.heroe` trae la clase. `abrirCarga` recibe la clase y el color de tu héroe, y hay vista de carga `avanzada`. Los avisos que tapan el juego son una estela (`ponerEstela`). Sale `pide-horizontal` y lo que quedó sin uso en `style.css`. Las imágenes `mesa-*` de la carga pasan a ser `mundo-*`, del mundo en 3D, y siete consejos dejan de decir reglas o botones que ya no existen. Las versiones sin `Novedades:` se saltan en la pantalla de acceso. Mismo motor.
+
+## [0.271.111] — 2026-12-24 · La batalla
+
+Novedades:
+- La batalla tiene la misma cara que el resto del juego. Tus tropas son cartas con su figura, juntas por su dueño, y debajo están las acciones que puedes hacer con las que eliges.
+- El color dice de quién es cada tropa: lo tuyo en amarillo, tus mercenarios en verde, los aliados en azul y el enemigo en rojo. Toca el nombre de un dueño para elegir todas las suyas.
+- Al entrar ves a los tuyos frente al enemigo, que va en sombra: no sabes qué trae hasta que empieza.
+- Arriba están los dos bandos con lo que les queda y, bajo el reloj, lo que se disputa: suministros, banderas o carros, con lo que lleva tomado cada uno.
+- La tablilla de la tropa elegida enseña sus hombres, su moral, su munición y su escudo, y dentro lleva su ficha de combate.
+- Con Tab ves los dos bandos frente a frente, héroe por héroe, con el mapa en medio.
+- Al acabar ves cómo ha ido, lo que le queda a cada tropa tuya y a cuántos ha abatido cada bando.
+- La batalla se juega también en el móvil, con el dedo: toca una tropa para elegirla y toca el suelo o al enemigo para mandarla. Un dedo mueve la cámara y dos la giran y la acercan.
+- Pedir la rendición en una caravana ahora pregunta antes.
+
+Cliente: el HTML de la batalla se rehace entero en `batalla/{hud,tab,entrar,final,panelTeclas}` (clases `bt-…`, `bc-…`, `bd-…`, `bn-…`, `bf-…`, `bk-…` y `be-…`), con 24 dibujos nuevos; el toque del dedo, en `batalla/tacto`. El minimapa es redondo y pinta el campo que ve la cámara. `abrirCarga` admite una escena en el sitio de la imagen. La tabla de daño de Reclutar y la de la batalla son la misma (`cifrasDeCombate`); sale `htmlFichaCombate`. Los avisos de batalla, los rótulos de las tropas y el servidor de batallas no cambian. El mismo motor, sin partida nueva.
+
+## [0.271.110] — 2026-12-24 · Misiones, avisos, compañía y chat
+
+Novedades:
+- Las misiones son contratos en un tablón: las cumplidas van delante, con su premio dibujado, y se cobran con Recoger. Las de tu plaza y las de tu Facción están en la misma ventana.
+- Las misiones que sigues salen en un rollo junto a los estandartes. Eliges hasta tres, y ahora también las que coges del tablón.
+- Lo que corre prisa sale arriba con su reloj y sus botones: tu batalla empieza, un ejército convoca, alguien te persigue o te invitan a un grupo. Lo contestas ahí mismo.
+- El informe de una batalla enseña los dos bandos frente a frente: el tuyo en azul a la izquierda y el enemigo en rojo a la derecha, con lo que queda de cada uno y lo que ganaste o perdiste.
+- Los avisos están ordenados por clases y por días, y la Crónica del mundo está en la misma ventana.
+- Compañía enseña a tu grupo de pie, con los mercenarios de cada uno. Toca a alguien para susurrarle, invitarlo, darle el mando o pedirle amistad.
+- El chat tiene los canales en una columna, cada uno con su color. Al tocar un nombre ves quién es y qué puedes hacer con él.
+- Todo esto vale también en el móvil de pie.
+
+Cliente: las misiones van en `ventanaMisiones`, `misionesPiezas` y `misionesEnPantalla` (clases `ms-…`), y el tablón de la plaza y el de la Facción comparten `tablon` y `tablonLogica`. Los avisos, en `ventanaAvisos`, `parteCombate` y `cronica` (`av-…`, `cr-…`); lo que tiene reloj, en `prisa`, con una lista única (`placasDe`) que sustituye a `preguntasPendientes`, al cartel de la batalla y a los avisos sociales. Compañía y la tira del grupo, en `compania` (`cp-…`), y el chat, en `chat` (`ch-…`). Salen la ventana Información, `plegable`, `detallesPlaza.css` y unas 290 reglas de `style.css` que ya no usaba nadie. El mismo motor, sin partida nueva.
+
+## [0.271.109] — 2026-12-24 · Los cursores del juego
+
+Novedades:
+- El ratón ya no es la flecha de siempre. Normalmente es una punta de lanza, y una mano sobre lo que se puede pulsar.
+- En el mundo y en la batalla te dice qué pasará al hacer clic: el estandarte del color de tu Facción si vas a marchar, la espada si vas a atacar y el arco si tus tiradores tienen al enemigo a tiro.
+- Al mover el mapa salen cuatro puntas de lanza; al elegir un sitio, una mira de bronce; si algo no se puede, una lanza rota; y si hay que esperar un momento, un reloj de agua.
+
+Cliente: los nueve dibujos están en `dibujos/cursores.css` (`--cursor-…`), que sale de la maqueta como `dibujos.svg`; `dibujos/estandarte.ts` pone el color de la Facción. En el mundo lo eligen `mundo3d/vista` (`pasar`) y `mundo3d/entrada`, y en la batalla `batalla/vista`, donde sobran `CURSOR_ESPADA` y `CURSOR_ARCO`. `pruebas/cursores.test.ts` no deja pedir un cursor del sistema. Salen las reglas sin uso `.pendiente` y `.mapa-fundacion-activo`. El mismo motor, sin partida nueva.
+
+## [0.271.108] — 2026-12-23 · Taberna, Aedas, mercenarios y Salir al mundo
+
+Novedades:
+- La taberna es nueva: hablas con el halconero, el espía, el mercader o el minero en su mesa. Las Miradas y los informes se piden tocando el sitio en el mapa, y ves lo que cuesta antes de pagar.
+- Los informes de una ciudad enemiga ya se pueden leer: su plano, sus murallas, quién está dentro y su guarnición. Antes se pagaban y no llegaban.
+- Los mercenarios que se ofrecen están alrededor de su hoguera. Al tocar uno ves su equipo, su tropa y su fama, y eliges con qué pagas y por cuántos días. En A sueldo ves dónde está cada uno y qué le puedes mandar.
+- Salir al mundo enseña tu columna formada ante la puerta, y cambia según eliges tropa, carga, caravanas y mercenarios. Arriba ves tu Liderazgo, cuántos sois y a qué paso iréis.
+- Desde Salir al mundo decides quién se puede unir a ti, y te unes a un ejército que se prepara o que espera a la puerta.
+- El campamento de mercenarios tiene la misma pantalla que las ciudades. Si estás de paso, su mercado te vende de todo menos trigo; antes solo te enseñaba el trigo.
+- Los Aedas están de pie en la sala: toca a uno para oír lo que vende o encargarle una épica.
+- Todo esto vale también en el móvil de pie.
+
+Cliente: clases `st-…` en `estilos/sitios.css`. La taberna son `tabernaLocal`, `tabernaMapa` y `tabernaSabeis` (reglas en `tabernaLogica`; el plano de un informe, en `informePlaza`, también para Tu base › Hazañas); los mercenarios, `mercenariosHoguera` y `mercenariosSueldo`; el campamento, `campamento`, `campamentoMercado` y `campamentoFondo`; y la salida, `ventanaSalida` con `salida{Logica,Formacion,Tropa,Carga,Gente}`. `mapaDeRutas` sirve también a la taberna. `motor/proyeccion` ya pasa `informesPlaza`, que iba siempre vacío. Al partir en ejército desde una plaza, las caravanas y su carga van en `partirConvocatoria`. Salen `convocatoria`, `salidaComoEjercito`, `caravanasDeSalida`, `panelIntel`, `tabernaRegion` y `rumores`, con su CSS. El mismo motor, sin partida nueva.
+
+## [0.271.107] — 2026-12-23 · La Facción, como un reino
+
+Novedades:
+- La ventana de tu Facción es nueva y vale también en el móvil de pie. Al abrirla ves la sala del trono, con el Rey y el Embajador, y debajo lo que pide tu atención: tócalo y te lleva a su sitio.
+- En Ciudades se ve cada una con su Gobernador, su orden y su gente. El Rey puede nombrar Gobernador de cualquiera sin ir hasta ella, y elegir la hora a la que os pueden asaltar.
+- En Gente están quienes piden entrar, los ejércitos que hay fuera y todos los ciudadanos, con los que más han hecho por la Facción delante.
+- En Diplomacia, tus tratos rodean tu escudo y se ve de un vistazo quién es aliado, vasallo, enemigo o comercia contigo. Con muchos a la vez se juntan por clases, y las guerras, por bandos.
+- Antes de romper una alianza, declarar una guerra o rebelarte, te dice a quién arrastra y cuánta reputación cuesta.
+- En Saber, cada saber es un medallón que se va llenando con lo que hace todo el mundo. Al tocarlo te dice lo que falta, lo que abre y lo que cuesta.
+- El Tablón junta las misiones de hoy y de la semana y las hazañas del reino, y desde ahí sigues una en pantalla.
+- Si no tienes Facción, puedes pedir entrar en varias a la vez, y crear la tuya con su escudo pieza a pieza.
+
+Cliente: `ui/faccion.ts` es la ventana, con una pestaña por fichero (`faccionReino`, `faccionCiudades`, `faccionGente`, `faccionDiplomacia`, `faccionSaber`, `faccionTablon`) y `faccionNueva` para quien no tiene ninguna; lo común, en `faccionComun`, y las reglas sin pantalla, en `faccionLogica`. Estilos en `estilos/faccion.css`. Salen `pestanaFaccion`, `panelDiplomacia`, `panelAnexion`, `panelFusion`, `panelAdmision`, `panelCargos`, `panelTecnologia`, `arbolTablero` y `participacion`, con su CSS. `svgSigilo` tiene la opción `canto` (bronce y contorno oscuro). El mismo motor, sin partida nueva.
+
+## [0.271.106] — 2026-12-23 · El Mercado, los trueques y las rutas sobre el mapa
+
+Novedades:
+- El Mercado es nuevo y vale también en el móvil de pie. Tus ventas y tus compras son contratos colgados en dos puestos: toca uno para ver lo servido, lo que queda y lo que ha dejado la comisión.
+- Las rutas se trazan sobre el mapa: tocas la ciudad en vez de buscarla en una lista, y en cada parada pones lo que la caravana deja y lo que recoge. Si una ciudad no vale, te dice por qué.
+- En una ruta sin parar, cada parada cuenta lo que quedó a bordo de la vuelta anterior: lo que recoges en la tercera se puede dejar en la primera.
+- Antes de salir se ve lo que tarda la vuelta y, en las ciudades de fuera, el oro que se paga y el que se cobra.
+- Mandar una caravana a otra ciudad se hace también tocando el mapa.
+- La flota se ve con sus carros, sus animales, su carga y su guardia. Al tocar una caravana la llevas al taller, la cargas, le pones escolta o la llamas a casa.
+- La comisión se ve en cada trato, antes de cerrarlo. Al comprar o vender en otra plaza ves lo que pagas o cobras de verdad.
+- Un trueque es un pacto entre dos ciudades: se ve lo que da cada una y cómo va la entrega. Si tienes muchos a la vez, primero salen los que esperan tu respuesta.
+- A la puerta de otra ciudad se abre este mismo Mercado, con lo que allí puedes hacer.
+- Con el dedo, los letreros que explican una cifra o un sello se quedan abiertos hasta que tocas en otro sitio.
+- En los mapas, los caminos se ven como caminos de tierra, y en el de Territorio ya no salen mezclados los iconos antiguos.
+- Corregido: el tiempo de marcha que decía la pantalla para caravanas y ejércitos no era el de verdad, porque no contaba bien el terreno ni los caminos ya hechos.
+- Corregido: al prestar equipo a un mercenario se ofrecían piezas que no podía llevar.
+
+Cliente: el Mercado entra en `ui/losasPlaza.ts` con una parte por fichero: `mercadoPuestos` (tus contratos), `mercadoMostrador` (comerciar donde no vives), `mercadoTrueques`, `mercadoFlota`, `mercadoRutas` y `mercadoRegion`, con lo común en `mercadoComun` y las reglas sin pantalla en `mercadoLogica`, `flotaLogica` y `rutasLogica`. `mapaDeRutas` pone el mapa detrás de la ventana (`Pintado.mapa`) y `regla` es la barra de elegir cantidad. `pintarTerreno` tiene la capa `soloSuelo` (terreno, ríos, caminos y niebla), que usan ese mapa y el de Territorio. `accionesPuerta.ts` abre una losa de la plaza a la puerta. Una orden trae ya `comisionPropia` y `comisionAjena`. `mundo/tiempoDeMarcha.ts`: el coste de cada tramo lleva su largo y los que ya son camino, su factor. `medirRitmoDeMundo` da un ritmo entero. Estilos en `estilos/comercio.css`. Fuera `panelMercado`, `encargoCaravana`, `panelTrueques`, `mercadoDePlaza` y sus reglas de `style.css`. `docs/Diseno_Interfaz.md`, `docs/COMANDOS.md` y `docs/Panel_Asentamiento.md`, al día. Mismo motor (`c72ce4b`), sin partida nueva.
+
 ## [0.271.104] — 2026-12-23 · Los merodeadores, el campamento de bandidos de nivel 1
 
 Novedades:

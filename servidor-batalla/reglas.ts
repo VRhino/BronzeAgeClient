@@ -152,7 +152,7 @@ export interface Bloque {
   curada?: boolean;
   /** Los bandidos del campamento de nivel 1 (`ia.ts`, `vigilar`): lo que ven de frente y de espaldas (m), su sitio y su rumbo, hasta dónde lo
    * guardan (sin `guarda`, persiguen) y si ya los alertaron. */
-  vigia?: { frente: number; espalda: number; guarda?: number; puesto: P; rumbo: number; alerta: boolean };
+  vigia?: { frente: number; espalda: number; guarda?: number; puesto: P; rumbo: number; alerta: boolean; oculto?: boolean; trampa?: P[]; escolta?: string; oye?: number; patrulla?: P[]; ruta?: P[]; sale?: number; sigue?: string; bandera?: string; fija?: boolean };
   /** Los enemigos abatidos: cada baja se reparte entre quienes la dañaron en ese paso, por el daño de cada uno (con decimales). */
   abatidos?: number;
   /** El piso de su ancla (docs/Batallas_Por_Individuos.md, «El muro»), en bits: 1 el suelo, 2 el muro, 3 en una subida. Sin él, el suelo. */
@@ -270,6 +270,15 @@ export interface Batalla {
   arranques?: Partial<Record<Lado, Rect>>;
   /** En un pueblo, la zona de despliegue de cada bando, recortada para que acabe antes de su campamento (`zonaDeDespliegue`). */
   despliegues?: Record<Lado, Rect>;
+  /** En un campamento de bandidos con escena: el centro de su plano, adónde vuelve el carro robado y cuándo se dio la alarma (s; `vigilar`, ia.ts). */
+  centro?: P;
+  casa?: P;
+  alarma?: number;
+  /** El bloque del caudillo de un campamento de bandidos: si deja de estar activo, gana el atacante. */
+  caudillo?: string;
+  /** Los refuerzos de un campamento de bandidos: los grupos que quedan por salir, cada cuánto y desde dónde (cada salida, mientras alguna de
+   * sus banderas `si` siga siendo del defensor). */
+  oleada?: { reserva: Bloque[]; cada: number; proxima?: number; salidas: { en: P; si: string[] }[] };
   /** El saqueo de una caravana: se juega con carros, pero sin empate ni rendición (el motor no los admite fuera de una caravana). */
   saqueo?: boolean;
   /** Los segundos que faltan para que la IA vuelva a decidir (`ia.ts`). */
@@ -316,6 +325,8 @@ export interface Carro {
   asegurando: number;
   asegurado: Lado | null;
   ruta?: Ruta;
+  /** Un carro de los bandidos que huye solo por el camino: los puntos que le quedan hasta la salida; al llegar, escapa (`asegurado`, su bando). */
+  huye?: P[];
 }
 
 /** Un punto de suministro: su dueño (null, de nadie), lo que lleva tomado (0-100) y quién lo toma, y si está disputado (los dos bandos dentro). */
@@ -337,12 +348,16 @@ export interface Suministro {
  * la puede tomar el otro mientras tenga el centro. */
 export interface Bandera extends Suministro {
   base: boolean;
+  /** Lo que se toma por segundo, si no es `REGLAS.bandera.toma`. */
+  toma?: number;
   bloqueada: boolean;
   centro?: boolean;
   /** En la ciudadela: no se toma hasta que caiga alguna de estas (ids de banderas del mismo bando); con `trasTodas` (la base de una plaza),
    * hasta que caigan todas. */
   tras?: string[];
   trasTodas?: boolean;
+  /** Una hoguera de un campamento de bandidos: apagada (tomada), no se vuelve a encender. */
+  hoguera?: boolean;
 }
 
 /** ¿Se puede pisar (x, y) en `r`? Fuera de la rejilla, sí (el borde lo decide el área jugable). */
@@ -506,8 +521,9 @@ export const REGLAS = {
   // las banderas (Víctor, 2026-12-14): se toman igual que un suministro, pero en 60 s
   bandera: { radio: 20, toma: 100 / 60 },
   // los carros, con los valores provisionales de §3.10.1 apartado 8: su círculo de influencia, 30 s de conquista con un soldado y hasta 3
-  // veces más rápida con 20 (una escuadra), 1 m/s, el círculo de llegada (25 m de radio a 40 m del borde de su bando) y 60 s para asegurar
-  carro: { radio: 15, toma: 30, rapidez: 3, conTodos: 20, velocidad: 1, llegada: 25, delBorde: 40, asegura: 60 },
+  // veces más rápida con 20 (una escuadra), 1 m/s, el círculo de llegada (25 m de radio a 40 m del borde de su bando) y 60 s para asegurar; el
+  // de casa del carro robado de un campamento de bandidos, 12 m
+  carro: { radio: 15, toma: 30, rapidez: 3, conTodos: 20, velocidad: 1, llegada: 25, delBorde: 40, asegura: 60, casa: 12 },
 };
 
 export const VELOCIDAD_CABALLERIA = 60;
@@ -685,6 +701,8 @@ function danoGolpe(a: Combate, b: Combate): number {
 /** Las tropas de tiro: su cuerpo a cuerpo es mínimo (`REGLAS.cuerpoDeTiro`, §3.5, decisión 12), salvo los carros, que tiran y cargan. */
 export const esDeTiro = (t: Tropa) => (t.combate.municion ?? 0) > 0;
 export const activo = (b: Bloque) => b.estado === 'firme' || b.estado === 'vacilante';
+/** Un grupo de bandidos escondido: el enemigo no lo ve, no se le puede mandar atacar y nadie le tira ni le carga solo. */
+export const escondido = (b: Bloque) => !!b.vigia?.oculto;
 const enCampo = (b: Bloque) => b.estado !== 'fuera' && b.estado !== 'muerto';
 
 // ─────────────────────────── tiro (§3.5) ───────────────────────────
@@ -715,7 +733,7 @@ function blancoDeTiro(batalla: Batalla, a: Bloque, andando = false): Bloque | nu
   if (a.sinVoluntad) return null;
   let mejor: Bloque | null = null, dm = Infinity;
   for (const e of batalla.bloques) {
-    if (e.lado === a.lado || !enCampo(e)) continue;
+    if (e.lado === a.lado || !enCampo(e) || escondido(e)) continue;
     const al = Math.min(dm, alcanceContra(a, e));
     if (lejos(a, e, al) || !enAbanico(a, e)) continue;
     const d = distancia(a, e);
@@ -1105,7 +1123,7 @@ export function ordenar(batalla: Batalla, heroe: string, id: string, orden: Orde
   }
   if ('atacar' in orden) {
     const o = batalla.bloques.find((x) => x.id === orden.atacar);
-    if (!o || o.lado === b.lado || !enCampo(o)) return 'no_existe';
+    if (!o || o.lado === b.lado || !enCampo(o) || escondido(o)) return 'no_existe';
   }
   if (encadenar && ('mover' in b.orden || 'atacar' in b.orden) && ('mover' in orden || 'atacar' in orden)) {
     if ((b.cola?.length ?? 0) >= MAX_COLA) return 'cola_llena';
@@ -1416,7 +1434,7 @@ function susSitios(b: Bloque): ReturnType<typeof sitiosDe> {
   return sitios;
 }
 /** Dónde están los hombres de `b`: los suyos o, si aún no se han movido, sus sitios. */
-const hombresDe = (b: Bloque): P[] => b.hombres ?? sitiosEnElCampo(b);
+export const hombresDe = (b: Bloque): P[] => b.hombres ?? sitiosEnElCampo(b);
 
 /** Sin sólidos: un campo vacío de una celda. */
 const SIN_SOLIDOS = solidosDe(null, { lado: 8, celda: 8, n: 1, celdas: new Uint8Array(1) });
@@ -1886,6 +1904,7 @@ function carrear(batalla: Batalla, c: Carro, dt: number): void {
   if (!c.disputado && c.progreso > 0) c.progreso = Math.max(0, c.progreso - (100 / r.toma) * dt);
   if (!c.progreso) c.tomando = null;
   if (n[otro] > 0) return;
+  if (c.huye) return huir(c, dt);
   const llegada = batalla.llegadas![c.dueno];
   if (!c.destino && !batalla.bloques.some((b) => b.lado === c.dueno && 'humano' in b.mando && enCampo(b))) c.destino = llegada;
   if (c.destino) {
@@ -1900,6 +1919,18 @@ function carrear(batalla: Batalla, c: Carro, dt: number): void {
   if (Math.hypot(c.x - llegada.x, c.y - llegada.y) > r.llegada || enCirculo(batalla.bloques, llegada, r.llegada)[otro] > 0) return;
   c.asegurando += dt;
   if (c.asegurando >= r.asegura) [c.asegurado, c.destino] = [c.dueno, null];
+}
+
+/** Un paso de un carro que huye: el de su bando sigue solo su camino; al acabarlo, escapa (o, el robado, llega a casa). Tomado, se queda donde está. */
+function huir(c: Carro, dt: number): void {
+  const q = c.huye![0];
+  if (c.dueno !== c.de) return;
+  if (!q) return void (c.asegurado = c.de);
+  const dx = q.x - c.x, dy = q.y - c.y, d = Math.hypot(dx, dy), v = REGLAS.carro.velocidad * dt;
+  if (d <= v) {
+    [c.x, c.y] = [q.x, q.y];
+    c.huye!.shift();
+  } else [c.x, c.y] = [c.x + (dx / d) * v, c.y + (dy / d) * v];
 }
 
 /** Mandar un carro (§3.10.1): cualquier jugador de su bando lo lleva a `p`. */
@@ -1925,7 +1956,8 @@ export function elegirCarros(batalla: Batalla, heroe: string, lado: Lado, ids: s
 
 /** Con quién se queda cada carro al acabar (§3.10.1, apartado 6): el asegurado, con quien lo aseguró; si no, con el que gana o, en empate,
  * con el último que lo controló. */
-export const repartoDeCarros = (batalla: Batalla, ganador: Lado | null) => (batalla.carros ?? []).map((c) => ({ id: c.id, lado: c.asegurado ?? ganador ?? c.dueno }));
+// los que huyen no van: el motor no los conoce
+export const repartoDeCarros = (batalla: Batalla, ganador: Lado | null) => (batalla.carros ?? []).filter((c) => !c.huye).map((c) => ({ id: c.id, lado: c.asegurado ?? ganador ?? c.dueno }));
 
 /** Un paso de toma de un punto (suministro o bandera): un bloque está dentro si tiene algún hombre dentro. Con un solo bando dentro, si no es
  * el dueño lo va tomando a `ritmo` por segundo, y si el dueño entra la barra vuelve a 0. Devuelve los bloques del dueño si están solos dentro,
@@ -1980,11 +2012,12 @@ export function bloqueada(banderas: Bandera[], f: Bandera): boolean {
 }
 
 /** Un paso de una bandera: la base del defensor, mientras conserve otra bandera, está bloqueada (no se toma, y lo que llevara tomado se pierde);
- * las demás, como un suministro de toma lenta. */
+ * las demás, como un suministro de toma lenta; la hoguera apagada, ya no. */
 function banderear(batalla: Batalla, f: Bandera, dt: number): void {
+  if (f.hoguera && f.dueno !== f.de) return;
   f.bloqueada = bloqueada(batalla.banderas!, f);
   if (f.bloqueada) [f.progreso, f.tomando, f.disputado] = [0, null, false];
-  else tomar(batalla.bloques, f, REGLAS.bandera.radio, REGLAS.bandera.toma, dt);
+  else tomar(batalla.bloques, f, REGLAS.bandera.radio, f.toma ?? REGLAS.bandera.toma, dt);
 }
 
 /** El final (§3.9): gana el bando al que le queda algún bloque firme o vacilante, o el que toma la bandera base del otro; si se acaba el tiempo, el
@@ -1995,10 +2028,19 @@ export function final(batalla: Batalla): { ganador: Lado | null; razon: Razon } 
   const queda = (l: Lado) => batalla.bloques.some((b) => b.lado === l && activo(b) && !b.sinFuerza);
   if (!queda('atacante')) return { ganador: 'defensor', razon: 'aniquilacion' };
   if (!queda('defensor')) return { ganador: 'atacante', razon: 'aniquilacion' };
+  const caudillo = batalla.caudillo && batalla.bloques.find((b) => b.id === batalla.caudillo);
+  if (caudillo && !activo(caudillo)) return { ganador: 'atacante', razon: 'caudillo' };
+  const hogueras = batalla.banderas?.filter((f) => f.hoguera);
+  if (hogueras?.length && hogueras.every((f) => f.dueno !== f.de)) return { ganador: 'atacante', razon: 'hogueras' };
   // si las dos bases caen en el mismo paso, gana el atacante (Víctor, 2026-12-14): se mira antes la del defensor
   const caida = (de: Lado) => batalla.banderas?.some((f) => f.base && f.de === de && f.dueno !== de);
   if (caida('defensor')) return { ganador: 'atacante', razon: 'bandera_base' };
   if (caida('atacante')) return { ganador: 'defensor', razon: 'bandera_base' };
+  // los carros que huyen: gana quien tiene 2 de 3 (el atacante, tomados; el defensor, escapados); el robado, el atacante si llega a casa
+  if (batalla.carros?.some((c) => c.huye && c.de === 'atacante' && c.asegurado)) return { ganador: 'atacante', razon: 'carros_tomados' };
+  const huyen = batalla.carros?.filter((c) => c.huye && c.de === 'defensor') ?? [];
+  if (huyen.filter((c) => c.dueno === 'atacante').length >= 2) return { ganador: 'atacante', razon: 'carros_tomados' };
+  if (huyen.filter((c) => c.asegurado).length >= 2) return { ganador: 'defensor', razon: 'carros_escapados' };
   if (batalla.carros?.length && !batalla.saqueo && batalla.carros.every((c) => c.asegurado)) return { ganador: null, razon: 'todos_asegurados' };
   if (batalla.t >= batalla.duracion) return { ganador: batalla.llegadas && !batalla.saqueo ? null : 'defensor', razon: 'tiempo_agotado' };
   return null;

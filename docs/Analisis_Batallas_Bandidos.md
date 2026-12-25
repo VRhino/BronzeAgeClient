@@ -319,7 +319,7 @@ Cada escuadra es **un bloque**: un rectángulo con centro, rumbo, columnas × fi
   1.ª fila y en cada fila de izquierda a derecha. Igual al llegar al final de un trazo. El que huye, se retira, se desengancha o va lanzado a la
   carga gira andando, como antes.
 
-  **¡Empujad!** (0.271.72, botón ⇶ y tecla P; `REGLAS.empuje`): solo en muro de escudos y contra la infantería trabada de frente con su 1.ª
+  **¡Empujad!** (0.271.72, botón y tecla P; `REGLAS.empuje`): solo en muro de escudos y contra la infantería trabada de frente con su 1.ª
   fila (la caballería no se deja). Echa atrás a esos hombres y a sus vecinos a 1,2 m (1 m los tier 1–3, 2 m los 4–5), que quedan
   desequilibrados 1,5 / 2,5 s: no pegan, no bloquean y reciben ×1,5. El muro da ese paso adelante y golpea a la vez. Espera 25 / 15 s; se ve
   en el botón y en la ficha. La IA empuja en cuanto puede.
@@ -408,7 +408,7 @@ bajas_B     = ⌊(daño acumulado en B) / vida_B⌋
     que traiga, a compacta). Por tier (`POR_TIER`; 2 / 3 / 4 / 5): separación entre jinetes ×1,25 / 1,1 / 1 / 0,9 (sin bajar de 1,6 m) y bonus
     de la carga en cuña ×1,2 / 1,3 / 1,4 / 1,5 (la infantería, ×1,3). Compacta, la carga normal; dispersa, la carga normal y la mitad de las flechas.
   - **La cuña parada** (trabada y ya sin carga) recibe ×1,25 por los flancos.
-  - **Retirarse y recargar** (0.271.36; botón ⤺, tecla Y, solo caballería y carros): sale del choque pagando 1 s de desenganche (no 3), se
+  - **Retirarse y recargar** (0.271.36; botón, tecla Y, solo caballería y carros): sale del choque pagando 1 s de desenganche (no 3), se
     aleja 35 m del enemigo a la carrera y vuelve a cargarle (`REGLAS.vuelta`). El modo **Cargar y volver** (tecla M) lo hace solo al acabar
     cada carga, mientras ataca.
 - **Afianzarse (brace)** (Víctor, 2026-12-20; revisado el mismo día, cliente 0.271.26: **no es una orden, es un estado**): de las tropas de
@@ -416,7 +416,7 @@ bajas_B     = ⌊(daño acumulado en B) / vida_B⌋
   está parada (orden «quieto», sin cola), en **Línea** o en **Muro de escudos** (si la tropa lo tiene), sin estar cambiando de formación, y
   con **todos sus hombres en su sitio** (a 0,3 m o menos del hueco que les toca en la formación). Se pierde al recibir una orden de mover,
   atacar o retirada, al cambiar de formación o al desbandarse; peleando la conserva aunque los de la primera fila se adelanten a pegar. Se
-  ve en la carta (⛨) y en la ficha («Afianzados»); ya no hay tecla B ni botón en el riel. Mientras dura: **+15 %** de daño en sus golpes; cada hombre pega hasta a **3 enemigos distintos** a su alcance a la vez, con el daño entero a
+  ve en la carta (un escudo) y en la ficha («Afianzados»); ya no hay tecla B ni botón en el riel. Mientras dura: **+15 %** de daño en sus golpes; cada hombre pega hasta a **3 enemigos distintos** a su alcance a la vez, con el daño entero a
   cada uno; la **2.ª fila pega por encima de la 1.ª** (su alcance crece lo que separa una fila de la siguiente); y solo pegan **hacia delante**,
   a ±30° del rumbo. Contra la **caballería que le carga de frente**: esta pierde el bonus de la carga contra ella (la moral de la carga sí la
   quita) y recibe **el doble** del daño de la escuadra afianzada mientras le dura la carga (3 s). Las de la IA también se afianzan solas al pararse así.
@@ -473,7 +473,7 @@ de trabarlo 10 s). Quita 5 de moral de una vez por andanada, y otros 5 si al bla
   mineros, 58 cada 1,6 s: 36); unos arqueros dan 10 y unos honderos 7. Siguen sin ganar a nadie trabados: sacarlos antes del contacto sigue
   siendo lo suyo.
 - **Las jabalinas, una habilidad (Víctor, 2026-12-20, cliente 0.271.21).** Las tropas de `LANZAMIENTOS` (`src/batalla/tirosDeTropa.ts`; hoy
-  solo `escaramuzadores_jabalina`, con 3) no tiran solas. La habilidad «Lanzar jabalinas» (botón ➶ del riel, tecla L, orden `{ jabalinas: true }`;
+  solo `escaramuzadores_jabalina`, con 3) no tiran solas. La habilidad «Lanzar jabalinas» (su botón, tecla L, orden `{ jabalinas: true }`;
   la IA la usa sola en cuanto tiene a uno a tiro) hace que en el paso siguiente **cada hombre lance una** al objetivo que tenga a tiro (el
   mandado o, a voluntad, el más cercano), con el daño y la precisión del catálogo. Gasta un lanzamiento y no se puede volver a lanzar hasta
   que caen todas las que vuelan. Su munición son esos lanzamientos (`datosDe` la pone en `municion`); sin ellos pelean cuerpo a cuerpo como
@@ -532,12 +532,11 @@ sin fuerza que solo puede retirarse.
   puede cederla, en la preparación o en combate, a otro humano de **su bando** que esté conectado (quién va en cada bando lo decide el motor; ni a
   un bot ni a la IA). La escuadra sigue siendo de su dueño: sus bajas, abatidos y experiencia, y si el dueño sale de la batalla, sale con él. El
   aliado le da todas las órdenes **menos la retirada** (`solo_el_dueno`), y no puede volver a cederla, pero sí **devolverla** (botón «Devolver» del
-  riel, en el sitio de 🤝, con las elegidas todas prestadas). El dueño la **recupera** cuando quiera, y si el aliado se desconecta vuelve sola al
+  riel, en el sitio de «Ceder», con las elegidas todas prestadas). El dueño la **recupera** cuando quiera, y si el aliado se desconecta vuelve sola al
   dueño al momento. Al aliado le llega sin preguntar, con un aviso. En el servidor, `Bloque.cedidaPor`
   guarda al dueño y `mando` pasa al aliado (`ceder`, `recuperar` y `devolverCedidos` de `reglas.ts`); a los dos les llega su `campo` otra vez
-  con sus `tuyos` nuevos. En el cliente, el botón 🤝 del riel (con las elegidas todas tuyas y algún aliado conectado) abre un botón por aliado;
-  la carta de la que cediste sigue tras las tuyas, a rayas y con «→ aliado», y un clic la recupera; la que te ceden lleva «de dueño» (las dos
-  etiquetas, abajo, en el sitio del nivel). La bandera de todo lo que mandas es amarilla, también la de tus mercenarios y la de las prestadas; el
+  con sus `tuyos` nuevos. En el cliente, el botón «Ceder» del riel (con las elegidas todas tuyas y algún aliado conectado) abre un botón por aliado;
+  la carta de la que cediste sigue con las tuyas, apagada y con el nombre del aliado, y un clic la recupera; las que te ceden van juntas bajo «De dueño». La bandera de todo lo que mandas es amarilla, también la de tus mercenarios y la de las prestadas; el
   modelo sigue con el color de quien es (verde, mercenario o prestada; azul, la que cediste).
   Pruebas: `pruebas/batallaCeder.test.ts` y `batallaHud.test.ts`.
 - **Los héroes bot y las escuadras sin héroe** (guarniciones, escoltas, carreteros y bandidos) los maneja la IA de su bando.
@@ -566,8 +565,8 @@ sin fuerza que solo puede retirarse.
     suministro no devuelve a los muertos, por las heridas van una sola vez (`curada`); por la munición, las que haga falta.
   - **Formación:** muro de escudos si los tiradores que les apuntan suman la mitad de sus hombres y la tropa lo permite; de vuelta a línea cuando no
     queda ninguno a su alcance. No cambia de formación en otro caso (cuesta 3 s recibiendo más daño). Sin tecnología para el muro, no lo usa.
-  - **Los bandidos de un campamento** (`bandidos-N`): 1, 2 o 3 bloques de milicia, de 10, 15 y 20 hombres por bloque según el nivel (decisión 11).
-    Esperan delante del campamento y cargan contra el más cercano cuando se acerca a 40 m, como siempre. Los de un saqueo de caravana siguen el plan.
+  - **Los bandidos de un campamento** (`bandidos-N`): los grupos de su escena, cada uno con lo suyo (§3.15). Los de un saqueo de caravana salen de la
+    plantilla de su nivel y siguen el plan.
   - **Lo que no hace** (fases siguientes): buscar camino o rodear el agua, flanquear, caballería a los flancos, un frente único de todo el ejército,
     emparejar enemigos por tipo, reservas por moral, retirarse ni calles de asedio. Un solo nivel de dificultad.
 - **Quien se une después** aparece por el borde de su bando. Si llega en los últimos 30 s, no se despliega (`desplegados = 0`).
@@ -594,7 +593,7 @@ Por el encuadre (es provisional y más simple que Conquest), cada tipo añade **
 
 | Orden | Tipo | Qué añade | Cómo se gana |
 |---|---|---|---|
-| 1 | **Campamento de bandidos** | El campamento como decorado y la plantilla de bandidos | Aniquilación; el tiempo, para el campamento |
+| 1 | **Campamento de bandidos** | Una de las diez escenas de su nivel, con su terreno, sus grupos y su objetivo (§3.15) | Aniquilación o, desde el nivel 2, el objetivo; el tiempo, para el campamento |
 | 2 | **Columna contra columna** | Humanos en los dos bandos y varios por bando, cada uno con su token; los mercenarios con su comandante | Aniquilación; el tiempo, para el defensor |
 | 3 | **Caravana** (disputa, aguante y emboscada de bandidos) | La batalla de carros (§3.10.1): cada bando lleva carros a su círculo de llegada y los asegura; se roban como banderas que se mueven. El resultado lleva un objetivo por carro (`car-N:i`) con el bando que se lo queda | Rendición o aniquilación; todos los carros asegurados o el tiempo, empate (§3.10.1) |
 | 3 | **Saqueo de caravana** (`saqueo_caravana`, motor del 2026-12-13) | La misma batalla de carros, con los bandidos de la plantilla de su nivel en el bando **atacante** (el ticket lo trae vacío). Los carros que se quedan los bandidos, el motor los destruye | Aniquilación; el tiempo, para el defensor. **Sin empate ni rendición**: los carros asegurados se quedan con su bando, pero no acaban la batalla |
@@ -923,7 +922,7 @@ círculo de 20 m, si no es el dueño, la barra sube; si entra el dueño, vuelve 
 | Qué hace | Cura la vida de los heridos y repone la munición, un 10 % del total por segundo, a las escuadras de su dueño dentro de su zona. **No devuelve a los hombres muertos.** En disputa, ni cura ni repone | Nada: no repone. Es un objetivo |
 | Se ve como | Una casita con el tejado del color de su dueño | Un asta con su paño del color de su dueño |
 
-**Sin banderas** (campo abierto, campamento de bandidos, caravana y saqueo de caravana): solo dos suministros, uno en la placa de cada bando
+**Sin banderas** (campo abierto, campamento de bandidos salvo lo de su escena, §3.15, caravana y saqueo de caravana): solo dos suministros, uno en la placa de cada bando
 (ya no hay uno en el centro).
 
 **Con banderas** (cada bando tiene al final una **base**; la batalla se gana tomando la del otro, además de la aniquilación de siempre):
@@ -962,7 +961,7 @@ puede tomar el otro mientras tenga el centro**; si lo pierde, se vuelve a bloque
 
 El servidor manda las banderas en cada paso (`Paso.banderas`: dueño, lo tomado, quién la toma, disputada, base y bloqueada). El cliente las
 pinta en el campo, en el minimapa (aro del color de su dueño con su bandera, estrella si es la base, gris y a rayas si está bloqueada, y un
-arco con lo tomado), en la cima del HUD (las tuyas y las suyas con cuántas tiene cada bando, el candado de la base bloqueada y una barra por
+arco con lo tomado), bajo el reloj (un medallón por bandera, de tu lado al del enemigo, con el candado de la base bloqueada, y una cinta por
 cada toma en marcha) y en los avisos y el texto del final. En `BattleResult`, tomar la base es `OBJETIVOS_CAPTURADOS` y no lleva `objetivos`
 (no hay objetivos con id en el ticket para las banderas).
 
@@ -972,11 +971,11 @@ cada toma en marcha) y en los avisos y el texto del final. En `BattleResult`, to
 - **La carta parpadea en rojo** (`estado.ts`, `atacadas`) cuando su escuadra pierde hombres de un paso al siguiente, cuando una escuadra enemiga de tiro la
   tiene de `blanco`, o cuando lucha (`hace`) pegada a un enemigo que no es de tiro; sigue 1,5 s tras el último ataque. *Atajo:* «pegada» es a menos de la
   suma de las medias diagonales de los dos bloques, no de borde a borde.
-- **La barra de hombres de la carta** lleva marcas al 75, 50 y 25 %, y lo recién perdido sale en otro tono y se vacía en 1,2 s (`anotarPerdidas`,
+- **La barra de hombres de la carta**, al pie: lo recién perdido sale en otro tono y se vacía en 1,2 s (`anotarPerdidas`,
   `htmlCarta`): el vaciado es una animación CSS (`bc-vaciar`) con el retraso negativo de lo que lleva, porque las cartas se rehacen en cada cambio y una
   transición no sobreviviría.
-- **La barra de fuerzas** (`htmlCima`), bajo el reloj y en el centro: los hombres en pie de cada bando sobre los que entraron (`fuerzas`); el tuyo,
-  azul y a la izquierda; el enemigo, rojo y a la derecha. Sin el héroe suelto y sin los caídos ni los que salieron del campo. Antes de empezar no se enseña
+- **Los dos bandos** (`htmlCima`), a los lados del reloj: los hombres en pie de cada bando sobre los que entraron (`fuerzas`), también en diez escudos; el
+  tuyo, azul y a la izquierda; el enemigo, rojo y a la derecha. Sin el héroe suelto y sin los caídos ni los que salieron del campo. Antes de empezar no se enseña
   (no se ve al enemigo).
 
 **En el servidor, los modos de comportamiento** de las escuadras de un humano (`Bloque.guardia`, `escaramuza` y `sinVoluntad`; `ponerModo`, que valida el
@@ -1021,10 +1020,38 @@ todas caen dentro del rectángulo, se aplica como despliegue inicial (las órden
 a la placa, vale aunque cambie de sitio o de bando.
 
 **Teclas configurables.** Todas las teclas de la batalla (también las de cámara de `vistaCampo.ts`) pasan por una tabla única (`teclas.ts`: acción →
-tecla física, `KeyboardEvent.code`; se guarda en `localStorage`, `bronzeage.teclas`). El botón ⌨ de arriba a la izquierda, o K, abre el panel: pulsar la
+tecla física, `KeyboardEvent.code`; se guarda en `localStorage`, `bronzeage.teclas`). El segundo sello de arriba a la izquierda, o K, abre el panel (`panelTeclas.ts`): pulsar la
 tecla de una acción y luego la nueva la cambia; no deja repetir una tecla (dice de quién es), ni usar Esc, F4, F9, F10, F11, F12 (otros usos) ni
-modificadores; «Restablecer» vuelve a las de fábrica. Con Ctrl o Alt (del navegador) no hay acción; Ctrl+A (todo el ejército) es fija. Mayús no se
+modificadores; «Dejar las teclas como venían» vuelve a las de fábrica. Con el dedo, el panel enseña los gestos en su lugar. Con Ctrl o Alt (del navegador) no hay acción; Ctrl+A (todo el ejército) es fija. Mayús no se
 configura: guarda el grupo, elige todas las ociosas y acelera la cámara. Los modos de §3.13 (G, V y T) también están en la tabla. Los rótulos del riel y de las pestañas enseñan las teclas vigentes. Atajo: si lo guardado repite una tecla se vuelve a la tabla de fábrica entera.
+
+### 3.15 Los campamentos de bandidos, por escenas (Víctor, 2026-12-23; cliente 0.271.104 y 0.271.131)
+
+Cada campamento es siempre la misma escena: la elige un hash de su id entre las de su nivel (`escenaDelCampamento`, `src/batalla/campo/bandidos.ts`),
+y la ficha del mundo la nombra antes de atacar. Son los mismos bandidos vayan uno o varios héroes. El motor sigue mandando solo el nivel; las escenas
+están en datos, en metros, en `src/batalla/campo/bandidos-*.json`.
+
+| Nivel | Escena | Bandidos | También se gana |
+|---|---|---|---|
+| 1 | Los merodeadores (con consejos para aprender) | 20 | |
+| 2 | La emboscada del bosque | 26, 16 escondidos | Su bandera, 30 s |
+| 2 | El paso estrecho | 30 | Su bandera, 30 s |
+| 2 | Los carros que huyen | 30 | Dos de sus tres carros; si escapan dos, se pierde |
+| 3 | La guarida | 68, 20 de patrulla | Su bandera, 30 s |
+| 3 | El rescate del carro | 68, 44 de refuerzo | El carro robado llega a tu lado del río |
+| 4 | El caudillo te busca | 48 | La escuadra del caudillo huye |
+| 4 | El campamento del caudillo | 46 | La escuadra del caudillo huye |
+| 5 | La fortaleza | 122 y hasta 4 grupos de 20 | Las banderas A y B (60 s) y después la C |
+| 5 | Las tres hogueras | 138 y hasta 9 grupos de 12 | Las tres hogueras apagadas (15 s cada una) |
+
+- **El nivel 5** va al doble de poder del que cuenta el motor: pide dos héroes (Víctor, 2026-12-23).
+- **La alarma** (`Batalla.alarma`) la da el primero que ve a alguien, o su bandera pisada 3 s. Cada grupo ve hasta su `frente` y su `espalda`; con la
+  alarma, unos guardan su sitio, otros salen a los segundos que diga su escena y los escondidos saltan.
+- **Los refuerzos** del nivel 5 llegan cada minuto: en la fortaleza mientras conserven A o B; en las hogueras, uno por cada hoguera encendida.
+- **Al motor**, un objetivo cumplido es `OBJETIVOS_CAPTURADOS`, y los carros escapados, `TIEMPO_AGOTADO`.
+- **El terreno** sigue el relieve del sitio con sus lomas, a un 12 % de cuesta como mucho, sin agua ni acantilados bajo el plano; fuera de él, el recorte
+  del mundo entero.
+- **Los decorados** se hacen por código (`src/batalla/decorados.ts`, `vistaBandidos.ts`).
 
 ## 4. La arquitectura
 
@@ -1180,7 +1207,8 @@ tres funciones a un módulo puro. Es un cambio pequeño, solo de imports.
   - clic derecho en el suelo para mover; arrastrar fija el frente;
   - clic derecho en un enemigo para atacar; doble, corriendo;
   - F1-F4 para la formación.
-- `hud.ts`: las tarjetas de escuadra, Alto, Retirada, Listo, el reloj y los avisos.
+- `hud.ts`: las cartas, la barra de órdenes, la tablilla de la elegida, los dos bandos con el reloj y lo que se disputa. `tab.ts`, los dos bandos frente a
+  frente; `entrar.ts`, la pantalla de entrar; `final.ts`, la del final; `panelTeclas.ts`, cómo se manda; `tacto.ts`, lo que hace un toque del dedo.
 
 **El flujo:** «Atacar» o «Unirse» → llega `asignacion_propia` → se abre la vista. Cerrarla no para la batalla, y la ficha gana «Volver a la
 batalla». Si te atacan, sale un aviso con «Entrar en la batalla». Al acabar, el informe. **El cliente no decide nada:** lo pinta y lo

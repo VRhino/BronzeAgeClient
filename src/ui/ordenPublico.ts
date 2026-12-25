@@ -11,7 +11,7 @@ export interface ReglasOrden {
   recuperacionPorMinuto: number;
   /** De mejor a peor; cada uno empieza en su `desde`. */
   estados: { id: string; desde: number }[];
-  politicas: Record<string, number>;
+  decisiones: Record<string, number>;
   guarnicionMaximo?: number;
   /** Los campamentos de descontento: `tramos` de mejor a peor, cada uno desde su `desde` con su `tope` de vivos; y lo que pesa cada uno en el medidor (puntos, con signo). */
   descontento: { tramos: { desde: number; tope: number }[]; puntosPorCampamento: number; puntosMaximo: number };
@@ -153,6 +153,17 @@ export function htmlTiraGrande(o: OrdenPublico, r: ReglasOrden): string {
 
 // ---------------------------------------------------------------- la placa de la barra de arriba
 
+/** `donde`: un nombre distinto por cada tira que haya a la vez en pantalla (sus recortes van por id). */
+const pistaPequena = (o: OrdenPublico, r: ReglasOrden, donde: string, conEtiqueta = true): string => {
+  const t = { ...PEQUENA, prefijo: donde };
+  return `<div class="ord-pista">${svgTira(t, o, r)}${conEtiqueta ? etiqueta(o, t, 50, 11, 'chica') : ''}</div>`;
+};
+/** Solo la tira pequeña con su cifra, sin placa; vacía si no llega el orden o aún no están las reglas. */
+export function htmlTiraPequena(a: Asentamiento, donde: string): string {
+  const o = a.ordenPublico, r = reglas();
+  return o && r ? pistaPequena(o, r, donde) : '';
+}
+
 /** La placa «Orden» de la barra de arriba de la plaza; vacía si no llega el orden o aún no están las reglas. El letrero va al lado contrario de la etiqueta: a la
  * derecha si el orden es negativo y a la izquierda si no. Un clic abre la ventana del Orden. */
 export function htmlPlacaOrden(a: Asentamiento): string {
@@ -162,24 +173,8 @@ export function htmlPlacaOrden(a: Asentamiento): string {
   const tomada = a.tomada !== undefined;
   return `<section class="asent-pie-grupo asent-pie-orden${o.efectivo < 0 ? ' tit-der' : ''}${tomada ? ' tomada' : ''}" style="--acento:${colorDe(o.estado)}" aria-label="Orden: ${tomada ? 'plaza tomada por los rebeldes' : `${textoDeOrden(o.efectivo)}, ${nombre}`}" `
     + 'data-abrir="orden" role="button" tabindex="0" title="Abrir el Orden"><span class="asent-pie-titulo">Orden</span>'
-    + `<div class="ord-pista">${svgTira(PEQUENA, o, r)}${tomada ? '' : etiqueta(o, PEQUENA, 50, 11, 'chica')}</div>`
+    + pistaPequena(o, r, 'p', !tomada)
     + `${tomada ? `<span class="ord-sello"><i>${svgRebeldes}</i>TOMADA</span>` : ''}</section>`;
-}
-
-/** El Orden en pequeño para Facción › Plazas (Víctor, 2026-12-16): el símbolo de la tira según el tramo (fuego en los rojos, disco solar en los del
- * centro, olivo en los verdes), la cifra en el color del tramo y hacia dónde va; el nombre del tramo y lo demás, en el letrero. */
-export function htmlOrdenMini(a: Asentamiento): string {
-  const o = a.ordenPublico;
-  if (!o) return '';
-  const tomada = a.tomada !== undefined;
-  const nombre = tomada ? 'Tomada' : TRAMOS[o.estado]?.nombre ?? 'Orden';
-  const va = Math.round(o.hacia) > Math.round(o.efectivo) ? '▲' : Math.round(o.hacia) < Math.round(o.efectivo) ? '▼' : '';
-  const detalle = tomada ? ['Plaza tomada por los rebeldes'] : [`${nombre}: ${textoDeOrden(o.efectivo)}`, `Va hacia ${textoDeOrden(o.hacia)}`, ...(a.levantamiento ? ['Hay un levantamiento convocado'] : [])];
-  const color = tomada ? '#b8352a' : colorDe(o.estado);
-  // el símbolo de la tira por tramos: el fuego en los rojos, el disco solar en los del centro y el olivo en los verdes
-  const simbolo = tomada || ['insurgencia', 'rebelion', 'colapso'].includes(o.estado) ? FUEGO : ['prosperidad', 'estabilidad'].includes(o.estado) ? OLIVO : SOL;
-  return `<section class="asent-pie-grupo" aria-label="Orden: ${nombre}"><div class="asent-pie-piezas"><span class="asent-recurso ord-mini${tomada ? ' tomada' : ''}" style="--acento:${color}" data-nombre="Orden" data-detalle="${detalle.join('&#10;')}">`
-    + `<svg class="ord-mini-simbolo" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">${DEFS}${simbolo}</svg><b class="ord-mini-cifra">${tomada ? '✕' : textoDeOrden(o.efectivo)}</b>${va ? `<i class="ord-mini-va">${va}</i>` : ''}${a.levantamiento && !tomada ? '<i class="ord-mini-fuego" aria-hidden="true">🔥</i>' : ''}</span></div></section>`;
 }
 
 /** La gravedad de los rebeldes con ese orden (1 a 4), con la misma tabla que usa el motor al abrir la batalla (`cadencias.ocupaciones.gravedad`: baja, media, alta y colapso). */

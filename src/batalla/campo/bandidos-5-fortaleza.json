@@ -1,0 +1,61 @@
+{
+  "nombre": "La fortaleza",
+  "objetivo": "Toma las dos banderas de fuera y después la de dentro, o acaba con todos. Mientras tengan las de fuera, les llegan refuerzos.",
+  "centro": [8, 8],
+  "lado": 440,
+  "placa": [-14, 172],
+  "despliegue": {"ancho": 200, "fondo": 100, "mira": [0.12, -1]},
+  "caminos": [
+    {"ancho": 6, "fuerza": 1, "puntos": [[-34, 280], [-14, 172], [12, 112], [10, 52], [0, -4], [0, -62]]},
+    {"ancho": 3.5, "fuerza": 0.55, "puntos": [[-40, 142], [-74, 112], [-98, 76], [-102, 44], [-108, 0], [-96, -50], [-76, -84], [-50, -92], [-24, -74]]},
+    {"ancho": 3.5, "fuerza": 0.55, "puntos": [[40, 146], [96, 120], [142, 82], [150, 30], [128, -16], [102, -50], [70, -66], [24, -68]]}
+  ],
+  "rocas": [
+    [[12, -118], [46, -106], [67, -76], [98, -72], [130, -94], [152, -140], [112, -182], [42, -178], [2, -152]],
+    [[42, 48], [66, 20], [98, 12], [113, 30], [96, 52], [68, 74], [48, 66]],
+    [[-58, 82], [-40, 70], [-28, 88], [-42, 106], [-60, 100]]
+  ],
+  "bosques": [[-172, -10, 20, 50], [186, 60, 16, 40], [-96, -140, 48, 22], [-154, 126, 32, 24], [128, 146, 40, 18], [-160, 60, 14, 12]],
+  "barricadas": [
+    [[-124, 28], [-120, 58]],
+    [[-116, 22], [-96, 18]],
+    [[140, -28], [146, -6]]
+  ],
+  "muros": [
+    [[10, -4], [40, -10]],
+    [[40, -10], [60, -32]],
+    [[60, -32], [68, -59]],
+    [[12, -118], [-20, -117]],
+    [[-20, -117], [-46, -99]],
+    [[-58, -87], [-66, -54]],
+    [[-66, -54], [-50, -20]],
+    [[-50, -20], [-10, -4]]
+  ],
+  "piezas": [
+    ["granja", -26, -98, 9, 6, 0.5],
+    ["granja", 22, -96, 9, 6, -0.3],
+    ["granja", 44, -54, 8, 6, 1.4],
+    ["granja", -46, -52, 8, 6, 1.5],
+    ["tienda", -30, -30, 6, 5, 0.5],
+    ["tienda", 30, -28, 6, 5, -0.5],
+    ["tienda", -112, 58, 6, 5, 0.6],
+    ["tienda", 116, 0, 6, 5, 0.6],
+    ["tienda", 110, -14, 6, 5, 1],
+    ["hoguera", 0, -86, 2, 2, 0],
+    ["hoguera", -108, 32, 2, 2, 0],
+    ["hoguera", 132, -28, 2, 2, 0]
+  ],
+  "botin": [[-10, -98], [8, -96]],
+  "suministros": [],
+  "banderas": [["A", -102, 42], ["B", 128, -14], ["C", 0, -62]],
+  "oleada": {"tropa": "milicia_lanceros", "hombres": 20, "cada": 60, "max": 4, "sale": [-4, -100]},
+  "grupos": [
+    {"tropa": "lanceros_mimbre", "hombres": 25, "en": [-100, 50], "rumbo": 1.2, "frente": 38, "espalda": 20, "puesto": 0},
+    {"tropa": "lanceros_mimbre", "hombres": 25, "en": [132, -6], "rumbo": 1.4, "frente": 38, "espalda": 20, "puesto": 1},
+    {"tropa": "espadachines_bronce", "hombres": 18, "en": [-4, -12], "rumbo": 1.57, "frente": 38, "espalda": 14, "guarda": 18, "forma": "muro_escudos"},
+    {"tropa": "espadachines_bronce", "hombres": 18, "en": [4, -12], "rumbo": 1.57, "frente": 38, "espalda": 14, "guarda": 18, "forma": "muro_escudos"},
+    {"tropa": "honderos", "hombres": 18, "en": [0, -28], "rumbo": 1.57, "frente": 46, "espalda": 14},
+    {"tropa": "espadachines_bronce", "hombres": 18, "en": [0, -74], "rumbo": 1.57, "frente": 30, "espalda": 30, "guarda": 30}
+  ],
+  "huida": [-50, -220]
+}

@@ -12,7 +12,7 @@ import { textoEnTiempoReal } from './estadoCliente';
 import { accionesDe } from './fichaCaravana';
 import { cablearOrden, htmlFicha, lejania, selloDe } from './fichaMundo';
 import type { FichaMapaExtra } from './ganchos';
-import { cablear, deCerca, deColumna, nombreDeFaccion, type Objetivo } from './interaccionAjena';
+import { cablear, deCerca, deColumna, estados, nombreDeFaccion, type Objetivo } from './interaccionAjena';
 import { nombreDeHeroe } from './nombres';
 import { escapar, heroe, letrero, nota, recursos, tropitas } from './piezas';
 import { minutosHerido, ventanaDeHeroeAjeno, vistoDeCerca } from './ventanaHeroeAjeno';
@@ -34,7 +34,7 @@ function htmlHeroe(p: ProyeccionJugador, columnaId: string, id: string): string 
 }
 
 function htmlColumna(p: ProyeccionJugador, x: EjercitoAvistado): string {
-  const o = deColumna(p, x), rel = relacionCon(p, x.faccionId), noSeAtaca = rel === 'aliada' || rel === 'vasallaje';
+  const o = deColumna(p, x), rel = relacionCon(p, x.faccionId), noSeAtaca = rel === 'aliada' || rel === 'vasallaje', cuesta = estados(p, o).find((e) => e.accion === 'atacar')?.coste;
   const informe = vistoDeCerca(p, x.id), llevan = [...new Set((o.caravanas ?? []).flat())], faccion = x.faccionId ? nombreDeFaccion(p, x.faccionId) : '';
   const uno = x.heroeIds.length === 1 ? p.heroesVisibles.find((h) => h.heroeId === x.heroeIds[0]) : undefined;
   return htmlFicha(p, {
@@ -48,7 +48,7 @@ function htmlColumna(p: ProyeccionJugador, x: EjercitoAvistado): string {
       informe ? `Mirada de cerca hace ${textoEnTiempoReal(p.instante - informe.vistoEn)}.` : 'Toca un ojo para mirar de cerca.',
       rel === 'aliada' ? 'Es de un aliado: no se la ataca.' : rel === 'vasallaje' && 'Es de tu señora o de tu vasalla: no se la ataca.',
     ],
-    cuerpo: `${(o.caravanas ?? []).length ? `<p>Con una caravana${llevan.length ? `: ${recursos(llevan.map((r) => [r, null]))}` : ''}</p>` : ''}${x.heroeIds.map((id) => htmlHeroe(p, x.id, id)).join('')}`,
+    cuerpo: `${(o.caravanas ?? []).length ? `<p>Con una caravana${llevan.length ? `: ${recursos(llevan.map((r) => [r, null]))}` : ''}</p>` : ''}${x.heroeIds.map((id) => htmlHeroe(p, x.id, id)).join('')}${cuesta ? nota(dibujo('laurel'), `Atacarle cuesta ${cuesta} de reputación`, 'No empieza una guerra: va sin caravanas.') : ''}`,
     // sin Seguir (solo lo da quien decide a dónde va su columna), la aliada se queda sin acciones
     acciones: accionesDe(p, o, noSeAtaca ? ['seguir'] : ['perseguir', 'soltar', 'seguir', 'atacar']),
   });

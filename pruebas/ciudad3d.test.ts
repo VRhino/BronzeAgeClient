@@ -6,7 +6,7 @@ import { create, fromBinary } from '@bufbuild/protobuf';
 import * as THREE from 'three';
 import { describe, expect, test } from 'vitest';
 import { anillosDe, campamentoEnVista } from '../src/ciudad3d/campamento';
-import { FORMA_BASE, girarLados } from '../src/ciudad3d/calles';
+import { FORMA_BASE, girarLados, redDeCalles } from '../src/ciudad3d/calles';
 import { montarGuardacantones, teselasDe } from '../src/ciudad3d/calzada';
 import { ciudadEnVista, epocaDe, estiloDe, type CiudadEnVista } from '../src/ciudad3d/estado';
 import { CIUDAD3D, COLOR } from '../src/ciudad3d/config';
@@ -159,6 +159,12 @@ describe('las calles', () => {
       }
     });
   }
+
+  test('un camino de dos celdas de ancho es una sola calle ancha; el de una, una senda', () => {
+    const clases = (alto: number): Set<string> => new Set(redDeCalles([], [{ x: 0, y: 0, ancho: 12, alto }], 3).map((c) => c.clase));
+    expect(clases(6)).toEqual(new Set(['explanada']));
+    expect(clases(3)).toEqual(new Set(['senda']));
+  });
 });
 
 describe('el estilo de cada casa', () => {

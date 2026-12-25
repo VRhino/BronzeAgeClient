@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { leerNovedades, montarAcceso } from '../src/ui/pantallaAcceso';
+import { leerNovedades } from '../src/ui/novedades';
+import { montarAcceso } from '../src/ui/pantallaAcceso';
 
 const changelog = readFileSync(new URL('../CHANGELOG.md', import.meta.url), 'utf8');
 // la versión de package.json: cada versión nueva abre la lista sin tocar esta prueba
@@ -11,11 +12,16 @@ describe('Novedades del CHANGELOG en el acceso', () => {
 
   it('saca las 3 últimas versiones con Novedades, en orden y con viñetas', () => {
     expect(nov).toHaveLength(3);
-    expect(nov[0]!.version).toBe(version);
+    expect(/^## \[([^\]]+)\]/m.exec(changelog)?.[1]).toBe(version);
     expect(nov[0]!.fecha).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     for (const v of nov) expect(v.vinetas.length).toBeGreaterThanOrEqual(1);
     for (const t of nov.flatMap((v) => v.vinetas)) expect(t).not.toMatch(/^[-*]\s/); // la viñeta sin su guion
     expect(nov[0]!.vinetas.some((t) => t.startsWith('Motor'))).toBe(false);
+  });
+
+  it('salta las versiones en las que no se nota nada', () => {
+    const md = ['## [3.0.0] — 2026-01-03', 'Novedades:', '- Nada que se vea: arreglo interno.', '', '## [2.0.0]', 'Novedades:', '- Un carro nuevo.', ''].join('\n');
+    expect(leerNovedades(md)).toEqual([{ version: '2.0.0', fecha: undefined, vinetas: ['Un carro nuevo.'] }]);
   });
 
   it('sin jerga técnica', () => {
@@ -26,8 +32,8 @@ describe('Novedades del CHANGELOG en el acceso', () => {
     // Sin DOM: un `app` de mentira que guarda el HTML y no encuentra nada.
     const app = { innerHTML: '', querySelector: () => null, querySelectorAll: () => [] } as unknown as HTMLElement;
     montarAcceso(app, { registrar: async () => {}, entrar: async () => {}, mensajeError: String, escapar: (s) => s });
-    expect(app.innerHTML).toContain('acceso-novedades');
-    expect(app.innerHTML).toContain(`v${version}`);
+    expect(app.innerHTML).toContain('ent-novedades');
+    expect(app.innerHTML).toContain(`Versión ${version}`);
     expect(app.innerHTML).toContain('form-entrar');
   });
 });

@@ -3,11 +3,12 @@
 // va) es ui/tipFicha.ts; aquí se arma su HTML con los datos de juego (`/v1/datos`) y la plaza abierta, que fija quien pinta los botones
 // (`fijarPlazaDelTip`). Nada de reglas propias: todo sale del catálogo y de los bloques del motor, y lo que el bloque no trae no se cuenta.
 // No importa panelObras ni vistaCiudad (son ellos los que importan esto).
-import { bloqueDeDatos, catalogoDePoliticas, tropasReclutables, type ReglasPrestigio, type RecetaDeEdificio } from '../apiCliente';
+import { bloqueDeDatos, tropasReclutables, type ReglasPrestigio, type RecetaDeEdificio } from '../apiCliente';
 import { dibujoA } from '../dibujos/dibujos';
 import { EDIFICIO_NOMBRE, RECURSO_NOMBRE } from '../paletas';
 import type { Asentamiento } from '../tiposDominio';
-import { estadoCliente, textoEnTiempoReal } from './estadoCliente';
+import { catalogoDeDecisiones, decisionesVigentes, factorDeObra } from './decisiones';
+import { estadoCliente } from './estadoCliente';
 import { duracion, miles } from './juegoVisual';
 import { maximoPorPlaza } from './recetasUnicas';
 import { registrarTip } from './tipFicha';
@@ -28,12 +29,6 @@ const yLista = (xs: string[]): string => (xs.length <= 1 ? xs.join('') : `${xs.s
 let plaza: Asentamiento | null = null;
 /** La plaza cuyos botones se acaban de pintar: los tooltips miran su almacén, sus edificios y su nivel. */
 export function fijarPlazaDelTip(a: Asentamiento | null): void { plaza = a; }
-
-/** El producto de los factores de las políticas activas de la plaza para ese campo (1 si no hay). */
-export function factorDePoliticas(a: Asentamiento, campo: string): number {
-  const politicas = bloqueDeDatos<{ id: string; [k: string]: unknown }[]>('POLITICA_CATALOGO') ?? [];
-  return (a.politicasActivas ?? []).reduce((t, x) => { const v = politicas.find((q) => q.id === x.politicaId)?.[campo]; return typeof v === 'number' ? t * v : t; }, 1);
-}
 
 // ---------------------------------------------------------------- los datos de juego que se leen
 
@@ -162,7 +157,7 @@ const FUNCION: Record<string, (d: Def) => string> = {
   barracon: () => 'Recluta la infantería de la plaza. Cada nivel abre tropas mejores.',
   galeriaDeTiro: () => 'Recluta a los honderos, los arqueros y la demás tropa de tiro.',
   caballerizas: () => 'Recluta la caballería. Los caballos se pagan en oro.',
-  salaConsejo: () => 'Donde se reúne el gobierno de la plaza: da al Gobernador un hueco más de política.',
+  salaConsejo: () => 'Donde se reúne el gobierno de la plaza: con ella caben más encargos en el tablón.',
   palacio: () => 'La casa de la nobleza: le da sitio para vivir en la plaza.',
   taberna: () => 'Desde ella se ve el tablón de mercenarios de los campamentos de la región y se contrata sin ir. Compra Miradas e Informes.',
   mercado: () => 'Abre el comercio de la plaza y le da su flota: caravanas y carros para mover mercancía.',
@@ -217,10 +212,6 @@ function loQueDa(tipo: string, def: Def, n: number, nivel: Nivel, previo?: Nivel
   // las tropas que abre ese nivel, solo las de las tecnologías de tu Facción
   const tropas = (tropasReclutables() ?? []).filter((t) => t.edificio === tipo && (todo ? t.nivelRequerido <= n : t.nivelRequerido === n) && tieneTec(t.tecnologia, ad));
   if (tropas.length) li.push(`Recluta ${yLista(tropas.map((t) => esc(t.nombre)))}`);
-  if (raiz && tipo === 'salaConsejo') {
-    const slot = catalogoDePoliticas()?.reglas.slotSalaConsejo;
-    if (slot) li.push(`<span class="ta-n">+${slot}</span> política para el Gobernador`);
-  }
   return li;
 }
 
@@ -259,9 +250,9 @@ export function htmlTipEdificio(a: Asentamiento | null, tipo: string): string {
   const funcion = FUNCION[tipo]?.(def);
   if (funcion) h += `<p class="tip-funcion">${esc(funcion)}</p>`;
 
-  // Construir: el coste (en rojo lo que no hay en el almacén) y la obra con las políticas de hoy
+  // Construir: el coste (en rojo lo que no hay en el almacén) y lo que tarda
   const c = def.costo ?? {};
-  const minutos = def.tiempoConstruccionMinutos ? Math.max(1, Math.round(def.tiempoConstruccionMinutos * (a ? factorDePoliticas(a, 'factorTiempoConstruccion') : 1))) : 0;
+  const minutos = def.tiempoConstruccionMinutos ? Math.max(1, Math.round(def.tiempoConstruccionMinutos * (a ? factorDeObra(a) : 1))) : 0;
   const caro = a ? Object.entries(c).some(([r, n]) => (a.almacen?.[r]?.cantidad ?? 0) < n) : false;
   h += `<h4>Construir</h4><div class="ta-fichas">${coste(c, a?.almacen)}${minutos ? reloj(duracion(minutos)) : ''}</div>`;
   if (caro) h += '<div class="ta-nota">No hay bastante en el almacén: lo que falta va en rojo.</div>';
@@ -328,17 +319,6 @@ export function flujosDe(x: Existencia): { produce: number; consume: number; net
   const produce = x.produccion ?? x.producido ?? 0, consume = x.consumido ?? 0;
   const lleno = x.capacidad > 0 && x.cantidad >= x.capacidad;
   return { produce, consume, neto: lleno ? produce - consume : x.porMinuto ?? 0, lleno };
-}
-
-/** Cifras del almacén: enteras; con fracción, un decimal (con coma) por debajo de 10. */
-const cifra = (n: number): string => (Number.isInteger(n) || Math.abs(n) >= 10 ? String(Math.round(n)) : n.toFixed(1).replace('.', ','));
-
-/** La línea de existencias: lo que hay frente a lo que cabe, lo que entra y sale por minuto, y cuándo se llena o se acaba. */
-export function textoDeExistencias(r: string, x: Existencia): string {
-  const { produce: p, consume: c, neto: n, lleno } = flujosDe(x);
-  const minutos = n > 0 && x.capacidad > 0 && !lleno ? (x.capacidad - x.cantidad) / n : n < 0 && x.cantidad > 0 ? x.cantidad / -n : null;
-  const cuando = minutos === null ? '' : `${n > 0 ? 'lleno' : 'se acaba'} en ${textoEnTiempoReal(minutos * 60_000)}`;
-  return `${RN(r)}: ${Math.floor(x.cantidad)} de ${Math.floor(x.capacidad)}${p || c ? ` · por minuto produce ${cifra(p)}, consume ${cifra(c)}` : ''} · ${lleno ? 'balance' : 'neto'} ${n > 0 ? '+' : ''}${cifra(n)}/min${lleno ? ' · almacén lleno: lo que se produce de más se pierde' : cuando ? ` · ${cuando}` : ''}`;
 }
 
 /** Dónde está cada extractor de fuera de la plaza (los de los pueblos). */
@@ -445,15 +425,13 @@ export function htmlTipRecurso(a: Asentamiento | null, r: string): string {
   if (r === 'trigo') multiplica.push('La fertilidad de la tierra, en la granja y en las aldeas');
   if (r === 'madera') multiplica.push('La densidad del bosque, en la leñera');
   if (bien?.clases.length) multiplica.push(`Con su parte entera, ${poblacionTexto(bien.clases)} crecen ×${num(bien.modificador)} (se multiplica con los demás bienes)`);
-  const politicas = bloqueDeDatos<{ id: string; nombre?: string; [k: string]: unknown }[]>('POLITICA_CATALOGO') ?? [];
-  const activas = new Set((a?.politicasActivas ?? []).map((p) => p.politicaId));
   const esDeTaller = Object.values(cat).some((d) => nivelesDe(d).some(([, nv]) => (nv.recetas ?? []).some((rc) => rc.produce === r)));
   const campos: string[] = [...(r === 'trigo' ? ['factorProduccionTrigo'] : []), ...(r === 'oro' ? ['factorRecaudacion'] : []), ...(esDeTaller ? ['factorProduccionTalleres'] : [])];
-  for (const campo of campos) for (const p of politicas) {
+  for (const campo of campos) for (const p of catalogoDeDecisiones()) {
     const v = p[campo];
     if (typeof v !== 'number') continue;
     const que = campo === 'factorRecaudacion' ? 'a la recaudación' : 'a lo que se produce';
-    multiplica.push(`La política <span class="ta-tec">${esc(p.nombre ?? p.id)}</span>: ×${num(v)} ${que}${activas.has(p.id) ? ' <span class="ok" title="Activa en esta plaza">✓ activa aquí</span>' : ''}`);
+    multiplica.push(`La decisión <span class="ta-tec">${esc(p.nombre)}</span>: ×${num(v)} ${que}${a && decisionesVigentes(a).includes(p) ? ' <span class="ok">✓ tomada aquí</span>' : ''}`);
   }
   // La nutrición (y Austeridad, en la recaudación) recortan el oro y los talleres que no son de comida (Comida y logística v2.1, contrato 0.45.0).
   // shortcut: «de comida» = los bienes de consumo y la harina, puesto a mano; mejorar si el motor manda qué talleres no notan la nutrición
