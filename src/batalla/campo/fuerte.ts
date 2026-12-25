@@ -4,6 +4,7 @@ import type { BattleTicket } from '../../contrato/gen/bronzeage/v1/battle_pb';
 import { CIUDAD3D, COLOR, TOPE_SUBIDA } from '../../ciudad3d/config';
 import { mezclar } from '../../ciudad3d/piezas';
 import type { EpocaDePlaza, RelieveDeAldea } from '../../ciudad3d/estado';
+import type { Sigilo } from '../../tiposDominio';
 import { aplanarEn } from './aldea';
 import type { Campo, P, Spawns } from './generador';
 import type { Caja, Trazado } from './pueblo';
@@ -127,7 +128,7 @@ export function alzarFuerte(c: Campo, etapa: Etapa = 2): void {
 const COBERTURA: Record<string, [number, number]> = { piedra: [4.4, 3.2], resto: [10, 2], carro: [6, 3], maquina: [10, 6], escalas: [10, 2.4], arbol: [2, 2] };
 
 /** El trazado de la batalla de un plano: lo que no se pisa, las banderas, los suministros y los campamentos (docs/Mundo_3D.md, «El fuerte v2»). */
-export function trazadoDeFuerte(spawns: Spawns, etapa: Etapa = 2, epoca?: EpocaDePlaza): Trazado {
+export function trazadoDeFuerte(spawns: Spawns, etapa: Etapa = 2, epoca?: EpocaDePlaza, sigilo?: Sigilo): Trazado {
   const FUERTE = PLANOS[etapa][0], { centro, giro } = colocarFuerte(spawns, etapa), c = Math.cos(giro), s = Math.sin(giro);
   const en = (q: XY): P => ({ x: centro.x + q[0]! * c - q[1]! * s, y: centro.y + q[0]! * s + q[1]! * c });
   const caja = (x: number, y: number, ancho: number, fondo: number, a: number): Caja => ({ ...en([x, y]), ancho, fondo, giro: a + giro });
@@ -155,7 +156,7 @@ export function trazadoDeFuerte(spawns: Spawns, etapa: Etapa = 2, epoca?: EpocaD
     banderas: { centro: en(FUERTE.banderas.x), atacante: en(FUERTE.banderas.atacante), defensor: en(FUERTE.banderas.base), otras: [FUERTE.banderas.a, FUERTE.banderas.b].flatMap((q) => (q ? [en(q)] : [])) },
     suministros: { atacante: en(FUERTE.suministros.atacante), defensor: en(FUERTE.suministros.alta) },
     afueras: [en(FUERTE.suministros.oeste), en(FUERTE.suministros.este)],
-    fuerte: { etapa, centro, giro, metrosPorUl: k, relieve: relieveDePlano(etapa), epoca },
+    fuerte: { etapa, centro, giro, metrosPorUl: k, relieve: relieveDePlano(etapa), epoca, sigilo },
   };
 }
 

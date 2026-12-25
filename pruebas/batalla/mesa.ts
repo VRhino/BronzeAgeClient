@@ -11,7 +11,7 @@ import { datosDeMuestra } from './datosDeMuestra';
 import { montarPanel } from './panel';
 import { fotoDeAsentamiento, fotoDePlaza, heroe, idConTrazado, recorteDelLugar, ticketDe, YO } from './tickets';
 import { AsentamientoSchema, EstiloEpocaSchema } from '../../src/contrato/gen/bronzeage/v1/entities_pb';
-import { PuntoSchema } from '../../src/contrato/gen/bronzeage/v1/common_pb';
+import { PuntoSchema, SigiloSchema } from '../../src/contrato/gen/bronzeage/v1/common_pb';
 import { ArtefactoDeMundoSchema, PaqueteRelieveSchema } from '../../src/contrato/gen/bronzeage/v1/world_pb';
 import { mapaDesdeArtefacto } from '../../src/mundo/artefacto';
 import { Relieve } from '../../src/mundo/relieve';
@@ -81,6 +81,9 @@ async function plazaEnElMundo(nombre: string, [x, y]: [number, number], lado = P
 // `&lado=defensor`: con `?tipo=`, juegas en el bando que defiende (tu héroe y el rival cambian de bando)
 if (tipo && lado === 'defensor' && ticket.atacante && ticket.defensor)
   [ticket.atacante.participantes, ticket.defensor.participantes] = [ticket.defensor.participantes, ticket.atacante.participantes];
+// el sigilo de cada bando, para los pendones de las puertas
+if (tipo) for (const [l, color] of [[ticket.atacante, 'azul'], [ticket.defensor, 'rojo']] as const)
+  if (l) l.sigilo ??= create(SigiloSchema, { formaId: 'aspis', campoId: 'partido', emblemaId: 'toro', colorPrimarioId: color, colorSecundarioId: 'blanco', colorEmblemaId: 'ocre', orlaId: 'greca', colorOrlaId: 'ocre' });
 // `&heroes=N` (hasta 15): con `?tipo=`, cada bando con N héroes, los que faltan de la máquina, con tres escuadras cada uno (como un 15 contra 15
 // de las pruebas del asalto); mandas solo lo tuyo. `&mirar=1`: tu héroe también es de la máquina, y solo miras
 const heroes = Math.min(15, Number(q.get('heroes') ?? 0));

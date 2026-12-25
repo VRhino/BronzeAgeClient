@@ -689,8 +689,9 @@ function pintarAldea(c: Campo, a: NonNullable<Trazado['planta']>, base: number):
  * a `metrosPorUl` m, girado y con el origen de su plano en `centro`; su relieve ya va en el campo (`alzarFuerte`). */
 function pintarFuerte(c: Campo, f: NonNullable<Trazado['fuerte']>): THREE.Group {
   const p = new Piezas();
-  montarFuerte(p, ciudadDeFuerte({ instante: 0, epoca: f.epoca }, 'fuerte', false, f.etapa), true, false);
+  const blasones = montarFuerte(p, ciudadDeFuerte({ instante: 0, epoca: f.epoca, sigilo: f.sigilo }, 'fuerte', false, f.etapa), true, false);
   const o = new MallasDePiezas(p.lista, new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true })).grupo;
+  if (f.sigilo) o.add(...planosDeBlason(blasones, materialDeBlason(f.sigilo)));
   o.scale.setScalar(f.metrosPorUl);
   o.rotation.y = -f.giro;
   o.position.set(f.centro.x, alturaDelCampo(c, f.centro.x, f.centro.y) - f.relieve.altura(0, 0) * f.metrosPorUl, f.centro.y);

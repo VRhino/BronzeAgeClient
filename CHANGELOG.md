@@ -10,7 +10,7 @@ Novedades:
 - Las puertas son anchas de lado a lado, sin una columna en medio.
 - Donde la muralla sube por una cuesta, lo hace con peldaños por los que tu tropa pasa de un tramo a otro.
 - Las escaleras de dentro llegan justo a la altura del muro, con un descansillo arriba para cruzar.
-- El estandarte de la Facción ondea en las torres de la puerta, también en la batalla.
+- El estandarte de la Facción ondea en las torres de las puertas también en la batalla: en las ciudades, en el fuerte y en la ciudadela.
 - En las puertas del fuerte y la ciudadela ya no asoman trozos de muro dentro del paso.
 
 `formaDeMuro`, `puertasDeMuro` y `alturaDePaso` (`ciudad3d/murallas.ts`) dan la muralla de la visita, de la batalla y lo que se pisa en ella; los acabados son los de `acabados.ts`. Fuera la muralla de antes de los niveles 2 y 3 y `ALTO_DE_ADARVE`: el alto sale de la Era (`estiloEpoca` del ticket) y del nivel. `docs/Mundo_3D.md`, «La muralla».

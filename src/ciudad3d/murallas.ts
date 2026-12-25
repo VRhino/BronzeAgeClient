@@ -529,7 +529,8 @@ function muroDePiedra(p: Piezas, r: RecintoEnVista, ts: readonly Tramo[], altura
       if (b - a < 0.01) continue;
       const j = l.de[u < l.medio ? 0 : 1], { c, H } = de(j), y = H + alturaDePaso(l, alturas, u) - alturas[j]!;
       panio(q, c, u, 0, b - a, l.fondo, -1.4, y);
-      q(c.losa, u, 0, b - a, l.fondo - 0.1, 0.09, y, 'losas');
+      // donde se pisan dos trozos con las losas a distinto giro, uno queda unos milímetros por encima, para que no parpadeen
+      q(c.losa, u, 0, b - a, l.fondo - 0.1, 0.09 + 0.01 * ((Math.round(l.giro / (Math.PI / 4)) + 8) % 4), y, 'losas');
     }
     if (!l.bordes) return;
     const [f0, f1] = l.bordes.fuera, medio = Math.min(l.medio, f1);
