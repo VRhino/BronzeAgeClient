@@ -452,18 +452,32 @@ describe('las tiendas del mercado', () => {
     }
   });
 
-  test('en la ciudad, el frente de cada puesto da a una calle o un camino', () => {
+  test('en la ciudad, el frente de cada edificio da a una calle o un camino', () => {
     const { c } = plaza('ciudad'), T = c.celda;
-    const puestos = c.edificios.filter((e) => e.tipo === 'puestoMercado');
-    expect(puestos.some((e) => e.frente !== undefined)).toBe(true);
+    const conFrente = c.edificios.filter((e) => e.frente !== undefined);
+    expect(conFrente.some((e) => e.tipo === 'puestoMercado')).toBe(true);
+    expect(conFrente.some((e) => e.giro)).toBe(true);
     const enVia = (x: number, y: number) => [...c.calles, ...c.caminos].some((r) => x > r.x && x < r.x + r.ancho && y > r.y && y < r.y + r.alto);
-    for (const e of puestos.filter((x) => x.frente !== undefined)) {
-      const delante = e.ancho >= e.alto
+    for (const e of conFrente) {
+      const delante = e.ancho >= e.alto && !e.giro
         ? Array.from({ length: Math.round(e.ancho / T) }, (_, i) => [e.x + T * (i + 0.5), e.frente === 1 ? e.y + e.alto + T / 2 : e.y - T / 2])
         : Array.from({ length: Math.round(e.alto / T) }, (_, i) => [e.frente === 1 ? e.x - T / 2 : e.x + e.ancho + T / 2, e.y + T * (i + 0.5)]);
       expect(delante.some(([x, y]) => enVia(x!, y!)), e.id).toBe(true);
     }
   });
+});
+
+test('un edificio con la calle a un lado le da la fachada, sea cual sea su semilla', () => {
+  // las tinajas del almacén, el armero del cuartel y los postes de la Sala del Consejo van delante
+  const LARGOS = [[6, 3, 0], [3, 6, 0]] as const, CUADRADOS = [[9, 9, 0], [9, 9, Math.PI / 2]] as const;
+  for (const [tipo, color, huellas] of [['almacen', COLOR.barro, LARGOS], ['barracon', COLOR.madera, CUADRADOS], ['salaConsejo', COLOR.madera, CUADRADOS]] as const) for (const frente of [1, -1] as const) for (const [ancho, alto, giro] of huellas) for (let k = 0; k < 10; k++) {
+    const p = new Piezas();
+    montarEdificio(p, { id: `f-${k}`, tipo, x: 0, y: 0, ancho, alto, giro, estado: 'activo', avance: null, mejora: false, danado: false, nivel: 1, estilo: 3, semilla: k * 7919 + 13, frente });
+    const suyas = p.lista.filter((q) => q.forma === 'cilindro' && q.color === color);
+    expect(suyas.length).toBeGreaterThan(1);
+    const tumbado = ancho >= alto && !giro;
+    for (const q of suyas) expect(Math.sign(tumbado ? q.z - alto / 2 : ancho / 2 - q.x), `${tipo} ${ancho}x${alto}`).toBe(frente);
+  }
 });
 
 describe('el Albergue de caravanas', () => {
