@@ -3,6 +3,16 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.174] — 2026-12-25 · Las tropas se estorban y la puerta es un sitio donde pelear
+
+Novedades:
+- Las tropas de tu bando ya no se amontonan en el mismo sitio: se estorban al moverse, esperan a la que llevan delante y rodean a la que ya está peleando.
+- La puerta de una muralla se cruza por todo su ancho y se pelea en ella de lado a lado.
+- El ariete va a la mitad de velocidad. Romper una puerta sin él lleva siete minutos, aunque se junten varias escuadras.
+- El estandarte sube con la escuadra a lo alto de la muralla, y desde ahí se elige con un clic.
+
+`servidor-batalla`: `entreAliados` y `aliadaDelante` (`reglas.ts`), `taponar` también entre aliados, `PUERTA.rompe` y `ARIETE.velocidad`; el tejado del ariete deja pasar el 20 % de los tiros, para que una escuadra de arqueros siga sin pararlo y dos sí. En `ciudadela-v2.json`, fuera las dos cercas que tapaban los lados de la «puerta del fuerte». La regla, en `docs/Batallas_Por_Individuos.md` §2.
+
 ## [0.271.173] — 2026-12-25 · La muralla nueva del fuerte
 
 Novedades:

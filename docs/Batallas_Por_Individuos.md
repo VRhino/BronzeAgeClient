@@ -16,7 +16,13 @@ Este documento acota el cambio antes del código. Cuando esté hecho, lo que que
 
 ## 2. Decidido por Víctor
 
-- Los aliados se cruzan: los hombres de escuadras aliadas no se apartan entre sí (2026-12-15 13:30).
+- Los aliados se estorban (2026-12-25; antes se cruzaban sin tocarse): dos hombres de escuadras aliadas no ocupan el mismo sitio.
+  - Cada hombre anda hasta topar con el aliado que tiene delante, y se abre hueco a empujones a la mitad de su paso; parada su escuadra y ocupado
+    su sitio, espera donde está (`entreAliados`). Los que se pisan se apartan (`taponar`): el que marcha empuja más que el parado, y los que llevan una
+    escala o empujan una torre o un ariete, o van a cogerlos, se abren paso.
+  - La escuadra espera a la aliada que tiene delante si va al mismo lado y no más despacio; si es más lenta, la adelanta entre sus hombres. La que
+    llega a un sitio ocupado por otra parada se queda delante. La que va a atacar rodea por un lado a la aliada que ya pelea; si no cabe (una puerta,
+    una calle), se mete entre sus hombres (`aliadaDelante`). Los que huyen o se retiran y la caballería lanzada no esperan a nadie.
 - Escalas (fusionado en 0.268.23): soldado 1,80 m, separaciones de Conquest (línea 1,05, muro 0,65, cuña 1,1, dispersa 2,0); celda del
   trazado = frente de la milicia de lanceros en línea (4,55 m/ul).
 - Lucha sobre las murallas: al final, como problema propio.
@@ -56,8 +62,8 @@ Este documento acota el cambio antes del código. Cuando esté hecho, lo que que
 - **El ancla ya no se pone en columna**: fuera `porElPaso`, `anchoLibre` y `Bloque.estrecho`. Las columnas son las de su formación. El ancla
   anda por su camino y **espera a sus hombres**: si se le quedan atrás (rezago), frena; no se queda nunca parada del todo mientras haya rastro.
 - **Cada hombre** (`servidor-batalla/hombres.ts`, nuevo, puro): persigue su sitio. Si de él a su sitio no hay línea despejada (con su radio),
-  va al punto más adelantado del rastro del ancla que vea despejado. Se aparta de sus compañeros de escuadra (no de los aliados: se cruzan;
-  los enemigos, en la fase 2). Nunca entra en un sólido: el paso de cada hombre se trocea a ≤ 0,4 m y se saca fuera del sólido si hace falta.
+  va al punto más adelantado del rastro del ancla que vea despejado. Se aparta de sus compañeros de escuadra (los enemigos, en la fase 2;
+  los aliados, §2). Nunca entra en un sólido: el paso de cada hombre se trocea a ≤ 0,4 m y se saca fuera del sólido si hace falta.
   Velocidad: la de su escuadra hasta ×1,25 para alcanzar su sitio; con la escuadra quieta, 1,4 m/s (como `ANDAR` del cliente).
 - **Los sitios** son los de `sitios()` de `src/batalla/soldados.ts` (puro, sin three), los mismos que ya pinta el cliente; el servidor los
   importa. El hombre `i` va al sitio `i`; al caer hombres o cambiar de formación, `repartir()` reasigna (se pasa a un módulo común si hace falta).
@@ -94,7 +100,7 @@ export function moverHombres(hombres: Hombre[], destinos: P[], rastro: P[], s: S
 1. Una milicia en línea (30 hombres, 10 de frente) cruza la puerta de 6,8 m de una empalizada y una calle entre dos casas más estrecha que su
    frente: llega toda al otro lado, en sus sitios, **sin cambiar de columnas**, y ningún hombre está dentro de un sólido en ningún paso.
 2. Por campo abierto, marchando en formación, `desvios` va vacío (o casi).
-3. Dos escuadras aliadas que se cruzan llegan las dos.
+3. Dos escuadras aliadas que se cruzan llegan las dos; diez mandadas al mismo punto no se amontonan.
 4. Una bandera cuenta los hombres dentro de su círculo.
 5. Prueba de carga 15 contra 15 (~900 hombres): el paso medio por debajo de 1,5 ms en el PC de Víctor; se da la cifra antes y después.
 6. Las ~250 pruebas de batalla pasan (las que miraban la columna en paso estrecho se reescriben para mirar lo nuevo).
@@ -106,7 +112,7 @@ export function moverHombres(hombres: Hombre[], destinos: P[], rastro: P[], s: S
 ### 6.1 Qué cambia
 
 - **Vecinos** (`servidor-batalla/pelea.ts`, nuevo, puro): al empezar cada paso, todos los hombres en campo de todas las escuadras en cubos de
-  2 m. Con ellos se buscan los enemigos al alcance y se taponan. Los aliados siguen cruzándose.
+  2 m. Con ellos se buscan los enemigos al alcance y se taponan; también los aliados de otra escuadra (§2).
 - **Alcance**: el `combate.alcance` de la tropa (el «↔ 2 m» de la ficha), de borde a borde de los cuerpos (centros menos los dos radios). Las de
   tiro, en cuerpo a cuerpo, 1 m (y su `cuerpoDeTiro`).
 - **Quién pega a quién**: cada hombre, al enemigo más cercano a su alcance, prefiriendo el que tiene delante (el rumbo de su escuadra). Una
@@ -210,8 +216,8 @@ plaza y su empalizada no lo tienen. Las escalas van en la fase 2 (§9); las torr
 - **Banderas:** el muro no tiene; estar arriba no cuenta para tomar la de abajo.
 - **Las puertas** empiezan cerradas, y cerradas no se pasan. El dueño (al empezar, el defensor) las abre y cierra con un clic; no se cierra
   la que tiene a alguien en su boca: la orden espera a que quede libre. Quien aguanta 20 s solo en su torreón pasa a mandarla. Una escuadra de
-  a pie pegada a una cerrada la golpea entera (los de delante pegan y los de detrás empujan): 20 hombres la rompen en unos 3 min (`PUERTA`),
-  y la rota ya no se cierra.
+  a pie pegada a una cerrada la golpea entera (los de delante pegan y los de detrás empujan): con 20 hombres o más cae en 7 min (`PUERTA.rompe`),
+  y con más escuadras no antes; la rota ya no se cierra. Su hueco se pisa en todo su ancho.
 - **La IA del fuerte:** el defensor pone sus tiradores tras el pretil junto a las puertas de fuera, una escuadra de infantería en cada una y
   la reserva en la X; tiene cerradas las de fuera y abiertas las dos de dentro mientras no pierda la X. El atacante, con todas las de fuera
   cerradas, va a romper la más cercana; con alguna de fuera abierta y todas las de dentro cerradas, la más cercana de dentro. La infantería de la IA va a por los de su piso.
@@ -219,7 +225,7 @@ plaza y su empalizada no lo tienen. Las escalas van en la fase 2 (§9); las torr
 ### 8.2 Cómo se sabe que está hecho
 
 `pruebas/batallaMuroPisable.test.ts`: la milicia de través forma 12 de frente; dos milicias pelean arriba sin caerse; nadie pega a otro piso,
-tampoco bajo el torreón; el +20 % y la mitad del pretil, y el de la subida sin pretil; 20 hombres rompen una puerta en unos 3 min; el torreón
+tampoco bajo el torreón; el +20 % y la mitad del pretil, y el de la subida sin pretil; una puerta sin ariete cae en 7 min; el torreón
 aguantado 20 s; la puerta que espera a su boca libre; de un sitio del muro a otro sin bajar; la huida por la subida y la que se queda; en una
 subida pelean el de arriba y el de abajo; en una batalla de la IA en el fuerte nadie se queda en otro piso que su escuadra; y la IA
 atacante va a romper una de dentro cuando las de fuera están abiertas. En la mesa, `?tipo=fuerte&lado=defensor` juega la defensa.
@@ -423,8 +429,8 @@ bando con N héroes, los que faltan de la máquina, y mandas solo lo tuyo; con `
 ## 13. El ariete (0.271.124)
 
 Cifras en `servidor-batalla/torres.ts` (`ARIETE`, por ajustar jugando); lo demás, en `muro.ts` (`alzarMuro`, `embestir`, `torrear`) y en
-`ia.ts` (`embestidas`, `salirAlAriete`). Es una torre más de `Batalla.torres`, con `ariete`: se coge y se empuja igual (`{coger:{torre}}`,
-`TORRE.velocidad`, 1 m/s con 20 hombres), y los que lo empujan no tiran.
+`ia.ts` (`embestidas`, `salirAlAriete`). Es una torre más de `Batalla.torres`, con `ariete`: se coge y se empuja igual (`{coger:{torre}}`),
+a `ARIETE.velocidad` (0,5 m/s con 20 hombres), y los que lo empujan no tiran.
 
 - **Dónde.** Uno en cada batalla con puertas de fuera: el fuerte, la ciudadela y la retoma de una plaza con recinto (empalizada o muro); en su
   asedio, los que se armaron (hasta 2), uno al lado de otro, y cada uno golpea su mitad de la hoja. Ninguno en la
@@ -436,7 +442,7 @@ Cifras en `servidor-batalla/torres.ts` (`ARIETE`, por ajustar jugando); lo demá
   menos, más despacio (10, en 2 min). Rota, se abre, y el ariete deja de golpear.
 - **Su tejado.** De los tiros a los que lo empujan, se come los de frente (como la torre) y los de arriba: los de lo alto del muro y los que caen
   en arco. Los hombres de a pie del otro bando pegados a él le pegan `TORRE.golpe` por s, como a la torre.
-- **Romperlo.** `ARIETE.vida`, la mitad de la de una torre (13000). Los tiros le hacen `ARIETE.tiros` (el 30 %) de su daño; los golpes, todo:
+- **Romperlo.** `ARIETE.vida`, la mitad de la de una torre (13000). Los tiros le hacen `ARIETE.tiros` (el 20 %) de su daño; los golpes, todo:
   una escuadra de 20 arqueros tirándole desde el muro no lo para antes de que rompa la puerta; dos, sí. Roto, se queda donde cayó, un montón de
   maderos, ruedas y pieles.
 - **La IA del atacante.** Contra la empalizada, una escuadra de a pie va a por él antes que a la empalizada (si le queda otra para ella); con muro

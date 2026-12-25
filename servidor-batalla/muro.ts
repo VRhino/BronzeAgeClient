@@ -54,9 +54,9 @@ export interface Puerta {
   toma?: { lado: Lado; t: number };
 }
 
-/** Las cifras de las puertas (Víctor, 2026-12-23): 20 hombres la rompen en unos 3 min; su torreón se toma en 20 s sin enemigos encima; la
+/** Las cifras de las puertas (Víctor, 2026-12-25): sin ariete, `hombres` o más la rompen en `rompe` s, con menos más despacio; su torreón se toma en 20 s sin enemigos encima; la
  * golpea quien está a `alcance` m de la hoja y está en su boca quien está a `boca` m. */
-export const PUERTA = { vida: 20 * 180, toma: 20, alcance: 1.2, boca: 2 };
+export const PUERTA = { vida: 20 * 180, hombres: 20, rompe: 420, toma: 20, alcance: 1.2, boca: 2 };
 
 /** Llama a `f(k, u)` con cada celda `k` de `r` cuyo centro cae en la caja `c` (con `mas` m de más a lo ancho y a lo hondo); `u`, dónde a lo
  * largo de su `giro`. */
@@ -255,7 +255,7 @@ export function puertear(batalla: Batalla, dt: number): void {
     if (p.toma && p.toma.t >= PUERTA.toma) [p.dueno, p.toma, p.cerrar] = [p.toma.lado, undefined, false];
     if (p.abierta && p.cerrar && !enBoca(batalla, p)) [p.abierta, p.cerrar, cambio] = [false, false, true];
     if (!p.abierta && golpes) {
-      p.vida = Math.max(0, p.vida - golpes * dt);
+      p.vida = Math.max(0, p.vida - (PUERTA.vida / PUERTA.rompe) * Math.min(1, golpes / PUERTA.hombres) * dt);
       if (!p.vida) [p.rota, p.abierta, cambio] = [true, true, true];
     }
   }
@@ -402,10 +402,10 @@ const mudar = (b: Bloque, a: P & { piso: number }) => void ([b.x, b.y, b.piso, b
 
 /** La torre que empuja la escuadra `id`. */
 export const torreDe = (batalla: Batalla, id: string): Torre | undefined => batalla.torres?.find((t) => t.lleva === id && t.estado === 'empujada');
-/** Lo deprisa que empuja `b` su torre: `TORRE.velocidad` con `REGLAS.carro.conTodos` hombres y, con menos, como la toma de un carro. */
-export function velocidadDeTorre(b: Bloque): number {
+/** Lo deprisa que empuja `b` la torre o el ariete `t`: su `velocidad` con `REGLAS.carro.conTodos` hombres y, con menos, como la toma de un carro. */
+export function velocidadDeTorre(b: Bloque, t: Torre): number {
   const r = REGLAS.carro, n = b.hombres?.length ?? b.soldados;
-  return (TORRE.velocidad * Math.min(r.rapidez, 1 + ((Math.max(1, n) - 1) * (r.rapidez - 1)) / (r.conTodos - 1))) / r.rapidez;
+  return ((t.ariete ? ARIETE : TORRE).velocidad * Math.min(r.rapidez, 1 + ((Math.max(1, n) - 1) * (r.rapidez - 1)) / (r.conTodos - 1))) / r.rapidez;
 }
 /** A cuántos m del centro de su escuadra va la torre (o el ariete) `t`, delante. */
 const delante = (b: Bloque, t: Torre) => fondo(b) / 2 + medidasDe(t).largo / 2 + 1;

@@ -75,6 +75,8 @@ const COLOR_RELACION: Record<Relacion, number> = { tuyo: 0xd8b020, mercenario: 0
 const SOBRE_EL_SUELO = { depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4, forceSinglePass: true } as const;
 /** La miniatura del mapa mide 0,136 de alto: a 1,8 m en el campo. */
 const ESCALA_SOLDADO = 1.8 / 0.136;
+/** Lo que va el estandarte por encima de los pies de su escuadra (m). */
+const ALTO_DEL_ESTANDARTE = 6.5;
 /** Desde cuántos m van de lejos las figuras de dibujo. */
 const LEJOS: Record<Calidad, number> = { alta: 120, media: 100, baja: 70 };
 function difuminado(): THREE.Texture {
@@ -1474,10 +1476,12 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
       const lejos = !!dibujo && (d > LEJOS[calidad] * 1.1 || (d > LEJOS[calidad] * 0.9 && !!deLejos.get(b.id)));
       deLejos.set(b.id, lejos);
       const arriba = b.arriba ? new Set(b.arriba) : null;
+      let alturas = 0;
       tropa.soldados.forEach((s, i) => {
         let g = figuraDe.get(s);
         if (!g) figuraDe.set(s, (g = libres[i]!));
         const suelo = (arriba?.has(s.sitio) ? (alturaEnEscala(s.x, s.y) ?? alturaArriba(s.x, s.y)) : null) ?? (plaza?.puentes.length ? alturaDePuente(plaza, s.x, s.y, campo) : null) ?? alturaDelCampo(campo, s.x, s.y);
+        alturas += suelo;
         if (elegidos.has(b.id) && nCirculos < MAX_CIRCULOS) circulos.setMatrixAt(nCirculos++, matriz.makeTranslation(s.x, suelo + 0.05, s.y));
         if (dibujo && nSombras < MAX_SOMBRAS) sombras.setMatrixAt(nSombras++, matrizSombra.compose(enSombra.set(s.x, suelo + 0.04, s.y), giroSombra.setFromAxisAngle(ARRIBA, Math.PI / 2 - s.rumbo), dibujo === 'montada' ? escalaSombra.set(0.7, 1, 1.2) : dibujo === 'carro' ? escalaSombra.set(0.85, 1, 1.6) : escalaSombra.set(0.65, 1, 0.65)));
         // la fila de delante de la línea de la milicia, de rodillas si no anda; luchando, el golpe del arma (cada uno a su ritmo)
@@ -1506,6 +1510,8 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
         }
         figuras.push(g);
       });
+      // el estandarte y la huella, a la altura de sus hombres, también en lo alto del muro
+      if (n) [barras.get(b.id)!.sprite.position.y, m.position.y] = [alturas / n + ALTO_DEL_ESTANDARTE, alturas / n + 0.1];
     }
     tropel.pintar([{ figuras }]);
     circulos.count = nCirculos;
@@ -1651,7 +1657,7 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
       barras.set(b.id, (r = { sprite, lienzo, dibujada: '' }));
     }
     r.sprite.visible = vivo;
-    r.sprite.position.set(b.x, alturaDelCampo(campo, b.x, b.y) + 6.5, b.y);
+    r.sprite.position.set(b.x, alturaDelCampo(campo, b.x, b.y) + ALTO_DEL_ESTANDARTE, b.y);
     // la bandera de lo que mandas, amarilla aunque no sea tuyo (mercenarios, prestadas); el modelo sigue con el color de quien es (Víctor, 2026-12-16)
     const de = { tropaId: b.tropaId, relacion: info?.tuyos.includes(b.id) ? 'tuyo' as const : relacionDe(b), tuyo: !!info?.tuyos.includes(b.id), elegido: elegidos.has(b.id), moral: b.moral, estado: b.estado }, clave = claveDe(de);
     if (!vivo || clave === r.dibujada) return;
