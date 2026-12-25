@@ -12,7 +12,7 @@ vi.stubGlobal('localStorage', { getItem: () => null, setItem: () => undefined, r
 
 const { cercable, colaDe, cuandoToca, enOrden, fechaDe, mandaEn, minutosDeComida, primerAsalto, proximoAsalto, requisitosDeCerco, siguienteBrecha, topeDelAlmacen } = await import('../src/ui/cercoReglas');
 const { avisoDeCerco, MOTIVO } = await import('../src/ui/cercoAvisos');
-const { htmlPlantar } = await import('../src/ui/cerco');
+const { htmlAsalto, htmlPlantar } = await import('../src/ui/cerco');
 const { sitioDeCerco, RADIO_CERCO } = await import('../src/mundo/cercos');
 const { radioDePlaza } = await import('../src/mundo/tamanos');
 
@@ -150,4 +150,15 @@ describe('los avisos', () => {
     expect(dice(defiende, MOTIVO.arrasarla)).toBe('Ugarit arrasa Hattusa y se va.');
     expect(dice(proy({ faccionId: 'f-3' }), MOTIVO.perdido)).toBeUndefined();
   });
+});
+
+test('el asalto de dos días dice en cuál va', () => {
+  const etapas = (fase?: string): string[] => {
+    const batalla = { battleId: 'b-1', estado: 'activa', contexto: { tipo: 'asedio', cercoId: '1', asentamientoId: 'a-1', fase }, bandos: { atacante: { heroes: 1, capacidadMaxima: 5 }, defensor: { heroes: 0, capacidadMaxima: 5 } } };
+    const html = htmlAsalto(proy({ batallas: [batalla] }), cerco('1', { cita: { en: AHORA, fase: fase === 'interior' ? 1 : 0, fases: fase ? 2 : 1 } }), R);
+    return [...html.matchAll(/<b>(La muralla|El interior)<\/b><small>([^<]*)/g)].map((x) => x[2]!);
+  };
+  expect(etapas('murallas')).toEqual(['Ahora', 'Mañana, si ganáis']);
+  expect(etapas('interior')).toEqual(['Ayer, ganada', 'Ahora']);
+  expect(etapas()).toEqual([]);
 });

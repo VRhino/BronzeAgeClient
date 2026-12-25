@@ -1010,7 +1010,7 @@ export interface CercoDeMapa {
   /** La hora de asalto del defensor al plantarse, y el primer día en que puede tocarle. */
   hora: number;
   primeraHora: number;
-  /** El asalto ya con día; en una ciudad de nivel 5, dos fases. */
+  /** El asalto ya con día; en una ciudad de nivel 5, dos fases. `fase` cuenta desde 0. */
   cita?: { en: number; fase: number; fases: number };
   /** Lo que pesa la Facción atacante, y con lo que lleva esperando. */
   peso: number;
