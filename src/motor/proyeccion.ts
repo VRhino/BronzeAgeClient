@@ -430,6 +430,8 @@ function encargo(e: pb.Encargo): d.Encargo {
     ...(e.masParadas.length ? { masParadas: e.masParadas.map((m) => ({ asentamientoId: m.asentamientoId, parada: parada(m.parada) })) } : {}), ...(e.tramo ? { tramo: e.tramo } : {}),
     paradaActual: e.paradaActual === 'destino' ? 'destino' : 'origen', fase: (['espera', 'descarga', 'carga'].includes(e.fase) ? e.fase : '') as d.Encargo['fase'],
     finPaso: instante(e.finPasoMs), inicioPaso: instante(e.inicioPasoMs), cancelado: e.cancelado, detener: e.detener || undefined,
+    dias: e.dias.map((x) => ({ dia: Number(x.dia) + EPOCA_CONTRATO / 86_400_000, vueltas: x.vueltas, entregado: cantidades(x.entregado), cobrado: mil(x.cobrado), pagado: mil(x.pagado) })),
+    robos: e.robos.map((x) => ({ en: instante(x.enMs)!, punto: punto(x.punto), carga: cantidades(x.carga) })),
   };
 }
 

@@ -1413,6 +1413,7 @@ const mandosDelMapa: MandosDelMapa = {
   alCambiar: () => { renderPanelesDelMapa(); repintarMapa(); },
   zoom: (direccion) => controlVistaMapa?.zoomHacia(direccion),
   cerrar: () => { seleccionMapa = null; alternarVistaMapa(false); renderSeleccionMapa(); },
+  ver: (punto) => { const interior = document.querySelector<HTMLElement>('.mapa-interior'); if (interior) controlVistaMapa?.encuadrar([punto], margenesDelMapa(interior), ESCALA_DEL_MAPA); },
 };
 
 /** La carta del sitio tocado. */
