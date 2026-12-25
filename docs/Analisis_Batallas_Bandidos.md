@@ -560,7 +560,8 @@ sin fuerza que solo puede retirarse.
     (hasta 60 m), salvo si guarda un puesto. Trabada, sigue peleando.
   - **Tiradores:** no cargan. Con Escaramuza, tiran al enemigo más cercano a su alcance que no esté trabado con los suyos (si todos lo están, al más
     cercano igualmente) y, sin blanco, se colocan detrás del cuerpo a cuerpo aliado más cercano, mirando hacia el enemigo. Sin cuerpo a cuerpo al que seguir,
-    van hacia el enemigo y se paran a su alcance.
+    van hacia el enemigo y se paran a su alcance. Donde hay puertas, cada escuadra sigue a una distinta mientras haya, y ni en una puerta abierta ni
+    a menos de 8 m de ella se para a tirar.
   - **Muy heridas** (menos de la mitad de sus hombres) **o sin munición**, y sin estar trabadas: van a su suministro y se quedan hasta reponerse. Como el
     suministro no devuelve a los muertos, por las heridas van una sola vez (`curada`); por la munición, las que haga falta.
   - **Formación:** muro de escudos si los tiradores que les apuntan suman la mitad de sus hombres y la tropa lo permite; de vuelta a línea cuando no

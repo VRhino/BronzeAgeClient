@@ -3,6 +3,25 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.177] — 2026-12-25 · La muralla nueva, en las ciudades
+
+Novedades:
+- Las ciudades estrenan la muralla del fuerte: piedra con sus juntas, paso enlosado, almenas y torres. Cambia con la Era de la ciudad y con el nivel de su muralla.
+- Las puertas son anchas de lado a lado, sin una columna en medio, y más altas: en las ciudades, dos tercios de su muro.
+- Donde la muralla sube por una cuesta, lo hace con peldaños por los que tu tropa pasa de un tramo a otro.
+- Las escaleras de dentro llegan justo a la altura del muro, con un descansillo arriba para cruzar.
+- El estandarte de la Facción ondea en las torres de las puertas también en la batalla: en las ciudades, en el fuerte y en la ciudadela.
+- En las puertas del fuerte y la ciudadela ya no asoman trozos de muro dentro del paso.
+
+`formaDeMuro`, `puertasDeMuro` y `alturaDePaso` (`ciudad3d/murallas.ts`) dan la muralla de la visita, de la batalla y lo que se pisa en ella; los acabados son los de `acabados.ts`. Fuera la muralla de antes de los niveles 2 y 3 y `ALTO_DE_ADARVE`: el alto sale de la Era (`estiloEpoca` del ticket) y del nivel. `docs/Mundo_3D.md`, «La muralla».
+
+## [0.271.176] — 2026-12-25 · Los arqueros ya no tapan la puerta
+
+Novedades:
+- Cuando cae una puerta, los arqueros que lleva la máquina ya no se quedan parados en ella: entran detrás de los suyos y dejan el paso libre.
+
+`tirador` (`servidor-batalla/ia.ts`): donde hay puertas, cada escuadra de tiro sigue a un cuerpo a cuerpo distinto y no se para a tirar en la boca de una puerta abierta ni a menos de 8 m (`BOCA_LIBRE`). Simulado, 15 contra 15: de 12 escuadras de tiro paradas en la boca, a 4 como mucho; a los 9 min de caer la puerta han entrado 31 escuadras en vez de 25.
+
 ## [0.271.175] — 2026-12-25 · Las ciudades, con sus cercas y sus huertos
 
 Novedades:

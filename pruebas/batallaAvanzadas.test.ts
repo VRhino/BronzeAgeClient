@@ -7,6 +7,7 @@ import { trazadoDelTicket } from '../src/batalla/campo/pueblo';
 import { campoDelTicket } from '../src/batalla/campo/ticket';
 import { arribaDelFuerte, colocarFuerte, planoDe, relieveDePlano, type Etapa } from '../src/batalla/campo/fuerte';
 import { CIUDAD3D } from '../src/ciudad3d/config';
+import { SigiloSchema } from '../src/contrato/gen/bronzeage/v1/common_pb';
 import { EstiloEpocaSchema } from '../src/contrato/gen/bronzeage/v1/entities_pb';
 import { bloqueada, fondo, frente } from '../servidor-batalla/reglas';
 import { buscarCamino } from '../servidor-batalla/camino';
@@ -30,7 +31,7 @@ test.each([['fuerte', 2], ['ciudadela', 3]] as const)('las puertas del %s se pis
     for (let l = 1; l <= w - 1; l += 0.5) for (let d = -6; d <= 6; d += 0.5) if (choca(solidos, en([x0 + ux * l - uy * d, y0 + uy * l + ux * d]), 0.3)) tapados.push(`${l}, ${d}`);
     expect(tapados, nombre).toEqual([]);
   }
-});
+}, 30_000);
 
 describe.each([['atalaya', 1], ['ciudadela', 3]] as const)('la %s en batalla', (mesa, etapa) => {
   const { t, c, noSePisa, solidos, plano, centro, giro, en } = montar(mesa, etapa);
@@ -85,11 +86,13 @@ test('la ciudadela: la X no se toma hasta que caiga A o B, ni la base hasta que 
   expect(cerradas()).toEqual([false, false]); // la X ya es del atacante: el defensor puede recuperarla
 }, 30_000);
 
-test('el muro del fuerte, de la Era que trae el ticket: la de su plaza madre', () => {
+test('el muro del fuerte, de la Era de su plaza madre y con el sigilo de quien lo defiende: los del ticket', () => {
   const t = ticketDe('fuerte'), c = t.contextoEstrategico!.tipo, { spawns } = campoDelTicket(t), epoca = () => trazadoDelTicket(t, spawns!)!.fuerte!.epoca;
   expect(epoca()).toBeUndefined();
   if (c.case === 'avanzada') c.value.estiloEpocaMadre = create(EstiloEpocaSchema, { era: 4, grado: 2 });
   expect(epoca()).toEqual({ era: 4, grado: 2 });
+  t.defensor!.sigilo = create(SigiloSchema, { emblemaId: 'toro' });
+  expect(trazadoDelTicket(t, spawns!)!.fuerte!.sigilo?.emblemaId).toBe('toro');
 }, 30_000);
 
 test.each([['fuerte', 2], ['ciudadela', 3]] as const)('las escaleras del muro del %s acaban en un rellano, a la altura del paso y sin murete entre los dos', (_, etapa) => {

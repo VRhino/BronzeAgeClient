@@ -17,8 +17,8 @@ import { alturaDelCampo, type Campo } from './campo/generador';
 import { trazadoDelTicket } from './campo/pueblo';
 import { arribaDelFuerte, obraDeFuerte } from './campo/fuerte';
 import { alturaDePuente, arribaDePlaza, plazaSobreRelieve } from './campo/plaza';
-import { CIUDAD3D, COLOR } from '../ciudad3d/config';
-import { hojasDePiedra } from '../ciudad3d/murallas';
+import { COLOR } from '../ciudad3d/config';
+import { altoDeBoca } from '../ciudad3d/acabados';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { ESCALA, pisaEn, sitioDeEscala } from '../../servidor-batalla/escalas';
 import { enCarril, reservados, subidaDeTorre, TORRE, type SitioDeTorre } from '../../servidor-batalla/torres';
@@ -766,9 +766,7 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
   /** Los carros del último paso y, por cada uno, su figura, su círculo de influencia (del color de quien lo controla; amarillo si se disputa
    * o si lo tienes elegido) y su barra (la conquista, del color de quien lo toma, o la cuenta de asegurar, en blanco). */
   /** Las hojas de las puertas del fuerte (el fuerte de la batalla va sin las suyas): la cerrada, de pie en su boca; la abierta, cada hoja girada
-   * 90° sobre su gozne; la rota, tumbada a ras del suelo en el paso, más oscura. En la plaza de piedra, las de la visita (`hojasDePiedra`): llenan
-   * el hueco, de su madera y con sus bandas, en la cara de fuera del muro (donde las cierra el servidor, `alzarMuro`). */
-  const piedra = plaza && plaza.nivel >= 2 ? hojasDePiedra(Math.max(1, Math.min(5, Math.floor(plaza.visita?.epoca?.era ?? 1))), plaza.nivel) : null;
+   * 90° sobre su gozne; la rota, tumbada a ras del suelo en el paso, más oscura. */
   const hojas = new Map<string, THREE.Group>();
   function pintarPuertas(ps: PuertaVisto[]): void {
     for (const p of ps) {
@@ -776,11 +774,10 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
       if (!boca) continue;
       let h = hojas.get(p.id);
       if (!h) {
-        // dos hojas de tablones (con sus juntas) y dos travesaños cada una, de 5 m de alto desde su pie (en la plaza de piedra, las de la visita),
-        // cada una colgada de su gozne
-        const ancho = Math.hypot(boca.b.x - boca.a.x, boca.b.y - boca.a.y) + (piedra ? 0 : 0.6), l = ancho / 2 - 0.05, k = CIUDAD3D.metrosPorUl;
-        const alto = piedra ? (piedra.paso - 0.05) * k : 5, tabla = new THREE.MeshLambertMaterial({ color: piedra?.color ?? COLOR.madera });
-        const oscura = new THREE.MeshLambertMaterial({ color: piedra?.banda ?? COLOR.maderaOscura });
+        // dos hojas de tablones (con sus juntas) y dos travesaños cada una, de lo alto de la boca, cada una colgada de su gozne
+        const suelo = alturaDelCampo(campo, p.x, p.y), alto = altoDeBoca((alturaArriba(p.x, p.y) ?? suelo) - suelo);
+        const ancho = Math.hypot(boca.b.x - boca.a.x, boca.b.y - boca.a.y) + 0.6, l = ancho / 2 - 0.05;
+        const tabla = new THREE.MeshLambertMaterial({ color: COLOR.madera }), oscura = new THREE.MeshLambertMaterial({ color: COLOR.maderaOscura });
         h = new THREE.Group();
         for (const lado of [-1, 1]) {
           const gozne = new THREE.Group();
@@ -791,18 +788,14 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
             t.position.set(-lado * (l / 2 + 0.05) + x, y, 0);
             gozne.add(t);
           };
-          caja(tabla, 0, 0.05 * (piedra ? k : 0) + alto / 2, l, alto, 0.3);
-          if (piedra) for (let b = 0; b < piedra.bandas; b++) caja(oscura, 0, (0.05 + (piedra.alto * (b + 0.5)) / piedra.bandas) * k, l + 0.05, 0.08 * k, 0.45);
-          else {
-            for (let i = 1; i < 4; i++) caja(oscura, -l / 2 + (i * l) / 4, 2.5, 0.06, 5, 0.34);
-            for (const y of [1.25, 3.5]) caja(oscura, 0, y, l * 0.96, 0.35, 0.45);
-          }
+          caja(tabla, 0, alto / 2, l, alto, 0.3);
+          for (let i = 1; i < 4; i++) caja(oscura, -l / 2 + (i * l) / 4, alto / 2, 0.06, alto, 0.34);
+          for (const y of [0.25, 0.7]) caja(oscura, 0, alto * y, l * 0.96, 0.35, 0.45);
           h.add(gozne);
         }
         h.rotation.order = 'YXZ';
         h.rotation.y = -Math.atan2(boca.b.y - boca.a.y, boca.b.x - boca.a.x);
         h.userData.tabla = tabla;
-        h.userData.color = piedra?.color ?? COLOR.madera;
         vista.escena.add(h);
         hojas.set(p.id, h);
       }
@@ -810,7 +803,7 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
       for (const g of h.children) g.rotation.y = abierta ? (g.userData.lado * Math.PI) / 2 : 0;
       h.position.set(p.x, alturaDelCampo(campo, p.x, p.y) + (p.rota ? 0.25 : 0), p.y);
       h.rotation.x = p.rota ? -Math.PI / 2 : 0;
-      (h.userData.tabla as THREE.MeshLambertMaterial).color.setHex(p.rota ? COLOR.maderaOscura : h.userData.color);
+      (h.userData.tabla as THREE.MeshLambertMaterial).color.setHex(p.rota ? COLOR.maderaOscura : COLOR.madera);
     }
   }
   /** Los juegos de escalas (docs/Batallas_Por_Individuos.md, «Las escalas»): cuatro escalas juntas, tiradas en el suelo, a cuestas sobre su escuadra

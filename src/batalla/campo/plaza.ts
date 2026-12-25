@@ -11,7 +11,8 @@ import { FaseDeAsalto, type AscensoEnBatalla, type BattleTicket, type RecintoEnB
 import type { Sigilo } from '../../contrato/gen/bronzeage/v1/common_pb';
 import { ClaseCelda, type CeldaMuro, type EstadoEdificio, type EstiloEpoca, type RectLocal } from '../../contrato/gen/bronzeage/v1/entities_pb';
 import { CIUDAD3D } from '../../ciudad3d/config';
-import { ALTO_DE_ADARVE, ejeDePuerta, enRampa, GRUESO, MEDIO_PASO, vecinasDeMuro } from '../../ciudad3d/murallas';
+import { PILAR } from '../../ciudad3d/acabados';
+import { alturaDePaso, altoDeMuro, formaDeMuro, GRUESO, hastaVecina, puertasDeMuro, TORREON, TORRE_DE_MURO, vecinasDeMuro, type Lienzo } from '../../ciudad3d/murallas';
 import { PARAMETROS, type Campo, type P, type Spawns } from './generador';
 import { anchoJunto } from '../../terreno/tipos';
 import type { Caja, Tramo, Trazado } from './pueblo';
@@ -28,7 +29,7 @@ const k = CIUDAD3D.metrosPorUl, CELDA = 3 * k;
 /** Las medidas de la plaza en la batalla (m), por ajustar jugando (Víctor, 2026-12-24). `estacas`: la vida de una celda de empalizada en
  * hombres × s (una escuadra de 40 la tumba en un minuto). `adarve`: el paso de lo alto, el grueso del muro de la visita (12,6 m). `fueraDeTiro`: a cuánto de la puerta principal nace el atacante. */
 export const PLAZA = {
-  adarve: GRUESO * k, empalizada: 3, torre: 10, flanco: 2.6 * k, torreon: 16.65, pilar: 3, estacas: 40 * 60,
+  adarve: GRUESO * k, empalizada: 3, torre: TORRE_DE_MURO, torreon: TORREON, pilar: PILAR, estacas: 40 * 60,
   subida: { largo: 20, ancho: 6, tope: 6, cada: 80 }, escalera: 3, fueraDeTiro: 170, dentro: 40,
   /** En el interior (la segunda fase del nivel 5): lo que hay como poco del despliegue del atacante, ya dentro, a las banderas A y B y al del defensor (m). */
   calle: 170,
@@ -93,21 +94,19 @@ export interface Plaza {
   /** Los suministros de nadie: en los claros de los dos espacios más grandes. */
   neutrales: P[];
   celdas: CeldaDePlaza[];
-  /** El muro (piedra y adarve) sin las puertas, con +v hacia fuera: no se pisa desde el suelo. */
-  lienzos: (Caja & { fuera: boolean })[];
+  /** El muro (piedra y adarve) sin las puertas, el que se ve (`formaDeMuro`): no se pisa desde el suelo. */
+  lienzos: Lienzo[];
   /** Lo de arriba del muro: los lienzos y los torreones. */
-  muros: (Caja & { fuera: boolean })[];
+  muros: Lienzo[];
   /** La empalizada, celda a celda (la de `celda` en `celdas`): sus trozos. */
   estacas: { celda: number; cajas: Caja[] }[];
   /** Sobre cada puerta (en el orden de `puertas`), con +v hacia fuera; y sus pilares, que no se pisan. */
   torreones: Caja[];
   pilares: Caja[];
   torres: Caja[];
-  /** Las que flanquean cada puerta, montadas en el muro (`montarMurallas`): no tapan el paso, pero en ellas no se apoya una escala. */
-  flancos: Caja[];
   subidas: Caja[];
   /** La subida al torreón de cada puerta de piedra: la boca de dentro del paso, a todo su ancho (adonde la calle siempre llega; más estrecha, quien
-   * no la pisaba se quedaba abajo). En la visita, un vano a cada lado (`murallas.ts`). */
+   * no la pisaba se quedaba abajo). */
   escaleras: Caja[];
   /** Las calles y los caminos de la visita (`visita`), que se pisan siempre, aunque caigan en cuesta (`abrirCalles`, `pueblo.ts`). */
   calles: Caja[];
@@ -272,58 +271,31 @@ function hacerPlano(m: Extract<BattleTicket['mapa'], { case: 'mapaAsentamiento' 
     return { x: q.x, y: q.y, clase: q.clase, brecha: q.brecha, n: fuera(q, n) ? n : { x: -n.x, y: -n.y } };
   });
   const pisable = nivel >= 2, W = pisable ? PLAZA.adarve : PLAZA.empalizada;
-  const ejeDe = (i: number) => ejeDePuerta(celdas[i]!, vecinas[i]!.map((j) => celdas[j]!), { x: -celdas[i]!.n.y, y: celdas[i]!.n.x });
-  // hasta dónde llega el muro de la celda `q` hacia su vecina `j`: a la mitad o, si `j` es una puerta, donde su esquina ya no entra en el paso
-  // (como `tramos`, `murallas.ts`)
-  const hasta = (q: P, j: number): P => {
-    const p = celdas[j]!, m = { x: (q.x + p.x) / 2, y: (q.y + p.y) / 2 };
-    if (p.clase !== 'puerta' || p.brecha) return m;
-    const l = lejos(q, p), d = { x: (q.x - p.x) / l, y: (q.y - p.y) / l }, e = ejeDe(j), cos = Math.abs(d.x * e.x + d.y * e.y), sen = Math.sqrt(Math.max(0, 1 - cos * cos));
-    const libre = (MEDIO_PASO * k + 0.02 * k + (W / 2 + 0.06 * k) * sen) / Math.max(cos, 1e-6);
-    return libre <= l / 2 ? m : sum(p, d, Math.min(l, libre));
-  };
+  const hay = (i: number) => !celdas[i]!.brecha;
 
-  // lo de arriba del muro (o la empalizada): de cada celda en pie, hacia cada vecina en pie; las puertas, aparte (su torreón)
-  const lienzos: (Caja & { fuera: boolean })[] = [], estacas: Plaza['estacas'] = [];
-  celdas.forEach((q, i) => {
+  // el muro, el que se ve (`formaDeMuro`); la empalizada, de cada celda en pie, hacia cada vecina en pie; las puertas, aparte (su torreón)
+  const forma = pisable ? formaDeMuro(celdas, vecinas, hay) : null, estacas: Plaza['estacas'] = [];
+  if (!pisable) celdas.forEach((q, i) => {
     if (q.brecha || q.clase === 'puerta') return;
-    const cajas = vecinas[i]!.filter((j) => !celdas[j]!.brecha && lejos(q, hasta(q, j)) > 0.05).map((j) => haciaFuera(tramo(q, hasta(q, j), W, W / 2), fuera));
+    const cajas = vecinas[i]!.filter(hay).map((j) => hastaVecina(celdas, vecinas, i, j, W)).filter((h) => lejos(q, h) > 0.05).map((h) => haciaFuera(tramo(q, h, W, W / 2), fuera));
     // una celda suelta (las de al lado, en brecha): su cuadrado
-    if (!cajas.length) cajas.push({ x: q.x, y: q.y, ancho: W, fondo: W, giro: Math.atan2(-q.n.x, q.n.y) });
-    if (pisable) lienzos.push(...cajas.map((c) => ({ ...c, fuera: true })));
-    else estacas.push({ celda: i, cajas });
+    estacas.push({ celda: i, cajas: cajas.length ? cajas : [{ x: q.x, y: q.y, ancho: W, fondo: W, giro: Math.atan2(-q.n.x, q.n.y) }] });
   });
+  const lienzos = forma?.lienzos ?? [], torres: Caja[] = forma?.torres ?? [];
 
-  // las puertas: cada grupo de celdas de puerta que se tocan; su eje, el de la vista (`ejeDePuerta`): de frente a la calle que la cruza, aunque
-  // el muro doble a su lado. Un paso por celda, de `MEDIO_PASO` a cada lado de su centro, y entre dos pasos, una jamba (un pilar más)
-  // en una esquina, dos celdas de puerta con ejes distintos (así las pinta la visita): una puerta cada una
-  const mismoEje = (i: number, j: number) => { const a = ejeDe(i), b = ejeDe(j); return Math.abs(a.x * b.x + a.y * b.y) > 0.5; };
-  const puertas: PuertaDePlaza[] = [], torreones: Caja[] = [], pilares: Caja[] = [], escaleras: Caja[] = [], visto = new Set<number>();
-  celdas.forEach((q, i) => {
-    if (q.clase !== 'puerta' || q.brecha || visto.has(i)) return;
-    const grupo = [i], pila2 = [i];
-    visto.add(i);
-    while (pila2.length) for (const j of vecinas[pila2.pop()!]!) if (!visto.has(j) && celdas[j]!.clase === 'puerta' && !celdas[j]!.brecha && mismoEje(i, j)) { visto.add(j); grupo.push(j); pila2.push(j); }
-    const gs = grupo.map((j) => celdas[j]!), m0 = gs.reduce((s, x) => sum(s, x, 1 / gs.length), { x: 0, y: 0 }), L = gs.length * CELDA;
-    const e0 = ejeDe(grupo[0]!), n0 = { x: -e0.y, y: e0.x }, n = fuera(m0, n0) ? n0 : { x: -n0.x, y: -n0.y };
-    // el giro, con +v hacia fuera (la hoja cerrada va en esa cara, `alzarMuro`); `u`, el eje, en su sentido
-    const g = Math.atan2(-n.x, n.y), u = { x: Math.cos(g), y: Math.sin(g) }, ancho = PLAZA.pilar * 2 + L - PLAZA.pilar, fondo = nivel >= 2 ? PLAZA.torreon : 6;
-    torreones.push({ ...m0, ancho, fondo, giro: g });
-    // los pilares: los dos de fuera y, entre dos celdas, la jamba (lo que queda entre sus pasos)
-    const pasos = gs.map((q) => (q.x - m0.x) * u.x + (q.y - m0.y) * u.y).sort((a, b) => a - b);
-    for (const s of [-1, 1]) pilares.push({ ...sum(m0, u, (s * L) / 2), ancho: PLAZA.pilar, fondo, giro: g });
-    for (let i = 1; i < pasos.length; i++) {
-      const a = pasos[i - 1]! + MEDIO_PASO * k, b = pasos[i]! - MEDIO_PASO * k;
-      pilares.push({ ...sum(m0, u, (a + b) / 2), ancho: b - a, fondo, giro: g });
-    }
-    const e = L / 2 - PLAZA.pilar / 2;
-    if (nivel >= 2) escaleras.push({ ...sum(m0, n, -(fondo + PLAZA.escalera) / 2), ancho: L - PLAZA.pilar, fondo: PLAZA.escalera, giro: g });
+  // las puertas (`puertasDeMuro`): su torreón, con un pilar en cada punta y todo lo demás libre
+  const puertas: PuertaDePlaza[] = [], pilares: Caja[] = [], escaleras: Caja[] = [], fondo = pisable ? PLAZA.torreon : 6;
+  const torreones: Caja[] = puertasDeMuro(celdas, vecinas, hay).map(({ celdas: grupo, x, y, n, giro, largo }) => {
+    const m0 = { x, y }, u = { x: Math.cos(giro), y: Math.sin(giro) }, e = (largo - PLAZA.pilar) / 2;
+    for (const s of [-1, 1]) pilares.push({ ...sum(m0, u, (s * largo) / 2), ancho: PLAZA.pilar, fondo, giro });
+    if (pisable) escaleras.push({ ...sum(m0, n, -(fondo + PLAZA.escalera) / 2), ancho: largo - PLAZA.pilar, fondo: PLAZA.escalera, giro });
     puertas.push({ nombre: grupo.includes(0) ? 'puerta principal' : 'puerta', a: sum(m0, u, -e), b: sum(m0, u, e), fuera: true, centro: m0, n });
+    return { ...m0, ancho: largo + PLAZA.pilar, fondo, giro };
   });
   // la principal, la primera (la de la primera celda del anillo, Murallas.md §2)
   const p0 = puertas.findIndex((p) => p.nombre === 'puerta principal');
   if (p0 > 0) { puertas.unshift(...puertas.splice(p0, 1)); torreones.unshift(...torreones.splice(p0, 1)); }
-  const muros = pisable ? [...lienzos, ...torreones.map((t) => ({ ...t, fuera: true }))] : [];
+  const muros = forma ? [...lienzos, ...forma.torreones] : [];
 
   // las manzanas: sus huecos cerrados y lo que hay en los espacios grandes tampoco se pisan
   const deMuro = (q: CeldaMuro) => ({ col: q.col, fila: q.fila, puerta: q.clase === ClaseCelda.CELDA_PUERTA });
@@ -336,11 +308,6 @@ function hacerPlano(m: Extract<BattleTicket['mapa'], { case: 'mapaAsentamiento' 
     ...casas, ...(manzanas?.huecos ?? []).map((h) => ({ x: (h.x + h.ancho / 2) * k, y: (h.y + h.alto / 2) * k, ancho: h.ancho * k - 1, fondo: h.alto * k - 1, giro: 0 })),
     ...espacios.flatMap((e) => e.cobertura.map((c) => ({ x: c.u * k, y: c.v * k, ancho: c.ancho * k, fondo: c.fondo * k, giro: c.giro }))),
   ];
-
-  // las torres, pegadas a la cara de fuera
-  const torres: Caja[] = pisable ? celdas.filter((q) => q.clase === 'torre' && !q.brecha).map((q) => ({ ...sum(q, q.n, W / 2 + PLAZA.torre / 2), ancho: PLAZA.torre, fondo: PLAZA.torre, giro: Math.atan2(-q.n.x, q.n.y) })) : [];
-
-  const flancos: Caja[] = pisable ? celdas.flatMap((q, i) => (q.clase === 'muro' && !q.brecha && vecinas[i]!.some((j) => celdas[j]!.clase === 'puerta' && !celdas[j]!.brecha) ? [{ x: q.x, y: q.y, ancho: PLAZA.flanco, fondo: PLAZA.flanco, giro: Math.atan2(-q.n.x, q.n.y) }] : [])) : [];
 
   // las subidas: por dentro, pegadas a la cara de dentro de una celda recta (con sus dos vecinas en línea), donde no pisen casa ni puerta
   const tapa = [...obstaculos, ...pilares, ...torreones.map((t) => ({ ...t, fondo: t.fondo + 30 }))];
@@ -462,9 +429,9 @@ function hacerPlano(m: Extract<BattleTicket['mapa'], { case: 'mapaAsentamiento' 
   const neutrales = espacios.map((e) => ({ x: e.claro.u * k, y: e.claro.v * k })).filter((q) => puntos.every((o) => lejos(o, q) >= PLAZA.entreSuministros)).slice(0, 2);
   const puentes = agua && tz ? puentesDe([...tz.calles, ...tz.caminos], agua) : [];
   const plano: Plaza = {
-    id: m.settlementId, nivel, fase, levantamiento: ctx.levantamiento, puertaAbierta: ctx.puertaAbierta, armas: ctx.armas, edificios, casas: obstaculos, celdas, lienzos, muros, estacas, torreones, pilares, torres, flancos, subidas, subidasPosibles, escaleras,
+    id: m.settlementId, nivel, fase, levantamiento: ctx.levantamiento, puertaAbierta: ctx.puertaAbierta, armas: ctx.armas, edificios, casas: obstaculos, celdas, lienzos, muros, estacas, torreones, pilares, torres, subidas, subidasPosibles, escaleras,
     calles: tz ? [...tz.calles, ...tz.caminos].map((r) => ({ x: (r.x + r.ancho / 2) * k, y: (r.y + r.alto / 2) * k, ancho: r.ancho * k, fondo: r.alto * k, giro: 0 })).concat(puentes) : [], puentes,
-    tope: PLAZA.subida.tope, puertas, asedio: deTorre.slice(0, 4), masAsedio: deTorre.slice(4), arriba: (ALTO_DE_ADARVE[nivel] ?? 0) * k,
+    tope: PLAZA.subida.tope, puertas, asedio: deTorre.slice(0, 4), masAsedio: deTorre.slice(4), arriba: pisable ? altoDeMuro(m.estiloEpoca?.era, nivel) * k : 0,
     banderas, suministros, manzanas, cercas, neutrales,
     placas: { atacante, defensor: base },
     dentro,
@@ -616,7 +583,7 @@ export function plazaEnCampo(t: BattleTicket, spawns: Spawns): (Plaza & { centro
   const mapa = <T extends Record<string, P | undefined>>(o: T): T => Object.fromEntries(Object.entries(o).map(([q, v]) => [q, v && en(v)])) as T;
   const plaza = {
     ...p, centro, giro,
-    casas: p.casas.map(caja), cercas: p.cercas.map((c) => ({ a: en(c.a), b: en(c.b) })), neutrales: p.neutrales.map(en), lienzos: p.lienzos.map(caja), muros: p.muros.map(caja), torreones: p.torreones.map(caja), pilares: p.pilares.map(caja), torres: p.torres.map(caja), flancos: p.flancos.map(caja), subidas: p.subidas.map(caja), subidasPosibles: p.subidasPosibles.map(caja), calles: p.calles.map(caja), puentes: p.puentes.map(caja), escaleras: p.escaleras.map(caja),
+    casas: p.casas.map(caja), cercas: p.cercas.map((c) => ({ a: en(c.a), b: en(c.b) })), neutrales: p.neutrales.map(en), lienzos: p.lienzos.map(caja), muros: p.muros.map(caja), torreones: p.torreones.map(caja), pilares: p.pilares.map(caja), torres: p.torres.map(caja), subidas: p.subidas.map(caja), subidasPosibles: p.subidasPosibles.map(caja), calles: p.calles.map(caja), puentes: p.puentes.map(caja), escaleras: p.escaleras.map(caja),
     estacas: p.estacas.map((e) => ({ celda: e.celda, cajas: e.cajas.map(caja) })),
     celdas: p.celdas.map((q) => ({ ...q, ...en(q), n: vec(q.n) })),
     puertas: p.puertas.map((q) => ({ ...q, a: en(q.a), b: en(q.b), centro: en(q.centro), n: vec(q.n) })),
@@ -629,31 +596,25 @@ export function plazaEnCampo(t: BattleTicket, spawns: Spawns): (Plaza & { centro
   return plaza;
 }
 
-/** De cada celda de la muralla de `f`, sus vecinas en el anillo (`vecinasDeMuro`, en el plano) y la altura del suelo en su centro: una vez por
- * plaza (su campo no cambia). */
-const ANILLO = new WeakMap<Plaza, { vecinas: number[][]; alturas: number[] }>();
+/** La altura del suelo en el centro de cada celda de la muralla de `f`: una vez por plaza (su campo no cambia). */
+const ALTURAS = new WeakMap<Plaza, number[]>();
 
-/** La altura (m del campo) de lo alto del muro de la plaza `f` (en el campo) en (x, y), con el `suelo` del campo: el paso del muro o de un
- * torreón, sobre la terraza de su celda y, hacia una vecina más alta, en rampa (`enRampa`, como lo pinta la visita); fuera de él, en una
- * subida, de su pie a lo alto del muro donde arrima; null si ahí no hay nada de eso. */
+/** La altura (m del campo) de lo alto del muro de la plaza `f` (en el campo) en (x, y), con el `suelo` del campo: el paso del muro, el que se ve
+ * (`alturaDePaso`), o de un torreón; fuera de él, en una subida, de su pie a su rellano, a la altura del muro donde arrima; null si ahí no hay
+ * nada de eso. */
 export function arribaDePlaza(f: Plaza & { centro: P; giro: number }, x: number, y: number, suelo: (x: number, y: number) => number): number | null {
-  let anillo = ANILLO.get(f);
-  if (!anillo) ANILLO.set(f, (anillo = { vecinas: vecinasDeMuro(f.celdas.map((q) => dePlano(f, q)), CELDA), alturas: f.celdas.map((q) => suelo(q.x, q.y)) }));
-  const { vecinas, alturas } = anillo;
-  const paso = (q: P): number => {
-    let i = 0;
-    f.celdas.forEach((c, j) => { if (lejos(c, q) < lejos(f.celdas[i]!, q)) i = j; });
-    return enRampa(f.celdas, alturas, vecinas, i, q) + f.arriba;
+  let alturas = ALTURAS.get(f);
+  if (!alturas) ALTURAS.set(f, (alturas = f.celdas.map((q) => suelo(q.x, q.y))));
+  const paso = (q: P): number | null => {
+    const m = f.muros.find((c) => aCajaDePlaza(c, q) === 0);
+    return m ? alturaDePaso(m, alturas!, (q.x - m.x) * Math.cos(m.giro) + (q.y - m.y) * Math.sin(m.giro)) + f.arriba : null;
   };
-  const q = { x, y };
   // lo alto del muro antes que una subida que lo pise (la de una celda en codo)
-  for (const c of f.muros) if (aCajaDePlaza(c, q) === 0) return paso(q);
-  for (const c of f.subidas) if (aCajaDePlaza(c, q) === 0) {
-    const ux = Math.cos(c.giro), uy = Math.sin(c.giro), lu = (x - c.x) * ux + (y - c.y) * uy, pie = suelo(x, y);
-    const arriba = paso({ x: c.x + ux * (c.ancho / 2 + 1), y: c.y + uy * (c.ancho / 2 + 1) });
-    return pie + (arriba - pie) * Math.min(1, Math.max(0, lu / (c.ancho - f.tope) + 0.5 - f.tope / 2 / (c.ancho - f.tope)));
-  }
-  return null;
+  const q = { x, y }, muro = paso(q), c = muro === null ? f.subidas.find((s) => aCajaDePlaza(s, q) === 0) : undefined;
+  if (!c) return muro;
+  const ux = Math.cos(c.giro), uy = Math.sin(c.giro), en = (a: number, b: number) => paso({ x: c.x + ux * a - uy * b, y: c.y + uy * a + ux * b });
+  const A = c.ancho / 2, F = c.fondo / 2 + 0.75, pie = suelo(x, y), arriba = en(A - f.tope / 2, F) ?? en(A - f.tope / 2, -F) ?? en(A + 0.75, 0) ?? pie + f.arriba;
+  return pie + (arriba - pie) * Math.min(1, Math.max(0, ((x - c.x) * ux + (y - c.y) * uy + A) / (c.ancho - f.tope)));
 }
 
 /** El escalón entre dos terrazas de la muralla (`limitarMuro`): un cuarto de celda, en m. */

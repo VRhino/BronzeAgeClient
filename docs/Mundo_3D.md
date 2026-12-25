@@ -568,23 +568,29 @@ Las decisiones:
   a su base y la del atacante entra por su borde.
 - **Las manzanas vacías** (restos diminutos del suavizado, sin ningún edificio) no se cercan.
 
-## La muralla (0.271.173)
+## La muralla (0.271.177)
 
 Una sola muralla para fuertes, ciudadelas y ciudades (Víctor, 2026-12-25): la forma del fuerte, por la que se lucha bien, y un acabado por Era. Los
-planos aprobados están en `/mnt/project-files/batallas-navegador/muralla-unica/` del proyecto. La llevan ya el fuerte y la ciudadela, con el
-acabado de la Era de su plaza madre (`estiloEpocaMadre`, en la visita y en el ticket de la batalla; sin él, el de la Era I); las ciudades siguen con `murallas.ts`.
+planos aprobados están en `/mnt/project-files/batallas-navegador/muralla-unica/` del proyecto. El fuerte y la ciudadela van con el
+acabado de la Era de su plaza madre (`estiloEpocaMadre`, en la visita y en el ticket de la batalla; sin él, el de la Era I); las ciudades, con el de la suya.
 
-- **La forma** no cambia con la Era: el paso, sus alturas y lo que se pisa salen del plano. `pruebas/avanzadas.test.ts` comprueba que en
-  ninguna Era se alza nada en el paso entre los pies y la cabeza.
-- **Los acabados** (`acabados.ts`): I, ciclópea con almenas redondeadas; II, piedra en seco rematada de lajas; III, adobe con vigas de atado sobre
-  3,6 m de piedra y torres con cubierta de madera; IV, sillares con almenas de albardilla; V, hiladas altas y bajas alternas y torres con
+- **La forma del fuerte y la ciudadela** no cambia con la Era: el paso, sus alturas y lo que se pisa salen del plano. `pruebas/avanzadas.test.ts`
+  comprueba que en ninguna Era se alza nada en el paso entre los pies y la cabeza.
+- **La de una ciudad** (niveles 2 y 3) la da `formaDeMuro` (`murallas.ts`) a partir de sus celdas, y es la misma para la visita, la batalla y lo que
+  se pisa. Paso de 12,6 m. Alto del paso, de la Era I a la V: en el nivel 2, 10,0, 10,0, 10,9, 12,7 y 14,6 m; en el 3, 13,6, 13,6, 14,1, 15,5 y 17,3.
+  En cuesta, peldaños de unos 35 cm. Las torres de cada puerta van por fuera de sus celdas, en la franja libre al pie del muro.
+- **Los acabados** (`acabados.ts`): I, ciclópea con almenas redondeadas (en el nivel 2, adobe sobre un pie de piedra y torres redondas con
+  garita); II, piedra en seco rematada de lajas; III, adobe con vigas de atado sobre 3,6 m de piedra y torres con cubierta de madera; IV, sillares con almenas de albardilla; V, hiladas altas y bajas alternas y torres con
   tejado a dos aguas y ventanas con contraventana (como las de Mesene; Víctor vio medieval la de torre redonda y almenas en punta).
 - **La piedra** (`fabricas.ts`) es un dibujo de 16 × 16 m que se hace una vez, multiplica el color de la pieza (`Pieza.fabrica`) y se coloca por el
   sitio de la caja: las hiladas siguen de un trozo a otro. Cada fábrica es una malla instanciada más.
+- **La boca de una puerta** mide dos tercios de lo alto de su muro, y 5 m como poco, desde su piso (`altoDeBoca`; Víctor, 2026-12-25: «hazla más
+  alta con respecto a sus muros»). En los muros más bajos del fuerte se queda en los 5 m.
 - **Las esquinas** van a ras: solo se rellena lo que falta entre los dos muros, en tiras. Donde se pisan dos trozos de distinta altura,
   `arribaDelFuerte` da el más alto, que es el que se ve.
-- **Los pendones** de las dos torres de cada boca llevan el blasón de la Facción en la visita; en la batalla son rojos, como los de las plazas.
-- `?avanzada=2&era=1..5` en el banco de la plaza y `?tipo=fuerte&era=1..5` en la mesa de batallas la enseñan en cada Era.
+- **Los pendones** de las dos torres de cada boca llevan el blasón de la Facción, en la visita y en la batalla (`blasones.ts`); sin Facción, rojos.
+- La enseñan en cada Era, en el banco de la plaza, `?avanzada=2&era=1..5` y `?plaza=ciudad&muralla=2|3&era=1..5`; en la mesa de batallas, `?tipo=fuerte&era=1..5` y
+  `?tipo=asedio&plaza=5&era=1..5`.
 
 ## La atalaya y la ciudadela (0.271.106)
 

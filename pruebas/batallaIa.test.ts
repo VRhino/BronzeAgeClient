@@ -81,6 +81,14 @@ describe('cada escuadra', () => {
     expect(t.x).toBeLessThan(lanceros.x);
   });
 
+  test('donde hay puertas, cada escuadra de tiro sigue a la suya: no van todas al mismo sitio', () => {
+    const cuerpos = ['l1', 'l2', 'l3'].map((id, i) => bloque(id, 'atacante', 0, i * 30)), tiro = ['t1', 't2', 't3'].map((id, i) => bloque(id, 'atacante', -40, i, { tropa: HONDEROS }));
+    pensar(batalla([...cuerpos, ...tiro, bloque('d', 'defensor', 250, 30, {}, { humano: 'bea' })], { puertas: [] }));
+    const ys = tiro.map((t) => (t.orden as { mover: { y: number } }).mover.y).sort((a, b) => a - b);
+    expect(ys[1]! - ys[0]!).toBeGreaterThan(20);
+    expect(ys[2]! - ys[1]!).toBeGreaterThan(20);
+  });
+
   test('un tirador dispara al enemigo más cercano a su alcance que no esté trabado con los suyos', () => {
     // l y 'cerca' están trabados; 'lejos' está libre, a 28 m, al alcance
     const t = bloque('t', 'atacante', 0, 0, { tropa: HONDEROS }), l = bloque('l', 'atacante', 30, 0), cerca = bloque('cerca', 'defensor', 31.5, 0, {}, { humano: 'bea' });

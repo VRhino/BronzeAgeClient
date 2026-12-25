@@ -25,7 +25,7 @@
 // estacas y cuerda; dañado, ruina de muros bajos, escombro y vigas quemadas.
 import { CIUDAD3D, COLOR, TOPE_SUBIDA } from './config';
 import type { Linde } from './manzanas';
-import { acabadoDe, base, cajasEn, murete, panio, torre } from './acabados';
+import { acabadoDe, altoDeBoca, base, cajasEn, murete, panio, subida, tirasDeEsquina, torre, torreon } from './acabados';
 import { colgarPendones, type Blason } from './murallas';
 import { hash3, type AdornosDeAldea, type CiudadEnVista, type EdificioEnVista } from './estado';
 import { mezclar, oscurecer, type Forma, type Piezas, type Pieza } from './piezas';
@@ -446,7 +446,9 @@ export function montarManzanas(p: Piezas, c: CiudadEnVista): void {
  * arriba, los pretiles, las torres, los torreones de las bocas con sus hojas abiertas, las subidas, lo de fuera y, con `empalizada`, la del
  * campamento del atacante; sin `hojas`, sin las de las bocas (la batalla pinta las suyas, abiertas, cerradas o rotas). Devuelve los blasones de sus pendones. */
 export function montarFuerte(p: Piezas, c: CiudadEnVista, empalizada = false, hojas = true): Blason[] {
-  const f = c.fuerte!, k = CIUDAD3D.metrosPorUl, acabado = acabadoDe(f.epoca), paso = 5 / k, alzar = (n: number, dy: number) => { for (let i = n; i < p.lista.length; i++) p.lista[i]!.y += dy; };
+  const f = c.fuerte!, k = CIUDAD3D.metrosPorUl, acabado = acabadoDe(f.epoca), alzar = (n: number, dy: number) => { for (let i = n; i < p.lista.length; i++) p.lista[i]!.y += dy; };
+  // la pieza `t` más cercana a (u, v)
+  const junto = (t: string, u: number, v: number) => f.piezas.filter((q) => q[0] === t).reduce((a, b) => (Math.hypot(b[1] - u, b[2] - v) < Math.hypot(a[1] - u, a[2] - v) ? b : a));
   for (const e of c.edificios) {
     const n = p.lista.length;
     montarEdificio(p, e);
@@ -473,50 +475,38 @@ export function montarFuerte(p: Piezas, c: CiudadEnVista, empalizada = false, ho
     } else if (t === 'muro') {
       const q = cajasEn(p, u, v, g);
       panio(q, acabado, 0, 0, l * k, s * k, suelo * k - 1.4, arriba * k);
-      base(q, acabado, 0, (s * k) / 2, 1, l * k, suelo * k);
+      // la base, hasta el torreón de una puerta: dentro de su boca estorbaría el paso
+      let [a0, a1] = [-l / 2, l / 2];
+      for (const [t2, x, y, lt, st, gt] of f.piezas) {
+        const a = (x - u) * Math.cos(g) + (y - v) * Math.sin(g), b = Math.abs((y - v) * Math.cos(g) - (x - u) * Math.sin(g));
+        if (t2 !== 'torreon' || Math.abs(Math.cos(gt - g)) > 0.1 || b > (lt + s) / 2 || Math.abs(a) > (l + st) / 2) continue;
+        if (a > 0) a1 = Math.min(a1, a - st / 2);
+        else a0 = Math.max(a0, a + st / 2);
+      }
+      if (a1 > a0) base(q, acabado, ((a0 + a1) / 2) * k, (s * k) / 2, 1, (a1 - a0) * k, suelo * k);
       q(acabado.losa, 0, 0, l * k, s * k - 0.1, 0.09, arriba * k, 'losas');
     } else if (t === 'machon') {
       // la esquina a ras: lo que falta entre los dos muros que llegan a ella, en tiras de cada uno hasta donde se cortan
       const cerca = f.piezas.filter((q) => q[0] === 'muro' && Math.hypot(q[1] - u, q[2] - v) < q[3] / 2 + 0.5), otro = cerca.find((q) => Math.abs(Math.sin(q[5] - cerca[0]![5])) > 0.02);
       if (!otro) return;
-      const [x, z] = [cerca[0]!, otro].map((q) => { const d = Math.hypot(u - q[1], v - q[2]); return [(u - q[1]) / d, (v - q[2]) / d]; }) as [[number, number], [number, number]];
-      const dobla = Math.tan(Math.acos(Math.max(-1, -(x[0] * z[0] + x[1] * z[1]))) / 2), ancho = (s * k) / 6;
-      for (const [d, o] of [[x, z], [z, x]] as const) {
-        const q = cajasEn(p, u, v, Math.atan2(d[1], d[0])), lado = Math.sign(d[0] * o[1] - d[1] * o[0]);
-        for (let i = 0; i < 3; i++) {
-          const largo = ancho * (i + 1) * dobla, b = lado * ancho * (i + 0.5);
-          panio(q, acabado, largo / 2, b, largo, ancho, suelo * k - 1.4, arriba * k);
-          q(acabado.losa, largo / 2, b, largo, ancho, 0.09, arriba * k, 'losas');
-        }
-        base(q, acabado, (ancho * 3 * dobla) / 2, ancho * 3, lado, ancho * 3 * dobla + 0.2, suelo * k);
+      const [d, o] = [cerca[0]!, otro].map((q) => { const l = Math.hypot(q[1] - u, q[2] - v); return { x: (q[1] - u) / l, y: (q[2] - v) / l }; }) as [{ x: number; y: number }, { x: number; y: number }];
+      for (const x of tirasDeEsquina(d, o, s * k)) {
+        const q = cajasEn(p, u, v, x.giro);
+        panio(q, acabado, x.a, x.b, x.l, x.s, suelo * k - 1.4, arriba * k);
+        q(acabado.losa, x.a, x.b, x.l, x.s, 0.09, arriba * k, 'losas');
+        if (Math.abs(x.b) > (s * k) / 3) base(q, acabado, x.a, (s * k) / 2, x.lado, x.l + 0.2, suelo * k);
       }
     } else if (t === 'torre') {
-      const m = f.piezas.reduce((a, b) => (b[0] === 'muro' && (a[0] !== 'muro' || Math.hypot(b[1] - u, b[2] - v) < Math.hypot(a[1] - u, a[2] - v)) ? b : a));
-      torre(p, acabado, u, v, g, l * k, s * k, suelo * k - 0.6, arriba * k, m[7] * k);
+      torre(p, acabado, u, v, g, l * k, s * k, suelo * k - 0.6, arriba * k, junto('muro', u, v)[7] * k);
     } else if (t === 'torreon') {
-      // los pilares a los lados de la boca (3 m), con sus jambas; el dintel y, encima del paso, la explanada a la altura del muro
-      const q = cajasEn(p, u, v, g), L = l * k, S = s * k, y = suelo * k, H = 5;
-      for (const a of [-1, 1]) {
-        panio(q, acabado, a * (L / 2 - 1.5), 0, 3, S, y - 1, arriba * k);
-        q(acabado.labrada, a * (L / 2 - 2.7), 0, 0.9, S + 0.4, H + 1, y - 1);
-      }
-      q(acabado.color, 0, 0, L, S, arriba * k - y - H, y + H, acabado.fabrica);
-      q(acabado.pie ? COLOR.maderaOscura : acabado.labrada, 0, 0, L - 3.4, S + 0.5, 0.9, y + H);
-      q(acabado.losa, 0, 0, L, S - 0.1, 0.09, arriba * k, 'losas');
+      torreon(cajasEn(p, u, v, g), acabado, l * k, s * k, suelo * k, arriba * k, junto('hoja', u, v)[7] * k);
     } else if (t === 'hoja' && hojas) {
       // de tablones, con dos barras de través; `arriba`, el suelo de la boca
-      caja(COLOR.madera, u, v, g, 0, 0, l, s, paso - 0.2 / k, arriba);
-      for (const y of [0.25, 0.7]) caja(COLOR.maderaOscura, u, v, g, 0, 0, l * 0.96, s * 1.4, 0.35 / k, arriba + paso * y);
+      const boca = altoDeBoca((junto('torreon', u, v)[7] - arriba) * k) / k;
+      caja(COLOR.madera, u, v, g, 0, 0, l, s, boca - 0.2 / k, arriba);
+      for (const y of [0.25, 0.7]) caja(COLOR.maderaOscura, u, v, g, 0, 0, l * 0.96, s * 1.4, 0.35 / k, arriba + boca * y);
     } else if (t === 'subida') {
-      // peldaños de 1 m, del suelo (en −u) al rellano (en +u), a la altura del paso del muro
-      const tope = TOPE_SUBIDA / k, r = l - tope, n = Math.round(r * k), ancho = s + 0.4 / k;
-      p.fabrica = acabado.pie ? 'seco' : acabado.fabrica;
-      const color = acabado.pie ? COLOR.piedraClara : acabado.color;
-      for (let i = 0; i < n; i++) caja(color, u, v, g, -l / 2 + (i + 0.5) * (r / n), 0, r / n + 0.01, ancho, ((arriba - suelo) * (i + 1)) / n + 0.3, suelo - 0.3);
-      caja(color, u, v, g, (l - tope) / 2, 0, tope, ancho, arriba - suelo + 0.3, suelo - 0.3);
-      p.fabrica = 'losas';
-      caja(acabado.losa, u, v, g, (l - tope) / 2, 0, tope, ancho, 0.02, arriba);
-      p.fabrica = undefined;
+      subida(cajasEn(p, u, v, g), acabado, l * k, s * k + 0.4, TOPE_SUBIDA, suelo * k - 1.4, (a) => (suelo + (arriba - suelo) * Math.min(1, (a + (l * k) / 2) / (l * k - TOPE_SUBIDA))) * k);
     }
   });
   // los pretiles; los almenados, con una almena cada dos tramos

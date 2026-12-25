@@ -11,7 +11,7 @@ import { montarGuardacantones, teselasDe } from '../src/ciudad3d/calzada';
 import { ciudadEnVista, epocaDe, estiloDe, type CiudadEnVista } from '../src/ciudad3d/estado';
 import { CIUDAD3D, COLOR } from '../src/ciudad3d/config';
 import { montarEdificio } from '../src/ciudad3d/modelos';
-import { colorDePanio, idDeCeldaDeMuro, montarMurallas } from '../src/ciudad3d/murallas';
+import { altoDeMuro, colorDePanio, idDeCeldaDeMuro, montarMurallas } from '../src/ciudad3d/murallas';
 import { puebloEnVista } from '../src/ciudad3d/pueblo';
 import { Piezas, type Pieza } from '../src/ciudad3d/piezas';
 import { sueloDeParcela, tierraDe } from '../src/ciudad3d/suelo';
@@ -553,7 +553,7 @@ describe('las puertas de muralla', () => {
   });
 
   for (const [nombre, nivel] of [['pueblo', 1], ['pueblo', 2], ['pueblo', 3], ['ciudad', 1], ['ciudad', 2], ['ciudad', 3]] as const) for (const epoca of [1, 2, 3, 4, 5]) {
-    test(`${nombre}, nivel ${nivel}, Era ${epoca}: una torre a cada lado del paso, más alta que el muro, sin salir de su celda más que un alero`, () => {
+    test(`${nombre}, nivel ${nivel}, Era ${epoca}: una torre a cada lado del paso, más alta que el muro, sin salir de su celda más que un alero (la de piedra, de la franja libre al pie del muro)`, () => {
       const rs = recintos(nombre, nivel, epoca), p = new Piezas();
       montarMurallas(p, rs);
       for (const r of rs) {
@@ -568,8 +568,8 @@ describe('las puertas de muralla', () => {
           // una torre de las otras (de vigía, el bastión) a un lado de la puerta también la flanquea; la de la puerta, más alta que el muro
           expect(arriba(j), `celda ${j}`).toBeGreaterThan(muro + 0.5);
           const celda = { x: k.x - T / 2, y: k.y - T / 2, ancho: T, alto: T };
-          // las torres de la puerta: lo que pasa de la altura del muro, dentro de su celda
-          for (const q of p.lista.filter((x) => x.de === idDeCeldaDeMuro(r.id, j) && x.y + x.alto > muro + 0.3)) expect(salida(q, celda), `${q.forma} en la celda ${j}`).toBeLessThanOrEqual(ALERO);
+          // las torres de la puerta: lo que pasa de la altura del muro, dentro de su celda o, las de piedra, a una celda de ella como mucho
+          for (const q of p.lista.filter((x) => x.de === idDeCeldaDeMuro(r.id, j) && x.y + x.alto > muro + 0.3)) expect(salida(q, celda), `${q.forma} en la celda ${j}`).toBeLessThanOrEqual(nivel === 1 ? ALERO : T);
         }
       }
     });
@@ -590,31 +590,21 @@ describe('las murallas por Era (Víctor, 2026-11-16)', () => {
     expect(ciudadEnVista(a, t, { instante: 0, epoca: { era: 1, grado: 3 } })!.recintos.every((r) => r.epoca === undefined)).toBe(true);
   });
 
-  test('ninguna Era se ve más débil que la anterior: ni más baja ni con menos piezas, nivel a nivel', () => {
-    const malos: string[] = [];
-    for (const nombre of ['pueblo', 'ciudad']) for (const nivel of [1, 2, 3]) {
-      const l = [1, 2, 3, 4, 5].map((epoca) => muro(nombre, nivel, epoca));
-      for (let k = 1; k < 5; k++) {
-        const alto = (x: Pieza[]) => Math.max(...x.map((q) => q.y + q.alto));
-        if (l[k]!.length < l[k - 1]!.length * 0.97 || alto(l[k]!) < alto(l[k - 1]!) - 0.05) malos.push(`${nombre} nivel ${nivel}: Era ${k} ${l[k - 1]!.length} piezas, Era ${k + 1} ${l[k]!.length}`);
-      }
+  test('ninguna Era se ve más débil que la anterior: ni el muro ni la piedra de sus torres bajan, nivel a nivel', () => {
+    for (const nivel of [2, 3]) {
+      const altos = [1, 2, 3, 4, 5].map((epoca) => ({ muro: altoDeMuro(epoca, nivel), torre: Math.max(...muro('pueblo', nivel, epoca).filter((q) => q.fabrica).map((q) => q.y + q.alto)) }));
+      for (let k = 1; k < 5; k++) for (const que of ['muro', 'torre'] as const) expect(altos[k]![que], `${que}, nivel ${nivel}, Era ${k + 1}`).toBeGreaterThanOrEqual(altos[k - 1]![que] - 0.05);
     }
-    expect(malos).toEqual([]);
   });
 
-  test('cada Era con su fábrica: la II de piedra tosca sin almenas, la III de adobe con vigas de atado, la IV de sillería y la V con torres redondas', () => {
-    const de = (l: Pieza[], color: number) => l.filter((q) => q.color === color).length;
-    // la empalizada es de todas las Eras
+  test('cada Era con su fábrica, la misma en todo el muro; la empalizada es de todas', () => {
     expect(muro('pueblo', 1, 4)).toEqual(muro('pueblo', 1, 1));
-    const [ii, iii, iv, v] = [2, 3, 4, 5].map((e) => muro('pueblo', 2, e));
-    expect(de(ii!, COLOR.sillar) + de(ii!, COLOR.enlucido)).toBe(0);
-    expect(ii!.some((q) => q.color === COLOR.rojo && q.alto < 0.3)).toBe(false);
-    expect(de(iii!, COLOR.maderaOscura)).toBeGreaterThan(de(ii!, COLOR.maderaOscura));
-    expect(de(iv!, COLOR.sillar)).toBeGreaterThan(0);
-    expect(de(iii!, COLOR.sillar)).toBe(0);
-    const torresRedondas = (l: Pieza[]) => l.filter((q) => q.forma === 'cilindro' && q.color === COLOR.sillar && q.ancho > 2).length;
-    expect(torresRedondas(v!)).toBeGreaterThan(0);
-    expect(torresRedondas(iv!)).toBe(0);
+    const fabricas = (nivel: number, epoca: number) => new Set(muro('pueblo', nivel, epoca).map((q) => q.fabrica));
+    for (const [nivel, epoca, suya] of [[2, 1, 'adobe'], [3, 1, 'ciclopea'], [2, 2, 'seco'], [3, 2, 'seco'], [2, 3, 'vigas'], [3, 3, 'vigas'], [2, 4, 'sillar'], [3, 4, 'sillar'], [2, 5, 'alterna'], [3, 5, 'alterna']] as const) {
+      const f = fabricas(nivel, epoca);
+      expect(f.has(suya), `nivel ${nivel}, Era ${epoca}`).toBe(true);
+      expect(['ciclopea', 'vigas', 'sillar', 'alterna'].filter((x) => x !== suya && f.has(x as never)), `nivel ${nivel}, Era ${epoca}`).toEqual([]);
+    }
   });
 });
 
@@ -845,9 +835,9 @@ describe('la puerta de la muralla resalta (Víctor, 2026-11-08)', () => {
       expect(de(COLOR.fuego).length).toBeGreaterThanOrEqual(4);
       if (nivel >= 2) expect(de(COLOR.bronce).length).toBeGreaterThan(0);
       if (nivel === 1) expect(de(COLOR.cuerno).length).toBeGreaterThan(0);
-      if (nivel === 3) expect(de(COLOR.rocaClara).length).toBe(3);
+      if (nivel === 3) expect(de(COLOR.rocaClara).length).toBe(2);
       // nada de una puerta ni de sus torres sale de sus celdas (las del paso y las dos de los lados) más que un alero (el foso, que corre de
-      // celda en celda, aparte)
+      // celda en celda, aparte); en la de piedra, sus torres, a una celda como mucho
       const N = r.celdas.length;
       let peor = { fuera: 0, que: '' };
       r.celdas.forEach((c, i) => {
@@ -860,7 +850,7 @@ describe('la puerta de la muralla resalta (Víctor, 2026-11-08)', () => {
         const ids = new Set(grupo.map((k) => idDeCeldaDeMuro(r.id, k)));
         for (const q of p.lista) if (ids.has(q.de!) && q.color !== COLOR.foso) { const fuera = salida(q, caja); if (fuera > peor.fuera) peor = { fuera, que: `puerta de (${c.x}, ${c.y}): ${q.forma} ${q.color.toString(16)}` }; }
       });
-      expect(peor.fuera, peor.que).toBeLessThanOrEqual(ALERO);
+      expect(peor.fuera, peor.que).toBeLessThanOrEqual(nivel === 1 ? ALERO : 3);
     });
   }
 });

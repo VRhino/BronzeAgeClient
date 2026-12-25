@@ -97,31 +97,24 @@ formas, reutilizando del mundo 3D el cielo, la luz y la manera de pintar miles d
   obras). Las obras llevan un rótulo con su cuenta atrás.
 - **Murallas** (`murallas.ts`), por el nivel de cada celda:
   - 1, empalizada sobre talud con foso y torres de madera;
-  - 2, zócalo de piedra con muro de adobe, almenas y bastiones semicirculares;
-  - 3, ciclópea de bloques, con adarve y una puerta de los Leones.
+  - 2 y 3, el muro de piedra del fuerte, más bajo en el 2, con el acabado de la Era (docs/Mundo_3D.md, «La muralla»); en el 3 de la Era I, una
+    puerta de los Leones.
 
   Puertas y torres van donde dice la clase de la celda. Las celdas planificadas salen como zanja, y las que se están mejorando, con andamio.
   El motor manda las celdas en el orden de sus obras, que no siempre es el del anillo (puede llevar una torre al final de la lista). Lo
   levantado y lo mejorado sigue ese orden. El dibujo no depende del orden (desde 0.198.1): cada celda tiende su tramo hacia sus vecinas de la
   rejilla (`vecinasDeMuro`): las de lado y, en diagonal, solo las que no une ya una de lado. Así se ve lo mismo que en el 2D aunque el anillo
   sea grueso (un codo con una celda de más, una celda que sobresale junto a la puerta): antes cada celda iba hacia la de antes y la de
-  después de la lista y, en esos anillos, salía un muro de punta a punta por encima de los edificios. Las torres de la puerta van en las
-  vecinas de muro de cada punta del paso.
-- **Las puertas, entre dos torres** (desde 0.117.0): las celdas de muro que tocan el paso, una a cada lado, llevan la torre de la puerta, más
-  alta que el muro y las otras torres. En la empalizada son dos torres de madera unidas por una pasarela con su baranda (si falta una, la
-  puerta lleva su tejadillo); en el nivel 2, torres cuadradas de piedra y adobe que salen del muro, con almenas y una aspillera, y el paso
-  con jambas de piedra, dintel, hojas abiertas y el muro corrido por encima; en el nivel 3, torres macizas que suben por encima de la puerta
-  de los Leones. Van alineadas con la celda, así que en una esquina del anillo tampoco salen de ella; el motor no cambia. Si el anillo salta a
-  una celda que no toca el paso (un recinto a medio comprometer), ese lado va sin torre.
+  después de la lista y, en esos anillos, salía un muro de punta a punta por encima de los edificios.
+- **Las puertas, entre dos torres** (desde 0.117.0):
+  - En la empalizada, las celdas de muro que tocan el paso llevan la torre de la puerta: dos torres de madera unidas por una pasarela con su
+    baranda (si falta una, la puerta lleva su tejadillo). Van alineadas con la celda y no salen de ella.
+  - En piedra, un torreón cruza el paso de pilar a pilar, sin nada en medio, con las hojas abiertas hacia dentro y un brasero en cada pilar; sus
+    dos torres van delante del muro, por fuera de sus celdas.
+  - Si el anillo salta a una celda que no toca el paso (un recinto a medio comprometer), ese lado va sin torre.
 - **La puerta resalta del muro** (desde 0.189.0; Víctor, 2026-11-08: «en la maqueta la puerta casi no se distingue del resto del muro»).
-  - En los tres niveles: las hojas entreabiertas hacia dentro, con sus travesaños; un pendón rojo con franja ocre en cada torre de la puerta;
-    y fuego a los lados del paso.
-  - En la empalizada: antorchas en los postes, el bucráneo en el dintel y un puente de tablas sobre el foso.
-  - En el nivel 2: el umbral enlosado, el marco enlucido de las jambas, el dintel pintado de rojo, bandas de bronce en las hojas y dos
-    braseros.
-  - En el nivel 3: las jambas y el dintel de piedra clara, más claros que el muro, y el paso enlosado. Las hojas van chapadas de bronce, con
-    dos braseros, y el triángulo de descarga lleva su relieve claro: la columna roja entre dos leones.
-  - Nada sale de las celdas de la puerta y de sus dos vecinas más que un alero.
+  - En todos los niveles, un pendón en cada torre de la puerta y fuego a los lados del paso.
+  - En la empalizada: las hojas entreabiertas, antorchas en los postes, el bucráneo en el dintel y un puente de tablas sobre el foso.
   - En el mundo, la maqueta de una plaza amurallada lleva un dintel de madera entre las dos torres de la puerta y una bandera de la Facción
     en cada una.
 - **Suelo** (`suelo.ts`): una textura pintada una vez, con:

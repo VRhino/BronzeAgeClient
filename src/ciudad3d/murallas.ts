@@ -5,27 +5,19 @@
 // que deja esas celdas para el final, y salía un muro de punta a punta por encima de los edificios (Víctor, 2026-11-10).
 //   Nivel 1: empalizada de estacas sobre un talud de tierra, con su foso por fuera; torres de vigía de madera; puerta con sus hojas, entre dos
 //            torres de madera unidas por una pasarela.
-//   Nivel 2: zócalo de piedra y muro de adobe con almenas; torres en bastión semicircular (Los Millares) con su garita; puerta entre dos torres
-//            cuadradas que salen del muro, con el muro corrido por encima del paso.
-//   Nivel 3: muro ciclópeo de bloques grandes con adarve y almenas; torres cuadradas macizas; la puerta de los leones (Micenas) entre dos torres.
-// Las torres de la puerta (Víctor, 2026-11-03: «puertas de muralla de verdad, con una torre a cada lado, incluso en la empalizada») van en las
-// celdas de muro de cada lado del paso: el motor no cambia y nada sale de sus celdas.
+//   Niveles 2 y 3: el muro de piedra de los fuertes (docs/Mundo_3D.md, «La muralla»), más bajo en el 2, con el acabado de la Era de la plaza
+//            (`acabados.ts`). Su forma (`formaDeMuro`) es también lo que se pisa en la batalla de la plaza (`batalla/campo/plaza.ts`).
+// Las torres de la puerta de la empalizada van en las celdas de muro de cada lado del paso; las de la de piedra, por fuera de ellas.
 // Lo comprometido y aún no levantado: la zanja marcada con estacas. Con una mejora en obra, las celdas ya mejoradas van con el nivel nuevo.
-// La puerta resalta del muro (Víctor, 2026-11-08: «en la maqueta la puerta casi no se distingue del resto del muro»): en los tres niveles, las
-// hojas entreabiertas hacia dentro (con bandas de bronce en la piedra), pendones rojos en las torres de la puerta y fuego a los lados del paso;
-// en la empalizada, además, el puente de tablas sobre el foso y el bucráneo en el dintel; en la de adobe, el umbral enlosado y el marco
-// enlucido con el dintel pintado de rojo; en la ciclópea, las jambas y el dintel de piedra clara y el relieve de los leones en el triángulo.
-// Las Eras (Víctor, 2026-11-16; `RecintoEnVista.epoca`, la Era de la plaza entera, sin punto): lo de arriba es la Era I, pieza a pieza. Desde la
-// II, el muro de piedra (nivel 2) y la muralla con adarve (nivel 3) se visten de su época (`muroDeEra`): piedra en seco tosca en la II, adobe con
-// vigas de atado sobre zócalo de piedra en la III, sillería en hiladas con torres cuadradas en la IV y con torres redondas más altas en la V. La
-// empalizada (nivel 1) es de todas las Eras. Ninguna Era se ve más débil que la anterior (`FABRICAS`).
-import { COLOR } from './config';
+import { CIUDAD3D, COLOR } from './config';
+import { acabadoDe, altoDeBoca, base, cajasEn, murete, panio, PILAR, tirasDeEsquina, torre, torreon } from './acabados';
 import { hash3, type CeldaDeMuro, type RecintoEnVista } from './estado';
 import { mezclar, oscurecer, type Piezas } from './piezas';
 import { colorHex } from '../sigilo/sigilo';
 import type { Sigilo } from '../tiposDominio';
 import type { CiudadEnVista } from './estado';
 import type { MuroParaAplanar } from '../batalla/campo/aldea';
+import type { Caja } from '../batalla/campo/pueblo';
 
 type V = { x: number; y: number };
 
@@ -36,8 +28,6 @@ interface Tramo {
   hacia: V[];
   /** Por cada medio tramo, si va hacia otra celda de puerta (el paso sigue: ni estacas ni muro). */
   aPuerta: boolean[];
-  /** Por cada medio tramo, qué trozo de él se levanta (de 0, su centro, a 1): el paso de la puerta queda libre de muro. */
-  trozo: [number, number][];
   /** Sus vecinas (su puesto en la lista del recinto). */
   vecinas: number[];
   t: V;
@@ -45,16 +35,19 @@ interface Tramo {
   k: number;
 }
 
-/** Lo alto del paso del muro de la Era I por nivel (ul): el de la piedra y el adobe (2) y el de la ciclópea (3); la empalizada no se pisa. La
- * batalla de la plaza pone a sus hombres a esa altura (`batalla/campo/plaza.ts`). */
-export const ALTO_DE_ADARVE = [0, 0, 2.2, 3.0];
-/** El grueso del muro de piedra de todas las Eras (ul): 12,6 m, el paso de lo alto en la batalla de la plaza, donde caben dos escuadras frente a
- * frente (`PLAZA.adarve`); sus torres salen hacia fuera, 10 m (`SALE`), como las de la batalla. */
-export const GRUESO = 2.77;
-const SALE = 2.2;
-/** Medio paso de la puerta de piedra (ul): 10,65 m de hueco, el de la batalla. */
-export const MEDIO_PASO = 1.17;
-
+const k = CIUDAD3D.metrosPorUl, CELDA = 3 * k;
+/** Lo alto del paso del muro de piedra y de sus torres, por Era (de la I a la V), en ul: en el nivel 2 y en el 3. */
+const ALTOS: Record<number, { muro: number[]; torre: number[] }> = {
+  2: { muro: [2.2, 2.2, 2.4, 2.8, 3.2], torre: [3.3, 4.4, 4.6, 5.0, 5.0] },
+  3: { muro: [3.0, 3.0, 3.1, 3.4, 3.8], torre: [4.2, 4.9, 5.0, 5.4, 5.65] },
+};
+const enEra = (era: number | undefined): number => Math.max(1, Math.min(5, Math.floor(era ?? 1)));
+/** Lo alto del paso del muro de una Era y un nivel, en ul; la empalizada (1) no se pisa. */
+export const altoDeMuro = (era: number | undefined, nivel: number): number => (nivel >= 2 ? ALTOS[Math.min(3, nivel)]!.muro[enEra(era) - 1]! : nivel === 1 ? 2.0 : 0);
+/** El grueso del muro de piedra (ul): 12,6 m, donde caben dos escuadras frente a frente; lo hondo del torreón de una puerta y el lado de una
+ * torre (m). */
+export const GRUESO = 2.77, TORREON = 16.65, TORRE_DE_MURO = 10;
+const W = GRUESO * k;
 const LADOS = [[1, 0], [0, 1], [-1, 0], [0, -1]] as const;
 const DIAGONALES = [[1, 1], [-1, 1], [-1, -1], [1, -1]] as const;
 
@@ -95,7 +88,7 @@ export function vecinasDeMuro(celdas: readonly { x: number; y: number }[], lado:
 
 /** La altura del paso del muro en `q`, de la celda `i` de las `centros` (con sus `alturas` y sus `vecinas` en el anillo): la de su celda y, en la
  * mitad que da a una vecina más alta (la vecina hacia la que cae `q`), en rampa hasta la de ella en el borde entre las dos (lo que se sube de una
- * terraza a la siguiente, que `limitarMuro` deja en un escalón como mucho). La misma en la visita (el dibujo) y en la batalla (por dónde se anda). */
+ * terraza a la siguiente, que `limitarMuro` deja en un escalón como mucho). Solo la empalizada: el muro de piedra sube en escalones (`alturaDePaso`). */
 export function enRampa(centros: readonly V[], alturas: readonly number[], vecinas: readonly number[][], i: number, q: V): number {
   const a = centros[i]!, h = alturas[i]!, qx = q.x - a.x, qy = q.y - a.y, lq = Math.hypot(qx, qy);
   let mejor = -2, sube = 0;
@@ -127,8 +120,7 @@ export function muroParaAplanar(c: CiudadEnVista, k: number): MuroParaAplanar {
 const lejos = (a: V, b: V): number => Math.hypot(a.x - b.x, a.y - b.y);
 
 /** El eje de lo ancho de la puerta de la celda `c` (con sus `vecinas` y `t`, el del muro en ella): el de la rejilla que sigue la vecina en
- * línea recta, o el más cercano a `t`; así mira de frente a la calle que la cruza aunque el muro doble a su lado. Lo usa también la batalla
- * (`batalla/campo/plaza.ts`), para que su paso, sus pilares y sus hojas casen con lo que se ve. */
+ * línea recta, o el más cercano a `t`; así mira de frente a la calle que la cruza aunque el muro doble a su lado. */
 export function ejeDePuerta(c: V, vecinas: V[], t: V): V {
   const recta = vecinas.find((q) => q.x === c.x || q.y === c.y), aLoAncho = recta ? recta.y === c.y : Math.abs(t.x) >= Math.abs(t.y);
   return aLoAncho ? { x: 1, y: 0 } : { x: 0, y: 1 };
@@ -157,36 +149,128 @@ function tramos(r: RecintoEnVista): Tramo[] {
     // hacia fuera: la perpendicular que se aleja del centro de la plaza
     let nx = ty, ny = -tx;
     if (nx * c.x + ny * c.y < 0) { nx = -nx; ny = -ny; }
-    return { c, hacia, aPuerta, trozo: hacia.map((): [number, number] => [0, 1]), vecinas: vs, t: { x: tx, y: ty }, n: { x: nx, y: ny }, k: i };
+    return { c, hacia, aPuerta, vecinas: vs, t: { x: tx, y: ty }, n: { x: nx, y: ny }, k: i };
   });
-  for (const g of ts) if (g.c.clase === 'puerta') g.vecinas.forEach((j, i) => {
-    // el muro, tan grueso, empieza donde su esquina ya no entra en el paso
-    const o = ts[j]!, dx = o.c.x - g.c.x, dy = o.c.y - g.c.y, l = Math.hypot(dx, dy), cos = Math.abs(dx * g.t.x + dy * g.t.y) / l, sen = Math.sqrt(Math.max(0, 1 - cos * cos));
-    const libre = (MEDIO_PASO + 0.02 + (GRUESO / 2 + 0.06) * sen) / (Math.max(cos, 1e-6) * (l / 2));
-    g.trozo[i] = [Math.min(1, libre), 1];
-    if (o.c.clase !== 'puerta') o.trozo[o.vecinas.indexOf(g.k)] = [0, Math.max(0, Math.min(1, 2 - libre))];
-  });
+  // en un entrante, el centro engaña: de la celda más lejana, donde no, el lado de fuera sigue siendo el mismo de vecina en vecina
+  const visto = new Set<number>();
+  for (const s of [...ts].sort((a, b) => Math.hypot(b.c.x, b.c.y) - Math.hypot(a.c.x, a.c.y))) {
+    if (visto.has(s.k)) continue;
+    const cola = [s];
+    visto.add(s.k);
+    for (const i of cola) for (const v of i.vecinas) if (!visto.has(v)) {
+      const j = ts[v]!, lado = (n: V) => (j.c.x - i.c.x) * n.y - (j.c.y - i.c.y) * n.x;
+      if (lado(i.n) * lado(j.n) < 0) j.n = { x: -j.n.x, y: -j.n.y };
+      visto.add(v);
+      cola.push(j);
+    }
+  }
   return ts;
 }
 
-/** Donde el muro dobla junto a una puerta, lo que une su jamba con la celda en diagonal: el centro y las medidas de su caja, a lo largo de `t` y de `n`. */
-function rincones({ c, hacia, t, n }: Tramo): { x: number; z: number; ancho: number; fondo: number }[] {
-  return hacia.flatMap((h) => {
-    const u = (h.x - c.x) * t.x + (h.y - c.y) * t.y, v = (h.x - c.x) * n.x + (h.y - c.y) * n.y;
-    if (c.clase !== 'puerta' || Math.abs(u) < 1e-6 || Math.abs(v) < 1e-6) return [];
-    const a = Math.sign(u) * (MEDIO_PASO + 0.85), b = Math.sign(v) * 1.4;
-    return [{ x: c.x + t.x * a + n.x * b, z: c.y + t.y * a + n.y * b, ancho: 1.1, fondo: 1.7 }];
+// ───────────────────────────── La forma del muro de piedra ─────────────────────────────
+
+/** Una celda del muro, en m: `n`, hacia fuera (unitario). */
+interface CeldaDeForma extends V { clase: CeldaDeMuro['clase']; n: V }
+/** Un trozo del paso del muro, en m, con +v hacia fuera: el que va del centro de la celda `de[0]` al de la `de[1]` (hacia +u; el que acaba en
+ * una puerta, todo de su celda), o lo que cierra una esquina (`fuera` false). Entre los puntos de `rampa` (m de su centro) sube de la altura de una
+ * celda a la de la otra, y desde `medio` es de la segunda. `bordes`: de dónde a dónde va su pretil de fuera y el de dentro. */
+export interface Lienzo extends Caja { fuera: boolean; de: [number, number]; rampa: [number, number]; medio: number; bordes?: { fuera: [number, number]; dentro: [number, number] } }
+export interface PuertaDeMuro extends V { celdas: number[]; n: V; giro: number; largo: number }
+
+const hacia = (a: V, b: V): V => { const l = lejos(a, b) || 1; return { x: (b.x - a.x) / l, y: (b.y - a.y) / l }; };
+const ejeDe = (celdas: readonly CeldaDeForma[], vecinas: readonly number[][], i: number): V => ejeDePuerta(celdas[i]!, vecinas[i]!.map((j) => celdas[j]!), { x: -celdas[i]!.n.y, y: celdas[i]!.n.x });
+
+/** Hasta dónde llega el muro de la celda `i`, de `ancho` m, hacia su vecina `j`: a la mitad o, si es una puerta, donde su esquina ya no entra en el paso. */
+export function hastaVecina(celdas: readonly CeldaDeForma[], vecinas: readonly number[][], i: number, j: number, ancho: number): V {
+  const q = celdas[i]!, p = celdas[j]!, m = { x: (q.x + p.x) / 2, y: (q.y + p.y) / 2 };
+  if (p.clase !== 'puerta') return m;
+  const l = lejos(q, p), d = hacia(p, q), e = ejeDe(celdas, vecinas, j), cos = Math.abs(d.x * e.x + d.y * e.y), sen = Math.sqrt(Math.max(0, 1 - cos * cos));
+  const libre = ((CELDA - PILAR) / 2 + 0.1 + (ancho / 2 + 0.27) * sen) / Math.max(cos, 1e-6);
+  return libre <= l / 2 ? m : { x: p.x + d.x * Math.min(l, libre), y: p.y + d.y * Math.min(l, libre) };
+}
+
+/** Las puertas del muro: cada grupo de celdas de puerta que se tocan y miran a lo mismo (en una esquina, dos con ejes distintos son dos), de `largo` m. */
+export function puertasDeMuro(celdas: readonly CeldaDeForma[], vecinas: readonly number[][], hay: (i: number) => boolean): PuertaDeMuro[] {
+  const visto = new Set<number>(), es = (i: number) => celdas[i]!.clase === 'puerta' && hay(i) && !visto.has(i);
+  return celdas.flatMap((_, i) => {
+    if (!es(i)) return [];
+    const e = ejeDe(celdas, vecinas, i), grupo = [i];
+    visto.add(i);
+    for (const a of grupo) for (const j of vecinas[a]!) if (es(j) && Math.abs(e.x * ejeDe(celdas, vecinas, j).x + e.y * ejeDe(celdas, vecinas, j).y) > 0.5) { visto.add(j); grupo.push(j); }
+    const q = celdas[i]!, s = -e.y * q.n.x + e.x * q.n.y < 0 ? -1 : 1, n = { x: -e.y * s, y: e.x * s };
+    const media = (f: (c: V) => number) => grupo.reduce((t, j) => t + f(celdas[j]!), 0) / grupo.length;
+    return [{ x: media((c) => c.x), y: media((c) => c.y), celdas: grupo, n, giro: Math.atan2(-n.x, n.y), largo: grupo.length * CELDA }];
   });
 }
 
+/** Lo que un trozo del paso se mete en el siguiente (m), para que ningún punto caiga justo entre los dos. */
+const SOLAPE = 0.1;
+/** La forma del muro de piedra de unas celdas (las que `hay`), en m: la que se dibuja y la que se pisa. De celda a celda, su paso; sobre cada
+ * puerta, su torreón, que la cruza de pilar a pilar; y las torres, pegadas por fuera a su celda, y una a cada lado de cada puerta (`deLaPuerta`). */
+export function formaDeMuro(celdas: readonly CeldaDeForma[], vecinas: readonly number[][], hay: (i: number) => boolean): { lienzos: Lienzo[]; torreones: Lienzo[]; torres: (Caja & { celda: number; deLaPuerta: boolean })[] } {
+  const lienzos: Lienzo[] = [], cierres: Lienzo[] = [], puertas = puertasDeMuro(celdas, vecinas, hay);
+  const de = celdas.map((_, i) => vecinas[i]!.filter(hay)), llano = (i: number): Pick<Lienzo, 'de' | 'rampa' | 'medio'> => ({ de: [i, i], rampa: [0, 0], medio: Infinity });
+  // en la celda `i`, lo que el muro que sale hacia `d` se alarga por fuera (y se acorta por dentro) para casar con el que sale hacia otra: con +v
+  // hacia fuera del lado `v`; negativo, si dobla hacia dentro
+  const codo = (i: number, d: V, v: number): number => de[i]!.map((j) => hacia(celdas[i]!, celdas[j]!)).reduce((m, o) => {
+    const cruz = d.x * o.y - d.y * o.x, e = (W / 2) * Math.tan(Math.acos(Math.max(-1, Math.min(1, -(d.x * o.x + d.y * o.y)))) / 2);
+    return Math.abs(cruz) < 1e-6 || e <= Math.abs(m) ? m : -Math.sign(cruz) * v * e;
+  }, 0);
+  celdas.forEach((q, a) => {
+    if (!hay(a) || q.clase === 'puerta') return;
+    if (!de[a]!.length) lienzos.push({ x: q.x, y: q.y, ancho: W, fondo: W, giro: Math.atan2(-q.n.x, q.n.y), fuera: true, ...llano(a), bordes: { fuera: [-W / 2, W / 2], dentro: [-W / 2, W / 2] } });
+    for (const b of de[a]!) {
+      const puerta = celdas[b]!.clase === 'puerta';
+      if (!puerta && b < a) continue;
+      // de `i` a `j`, con +v hacia fuera
+      const n = { x: q.n.x + (puerta ? 0 : celdas[b]!.n.x), y: q.n.y + (puerta ? 0 : celdas[b]!.n.y) }, d0 = hacia(q, celdas[b]!), bien = -d0.y * n.x + d0.x * n.y >= 0;
+      const fin = puerta ? hastaVecina(celdas, vecinas, a, b, W) : celdas[b]!, [i, j] = bien ? [a, b] : [b, a], [p0, p1] = bien ? [q, fin] : [fin, q], d = bien ? d0 : { x: -d0.x, y: -d0.y };
+      const l = lejos(p0, p1), suelta = (c: number) => (c === (bien ? b : a) || c === (bien ? a : b)) && celdas[c]!.clase !== 'puerta' && de[c]!.length === 1 ? W / 2 : 0;
+      if (l < 0.05) continue;
+      const [s0, s1] = [suelta(i), suelta(j)], u0 = -(l + s0 + s1) / 2, u1 = -u0, m0 = u0 + s0, m1 = u1 - s1;
+      const [c0, c1] = [celdas[i]!.clase === 'puerta' ? 0 : codo(i, d, 1), celdas[j]!.clase === 'puerta' ? 0 : codo(j, { x: -d.x, y: -d.y }, -1)];
+      const r = Math.min(1, (0.75 * l) / (Math.abs(c0) + Math.abs(c1) || 1)), c = (m0 + m1) / 2, medio = { x: (p0.x + p1.x) / 2, y: (p0.y + p1.y) / 2 };
+      lienzos.push({
+        x: medio.x - d.x * c, y: medio.y - d.y * c, ancho: u1 - u0 + SOLAPE, fondo: W, giro: Math.atan2(d.y, d.x), fuera: true,
+        ...(puerta ? llano(a) : { de: [i, j] as [number, number], rampa: [m0 + Math.abs(c0) * r, m1 - Math.abs(c1) * r] as [number, number], medio: c }),
+        bordes: { fuera: [s0 ? u0 : m0 - c0, s1 ? u1 : m1 + c1], dentro: [s0 ? u0 : m0 + c0, s1 ? u1 : m1 - c1] },
+      });
+      // en diagonal hacia una puerta, el rincón entre su torreón y el muro, con 6 m más hacia el eje de la puerta para que no se estreche el paso
+      if (puerta && Math.abs(d.x * d.y) > 0.1) {
+        const e = ejeDe(celdas, vecinas, b), al = 3 * Math.sign(d0.y * e.x - d0.x * e.y);
+        cierres.push({ x: fin.x - e.y * al, y: fin.y + e.x * al, ancho: W * Math.SQRT1_2, fondo: W * Math.SQRT1_2 + 6, giro: Math.atan2(e.y, e.x), fuera: false, ...llano(a) });
+      }
+    }
+    de[a]!.forEach((x, w) => { for (const y of de[a]!.slice(w + 1)) for (const t of tirasDeEsquina(hacia(q, celdas[x]!), hacia(q, celdas[y]!), W)) {
+      const c = Math.cos(t.giro), s = Math.sin(t.giro);
+      cierres.push({ x: q.x + c * t.a - s * t.b, y: q.y + s * t.a + c * t.b, ancho: t.l + SOLAPE, fondo: t.s + 0.02, giro: t.giro, fuera: false, ...llano(a) });
+    } });
+  });
+  const T = TORRE_DE_MURO, pegada = (i: number, n: V, deLaPuerta: boolean) => ({ x: celdas[i]!.x + (n.x * (W + T)) / 2, y: celdas[i]!.y + (n.y * (W + T)) / 2, ancho: T, fondo: T, giro: Math.atan2(-n.x, n.y), celda: i, deLaPuerta });
+  const flancos = new Map(puertas.flatMap((p) => p.celdas.flatMap((i) => de[i]!.filter((j) => celdas[j]!.clase !== 'puerta').map((j) => [j, p.n] as const))));
+  const deLasPuertas = [...flancos].map(([i, n]) => pegada(i, celdas[i]!.clase === 'torre' ? celdas[i]!.n : n, true));
+  return {
+    lienzos: [...lienzos, ...cierres],
+    torreones: puertas.map((p) => ({ x: p.x, y: p.y, ancho: p.largo + PILAR, fondo: TORREON, giro: p.giro, fuera: true, ...llano(p.celdas[0]!) })),
+    // sin las que no caben al lado de una de las de la puerta
+    torres: [...deLasPuertas, ...celdas.flatMap((q, i) => (hay(i) && q.clase === 'torre' ? [pegada(i, q.n, false)] : [])).filter((t) => deLasPuertas.every((o) => lejos(o, t) > T * 1.4))],
+  };
+}
+
+/** Lo que sube cada escalón del paso, en m. */
+const PELDANO = 0.35;
+const escalonesDe = (l: Lienzo, alturas: readonly number[]): number => Math.ceil(Math.abs(alturas[l.de[1]]! - alturas[l.de[0]]!) / PELDANO - 1e-6);
+/** La altura (m) del suelo del paso del lienzo `l` a `u` m de su centro, a lo largo, sin lo que mide el muro: la de su celda (`alturas`) y, entre
+ * las dos, en escalones. */
+export function alturaDePaso(l: Lienzo, alturas: readonly number[], u: number): number {
+  const a = alturas[l.de[0]]!, b = alturas[l.de[1]]!, n = escalonesDe(l, alturas), t = n ? (u - l.rampa[0]) / (l.rampa[1] - l.rampa[0]) : 0;
+  return t <= 0 ? a : t >= 1 ? b : a + ((b - a) * (Math.floor(t * n) + 0.5)) / n;
+}
+
 /** Una caja a lo largo de un medio tramo, desplazada `d` hacia fuera. */
-function aLoLargo(p: Piezas, color: number, tr: Tramo, h: V, grueso: number, alto: number, y = 0, d = 0, alarga = 0, trozo: readonly [number, number] = [0, 1]): void {
-  const dx = h.x - tr.c.x, dy = h.y - tr.c.y, [f, e] = trozo;
-  const x0 = tr.c.x + dx * f + tr.n.x * d, z0 = tr.c.y + dy * f + tr.n.y * d, x1 = tr.c.x + dx * e + tr.n.x * d, z1 = tr.c.y + dy * e + tr.n.y * d;
-  const l = Math.hypot(x1 - x0, z1 - z0) + alarga;
-  if (l < 0.05) return;
-  const g = Math.atan2(z1 - z0, x1 - x0);
-  p.caja(color, x0 + (Math.cos(g) * l) / 2, z0 + (Math.sin(g) * l) / 2, l, grueso, alto, g, y);
+function aLoLargo(p: Piezas, color: number, tr: Tramo, h: V, grueso: number, alto: number, y = 0, d = 0, alarga = 0): void {
+  const l = lejos(h, tr.c) + alarga, g = Math.atan2(h.y - tr.c.y, h.x - tr.c.x);
+  p.caja(color, tr.c.x + tr.n.x * d + (Math.cos(g) * l) / 2, tr.c.y + tr.n.y * d + (Math.sin(g) * l) / 2, l, grueso, alto, g, y);
 }
 
 /** Puntos repartidos a lo largo de un medio tramo (sin el centro), desplazados `d` hacia fuera. */
@@ -202,10 +286,9 @@ const giroDe = (v: V): number => Math.atan2(v.y, v.x);
 
 /**
  * Una hoja de la puerta entreabierta hacia dentro: colgada en `bisagra`, cerrada iría hacia −`s`·`t` (el medio del paso) y se abre 60° hacia
- * dentro (−`n`). De tablas, con `bandas` bandas cruzadas de `banda` (de bronce en la piedra).
+ * dentro (−`n`). De tablas, con `bandas` bandas cruzadas de `banda`.
  */
 function hoja(p: Piezas, bisagra: V, t: V, n: V, s: number, largo: number, alto: number, y: number, color: number, banda: number, bandas: number): void {
-  if (!conHojas) return;
   const c = Math.cos(Math.PI / 3), si = Math.sin(Math.PI / 3);
   const dx = -t.x * s * c - n.x * si, dy = -t.y * s * c - n.y * si, g = Math.atan2(dy, dx);
   const x = bisagra.x + (dx * largo) / 2, z = bisagra.y + (dy * largo) / 2;
@@ -221,8 +304,6 @@ export interface Blason { x: number; z: number; y: number; ancho: number; alto: 
 
 /** Lo que llevan los pendones mientras se monta la muralla de una plaza con dueño: el color del paño y los blasones que se van anotando. */
 let estandarte: { panio: number; blasones: Blason[] } | null = null;
-/** ¿Con las hojas de las puertas? (`montarMurallas`, `sinHojas`). */
-let conHojas = true;
 
 /** El paño de los pendones de una Facción: el color de su campo, algo oscurecido, para que su escudo no se pierda. */
 export function colorDePanio(sigilo: Sigilo): number {
@@ -411,301 +492,83 @@ function torreDeMadera(p: Piezas, x: number, z: number, lado: number, alto: numb
   p.forma('cuatroAguas', COLOR.paja, x, z, lado + 0.4, lado + 0.4, 0.75, giro, y + alto);
 }
 
-// ───────────────────────────── Nivel 2: piedra y adobe ─────────────────────────────
+// ───────────────────────────── Niveles 2 y 3: piedra ─────────────────────────────
 
-function piedraYAdobe(p: Piezas, tr: Tramo, flanco = false): void {
-  const { c } = tr, g = giroDe(tr.t), adobe = mezclar(COLOR.adobe, COLOR.barro, 0.25);
-  const H0 = 0.7, H = ALTO_DE_ADARVE[2]!;
-  if (c.clase !== 'puerta') {
-    p.caja(COLOR.piedra, c.x, c.y, GRUESO + 0.2, GRUESO + 0.2, H0, g);
-    p.caja(adobe, c.x, c.y, GRUESO, GRUESO, H - H0, g, H0);
-  }
-  for (const q of rincones(tr)) {
-    p.caja(COLOR.piedra, q.x, q.z, q.ancho, q.fondo, H0, g);
-    p.caja(adobe, q.x, q.z, q.ancho, q.fondo, H - H0, g, H0);
-  }
-  for (const [j, h] of tr.hacia.entries()) {
-    aLoLargo(p, COLOR.piedra, tr, h, GRUESO + 0.2, H0, 0, 0, 0, tr.trozo[j]);
-    aLoLargo(p, adobe, tr, h, GRUESO, H - H0, H0, 0, 0, tr.trozo[j]);
-    // almenas en el borde de fuera
-    for (const q of puntos(tr, h, 0.5, GRUESO / 2 - 0.13)) p.caja(adobe, q.x, q.y, 0.28, 0.24, 0.3, g, H);
-  }
-  if (c.clase === 'torre') {
-    // bastión hacia fuera, recto junto al muro y redondo por delante, con su garita de madera
-    const b = (d: number): V => ({ x: c.x + tr.n.x * d, y: c.y + tr.n.y * d }), q0 = b(GRUESO / 2 + SALE / 4), q1 = b(GRUESO / 2 + SALE / 2), gn = giroDe(tr.n);
-    p.caja(COLOR.piedra, q0.x, q0.y, SALE / 2, SALE, 1.0, gn);
-    p.caja(adobe, q0.x, q0.y, SALE / 2, SALE - 0.2, H + 0.4, gn);
-    p.forma('media', COLOR.piedra, q1.x, q1.y, SALE, SALE, 1.0, gn);
-    p.forma('media', adobe, q1.x, q1.y, SALE - 0.2, SALE - 0.2, H + 0.4 - 1.0, gn, 1.0);
-    torreDeMadera(p, q1.x, q1.y, 1.0, 1.1, g, H + 0.4);
-  }
-  else if (flanco) {
-    // la torre de la puerta: cuadrada, sale del muro hacia fuera y lo pasa en alto, con zócalo de piedra y almenas
-    const q = sitioDeTorre(tr, 0.4), { g: gt, n } = ejesDeTorre(tr), alto = 3.3;
-    p.pie = { x: q.x, z: q.y };
-    p.caja(COLOR.piedra, q.x, q.y, 1.9, 2.2, 1.0, gt);
-    p.caja(adobe, q.x, q.y, 1.75, 2.05, alto - 1.0, gt, 1.0);
-    for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1], [0, 1], [0, -1]] as const) {
-      p.caja(adobe, q.x + a * 0.75 * Math.cos(gt) - b * 0.88 * Math.sin(gt), q.y + a * 0.75 * Math.sin(gt) + b * 0.88 * Math.cos(gt), 0.3, 0.3, 0.32, gt, alto);
-    }
-    p.caja(COLOR.hueco, q.x + n.x * 1.03, q.y + n.y * 1.03, 0.18, 0.05, 0.4, gt, alto - 1.0);
-    pendon(p, { x: q.x + n.x * 1.05, y: q.y + n.y * 1.05 }, gt, 0.75, 1.0, 2.15, n);
-    p.pie = undefined;
-  }
-  if (c.clase === 'puerta') {
-    vanosDeEscalera(p, tr, H);
-    // el paso por el medio: el umbral enlosado, las jambas de piedra con su marco enlucido por fuera, el dintel pintado de rojo, las hojas
-    // entreabiertas hacia dentro, un brasero a cada lado y el muro corrido por encima, con sus almenas
-    const J = MEDIO_PASO + 0.3, F = GRUESO / 2;
-    p.caja(COLOR.losa, c.x, c.y, 2 * MEDIO_PASO, GRUESO + 0.2, 0.05, g);
-    for (const s of [-1, 1]) {
-      p.caja(COLOR.piedra, c.x + tr.t.x * s * J, c.y + tr.t.y * s * J, 0.6, GRUESO + 0.1, 2.0, g);
-      p.caja(COLOR.enlucido, c.x + tr.t.x * s * (MEDIO_PASO + 0.1) + tr.n.x * (F + 0.06), c.y + tr.t.y * s * (MEDIO_PASO + 0.1) + tr.n.y * (F + 0.06), 0.22, 0.05, 1.96, g);
-      const hh = hojasDePiedra(1, 2);
-      hoja(p, { x: c.x + tr.t.x * s * MEDIO_PASO + tr.n.x * hh.fuera, y: c.y + tr.t.y * s * MEDIO_PASO + tr.n.y * hh.fuera }, tr.t, tr.n, s, MEDIO_PASO - 0.01, hh.alto, 0.05, hh.color, hh.banda, hh.bandas);
-      brasero(p, c.x + tr.t.x * s * (J + 0.05) + tr.n.x * (F + 0.12), c.y + tr.t.y * s * (J + 0.05) + tr.n.y * (F + 0.12));
-    }
-    p.caja(COLOR.maderaOscura, c.x, c.y, 2 * J + 0.6, GRUESO + 0.2, 0.3, g, 1.95);
-    p.caja(COLOR.rojo, c.x + tr.n.x * (F + 0.11), c.y + tr.n.y * (F + 0.11), 2 * MEDIO_PASO + 0.3, 0.04, 0.26, g, 1.97);
-    p.caja(COLOR.enlucido, c.x + tr.n.x * (F + 0.11), c.y + tr.n.y * (F + 0.11), 2 * MEDIO_PASO + 0.3, 0.05, 0.05, g, 2.23);
-    p.caja(adobe, c.x, c.y, 2 * J + 0.6, GRUESO, H + 0.2 - 2.25, g, 2.25);
-    for (const k of [-1, 0, 1]) p.caja(adobe, c.x + tr.t.x * k * 0.85 + tr.n.x * (F - 0.13), c.y + tr.t.y * k * 0.85 + tr.n.y * (F - 0.13), 0.28, 0.24, 0.3, g, H + 0.2);
-  }
-}
-
-// ───────────────────────────── Nivel 3: ciclópea ─────────────────────────────
-
-function ciclopea(p: Piezas, tr: Tramo, flanco = false): void {
-  const { c } = tr, g = giroDe(tr.t), H = ALTO_DE_ADARVE[3]!, puerta = c.clase === 'puerta';
-  const color = (k: number): number => mezclar(COLOR.piedra, COLOR.piedraOscura, 0.15 + 0.5 * hash3(Math.round(c.x * 7), Math.round(c.y * 7), k));
-  if (!puerta) p.caja(color(0), c.x, c.y, GRUESO, GRUESO, H, g);
-  for (const q of rincones(tr)) p.caja(color(0), q.x, q.z, q.ancho, q.fondo, H, g);
-  tr.hacia.forEach((h, j) => {
-    // tres hiladas de dos bloques, cada uno algo distinto (de grueso y de color): se lee como piedra grande
-    const dx = h.x - c.x, dy = h.y - c.y, l = Math.hypot(dx, dy), [t00, t11] = tr.trozo[j]!;
-    for (let hil = 0; hil < 3; hil++) for (let b = 0; b < 2; b++) {
-      const t0 = Math.max(t00, (b + (hil % 2) * 0.5) / 2), t1 = Math.min(t11, (b + (hil % 2) * 0.5) / 2 + 0.5);
-      if (t1 <= t0) continue;
-      const k = j * 10 + hil * 3 + b, ex = 0.04 * hash3(Math.round(c.x * 3), Math.round(c.y * 3), k + 40);
-      const x = c.x + dx * ((t0 + t1) / 2), z = c.y + dy * ((t0 + t1) / 2);
-      p.caja(color(k + 1), x, z, l * (t1 - t0) + 0.02, GRUESO + ex, H / 3, Math.atan2(dy, dx), hil * (H / 3));
-    }
-    // el adarve: pretil y almenas por fuera
-    aLoLargo(p, color(9), tr, h, 0.3, 0.5, H, GRUESO / 2 - 0.15);
-    for (const q of puntos(tr, h, 0.55, GRUESO / 2 - 0.15)) p.caja(color(11), q.x, q.y, 0.3, 0.3, 0.35, g, H + 0.5);
-  });
-  if (c.clase === 'torre' || flanco) {
-    // las torres de la puerta suben más que las otras: el paso queda entre dos torres altas (como el bastión de los Leones)
-    const deLaPuerta = flanco && c.clase !== 'torre', alto = deLaPuerta ? 4.6 : 4.0;
-    const sale = GRUESO / 2 + SALE - 1.3, gt = deLaPuerta ? ejesDeTorre(tr).g : g, { x, y: z } = deLaPuerta ? sitioDeTorre(tr, 0.2) : { x: c.x + tr.n.x * sale, y: c.y + tr.n.y * sale };
-    p.pie = { x, z };
-    p.caja(color(20), x, z, 2.6, 2.6, alto, gt);
-    for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1], [0, -1], [0, 1], [-1, 0], [1, 0]] as const) {
-      p.caja(color(21), x + (a * Math.cos(gt) - b * Math.sin(gt)) * 1.15, z + (a * Math.sin(gt) + b * Math.cos(gt)) * 1.15, 0.36, 0.36, 0.45, gt, alto);
-    }
-    if (deLaPuerta) { const { n } = ejesDeTorre(tr); pendon(p, { x: x + n.x * 1.32, y: z + n.y * 1.32 }, gt, 0.9, 1.9, 3.75, n); }
-    p.pie = undefined;
-  }
-  if (c.clase === 'puerta') {
-    vanosDeEscalera(p, tr, H);
-    // la puerta de los leones: el paso enlosado, dos jambas y el dintel enorme de piedra clara (labrada, más clara que el muro), las hojas
-    // chapadas de bronce entreabiertas, un brasero a cada lado y el triángulo de descarga encima con su relieve: la columna roja entre dos leones
-    const gn = giroDe(tr.n), en = (dt: number, dn: number): [number, number] => [c.x + tr.t.x * dt + tr.n.x * dn, c.y + tr.t.y * dt + tr.n.y * dn];
-    const F = GRUESO / 2;
-    p.caja(COLOR.losa, c.x, c.y, 2 * MEDIO_PASO, GRUESO + 0.2, 0.05, g);
-    for (const s of [-1, 1]) {
-      // entre dos celdas de puerta, una sola jamba para los dos pasos
-      const otra = tr.hacia.find((h, j) => tr.aPuerta[j] && s * ((h.x - c.x) * tr.t.x + (h.y - c.y) * tr.t.y) > 0), jamba = otra ? 2 * (lejos(c, otra) - MEDIO_PASO) : 1.0;
-      const [jx, jz] = en(s * (MEDIO_PASO + jamba / 2), 0), [bx, bz] = en(s * (MEDIO_PASO + 0.55), F + 0.12);
-      p.caja(COLOR.piedraClara, jx, jz, GRUESO + 0.2, jamba, 3.2, gn);
-      const hh = hojasDePiedra(1, 3), [hx, hz] = en(s * MEDIO_PASO, hh.fuera);
-      hoja(p, { x: hx, y: hz }, tr.t, tr.n, s, MEDIO_PASO - 0.01, hh.alto, 0.05, hh.color, hh.banda, hh.bandas);
-      brasero(p, bx, bz, 0.8);
-    }
-    p.caja(COLOR.piedraClara, c.x, c.y, 2 * MEDIO_PASO + 1.0, GRUESO + 0.2, 0.55, g, 2.6);
-    const [tx, tz] = en(0, F - 0.05), [kx, kz] = en(0, F + 0.07);
-    p.forma('aguas', COLOR.rocaClara, tx, tz, 0.2, 1.4, 0.8, gn, 3.15);
-    p.forma('cilindro', COLOR.rojo, kx, kz, 0.1, 0.1, 0.45, 0, 3.17);
-    p.caja(COLOR.negro, kx, kz, 0.18, 0.08, 0.06, g, 3.62);
-    for (const s of [-1, 1]) { const [lx, lz] = en(s * 0.24, F + 0.07); p.caja(COLOR.piedraOscura, lx, lz, 0.2, 0.05, 0.32, g, 3.17); }
-  }
-}
-
-// ───────────────────────────── Las murallas de las Eras II a V ─────────────────────────────
-
-/** La fábrica del muro de cada Era (de la II a la V), para los niveles 2 y 3 (el 3, más alto). */
-interface FabricaDeMuro {
-  /** El alto del muro en el nivel 2 (el 3, `alto3`) y el zócalo (alto, color; sin él, 0). */
-  alto: number;
-  alto3: number;
-  zocalo: number;
-  colorZocalo: number;
-  /** El color del muro (de cada piedra, por su `k`); si lleva hiladas marcadas (la sillería), vigas de atado de madera (el adobe), almenas; el dintel. */
-  color: (k: number) => number;
-  hiladas: boolean;
-  vigas: boolean;
-  almenas: boolean;
-  dintel: number;
-  /** Las torres: toscas (de piedras), cuadradas o redondas; su lado (o su diámetro) y su alto en el nivel 2 y en el 3. */
-  torre: 'tosca' | 'cuadrada' | 'redonda';
-  ladoTorre: number;
-  altoTorre: number;
-  altoTorre3: number;
-}
-
-const tono = (a: number, b: number, k: number, ...c: number[]): number => mezclar(a, b, hash3(c[0]!, c[1]!, k));
-const ADOBE_MURO = mezclar(COLOR.adobe, COLOR.barro, 0.25);
-
-// Ninguna Era se ve más débil que la anterior (Víctor, 2026-11-16): el muro y las torres nunca bajan de alto de una Era a la siguiente en el mismo
-// nivel (la II, tan alta como la de la I; lo tosco es la piedra, no la altura), ni tienen menos piezas (`pruebas/ciudad3d.test.ts`).
-const FABRICAS: Record<number, (c: CeldaDeMuro) => FabricaDeMuro> = {
-  // II: piedra en seco, tosca (tres hiladas de piedras de varios tonos y un remate de lajas), sin almenas; torres sencillas de piedra
-  2: (c) => ({ alto: 2.2, alto3: 3.0, zocalo: 0, colorZocalo: COLOR.piedra, color: (k) => tono(COLOR.piedra, COLOR.piedraOscura, k, Math.round(c.x * 7), Math.round(c.y * 7)), hiladas: false, vigas: false, almenas: false, dintel: COLOR.maderaOscura, torre: 'tosca', ladoTorre: 2.0, altoTorre: 4.4, altoTorre3: 4.9 }),
-  // III: adobe con sus vigas de atado sobre un zócalo alto de piedra, con almenas; torres cuadradas
-  3: () => ({ alto: 2.4, alto3: 3.1, zocalo: 0.8, colorZocalo: COLOR.piedra, color: () => ADOBE_MURO, hiladas: false, vigas: true, almenas: true, dintel: COLOR.maderaOscura, torre: 'cuadrada', ladoTorre: 2.2, altoTorre: 4.6, altoTorre3: 5.0 }),
-  // IV: sillería en hiladas sobre un zócalo de piedra clara, con almenas; torres cuadradas con saeteras
-  4: () => ({ alto: 2.8, alto3: 3.4, zocalo: 0.4, colorZocalo: COLOR.piedraClara, color: () => COLOR.sillar, hiladas: true, vigas: false, almenas: true, dintel: COLOR.piedraClara, torre: 'cuadrada', ladoTorre: 2.4, altoTorre: 5.0, altoTorre3: 5.4 }),
-  // V: sillería más alta, con almenas; torres redondas, más altas
-  5: () => ({ alto: 3.2, alto3: 3.8, zocalo: 0.4, colorZocalo: COLOR.piedraClara, color: () => COLOR.sillar, hiladas: true, vigas: false, almenas: true, dintel: COLOR.marmol, torre: 'redonda', ladoTorre: 2.5, altoTorre: 5.6, altoTorre3: 6.2 }),
+const enCaja = (c: Caja, q: V, mas = 0): boolean => {
+  const cg = Math.cos(c.giro), sg = Math.sin(c.giro), dx = q.x - c.x, dy = q.y - c.y;
+  return Math.abs(dx * cg + dy * sg) <= c.ancho / 2 + mas && Math.abs(-dx * sg + dy * cg) <= c.fondo / 2 + mas;
 };
 
-/** Las escaleras de dentro del torreón de una puerta de piedra (en la batalla, `Plaza.escaleras`), una a cada lado del paso: un vano oscuro al
- * pie de la cara de dentro de la jamba y otro en lo alto, en el adarve, a `alto`. En la de dos celdas, solo en las jambas de fuera. */
-function vanosDeEscalera(p: Piezas, tr: Tramo, alto: number): void {
-  const { c, t, n } = tr, g = giroDe(t);
-  for (const s of [-1, 1]) {
-    if (tr.hacia.some((h, j) => tr.aPuerta[j] && s * ((h.x - c.x) * t.x + (h.y - c.y) * t.y) > 0)) continue;
-    const x = c.x + t.x * s * (MEDIO_PASO + 0.25), z = c.y + t.y * s * (MEDIO_PASO + 0.25), d = GRUESO / 2 + 0.06;
-    p.caja(COLOR.hueco, x - n.x * d, z - n.y * d, 0.5, 0.06, 1.1, g);
-    p.caja(COLOR.hueco, x - n.x * (d - 0.5), z - n.y * (d - 0.5), 0.5, 0.6, 0.04, g, alto);
-  }
-}
-
-/** Las hojas de la puerta de piedra de una Era y un nivel (2 o 3), en ul: lo alto de cada una (desde 0,05), lo que salen del centro del muro
- * hacia fuera, su madera y sus bandas; `paso`, lo alto del hueco hasta el dintel. Lo usa también la batalla (`pintarPuertas`, `batalla/vista.ts`), para que cerradas llenen el mismo hueco. */
-export function hojasDePiedra(era: number, nivel: number): { alto: number; paso: number; fuera: number; color: number; banda: number; bandas: number } {
-  const fuera = GRUESO / 2 - 0.35, Hp = Math.min(2.0, altoDeMuro(era, nivel) - 0.25);
-  if (era > 1) return { alto: Hp - 0.15, paso: Hp - 0.05, fuera, color: COLOR.madera, banda: era >= 3 ? COLOR.bronce : COLOR.maderaOscura, bandas: 2 };
-  return nivel === 2 ? { alto: 1.8, paso: 1.95, fuera, color: COLOR.madera, banda: COLOR.bronce, bandas: 2 } : { alto: 2.4, paso: 2.6, fuera, color: COLOR.maderaOscura, banda: COLOR.bronce, bandas: 3 };
-}
-
-/** Lo alto del muro de una Era y un nivel (para los andamios de la mejora). */
-function altoDeMuro(era: number, nivel: number): number {
-  if (era <= 1 || nivel <= 1) return ALTO_NIVEL[Math.min(3, nivel)]!;
-  const f = FABRICAS[era]!({ x: 0, y: 0, clase: 'muro', enPie: true, nivel });
-  return nivel >= 3 ? f.alto3 : f.alto;
-}
-
-/** Las hiladas marcadas de la sillería en una caja de `l` × `s` girada `g`, de `y0` a `y1`. */
-function hiladasDe(p: Piezas, x: number, z: number, l: number, s: number, g: number, y0: number, y1: number): void {
-  const c = mezclar(COLOR.sillar, COLOR.piedraOscura, 0.3);
-  for (let y = y0 + 0.4; y < y1 - 0.15; y += 0.4) p.caja(c, x, z, l + 0.02, s + 0.02, 0.03, g, y);
-}
-
-/**
- * Una torre de la muralla de las Eras II a V en (x, z), girada `g` y con `n` hacia fuera: tosca (tres hiladas de piedras de varios tonos y un
- * remate bajo), cuadrada (zócalo, cuerpo, hiladas o no, saeteras y almenas) o redonda (sillería, sus bandas, saeteras y un anillo de almenas).
- * Devuelve su alto.
- */
-function torreDeEra(p: Piezas, f: FabricaDeMuro, nivel: number, x: number, z: number, g: number, n: V): number {
-  const alto = nivel >= 3 ? f.altoTorre3 : f.altoTorre, a = f.ladoTorre, en = (da: number, db: number): [number, number] => [x + da * Math.cos(g) - db * Math.sin(g), z + da * Math.sin(g) + db * Math.cos(g)];
-  p.pie = { x, z };
-  if (f.torre === 'redonda') {
-    p.forma('cilindro', f.colorZocalo, x, z, a + 0.08, a + 0.08, f.zocalo, g);
-    p.forma('cilindro', f.color(30), x, z, a, a, alto - f.zocalo, g, f.zocalo);
-    const banda = mezclar(COLOR.sillar, COLOR.piedraOscura, 0.3);
-    for (let y = f.zocalo + 0.5; y < alto - 0.2; y += 0.5) p.forma('cilindro', banda, x, z, a + 0.03, a + 0.03, 0.03, g, y);
-    for (let k = 0; k < 10; k++) {
-      const t = (k / 10) * Math.PI * 2;
-      if (k % 2 === 0) p.caja(f.color(31), x + Math.cos(t) * (a / 2 - 0.15), z + Math.sin(t) * (a / 2 - 0.15), 0.32, 0.26, 0.4, t + Math.PI / 2, alto);
+/** El muro de piedra de un recinto (`formaDeMuro`), con el acabado de su Era: cada pieza, sobre el suelo de su celda (`alturas`, en m), y el paso,
+ * de una a otra, en escalones. En la batalla (`rellanos`, los de sus subidas: ahí se abre el pretil de dentro), sin las hojas de sus puertas. */
+function muroDePiedra(p: Piezas, r: RecintoEnVista, ts: readonly Tramo[], alturas: readonly number[], rellanos?: readonly Caja[]): void {
+  const { lienzos, torreones, torres } = formaDeMuro(ts.map(({ c, n }) => ({ x: c.x * k, y: c.y * k, clase: c.clase, n })), ts.map((t) => t.vecinas), (i) => ts[i]!.c.enPie && ts[i]!.c.nivel >= 2);
+  const de = (i: number) => {
+    const nivel = Math.min(3, ts[i]!.c.nivel);
+    p.de = idDeCeldaDeMuro(r.id, i);
+    return { nivel, c: acabadoDe(r.epoca, nivel), H: altoDeMuro(r.epoca, nivel) * k };
+  };
+  // un pretil en el borde `b` (m, de través) de la caja `l`, de `u0` a `u1`, donde al otro lado no siga el muro: el de fuera, con sus almenas; el
+  // de dentro, bajo
+  const todo = [...lienzos, ...torreones], pretil = (l: Lienzo, b: number, u0: number, u1: number, azar: number) => {
+    const n = Math.max(1, Math.round((u1 - u0) / 1.55)), t = (u1 - u0) / n, cg = Math.cos(l.giro), sg = Math.sin(l.giro), s = Math.sign(b), fuera = b > 0;
+    const junto = (q: Caja) => lejos(q, l) < (Math.hypot(q.ancho, q.fondo) + Math.hypot(l.ancho, l.fondo)) / 2 + 2, sigue = todo.filter((q) => q !== l && junto(q)), tapan = fuera ? torres.filter(junto) : [];
+    for (let j = 0; j < n; j++) {
+      const u = u0 + (j + 0.5) * t, x = l.x + cg * u - sg * (b - 0.4 * s), y = l.y + sg * u + cg * (b - 0.4 * s), mas = { x: x - sg * 1.4 * s, y: y + cg * 1.4 * s };
+      if (tapan.some((q) => enCaja(q, { x, y }, 0.3)) || sigue.some((q) => enCaja(q, mas)) || (!fuera && rellanos?.some((q) => enCaja(q, mas)))) continue;
+      const i = l.de[u < l.medio ? 0 : 1], { c, H } = de(i), alto = H + Math.min(alturaDePaso(l, alturas, u - t / 2), alturaDePaso(l, alturas, u + t / 2)) - alturas[i]!, q = cajasEn(p, x / k, y / k, l.giro);
+      if (fuera) murete(q, p, c, x / k, y / k, l.giro, t + 0.05, alto, j % 2 === 0, azar * 31 + j);
+      else q(c.labrada, 0, 0, t + 0.05, 0.8, 0.6, alto);
     }
-    p.forma('cilindro', mezclar(COLOR.sillar, COLOR.piedraOscura, 0.15), x, z, a + 0.1, a + 0.1, 0.12, g, alto - 0.12);
-  } else if (f.torre === 'tosca') {
-    for (let k = 0; k < 3; k++) p.caja(f.color(32 + k), x, z, a - k * 0.06, a - k * 0.06 + 0.04 * (k % 2), alto / 3, g + (k - 1) * 0.03, (k * alto) / 3);
-    for (const [da, db] of [[-1, -1], [1, -1], [1, 1], [-1, 1]] as const) { const [qx, qz] = en(da * (a / 2 - 0.2), db * (a / 2 - 0.2)); p.caja(f.color(40 + da + 2 * db), qx, qz, 0.4, 0.4, 0.3, g + 0.2 * da, alto); }
-  } else {
-    if (f.zocalo) p.caja(f.colorZocalo, x, z, a + 0.08, a + 0.08, Math.max(f.zocalo, 0.4) + 0.2, g);
-    p.caja(f.color(30), x, z, a, a, alto, g);
-    if (f.hiladas) hiladasDe(p, x, z, a, a, g, f.zocalo, alto);
-    if (f.vigas) for (let y = f.zocalo + 0.6; y < alto - 0.3; y += 0.6) p.caja(COLOR.maderaOscura, x, z, a + 0.03, a + 0.03, 0.06, g, y);
-    for (let i = -2; i <= 2; i++) for (const [da, db] of [[i * 0.24, 1], [i * 0.24, -1], [1, i * 0.24], [-1, i * 0.24]] as const) {
-      if (Math.abs(i) % 2) continue;
-      const [qx, qz] = en(da * (a / 2 - 0.14), db * (a / 2 - 0.14));
-      p.caja(f.color(31), qx, qz, 0.28, 0.28, 0.4, g, alto);
+  };
+  lienzos.forEach((l, w) => {
+    const q = cajasEn(p, l.x / k, l.y / k, l.giro), A = l.ancho / 2, n = escalonesDe(l, alturas), [r0, r1] = l.rampa;
+    const cortes = [-A, l.medio, ...Array.from({ length: n + 1 }, (_, i) => (n ? r0 + ((r1 - r0) * i) / n : A)), A].filter((u) => u >= -A && u <= A).sort((a, b) => a - b);
+    for (let i = 1; i < cortes.length; i++) {
+      const a = cortes[i - 1]!, b = cortes[i]!, u = (a + b) / 2;
+      if (b - a < 0.01) continue;
+      const j = l.de[u < l.medio ? 0 : 1], { c, H } = de(j), y = H + alturaDePaso(l, alturas, u) - alturas[j]!;
+      panio(q, c, u, 0, b - a, l.fondo, -1.4, y);
+      // donde se pisan dos trozos con las losas a distinto giro, uno queda unos milímetros por encima, para que no parpadeen
+      q(c.losa, u, 0, b - a, l.fondo - 0.1, 0.09 + 0.01 * ((Math.round(l.giro / (Math.PI / 4)) + 8) % 4), y, 'losas');
     }
-  }
-  // las saeteras de la cara de fuera (desde la Era III)
-  if (f.torre !== 'tosca') for (const s of [-1, 1]) p.caja(COLOR.hueco, x + n.x * (a / 2 + 0.005) + Math.cos(g) * s * a * 0.22, z + n.y * (a / 2 + 0.005) + Math.sin(g) * s * a * 0.22, 0.12, 0.05, 0.42, g, alto - 0.9);
-  p.pie = undefined;
-  return alto;
-}
-
-/**
- * El muro de las Eras II a V en una celda (niveles 2 y 3; el 1, la empalizada, es de todas las Eras): el zócalo y el muro de su fábrica a lo largo
- * de cada medio tramo, las hiladas, las almenas por fuera; la torre de la celda de torre o la de la puerta en los flancos del paso; y en la puerta,
- * el umbral, las jambas, el dintel (de madera o de piedra), las hojas entreabiertas, los braseros y el muro corrido encima.
- */
-function muroDeEra(p: Piezas, tr: Tramo, era: number, nivel: number, flanco: boolean): void {
-  const { c } = tr, g = giroDe(tr.t), f = FABRICAS[era]!(c), H = nivel >= 3 ? f.alto3 : f.alto, G = GRUESO, puerta = c.clase === 'puerta';
-  if (!puerta) {
-    if (f.zocalo) p.caja(f.colorZocalo, c.x, c.y, G + 0.12, G + 0.12, f.zocalo, g);
-    p.caja(f.color(0), c.x, c.y, G, G, H - f.zocalo, g, f.zocalo);
-    if (f.hiladas) hiladasDe(p, c.x, c.y, G, G, g, f.zocalo, H);
-  }
-  for (const q of rincones(tr)) {
-    if (f.zocalo) p.caja(f.colorZocalo, q.x, q.z, q.ancho, q.fondo, f.zocalo, g);
-    p.caja(f.color(0), q.x, q.z, q.ancho, q.fondo, H - f.zocalo, g, f.zocalo);
-  }
-  tr.hacia.forEach((h, j) => {
-    const trozo = tr.trozo[j]!, desde = trozo[0] * Math.hypot(h.x - c.x, h.y - c.y);
-    if (f.torre === 'tosca') {
-      // de piedras: tres hiladas de dos, cada una de su tono y algo más o menos gruesa, y un remate de lajas
-      const dx = h.x - c.x, dy = h.y - c.y, l = Math.hypot(dx, dy), [t00, t11] = trozo, gg = Math.atan2(dy, dx);
-      for (let hil = 0; hil < 3; hil++) for (let b = 0; b < 2; b++) {
-        const t0 = Math.max(t00, (b + (hil % 2) * 0.5) / 2), t1 = Math.min(t11, (b + (hil % 2) * 0.5) / 2 + 0.5);
-        if (t1 <= t0) continue;
-        const k = j * 10 + hil * 3 + b, ex = 0.1 * (hash3(Math.round(c.x * 3), Math.round(c.y * 3), k + 40) - 0.5);
-        p.caja(f.color(k + 1), c.x + dx * ((t0 + t1) / 2), c.y + dy * ((t0 + t1) / 2), l * (t1 - t0) + 0.02, G + ex, H / 3, gg, (hil * H) / 3);
-      }
-      for (const q of puntos(tr, h, 0.3, 0)) if (Math.hypot(q.x - c.x, q.y - c.y) >= desde) p.caja(f.color(j * 7 + 50), q.x, q.y, 0.36, G - 0.2, 0.12, g + 0.15, H);
-      return;
-    }
-    if (f.zocalo) aLoLargo(p, f.colorZocalo, tr, h, G + 0.12, f.zocalo, 0, 0, 0, trozo);
-    aLoLargo(p, f.color(j + 1), tr, h, G, H - f.zocalo, f.zocalo, 0, 0, trozo);
-    if (f.hiladas) for (let y = f.zocalo + 0.4; y < H - 0.15; y += 0.4) aLoLargo(p, mezclar(COLOR.sillar, COLOR.piedraOscura, 0.3), tr, h, G + 0.02, 0.03, y, 0, 0, trozo);
-    if (f.vigas) {
-      // el adobe: la albardilla de piedra sobre el zócalo y las vigas de atado de madera
-      aLoLargo(p, COLOR.piedraClara, tr, h, G + 0.16, 0.08, f.zocalo, 0, 0, trozo);
-      for (let y = f.zocalo + 0.45; y < H - 0.2; y += 0.45) aLoLargo(p, COLOR.maderaOscura, tr, h, G + 0.03, 0.06, y, 0, 0, trozo);
-    }
-    if (f.almenas) for (const q of puntos(tr, h, 0.4, G / 2 - 0.14)) p.caja(f.color(j + 20), q.x, q.y, 0.24, 0.24, 0.32, g, H);
-    // el adarve: el pretil de dentro, por donde se anda
-    if (f.almenas) aLoLargo(p, f.color(j + 30), tr, h, 0.2, 0.22, H, -(G / 2 - 0.1), 0, trozo);
+    if (!l.bordes) return;
+    const [f0, f1] = l.bordes.fuera, medio = Math.min(l.medio, f1);
+    for (const [a, b, i] of [[f0, medio, l.de[0]], [medio, f1, l.de[1]]] as const) if (b - a > 0.05) base(q, de(i).c, (a + b) / 2, W / 2, 1, b - a, 0);
+    pretil(l, W / 2, f0, f1, w);
+    pretil(l, -W / 2, ...l.bordes.dentro, w);
   });
-  const sale = G / 2 + SALE - f.ladoTorre / 2;
-  if (c.clase === 'torre' && !puerta) torreDeEra(p, f, nivel, c.x + tr.n.x * sale, c.y + tr.n.y * sale, g, tr.n);
-  else if (flanco) {
-    const q = sitioDeTorre(tr, Math.max(0.2, G / 2 + 0.2 - f.ladoTorre / 2)), { g: gt, n } = ejesDeTorre(tr), alto = torreDeEra(p, f, nivel, q.x, q.y, gt, n), fuera = f.ladoTorre / 2 + 0.05;
-    p.pie = { x: q.x, z: q.y };
-    pendon(p, { x: q.x + n.x * fuera, y: q.y + n.y * fuera }, gt, 0.75, alto * 0.35, alto * 0.75, n);
-    p.pie = undefined;
+  for (const t of torres) {
+    const { nivel, c } = de(t.celda), alto = ALTOS[nivel]!.torre[enEra(r.epoca) - 1]!, n = { x: -Math.sin(t.giro), y: Math.cos(t.giro) }, d = t.fondo / 2 + 0.2, u = t.x / k, v = t.y / k;
+    torre(p, c, u, v, giroDe(n), t.fondo, t.ancho, -1.4, alto * k, altoDeMuro(r.epoca, nivel) * k);
+    if (t.deLaPuerta) pendon(p, { x: u + (n.x * d) / k, y: v + (n.y * d) / k }, t.giro, 2.4 / k, alto - 7.4 / k, alto - 1.4 / k, n);
   }
-  if (puerta) {
-    vanosDeEscalera(p, tr, H);
-    // el paso: umbral, jambas (de la piedra del muro), el dintel, las hojas, los braseros y el muro corrido encima (con sus almenas)
-    const Hp = Math.min(2.0, H - 0.25), jamba = f.torre === 'tosca' ? f.color(60) : f.hiladas ? COLOR.piedraClara : COLOR.piedra;
-    const J = MEDIO_PASO + 0.3;
-    p.caja(COLOR.losa, c.x, c.y, 2 * MEDIO_PASO, G + 0.2, 0.05, g);
+  torreones.forEach((t, w) => {
+    const { nivel, c, H } = de(t.de[0]), q = cajasEn(p, t.x / k, t.y / k, t.giro), F = t.fondo / 2, L = t.ancho / 2, paso = 2 * (L - PILAR), boca = altoDeBoca(H), en = (a: number, b: number): V => ({ x: (t.x + Math.cos(t.giro) * a - Math.sin(t.giro) * b) / k, y: (t.y + Math.sin(t.giro) * a + Math.cos(t.giro) * b) / k });
+    torreon(q, c, t.ancho, t.fondo, 0, H);
+    q(c.losa, 0, 0, paso, t.fondo + 1, 0.23, 0, 'losas');
+    pretil(t, F, -L, L, w);
+    pretil(t, -F, -L, L, w);
     for (const s of [-1, 1]) {
-      p.caja(jamba, c.x + tr.t.x * s * J, c.y + tr.t.y * s * J, 0.6, G + 0.1, Hp, g);
-      const hh = hojasDePiedra(era, nivel);
-      hoja(p, { x: c.x + tr.t.x * s * MEDIO_PASO + tr.n.x * hh.fuera, y: c.y + tr.t.y * s * MEDIO_PASO + tr.n.y * hh.fuera }, tr.t, tr.n, s, MEDIO_PASO - 0.01, hh.alto, 0.05, hh.color, hh.banda, hh.bandas);
-      brasero(p, c.x + tr.t.x * s * (J + 0.05) + tr.n.x * (G / 2 + 0.12), c.y + tr.t.y * s * (J + 0.05) + tr.n.y * (G / 2 + 0.12));
+      // lo que el torreón sale del muro, por sus lados; la escalera de dentro, un vano al pie de su pilar y otro arriba; y un brasero
+      if (!todo.some((x) => x !== t && [-1, 1].some((b) => { const m = en(s * (L + 1), b * (F - 1)); return enCaja(x, { x: m.x * k, y: m.y * k }); }))) for (const b of [-1, 1]) q(b > 0 ? c.color : c.labrada, s * (L - 0.4), (b * (F + W / 2)) / 2, 0.8, F - W / 2, b > 0 ? 1 : 0.6, H, b > 0 ? 'seco' : undefined);
+      q(COLOR.hueco, s * (L - PILAR / 2), -F, 1.8, 0.2, 2.6, 0.1);
+      q(COLOR.hueco, s * (L - PILAR / 2), 2.2 - F, 1.8, 2.4, 0.12, H);
+      const { x, y } = en(s * (L - PILAR / 2), F + 1);
+      brasero(p, x, y);
+      // las hojas, abiertas hacia dentro contra su pilar
+      if (rellanos) continue;
+      q(COLOR.madera, s * (paso / 2 - 0.2), F - 2 - paso / 4, 0.3, paso / 2 - 0.1, boca - 0.2, 0.1);
+      for (const h of [0.25, 0.7]) q(COLOR.bronce, s * (paso / 2 - 0.2), F - 2 - paso / 4, 0.45, paso / 2 - 0.3, 0.35, boca * h);
     }
-    p.caja(f.dintel, c.x, c.y, 2 * J + 0.6, G + 0.1, 0.3, g, Hp - 0.05);
-    if (H > Hp + 0.3) p.caja(f.color(61), c.x, c.y, 2 * J + 0.6, G, H - Hp - 0.25, g, Hp + 0.25);
-    if (f.almenas) for (const k of [-1, 0, 1]) p.caja(f.color(62), c.x + tr.t.x * k * 0.85 + tr.n.x * (G / 2 - 0.14), c.y + tr.t.y * k * 0.85 + tr.n.y * (G / 2 - 0.14), 0.28, 0.24, 0.32, g, Math.max(H, Hp + 0.25));
-  }
+    if (nivel < 3 || enEra(r.epoca) > 1) return;
+    // el relieve de los leones, sobre el dintel: la columna entre los dos
+    const m = en(0, F), y = boca + 0.9, e = H - y;
+    p.forma('aguas', COLOR.rocaClara, m.x, m.y, 0.6 / k, (1.7 * e) / k, e / k, t.giro + Math.PI / 2, y / k);
+    q(COLOR.rojo, 0, F + 0.4, 0.5, 0.4, 0.55 * e, y);
+    q(COLOR.negro, 0, F + 0.4, 0.9, 0.5, 0.3, y + 0.55 * e);
+    for (const s of [-1, 1]) q(COLOR.piedraOscura, s * 0.28 * e, F + 0.4, 0.26 * e, 0.35, 0.4 * e, y);
+  });
 }
 
 // ───────────────────────────── Lo planificado y las mejoras ─────────────────────────────
@@ -731,19 +594,17 @@ function andamioDeMuro(p: Piezas, tr: Tramo, alto: number): void {
   }
 }
 
-const ALTO_NIVEL = [0, 2.0, 2.5, 3.5];
-
 /**
- * Monta todos los recintos de la plaza en `p`. Con el `sigilo` de la Facción dueña, los pendones de las puertas van del color de su campo y se
- * devuelven los blasones que la vista pone encima (`Blason`); sin él, los pendones rojos de siempre y ningún blasón. `pasoAbierto`: las puertas de
- * empalizada sin hojas y con el paso de toda la celda (los campamentos de la batalla). `sinHojas`: ninguna puerta con sus hojas (la batalla de
- * la plaza pinta las suyas, que se abren, se cierran y se rompen).
+ * Monta todos los recintos de la plaza en `p`, sobre el suelo de cada celda (`alzarPiezas` los sube a él; `alturaEn`, en ul, para lo que va de una
+ * celda a otra). Con el `sigilo` de la Facción dueña, los pendones de las puertas van del color de su campo y se devuelven los blasones que la
+ * vista pone encima (`Blason`); sin él, los pendones rojos de siempre y ningún blasón. `pasoAbierto`: las puertas de empalizada sin hojas y con el
+ * paso de toda la celda (los campamentos de la batalla). `rellanos` (la batalla de la plaza): los de las subidas del muro, en m; las puertas, sin
+ * hojas (la batalla pinta las suyas, que se abren, se cierran y se rompen).
  */
-export function montarMurallas(p: Piezas, recintos: readonly RecintoEnVista[], sigilo?: Sigilo, pasoAbierto = false, sinHojas = false): Blason[] {
+export function montarMurallas(p: Piezas, recintos: readonly RecintoEnVista[], sigilo?: Sigilo, pasoAbierto = false, rellanos?: readonly Caja[], alturaEn: (x: number, z: number) => number = () => 0): Blason[] {
   estandarte = sigilo ? { panio: colorDePanio(sigilo), blasones: [] } : null;
-  conHojas = !sinHojas;
   for (const r of recintos) {
-    const ts = tramos(r), pasos = pasosDePuerta(ts), era = Math.max(1, Math.min(5, Math.floor(r.epoca ?? 1)));
+    const ts = tramos(r), pasos = pasosDePuerta(ts), desde = estandarte?.blasones.length ?? 0;
     const flancos = new Set(pasos.flatMap((x) => x.flancos.flatMap((f) => (f ? [f.k] : []))));
     // la puerta de cada paso se monta con su primera celda
     const pasoDe = new Map(pasos.map((x) => [x.celdas[0]!.k, x]));
@@ -751,19 +612,18 @@ export function montarMurallas(p: Piezas, recintos: readonly RecintoEnVista[], s
       // cada celda lleva su id (`idDeCeldaDeMuro`) para el clic en la vista
       p.de = idDeCeldaDeMuro(r.id, tr.k);
       if (!tr.c.enPie) { zanja(p, tr); continue; }
-      const n = Math.max(1, Math.min(3, tr.c.nivel)), flanco = flancos.has(tr.k);
-      if (n === 1) {
-        const paso = pasoDe.get(tr.k);
-        // los flancos del paso (para la pasarela), si son de empalizada
-        empalizada(p, tr, paso?.celdas ?? null, paso ? paso.flancos.map((x) => (x && x.c.nivel <= 1 ? x : undefined)) : [], flanco, pasoAbierto ? ladoDe(r) : 0);
-      } else if (era > 1) muroDeEra(p, tr, era, n, flanco);
-      else if (n === 2) piedraYAdobe(p, tr, flanco);
-      else ciclopea(p, tr, flanco);
+      if (tr.c.nivel >= 2) continue;
+      const paso = pasoDe.get(tr.k);
+      // los flancos del paso (para la pasarela), si son de empalizada
+      empalizada(p, tr, paso?.celdas ?? null, paso ? paso.flancos.map((x) => (x && x.c.nivel <= 1 ? x : undefined)) : [], flancos.has(tr.k), pasoAbierto ? ladoDe(r) : 0);
     }
+    muroDePiedra(p, r, ts, r.celdas.map((q) => alturaEn(q.x, q.y) * k), rellanos);
+    // los blasones, a la altura del suelo de su celda, como su pendón
+    for (const b of estandarte?.blasones.slice(desde) ?? []) { const q = r.celdas.reduce((a, c) => (Math.hypot(c.x - b.x, c.y - b.z) < Math.hypot(a.x - b.x, a.y - b.z) ? c : a)); b.y += alturaEn(q.x, q.y); }
     // la mejora en obra: andamios en la primera celda que aún no es del nivel nuevo
     if (r.mejorandoA !== undefined) {
       const tr = ts.filter((t) => t.c.enPie && t.c.nivel !== r.mejorandoA).sort((a, b) => (a.c.obra ?? a.k) - (b.c.obra ?? b.k))[0];
-      if (tr) { p.de = idDeCeldaDeMuro(r.id, tr.k); andamioDeMuro(p, tr, altoDeMuro(era, r.mejorandoA)); }
+      if (tr) { p.de = idDeCeldaDeMuro(r.id, tr.k); andamioDeMuro(p, tr, altoDeMuro(r.epoca, r.mejorandoA)); }
     }
   }
   p.de = undefined;

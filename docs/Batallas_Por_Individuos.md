@@ -373,15 +373,15 @@ fuerte) y lo usan igual el servidor y el cliente. Las medidas, en `PLAZA`, por a
   `Frente` en `Spawns.frente`, y el plano, `planoDePlaza(t, frente)`). Si no es la principal, el campo se rehace centrado entre las placas
   nuevas, con ellas puestas (`generarCampo(…, fijas)`). Solo sin ninguno de esos sitios (o en el interior, con las placas en agua), el llano de
   antes (atajo). Bajo la muralla, cada celda en su terraza, a escalones de un cuarto de celda
-  (3,4 m), y entre dos vecinas un escalón como mucho (ninguno junto a una puerta o una torre: `limitarMuro`); por lo alto se sube en rampa por la
-  mitad de la celda más baja (`enRampa`), y así lo pintan la visita (las hiladas y las almenas, en gradas) y la batalla. Las escalas miden lo que
+  (3,4 m), y entre dos vecinas un escalón como mucho (ninguno junto a una puerta o una torre: `limitarMuro`); por lo alto se sube por peldaños
+  de unos 35 cm en la mitad de la celda más baja (`alturaDePaso`), los mismos que se ven. Las escalas miden lo que
   haga falta; no se ponen donde lo que suben pasa del muro más un escalón, ni las torres donde su pie queda a más de medio metro del pie del muro
   (`plazaSobreRelieve`): se busca otro tramo, de hasta 12 sitios.
 - **Lo que se pisa, como en la visita** (0.271.123). La puerta de piedra tiene el eje de la de la visita (`ejeDePuerta`, de frente a su calle
-  aunque el muro doble a su lado); sus lienzos se recortan hasta dejar libre el paso que se ve (`MEDIO_PASO` a cada lado de su eje), y la de dos
-  celdas tiene dos pasos con una jamba en medio; sus hojas, de la altura del hueco (`hojasDePiedra`). Al torreón de cada puerta se sube por la
+  aunque el muro doble a su lado), con un pilar de 3 m en cada punta y todo lo demás libre: 10,65 m la de una celda y 24,3 la de dos, sin nada en
+  medio (Víctor, 2026-12-25; `puertasDeMuro`). Sus hojas llenan la boca (`altoDeBoca`). Al torreón de cada puerta se sube por la
   boca de dentro de su paso, a todo su ancho (`Plaza.escaleras`, subida en la rejilla del muro): bajo el torreón, quien sale de ella va al piso
-  del destino de su escuadra (`pisoEn`). En la visita, un vano al pie de cada jamba y otro arriba (`vanosDeEscalera`).
+  del destino de su escuadra (`pisoEn`). Lo señala un vano al pie de cada pilar y otro arriba.
   Las calles y caminos de la visita se abren siempre en el suelo (`abrirCalles`, aunque el relieve los marque de
   acantilado), y el defensor forma solo donde se llega a pie a su puerta principal (`sitiosDePlaza`: no en un patio cerrado ni en la franja de
   junto al muro que cierran las casas). La plaza de armas y el parque se pisan enteros, y la plaza, toda menos su centro (4 m).
@@ -389,11 +389,11 @@ fuerte) y lo usan igual el servidor y el cliente. Las medidas, en `PLAZA`, por a
   - Sin recinto: nada.
   - 1, empalizada (3 m): no se pisa ni lleva escalas. Cada celda tiene `PLAZA.estacas` de vida (hombres × s, `estaquear`): una escuadra de 40 que la
     golpea pegada por fuera la tumba en un minuto, y el hueco (13,65 m) se cruza a pie. Sus puertas, como las otras.
-  - 2, piedra, y 3, adarve: el muro del fuerte (`alzarMuro`) en cualquier anillo, con 12,6 m de paso (`GRUESO` de `ciudad3d/murallas.ts`, que es
-    también el de la visita, en todas las Eras), sus torres de 10 m hacia fuera, un torreón sobre cada puerta (10,65 m de paso), una subida de
+  - 2, piedra, y 3, adarve: el muro del fuerte (`alzarMuro`) en cualquier anillo, con 12,6 m de paso. Lo que se pisa es lo que se dibuja: los dos
+    salen de `formaDeMuro` (`ciudad3d/murallas.ts`). Lleva torres de 10 m hacia fuera, un torreón sobre cada puerta, una subida de
     6 m por dentro cada 80–100 m, solo donde se llega a su pie andando desde la base (`subidasAlcanzables`): a lo largo del muro, sin meterse en
-    él, o, si las casas cierran esa franja, de frente, donde una calle llega hasta él. Lo alto, a la del muro de la Era I
-    (`ALTO_DE_ADARVE`): el ticket no trae la Era.
+    él, o, si las casas cierran esa franja, de frente, donde una calle llega hasta él; su rellano, a la altura
+    del muro al que da. Lo alto, según la Era de la plaza (`estiloEpoca` del ticket) y el nivel (`altoDeMuro`; docs/Mundo_3D.md, «La muralla»).
 - **Escalas, torres y arietes.** En un asedio, los que el atacante armó en su cerco (`ContextoAsedio.armas` del ticket, contrato 0.89.0;
   `Plaza.armas`), también ninguno. En una retoma, que no tiene cerco, los de su nivel: piedra, 4 juegos y 1 torre; adarve, 5 y 2; y un ariete.
   Contra una empalizada, solo arietes. La torre sin sitio y el ariete sin puerta van como un juego de escalas más. Los sitios de las torres los

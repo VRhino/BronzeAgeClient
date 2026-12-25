@@ -165,6 +165,19 @@ describe('las puertas', { timeout: 120_000 }, () => {
     expect(p.abierta).toBe(true);
   });
 
+  test.each([[0, 'mover'], [30, 'atacar']] as const)('los tiradores de la máquina no se paran a tirar en la boca de una puerta rota: a %i m de ella, %s', (fuera, orden) => {
+    const b = fuerte([['arqueros', 20], ['milicia_lanceros', 25]], [['milicia_lanceros', 25]]), p = b.puertas!.find((x) => x.fuera)!, a = de(b, 'atacante', 'arqueros');
+    const l = Math.hypot(p.hoja.x - p.torreon.x, p.hoja.y - p.torreon.y), n = { x: (p.hoja.x - p.torreon.x) / l, y: (p.hoja.y - p.torreon.y) / l }, en = (d: number) => ({ x: p.torreon.x + n.x * d, y: p.torreon.y + n.y * d }), g = Math.atan2(-n.y, -n.x);
+    [p.rota, p.abierta] = [true, true];
+    poner(a, en(fuera), 1, g);
+    poner(de(b, 'atacante', 'milicia_lanceros'), en(-25), 1, g);
+    poner(de(b, 'defensor'), en(fuera - 40), 1, g + Math.PI);
+    a.mando = { ia: 'atacante' };
+    b.iaEn = 0;
+    paso(b, REGLAS.paso);
+    expect(Object.keys(a.orden)).toContain(orden);
+  });
+
   test('una puerta no se cierra con alguien en su boca: la orden espera a que quede libre', () => {
     const b = fuerte([['milicia_lanceros', 25]], [['milicia_lanceros', 25]]), d = de(b, 'defensor'), p = b.puertas!.find((x) => !x.fuera)!;
     expect(mandarPuerta(b, 'defensor', p.id, true)).toBeNull();

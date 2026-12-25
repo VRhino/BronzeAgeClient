@@ -11,7 +11,7 @@ import { datosDeMuestra } from './datosDeMuestra';
 import { montarPanel } from './panel';
 import { fotoDeAsentamiento, fotoDePlaza, heroe, idConTrazado, recorteDelLugar, ticketDe, YO } from './tickets';
 import { AsentamientoSchema, EstiloEpocaSchema } from '../../src/contrato/gen/bronzeage/v1/entities_pb';
-import { PuntoSchema } from '../../src/contrato/gen/bronzeage/v1/common_pb';
+import { PuntoSchema, SigiloSchema } from '../../src/contrato/gen/bronzeage/v1/common_pb';
 import { ArtefactoDeMundoSchema, PaqueteRelieveSchema } from '../../src/contrato/gen/bronzeage/v1/world_pb';
 import { mapaDesdeArtefacto } from '../../src/mundo/artefacto';
 import { Relieve } from '../../src/mundo/relieve';
@@ -51,7 +51,7 @@ if (plaza >= 1 && plaza <= 5 && enPueblo && 'nivelPlaza' in enPueblo) enPueblo.n
 // `&armas=6,2,3`, los juegos de escalas, los arietes y las torres que se armaron en el cerco
 const asedio = ticket.contextoEstrategico?.tipo.case === 'asedio' ? ticket.contextoEstrategico.tipo.value : null;
 const enPlaza = ['asedio', 'retoma', 'levantamiento'].includes(ticket.contextoEstrategico?.tipo.case ?? '');
-// `&era=1..5`: en una avanzada, la Era de su plaza madre
+// `&era=1..5`: la Era de la plaza (en una avanzada, la de su plaza madre)
 const avanzada = ticket.contextoEstrategico?.tipo.case === 'avanzada' ? ticket.contextoEstrategico.tipo.value : null;
 if (tipo && avanzada && q.has('era')) avanzada.estiloEpocaMadre = create(EstiloEpocaSchema, { era: Number(q.get('era')), grado: 3 });
 const REAL: Record<number, string> = { 1: 'aldea', 3: 'pueblo', 5: 'ciudad' };
@@ -64,6 +64,7 @@ if (tipo && enPlaza && nueva) {
   const real = q.get('muestra') === '1' ? undefined : REAL[plaza];
   ticket.mapa = { case: 'mapaAsentamiento', value: real ? await plazaEnElMundo(real, (q.get('mundo') ?? '657.188,1920.751').split(',').map(Number) as [number, number]) : fotoDePlaza(plaza, Number(q.get('brechas') ?? 0)) };
 }
+if (ticket.mapa.case === 'mapaAsentamiento' && tipo && q.has('era')) ticket.mapa.value.estiloEpoca = create(EstiloEpocaSchema, { era: Number(q.get('era')), grado: 3 });
 if (tipo && asedio) {
   asedio.fase = { murallas: FaseDeAsalto.MURALLAS, interior: FaseDeAsalto.INTERIOR }[q.get('fase') ?? ''] ?? FaseDeAsalto.UNICA;
   asedio.puertaAbierta = q.get('abierta') === '1';
@@ -80,6 +81,9 @@ async function plazaEnElMundo(nombre: string, [x, y]: [number, number], lado = P
 // `&lado=defensor`: con `?tipo=`, juegas en el bando que defiende (tu héroe y el rival cambian de bando)
 if (tipo && lado === 'defensor' && ticket.atacante && ticket.defensor)
   [ticket.atacante.participantes, ticket.defensor.participantes] = [ticket.defensor.participantes, ticket.atacante.participantes];
+// el sigilo de cada bando, para los pendones de las puertas
+if (tipo) for (const [l, color] of [[ticket.atacante, 'azul'], [ticket.defensor, 'rojo']] as const)
+  if (l) l.sigilo ??= create(SigiloSchema, { formaId: 'aspis', campoId: 'partido', emblemaId: 'toro', colorPrimarioId: color, colorSecundarioId: 'blanco', colorEmblemaId: 'ocre', orlaId: 'greca', colorOrlaId: 'ocre' });
 // `&heroes=N` (hasta 15): con `?tipo=`, cada bando con N héroes, los que faltan de la máquina, con tres escuadras cada uno (como un 15 contra 15
 // de las pruebas del asalto); mandas solo lo tuyo. `&mirar=1`: tu héroe también es de la máquina, y solo miras
 const heroes = Math.min(15, Number(q.get('heroes') ?? 0));

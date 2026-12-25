@@ -5,6 +5,8 @@ import { hash3 } from './estado';
 import { mezclar, type Piezas } from './piezas';
 import type { Fabrica } from './fabricas';
 
+type V = { x: number; y: number };
+
 export interface Acabado {
   fabrica: Fabrica;
   color: number;
@@ -14,7 +16,7 @@ export interface Acabado {
   /** Las piedras grandes de las esquinas, las albardillas y las molduras. */
   labrada: number;
   losa: number;
-  torre: 'terraza' | 'cubierta' | 'tejado';
+  torre: 'terraza' | 'cubierta' | 'tejado' | 'garita';
 }
 
 const PIEDRA = mezclar(COLOR.piedraClara, COLOR.piedra, 0.35);
@@ -25,7 +27,10 @@ const ACABADOS: Record<number, Acabado> = {
   4: { fabrica: 'sillar', color: mezclar(COLOR.sillar, COLOR.estuco, 0.3), almena: 'plana', labrada: COLOR.estuco, losa: COLOR.losa, torre: 'terraza' },
   5: { fabrica: 'alterna', color: mezclar(COLOR.sillar, COLOR.encalado, 0.55), almena: 'plana', labrada: COLOR.marmol, losa: COLOR.estuco, torre: 'tejado' },
 };
-export const acabadoDe = (era: number | undefined): Acabado => ACABADOS[Math.max(1, Math.min(5, Math.floor(era ?? 1)))]!;
+/** El muro de piedra de la Era I (nivel 2): adobe sobre un pie de piedra, y torres redondas con su garita. */
+const DE_ADOBE: Acabado = { ...ACABADOS[1]!, fabrica: 'adobe', color: ACABADOS[3]!.color, pie: 2.4, torre: 'garita' };
+/** El acabado de una Era; en una ciudad, con su `nivel` de muralla (2, muro de piedra; 3, con adarve). */
+export const acabadoDe = (era: number | undefined, nivel = 3): Acabado => (nivel === 2 && (era ?? 1) < 2 ? DE_ADOBE : ACABADOS[Math.max(1, Math.min(5, Math.floor(era ?? 1)))]!);
 
 const k = CIUDAD3D.metrosPorUl;
 
@@ -53,7 +58,7 @@ export function base(caja: Caja, c: Acabado, a: number, b: number, lado: number,
 /** Un trozo de murete de `l` m a lo largo de `a`, en `b`, sobre `y`: de 1 m y, si `conAlmena`, con la suya. */
 export function murete(caja: Caja, p: Piezas, c: Acabado, u: number, v: number, g: number, l: number, y: number, conAlmena: boolean, azar: number): void {
   const G = 0.8, alto = 1;
-  caja(c.color, 0, 0, l, G, alto, y, c.fabrica === 'vigas' ? undefined : c.fabrica);
+  caja(c.color, 0, 0, l, G, alto, y, c.fabrica === 'vigas' ? 'adobe' : c.fabrica);
   if (c.almena === 'lajas') {
     for (let i = 0; i < 2; i++) caja(mezclar(PIEDRA, COLOR.piedraOscura, 0.7 * hash3(azar, i, 1)), (i - 0.5) * (l / 2), 0, l / 2 - 0.05, G + 0.15, 0.25 + 0.35 * hash3(azar, i, 2), y + alto);
     return;
@@ -65,7 +70,7 @@ export function murete(caja: Caja, p: Piezas, c: Acabado, u: number, v: number, 
     p.forma('cilindro', c.color, u + (Math.sin(g) * G) / 2 / k, v - (Math.cos(g) * G) / 2 / k, l / k, 1.1 / k, G / k, g, (y + alto + 0.4) / k, Math.PI / 2);
     return;
   }
-  caja(c.color, 0, 0, l, G, 0.85, y + alto, c.fabrica === 'vigas' ? undefined : c.fabrica);
+  caja(c.color, 0, 0, l, G, 0.85, y + alto, c.fabrica === 'vigas' ? 'adobe' : c.fabrica);
   caja(c.labrada, 0, 0, l + 0.2, G + 0.2, 0.18, y + alto + 0.85);
 }
 
@@ -78,14 +83,68 @@ export function esquina(caja: Caja, c: Acabado, a: number, b: number, y0: number
   }
 }
 
-/** Una torre de `l` × `s` m en (u, v) ul, de `y0` a `y1`, con su puerta de madera al paso del muro (a la altura `paso`, en su cara de −a). */
-export function torre(p: Piezas, c: Acabado, u: number, v: number, g: number, l: number, s: number, y0: number, y1: number, paso: number): void {
-  const caja = cajasEn(p, u, v, g);
-  panio(caja, c, 0, 0, l, s, y0, y1);
-  for (const a of [-1, 1]) for (const b of [-1, 1]) esquina(caja, c, (a * l) / 2, (b * s) / 2, y0, y1);
+/** Lo que falta en la esquina a ras de dos muros de `ancho` m que salen de ella en las direcciones `d` y `o` (unitarias): por el lado en que
+ * dobla hacia fuera, tiras de cada uno hasta donde se cortan. Cada una, en m desde la esquina a lo largo de su `d` (`a`) y de través (`b`). */
+export function tirasDeEsquina(d: V, o: V, ancho: number): { giro: number; lado: number; a: number; b: number; l: number; s: number }[] {
+  const dobla = Math.tan(Math.acos(Math.max(-1, Math.min(1, -(d.x * o.x + d.y * o.y)))) / 2), s = ancho / 6;
+  if (dobla < 0.01) return [];
+  return [[d, o], [o, d]].flatMap(([p, q]) => {
+    const lado = -Math.sign(p!.x * q!.y - p!.y * q!.x), giro = Math.atan2(p!.y, p!.x);
+    return [0, 1, 2].map((i) => { const l = s * (i + 1) * dobla; return { giro, lado, a: -l / 2, b: lado * s * (i + 0.5), l, s }; });
+  });
+}
+
+export const PILAR = 3;
+/** Lo alto de la boca de una puerta en un muro de `alto` m: dos tercios, y 5 m como poco. */
+export const altoDeBoca = (alto: number): number => Math.max(5, alto * 0.65);
+/** El torreón sobre la boca de una puerta, de `l` × `s` m, de `y` a `arriba`: un pilar de `PILAR` m a cada lado con su jamba, el dintel sobre la
+ * boca (`altoDeBoca`, desde su `piso`) y, encima, el paso del muro. */
+export function torreon(caja: Caja, c: Acabado, l: number, s: number, y: number, arriba: number, piso = y): void {
+  const dintel = piso + altoDeBoca(arriba - piso);
+  for (const a of [-1, 1]) {
+    panio(caja, c, a * (l / 2 - PILAR / 2), 0, PILAR, s, y - 1, arriba);
+    caja(c.labrada, a * (l / 2 - PILAR + 0.3), 0, 0.9, s + 0.4, dintel - y + 1, y - 1);
+  }
+  caja(c.color, 0, 0, l, s, arriba - dintel, dintel, c.fabrica);
+  caja(c.pie ? COLOR.maderaOscura : c.labrada, 0, 0, l - PILAR - 0.4, s + 0.5, 0.9, dintel);
+  caja(c.losa, 0, 0, l, s - 0.1, 0.09, arriba, 'losas');
+}
+
+/** Una subida al muro de `l` × `s` m, con su pie en −a: peldaños de 1 m hasta su rellano, de `tope` m. `alto(a)`, lo que mide a `a` m de su centro. */
+export function subida(caja: Caja, c: Acabado, l: number, s: number, tope: number, y: number, alto: (a: number) => number): void {
+  const color = c.pie ? COLOR.piedraClara : c.color, fabrica = c.pie ? 'seco' : c.fabrica, r = l - tope, n = Math.round(r), rellano = alto(l / 2);
+  for (let i = 0; i < n; i++) { const a = -l / 2 + (i + 0.5) * (r / n); caja(color, a, 0, r / n + 0.05, s, alto(a + r / n / 2) - y, y, fabrica); }
+  caja(color, (l - tope) / 2, 0, tope, s, rellano - y, y, fabrica);
+  caja(c.losa, (l - tope) / 2, 0, tope, s, 0.09, rellano, 'losas');
+}
+
+/** La puerta de madera de una torre de `l` m, en su cara de −a, a la altura `paso`. */
+function puertaAlPaso(caja: Caja, c: Acabado, l: number, paso: number): void {
   caja(c.labrada, -l / 2, 0, 0.3, 2.4, 2.9, paso);
   caja(COLOR.madera, -l / 2 - 0.1, 0, 0.3, 1.6, 2.4, paso);
   for (const y of [0.4, 1.7]) caja(COLOR.maderaOscura, -l / 2 - 0.15, 0, 0.3, 1.6, 0.18, paso + y);
+}
+
+/** La torre de adobe: recta junto al muro y redonda por fuera, de `l` m, con una garita de madera y paja. */
+function garita(p: Piezas, c: Acabado, caja: Caja, u: number, v: number, g: number, l: number, y0: number, y1: number, paso: number): void {
+  panio(caja, c, -l / 4, 0, l / 2, l, y0, y1);
+  const media = (color: number, d: number, h: number, y: number) => p.forma('media', color, u, v, d / k, d / k, h / k, g, y / k);
+  media(c.color, l, y1 - y0, y0);
+  media(PIEDRA, l + 0.3, c.pie!, y0);
+  media(c.labrada, l + 0.5, 0.25, y0 + c.pie!);
+  puertaAlPaso(caja, c, l, paso);
+  for (const a of [-1, 1]) for (const b of [-1, 1]) caja(COLOR.madera, a * l * 0.27, b * l * 0.27, 0.45, 0.45, 2.8, y1);
+  for (const a of [-1, 1]) { caja(COLOR.madera, a * l * 0.27, 0, 0.2, l * 0.54, 0.25, y1 + 1); caja(COLOR.madera, 0, a * l * 0.27, l * 0.54, 0.2, 0.25, y1 + 1); }
+  p.forma('cuatroAguas', COLOR.paja, u, v, (l * 0.9) / k, (l * 0.9) / k, 2.8 / k, g, (y1 + 2.8) / k);
+}
+
+/** Una torre de `l` × `s` m en (u, v) ul, de `y0` a `y1`, con su puerta de madera al paso del muro (a la altura `paso`, en su cara de −a). */
+export function torre(p: Piezas, c: Acabado, u: number, v: number, g: number, l: number, s: number, y0: number, y1: number, paso: number): void {
+  const caja = cajasEn(p, u, v, g);
+  if (c.torre === 'garita') return garita(p, c, caja, u, v, g, l, y0, y1, paso);
+  panio(caja, c, 0, 0, l, s, y0, y1);
+  for (const a of [-1, 1]) for (const b of [-1, 1]) esquina(caja, c, (a * l) / 2, (b * s) / 2, y0, y1);
+  puertaAlPaso(caja, c, l, paso);
   // cada cara, con lo suyo hacia +b de su propio giro
   const cara = (j: number, f: (q: Caja, uq: number, vq: number, gq: number, ancho: number, medio: number) => void) => {
     const gq = g + (j * Math.PI) / 2;
