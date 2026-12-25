@@ -89,13 +89,14 @@ export function rayado(ctx: Ctx, camino: Path2D, ajenas: Path2D[], escala: numbe
   });
 }
 
-/** La tierra con la que nacería una plaza, con el trigo que da, y donde no se funda. */
-export function sueloDeFundar(ctx: Ctx, mapa: MapaGenerado, niebla: ProyeccionJugador['exploracion'], minima: number, { tierra, sitio }: SueloDeFundar, escala: number): void {
+/** La tierra con la que nacería una plaza, con el trigo que da y su calle mayor, y donde no se funda. */
+export function sueloDeFundar(ctx: Ctx, mapa: MapaGenerado, niebla: ProyeccionJugador['exploracion'], minima: number, { tierra, sitio, calle }: SueloDeFundar, escala: number): void {
   const camino = caminoDe(tierra);
   enElMundo(ctx, escala, () => {
     for (const q of sitio.prohibidos) veto(ctx, q.centro, q.radio, escala);
     dentroDelCamino(ctx, camino, () => pintarFertilidad(ctx, mapa, niebla, minima, 1, 'trigo'));
     raya(ctx, camino, escala, sitio.motivo ? '#ff8a6a' : '#ffd23f', 3.4);
+    if (calle) raya(ctx, caminoDe([calle]), escala, '#ffd76a', 5);
   });
 }
 

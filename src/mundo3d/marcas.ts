@@ -1,7 +1,7 @@
 // Las marcas sobre el terreno que no son del mundo sino de lo que el jugador mira o decide: el anillo discontinuo de las formaciones, el círculo
 // de cada Mirada de taberna (discontinuo y gris cuando caduca), el aro de lo seleccionado (late; también alrededor de las obras propias que esperan
 // materiales) y la vista previa de fundar alrededor de la
-// columna: la frontera con que nacería la plaza, los círculos prohibidos y las parcelas de bosque (verdes las libres, rojas las ocupadas o de otra
+// columna: la frontera con que nacería la plaza, su calle mayor, los círculos prohibidos y las parcelas de bosque (verdes las libres, rojas las ocupadas o de otra
 // plaza); lo demás de fundar lo pinta el suelo (`capaFundar.ts`). Todo va encima de la niebla, como en el 2D, y se rehace cuando cambia.
 import * as THREE from 'three';
 import type { Contornos } from '../mundo/fronteras';
@@ -9,7 +9,7 @@ import type { ColumnaEnVista, FundacionEnVista, MiradaEnVista, SeleccionEnVista 
 import { cinta, circulo } from './lineas';
 import type { SueloPintado } from './terreno';
 
-const COLOR = { mirada: 0x7cc4ea, caducada: 0xb4b4b4, seleccion: 0xf4ead2, sombra: 0x1a1008, claro: 0xfff3cf, valido: 0x5fc04a, libre: 0x78dc6e, ocupada: 0xc85a46, prohibido: 0xd8543a, mal: 0xe0573c };
+const COLOR = { mirada: 0x7cc4ea, caducada: 0xb4b4b4, seleccion: 0xf4ead2, sombra: 0x1a1008, claro: 0xfff3cf, valido: 0x5fc04a, libre: 0x78dc6e, ocupada: 0xc85a46, prohibido: 0xd8543a, mal: 0xe0573c, calle: 0xffd76a };
 
 const DISCONTINUO: [number, number] = [0.6, 0.45];
 
@@ -65,7 +65,7 @@ export class MarcasEnSuelo {
       ...formaciones.map((c) => `F${c.id}:${f(c.posicion.x)},${f(c.posicion.y)}:${c.color}`),
       ...m.miradas.map((x) => `M${x.id}:${x.abierta}:${x.radio}`),
       `S${this.suelo.version}`,
-      fun ? `U${f(fun.centro.x)},${f(fun.centro.y)}:${fun.parcelas.map((q) => q.estado).join('')}:${fun.valido}:${fun.prohibidos.map((x) => `${f(x.centro.x)},${f(x.centro.y)},${x.radio}`).join(';')}` : '',
+      fun ? `U${f(fun.centro.x)},${f(fun.centro.y)}:${fun.parcelas.map((q) => q.estado).join('')}:${fun.valido}:${fun.calle?.map((q) => `${f(q.x)},${f(q.y)}`)}:${fun.prohibidos.map((x) => `${f(x.centro.x)},${f(x.centro.y)},${x.radio}`).join(';')}` : '',
     ].join('|');
     if (clave !== this.clave || fun?.tierra !== this.tierra) {
       this.clave = clave;
@@ -99,6 +99,10 @@ export class MarcasEnSuelo {
       this.linea(this.grupo, cerrado, 0.8, this.material(COLOR.sombra, 1));
       this.linea(this.grupo, cerrado, 0.5, this.material(fun.valido ? COLOR.valido : COLOR.mal, 1), undefined, 0.12);
       this.linea(this.grupo, cerrado, 0.18, this.material(COLOR.claro, 1), [0.5, 0.5], 0.15);
+    }
+    if (fun.calle) {
+      this.linea(this.grupo, fun.calle, 0.95, this.material(COLOR.sombra, 1));
+      this.linea(this.grupo, fun.calle, 0.65, this.material(COLOR.calle, 1), undefined, 0.12);
     }
     for (const q of fun.parcelas) this.aro(this.grupo, q.centro, 2, 0.12, this.material(q.estado === 'libre' ? COLOR.libre : COLOR.ocupada, 0.85));
   }
