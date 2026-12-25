@@ -463,7 +463,7 @@ interface LevantamientoConvocado { batallaEn?: number }
 export interface BatallaVisible {
   battleId: string;
   estado: 'convocando' | 'asignada' | 'en_curso' | 'aplicada' | 'cancelada' | 'fallida';
-  /** `tipo`: `asedio` (con `asentamientoId`, `cercoId` y `fase`: `murallas` o `interior` si son dos), `cerco` (una salida contra el campamento, con `cercoId` y `asentamientoId`), `campo_abierto` (con `columnas`: `ejercitos` = batalla campal, `solitarios` = persecución),
+  /** `tipo`: `asedio` (con `asentamientoId`, `cercoId`, `armas` y `fase`: `murallas` o `interior` si son dos), `cerco` (una salida contra el campamento, con `cercoId` y `asentamientoId`), `campo_abierto` (con `columnas`: `ejercitos` = batalla campal, `solitarios` = persecución),
    * `caravana`, `saqueo_caravana` (con `campamentoId`, `nivel`, `origen`, `caravanaIds`), `campamento_bandidos` (un evento PvE, con `campamentoId` y `nivel`), `intento_ocupacion` (los rebeldes
    * intentan ocupar) o `contra_rebeldes` (la lucha contra los de una ocupada; con `recuperacion` la lanzó la Facción dueña): ambos con `puebloId` o `avanzadaId`,
    * `estructura` (`extractor`, `aldea` o `atalaya`), `nivel`, `nivelPlaza` y `gravedad`; `levantamiento` (los rebeldes asaltan la plaza `asentamientoId`, con `nivelPlaza`, `gravedad`
@@ -998,6 +998,10 @@ export interface PuestoDeCerco {
   escoltadoHoy: boolean;
 }
 
+/** Las armas de asedio que se arman en el campamento de un cerco; unas `escalas` son un juego de cuatro. */
+export type ArmaDeAsedio = 'escalas' | 'ariete' | 'torre';
+export type ArmasDeAsedio = Record<ArmaDeAsedio, number>;
+
 export interface CercoDeMapa {
   id: string;
   asentamientoId: string;
@@ -1038,6 +1042,9 @@ export interface CercoDeMapa {
     trigoPorMinuto: number;
     sinViveresDesde?: number;
     guarnicionIds: string[];
+    /** Las ya armadas, y la que se está armando. */
+    armas: ArmasDeAsedio;
+    armando?: { arma: ArmaDeAsedio; listaEn: number };
     /** Lo que daría cada final, mientras se elige. */
     finales?: { oro: number; sinVasallaje?: string; tributoMaximo: Record<string, number> };
   };

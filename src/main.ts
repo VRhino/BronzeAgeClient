@@ -162,7 +162,7 @@ import type { AccionDeGuia } from './ui/capitulos';
 import { abrirCartas } from './ui/eligeCasa';
 import { calleAlFundar, dondeSeFunda, sitioDeFundacion } from './ui/sitioDeFundacion';
 import { cablearFundar, calleElegida, capasDeFundar, fundasTu, htmlFundar, type SueloDeFundar } from './ui/ventanaFundar';
-import { PARTES_DE_CERCADA, cablearCerco, htmlAlmacenDeCerco, htmlAsalto, htmlCerco, htmlCercada, htmlGente, htmlPlantar, htmlTablonDeCerco, levantar, partesDelCampamento } from './ui/cerco';
+import { PARTES_DE_CERCADA, cablearCerco, htmlAlmacenDeCerco, htmlArmas, htmlAsalto, htmlCerco, htmlCercada, htmlGente, htmlPlantar, htmlTablonDeCerco, levantar, partesDelCampamento } from './ui/cerco';
 import { pintarFinal, reiniciarFinal } from './ui/cercoFinal';
 import { alPieDe, htmlAbandono, htmlBarraCerco, htmlBlasonCerco, htmlCercosDeCiudad, htmlCintaDeCerco, htmlHambreEnElCerco, htmlRepisaCerco, laCercais } from './ui/cercoMundo';
 import { arrasadaAun, asaltoDe, cercable, cercoActual, cercosDe, ciudadDe, reglasCerco, type ReglasCerco } from './ui/cercoReglas';
@@ -1545,7 +1545,7 @@ const contextoTablonDeCerco = (cuerpo: HTMLElement, proyeccion: ProyeccionJugado
 /** Las ventanas de un cerco: plantarlo y, dentro del campamento, las suyas. */
 function pintarPanelDeCerco(panel: HTMLElement, p: ProyeccionJugador): void {
   const r = reglasCerco(renderPanelRiel), c = cercoActual(p), a = p.asentamientosAvistados.find((x) => x.id === plazaACercar);
-  const html = !r ? '' : panelMapaAbierto === 'cercar' ? (a ? htmlPlantar(p, a, r) : '') : !c ? '' : panelMapaAbierto === 'gente' ? htmlGente(p, c) : panelMapaAbierto === 'almacen' ? htmlAlmacenDeCerco(p, c, r) : panelMapaAbierto === 'asalto' ? htmlAsalto(p, c, r) : panelMapaAbierto === 'tablon' ? htmlTablonDeCerco(p, c) : htmlCerco(p, c, r);
+  const html = !r ? '' : panelMapaAbierto === 'cercar' ? (a ? htmlPlantar(p, a, r) : '') : !c ? '' : panelMapaAbierto === 'gente' ? htmlGente(p, c) : panelMapaAbierto === 'almacen' ? htmlAlmacenDeCerco(p, c, r) : panelMapaAbierto === 'armas' ? htmlArmas(p, c, r) : panelMapaAbierto === 'asalto' ? htmlAsalto(p, c, r) : panelMapaAbierto === 'tablon' ? htmlTablonDeCerco(p, c) : htmlCerco(p, c, r);
   const tablon = c && panelMapaAbierto === 'tablon' ? tablonDeCerco(c) : undefined;
   pintar(panel, html, () => { cablearCerco(panel, p, ejecutarYRefrescar); if (tablon) { const x = contextoTablonDeCerco(panel, p); cablearPapeles(x); cablearTablon(x, tablon); } }, `${panelMapaAbierto ?? ''}${tablon ? ambitoDeTablon() : ''}`);
 }

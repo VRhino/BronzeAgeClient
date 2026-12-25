@@ -3,10 +3,10 @@ import { bloqueDeDatos, capacidadDeViveres, instanteDeMundo, type ProyeccionJuga
 import { ciudadDeNivel, dibujo } from '../dibujos/dibujos';
 import { relacionCon } from '../mundo/relacion';
 import { RECURSO_NOMBRE, faccionColor } from '../paletas';
-import type { Asentamiento, AsentamientoAvistado, Brecha, CercoDeMapa } from '../tiposDominio';
+import type { ArmaDeAsedio, ArmasDeAsedio, Asentamiento, AsentamientoAvistado, Brecha, CercoDeMapa } from '../tiposDominio';
 import {
-  arrasadaAun, asaltoDe, cabenEnElAsalto, cercoActual, cercosDe, ciudadDe, colaDe, columnasDentro, costeDeCerco, cuando, cuandoCorto, cuandoToca, diaCorto, diaDe, diasHasta, horasDeHoy, loQueLleva, mandaEn,
-  minutosAlPlantar, minutosDeComida, primerAsalto, quedan, reconquistaHasta, reglasCerco, requisitosDeCerco, siguienteBrecha, textoDeComida, topeDelAlmacen, type Ciudad, type ReglasCerco,
+  ARMAS, arrasadaAun, asaltoDe, cabenEnElAsalto, cercoActual, cercosDe, ciudadDe, colaDe, columnasDentro, costeDeCerco, cuando, cuandoCorto, cuandoToca, diaCorto, diaDe, diasHasta, horasDeHoy, impideArmar, loQueLleva, mandaEn,
+  minutosAlPlantar, minutosDeComida, primerAsalto, quedan, reconquistaHasta, reglasCerco, requisitosDeCerco, salenLasArmas, sirvenLasArmas, siguienteBrecha, textoDeArmas, textoDeComida, topeDelAlmacen, unArma, type Ciudad, type ReglasCerco,
 } from './cercoReglas';
 import { htmlGana, htmlVentaja, reabrirFinal } from './cercoFinal';
 import { htmlMuralla } from './cercoMuralla';
@@ -184,6 +184,42 @@ export function htmlAlmacenDeCerco(p: ProyeccionJugador, c: CercoDeMapa, r: Regl
     ${nota(dibujo('brecha'), `Una brecha cuesta ${r.brechaMadera} de madera`, hay('madera') < r.brechaMadera ? 'Aquí no hay bastante.' : `Aquí hay para ${Math.floor(hay('madera') / r.brechaMadera)}.`)}</div>${pie('error-cerco')}`;
 }
 
+const ARMA: Record<ArmaDeAsedio, [nombre: string, que: string]> = {
+  escalas: ['Juego de escalas', 'Cuatro escalas para subir al muro. No sirven contra una empalizada.'],
+  ariete: ['Ariete', 'Rompe las puertas. Vale también contra una empalizada.'],
+  torre: ['Torre de asedio', 'Se arrima al muro y tu tropa pasa a lo alto. No sirve contra una empalizada.'],
+};
+
+/** Las armadas y, si hay tope, los sitios que quedan; la que se está armando, a medias. */
+function htmlPiezas(arma: ArmaDeAsedio, hay: number, armando: boolean, tope?: number): string {
+  if (tope === undefined) return `<div class="cerco-piezas"><i class="${hay ? 'ya' : armando ? 'es' : ''}">${dibujo(arma)}</i><b>× ${miles(hay)}</b></div>`;
+  return `<div class="cerco-piezas" role="img" aria-label="${hay} de ${tope}">${Array.from({ length: tope }, (_, i) => `<i class="${i < hay ? 'ya' : armando && i === hay ? 'es' : ''}">${dibujo(arma)}</i>`).join('')}</div>`;
+}
+
+/** Lo que va al asalto tal como está, o cuándo estará la que se arma. */
+function avisoDeArmas(p: ProyeccionJugador, c: CercoDeMapa, r: ReglasCerco): Aviso {
+  const { armas, armando } = c.campamento!, salen = salenLasArmas(p, c, r), listas = textoDeArmas(armas);
+  if (asaltoDe(p, c)) return ['Fuera', 'r', 'Las armas ya han salido', 'Aquí quedan las que se armen para otro día.'];
+  if (armando) {
+    const llega = armando.listaEn <= salen;
+    return [textoEnTiempoReal(armando.listaEn - p.instante), llega ? 'a' : 'r', `Se arma ${unArma(armando.arma)}`, `${llega ? `Estará ${cuando(armando.listaEn)}` : 'No llega a tiempo para el próximo asalto'}.${listas ? ` Listo: ${listas}.` : ''}`];
+  }
+  return listas ? ['Listo', 'v', `Al asalto: ${listas}`, `Salen ${cuando(salen)}. Lo que no esté armado, no va.`] : ['Nada', 'r', 'No hay ninguna armada', `Para el asalto, tienen que estar listas ${cuando(salen)}.`];
+}
+
+export function htmlArmas(p: ProyeccionJugador, c: CercoDeMapa, r: ReglasCerco): string {
+  const { armas, armando, almacen } = c.campamento!, manda = mandaEn(p, c);
+  return `${cabecera('Armas de asedio', 'data-panel-cerrar', 'torre')}${banda}<div class="losa-cuerpo">${htmlAviso(avisoDeArmas(p, c, r))}
+    ${nota(dibujo('r-madera'), `Hay ${miles(Math.floor(almacen['madera'] ?? 0))} de madera`, 'Las armas se hacen aquí, con la del almacén. Al empezar una se gasta su madera.', acto('Traer más', 'data-panel="almacen"'), 'cerco-corta')}
+    ${ARMAS.map((arma) => {
+      const { madera, minutos, tope } = r.armas[arma], impide = manda ? impideArmar(p, c, r, arma) : null, [nombre, que] = ARMA[arma];
+      return `<section class="cerco-arma">${htmlPiezas(arma, armas[arma], armando?.arma === arma, tope)}<div><h3>${nombre}</h3><p>${que}</p><p class="cerco-precio">${recursos([['madera', madera]])}<span>${dibujo('avisos')}${textoEnTiempoReal(minutos * MINUTO)}</span></p></div>
+        ${manda ? `<div class="cerco-armar">${acto('Armar', `data-cerco="armar:${arma}"`, { id: 'martillo', clase: 'fuerte', apagado: impide !== null })}${impide ? `<small>${escapar(impide)}</small>` : ''}</div>` : ''}</section>`;
+    }).join('')}
+    ${manda ? '' : pista('Las mandan armar el Rey, un General o quien plantó el cerco.')}
+    ${cinta('Antes de gastar la madera')}${nota(dibujo('batalla'), 'Se gastan en el asalto', 'Las que van no vuelven, se usen o no.')}${nota(dibujo('general'), 'Una salida os rompe una', 'Si salen a por el campamento y ganan, perdéis la que se esté armando o la más cara.')}</div>${pie('error-cerco')}`;
+}
+
 export function htmlGente(p: ProyeccionJugador, c: CercoDeMapa): string {
   const columnas = columnasDentro(p, c), dentro = columnas.reduce((t, x) => t + x.participantes.length, 0), caben = cabenEnElAsalto(), mia = miColumna(p);
   const guardia = p.heroe.escuadrones.filter((s) => s.contenedor.tipo === 'cerco' && s.contenedor.cercoId === c.id), llevas = p.heroe.escuadrones.filter((s) => s.contenedor.tipo === 'ejercito' && s.contenedor.ejercitoId === mia?.id && s.cantidad > 0);
@@ -213,11 +249,13 @@ export function htmlAsalto(p: ProyeccionJugador, c: CercoDeMapa, r: ReglasCerco,
   const convoca = b.estado === 'convocando', falta = b.convocatoriaHasta ? segundosParaEntrar(b.convocatoriaHasta, instanteDeMundo() ?? p.instante) : 0, rival = nombreDe(p, defiendes ? c.atacanteId : c.defensoraId), dura = ciudad.muralla === false ? r.duracionSinMurallaMinutos : r.duracionConMurallaMinutos;
   const bando = (lado: 'atacante' | 'defensor'): string => { const x = b.bandos[lado], caben = x.capacidadMaxima || cabenEnElAsalto(); return `<div class="cerco-huecos ${lado === tuyo ? '' : 'en'}">${Array.from({ length: Math.max(caben, x.heroes) }, (_, i) => `<i${i < x.heroes ? ' class="ll"' : ''}>${i < x.heroes ? dibujo('casco', faccionColor(lado === 'atacante' ? c.atacanteId : c.defensoraId, p.facciones)) : ''}</i>`).join('')}</div>${pista(`<b>${x.heroes} de ${caben}</b> ${lado === 'defensor' ? 'héroes, y la guarnición de la ciudad' : 'héroes'}.`)}`; };
   const fase = b.contexto['fase'] === 'interior' ? 2 : b.contexto['fase'] === 'murallas' ? 1 : 0;
+  const armas = textoDeArmas((b.contexto['armas'] ?? {}) as ArmasDeAsedio);
   const etapa = (n: number, d: string, nombre: string): string => `<div class="${n < fase ? 'ya' : n === fase ? 'es' : ''}">${dibujo(d)}<b>${nombre}</b><small>${n < fase ? 'Ayer, ganada' : n === fase ? 'Ahora' : 'Mañana, si ganáis'}</small></div>`;
   return `${cabecera(`El asalto a ${ciudad.nombre}`, cerrar, 'ariete')}${banda}<div class="losa-cuerpo">
     ${htmlAviso(convoca ? [reloj(falta), 'r', defiendes ? `${rival} os ataca enseguida` : 'El asalto empieza enseguida', 'También podrás unirte con la batalla empezada, mientras quede sitio.'] : ['Se lucha', 'r', 'La batalla ha empezado', b.ladoPropio ? 'Ya estás dentro.' : lleno ? 'Vuestro bando está lleno.' : 'Aún puedes entrar: queda sitio.'])}
     ${fase ? `${cinta('Dos días, por ser de nivel 5')}<div class="cerco-fases">${etapa(1, 'e-muralla', 'La muralla')}<i></i>${etapa(2, 'trono', 'El interior')}</div>` : ''}
     ${cinta(defiendes ? 'Defendéis' : 'Vosotros')}${bando(tuyo)}${cinta(nombreDeFaccion(p, defiendes ? c.atacanteId : c.defensoraId))}${bando(suyo)}
+    ${armas ? nota(dibujo('torre'), defiendes ? 'Traen armas de asedio' : 'Lleváis armas de asedio', `${armas}.`) : ''}
     ${nota(dibujo('porton'), convoca ? `Al empezar se cierra ${defiendes ? 'la ciudad' : 'el campamento'}` : `Ya no se entra en ${defiendes ? 'la ciudad' : 'el campamento'}`, `Se unen los que ${convoca ? 'estén' : 'ya estén'} dentro.`)}
     ${cinta('La muralla')}${htmlMuro(p, ciudad, c.defensoraId, r, null)}
     <div class="cerco-datos">${datos(dato(`${dura} min`, defiendes ? 'para aguantar' : 'para tomarla'), dato(defiendes ? 'Ganáis' : `Gana ${rival}`, 'si se acaba el tiempo'))}</div></div>
@@ -302,6 +340,7 @@ export function cablearCerco(raiz: HTMLElement, p: ProyeccionJugador, ejecutar: 
     plantar: (id) => plantar(p, id, ejecutar),
     dejar: (recurso, cantidad) => ejecutar('depositarEnCerco', { ejercitoId, cercoId, recurso, cantidad: Number(cantidad) }),
     ampliar: () => ejecutar('ampliarAlmacenDeCerco', { heroeId, cercoId }),
+    armar: (arma) => ejecutar('armarEnCerco', { heroeId, cercoId, arma }),
     viveres: () => ejecutar('repostar', { heroeId, lugarId: cercoId }),
     guardar: (id) => ejecutar('guarnecerCerco', { heroeId, cercoId, escuadronIds: [id] }),
     sacar: (id) => ejecutar('retirarDeCerco', { heroeId, cercoId, escuadronIds: [id] }),
@@ -323,5 +362,5 @@ export function cablearCerco(raiz: HTMLElement, p: ProyeccionJugador, ejecutar: 
 
 /** Las ventanas del campamento en el que estás: id, nombre y dibujo. */
 export const partesDelCampamento = (p: ProyeccionJugador, c: CercoDeMapa): [PanelDeCerco, string, string][] => [
-  ['cerco', 'El cerco', 'cerco'], ...(asaltoDe(p, c) ? [['asalto', 'El asalto', 'ariete'] as [PanelDeCerco, string, string]] : []), ['gente', 'Quién está', 'compania'], ...(c.campamento ? [['almacen', 'Almacén', 'alijo'], ['tablon', 'Tablón', 'tribuna']] as [PanelDeCerco, string, string][] : []),
+  ['cerco', 'El cerco', 'cerco'], ...(asaltoDe(p, c) ? [['asalto', 'El asalto', 'ariete'] as [PanelDeCerco, string, string]] : []), ['gente', 'Quién está', 'compania'], ...(c.campamento ? [['almacen', 'Almacén', 'alijo'], ...(sirvenLasArmas(p, c) ? [['armas', 'Armas', 'torre']] : []), ['tablon', 'Tablón', 'tribuna']] as [PanelDeCerco, string, string][] : []),
 ];

@@ -14,7 +14,7 @@ import { textoDeEspera, vueltaABase } from './volverABase';
 
 export type PanelMundo = 'columna' | 'ejercito' | 'fundar' | 'vista' | 'cercar' | PanelDeCerco;
 /** Las ventanas de dentro de un campamento de cerco. */
-export type PanelDeCerco = 'cerco' | 'asalto' | 'gente' | 'almacen' | 'tablon';
+export type PanelDeCerco = 'cerco' | 'asalto' | 'gente' | 'almacen' | 'armas' | 'tablon';
 
 export const esLider = (p: ProyeccionJugador, c: Ejercito): boolean => !c.liderId || c.liderId === p.heroeId;
 
