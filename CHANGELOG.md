@@ -3,6 +3,19 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.135] — 2026-12-25 · Armas de asedio en el campamento
+
+Novedades:
+- En el campamento de vuestro cerco hay una ventana nueva, «Armas»: allí se arman juegos de escalas, arietes y torres de asedio con la madera que hayáis llevado.
+- Las mandan armar el Rey, un General o quien plantó el cerco. Hace falta Carpintería militar para las escalas y el ariete, y Trabajos de asedio para la torre.
+- Se hace una cada vez. Caben dos arietes y cuatro torres; escalas, las que queráis.
+- Al asalto van las que estén listas diez minutos antes, y se gastan. La ventana dice si la que se está armando llega a tiempo.
+- Cuidado con las salidas: si los defensores ganan una, perdéis un arma.
+
+- Pide el motor con contrato 0.89.0 (`armar_en_cerco`, `CampamentoDeCerco.armas` y `armando`, `ContextoAsedio.armas`), con partida nueva.
+- `htmlArmas` (`ui/cerco.ts`) y sus cuentas en `ui/cercoReglas.ts` (`impideArmar`, `salenLasArmas`, `sirvenLasArmas`); costes, tiempos y topes, del bloque `CERCO` del motor. La ventana del asalto dice qué armas llevan los atacantes. Avisos de `cerco.arma_lista` y de la que se pierde en una salida, y textos de los cuatro rechazos nuevos.
+- Dibujos `escalas` y `torre`.
+
 ## [0.271.132] — 2026-12-25 · La calle mayor la eliges tú
 
 Novedades:

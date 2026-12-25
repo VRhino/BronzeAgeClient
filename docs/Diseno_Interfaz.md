@@ -285,8 +285,10 @@ remata cabeceras y paneles con la moldura clásica. `opacity: .5` para que sea s
 - **El cerco** (`src/estilos/cerco.css`; maqueta aprobada por Víctor, 2026-12-23). Las cuentas (turno, próxima brecha, comida) van en `ui/cercoReglas.ts`; el motor decide:
   - **Cercar** (`htmlPlantar`, `ui/cerco.ts`): desde la carta de una ciudad o la repisa, solo si mandas y estás a su pie. Lo que falta se dice en el pie, junto al botón apagado. Si la ciudad era vuestra
     hace menos de siete días lleva «Vuestra ventaja» y el precio de antes tachado; si está arrasada, dice desde cuándo se la puede asaltar;
-  - **dentro del campamento** (`ui/cercoMundo.ts`): el mundo, con el blasón y la barra del cerco (comida, madera, héroes, brechas), su repisa (El cerco, El asalto, Quién está, Almacén, Tablón, Levantarlo) y la puerta
-    de salir. Se abre «El cerco» al entrar y «El asalto» cuando empieza. Quien no manda no ve «Levantarlo» ni «Ampliar»;
+  - **dentro del campamento** (`ui/cercoMundo.ts`): el mundo, con el blasón y la barra del cerco (comida, madera, héroes, brechas), su repisa (El cerco, El asalto, Quién está, Almacén, Armas, Tablón, Levantarlo) y la puerta
+    de salir. Se abre «El cerco» al entrar y «El asalto» cuando empieza. Quien no manda no ve «Levantarlo», «Ampliar» ni «Armar»;
+  - **Armas** (`htmlArmas`): escalas, ariete y torre, con un hueco por cada una que cabe (la que se arma, a medias), su madera, lo que tarda y, bajo el botón apagado, qué falta. Arriba, lo que irá al asalto y si la que se arma
+    llega a tiempo. Sin muralla que asaltar, el botón de la repisa no sale. Qué muralla tiene la ciudad no se sabe desde fuera: que escalas y torre no valen contra una empalizada va en su texto, y lo comprueba el motor;
   - **te cercan**: cinta roja en la plaza y ventana «El cerco», la primera de la repisa, con el color del atacante (`.pz-cercada`; El cerco, La muralla, La hora, Tablón);
   - **el tablón del cerco** (`ui/cercoTablon.ts` y `ui/cercoTareas.ts`, en `src/estilos/tablon.css`; maqueta aprobada por Víctor, 2026-12-24): lo que suma en el momento, en casillas que llevan a donde se hace; lo que pide
     el mando, en el corcho de siempre (sin paga: «Pedir ayuda»); y quién ayuda más, con podio desde tres. Los tres primeros salen también en el final del cerco. En la ciudad cercada, sin encargos y una lista por cerco;
