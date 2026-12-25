@@ -3,6 +3,15 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.140] — 2026-12-25 · Los que asaltan caravanas, completos
+
+Novedades:
+- Los bandidos que asaltan tu caravana también llevan las tropas completas: veinticinco en el nivel I, cincuenta en el II y setenta y cinco en el III.
+- Con dos héroes defendiéndola se les para bien. Si vas solo, en el nivel I basta una milicia; en el II, lleva dos y honderos; desde el III, lanceros de mimbre y arqueros.
+
+- Mismo motor y sin partida nueva. `PLANTILLA_BANDIDOS` (`servidor-batalla/batalla.ts`) solo dice qué tropas van; cuántos son sale de `unidadesPorDefecto`.
+- Las batallas de caravana sin ningún jugador se siguen resolviendo con el poder del motor por nivel.
+
 ## [0.271.139] — 2026-12-25 · Las tropas de los bandidos, completas
 
 Novedades:

@@ -141,12 +141,11 @@ export function carrosDelTicket(t: BattleTicket): { id: string; lado: Lado }[] {
 }
 
 const TROPA_BANDIDOS = 'milicia_lanceros';
-/** Los bloques de bandidos de cada nivel, [tropa, hombres]: de 1 a 3, milicia de 10, 15 y 20 hombres (§3.8, decisión 11); el 4 y el 5, los del
- * anexo B.8 del diseño del motor. */
-const PLANTILLA_BANDIDOS: Record<number, [string, number][]> = {
-  1: [[TROPA_BANDIDOS, 10]], 2: [[TROPA_BANDIDOS, 15], [TROPA_BANDIDOS, 15]], 3: [[TROPA_BANDIDOS, 20], [TROPA_BANDIDOS, 20], [TROPA_BANDIDOS, 20]],
-  4: [['lanceros_mimbre', 25], ['lanceros_mimbre', 25], ['honderos', 18]],
-  5: [['espadachines_bronce', 18], ['espadachines_bronce', 18], ['lanceros_mimbre', 25], ['honderos', 10]],
+/** Las tropas de los bandidos que saquean una caravana, por nivel; cada una, una escuadra completa (Víctor, 2026-12-25). */
+const PLANTILLA_BANDIDOS: Record<number, string[]> = {
+  1: [TROPA_BANDIDOS], 2: [TROPA_BANDIDOS, TROPA_BANDIDOS], 3: [TROPA_BANDIDOS, TROPA_BANDIDOS, TROPA_BANDIDOS],
+  4: ['lanceros_mimbre', 'lanceros_mimbre', 'honderos'],
+  5: ['espadachines_bronce', 'espadachines_bronce', 'lanceros_mimbre', 'honderos'],
 };
 /** La bandera (u hoguera) `n` de la escena. */
 const banderaDe = (E: CampamentoDeBandidos['escena'], n: number) => (E.hogueras ? `hoguera-${n + 1}` : `defensor-${E.banderas![n]![0]}`);
@@ -256,8 +255,8 @@ export function crearBatalla(t: BattleTicket, datos: DatosDeBatalla, spawns: Spa
   // en un campamento de bandidos con escena, su plano (`bandidos.ts`): sin pueblo, con sus grupos, su suministro, su bandera y sus carros
   const trazado = trazadoDelTicket(t, spawns), merodeadores = trazado?.bandidos, pueblo = merodeadores ? null : trazado;
   const bandidos = bandidosDeLaBatalla(t);
-  (merodeadores ? [] : PLANTILLA_BANDIDOS[bandidos?.nivel ?? 0] ?? []).forEach(([id, n], i) => {
-    const lado = bandidos!.lado, tropa = datos.tropas.find((q) => q.id === id)!;
+  (merodeadores ? [] : PLANTILLA_BANDIDOS[bandidos?.nivel ?? 0] ?? []).forEach((id, i) => {
+    const lado = bandidos!.lado, tropa = datos.tropas.find((q) => q.id === id)!, n = tropa.unidadesPorDefecto;
     porLado[lado].push({
       id: `bandidos-${i + 1}`, squadId: null, lado, nombre: 'Bandidos', mando: { ia: lado }, tropa, nivel: 1, x: 0, y: 0, rumbo: 0,
       columnas: columnasPara(tropa.id, 'linea', n), formacion: 'linea', permitidas: SIN_TECNOLOGIA, soldados: n, iniciales: n, herida: 0, moral: 100, moralInicial: 100,

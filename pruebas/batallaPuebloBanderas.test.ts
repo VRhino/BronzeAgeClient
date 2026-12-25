@@ -132,13 +132,15 @@ describe('los rebeldes', () => {
 });
 
 describe('los bandidos de un saqueo de caravana', () => {
-  test('cada nivel, con su plantilla de tropas y hombres (los campamentos, con sus escenas: batallaBandidos.test.ts)', () => {
+  test('cada nivel, con sus tropas y en escuadras completas (los campamentos, con sus escenas: batallaBandidos.test.ts)', () => {
     const plantilla = (nivel: number) => {
       const t = ticketDe('saqueo-caravana');
       (t.contextoEstrategico!.tipo.value as { nivel: number }).nivel = nivel;
       return crearBatalla(t, datos, SPAWNS, 600).bloques.filter((x) => x.nombre === 'Bandidos').map((x) => [x.tropa.id, x.soldados]);
     };
-    expect(plantilla(4)).toEqual([['lanceros_mimbre', 25], ['lanceros_mimbre', 25], ['honderos', 18]]);
-    expect(plantilla(5)).toEqual([['espadachines_bronce', 18], ['espadachines_bronce', 18], ['lanceros_mimbre', 25], ['honderos', 10]]);
+    const milicia = ['milicia_lanceros', 25];
+    expect([1, 2, 3].map(plantilla)).toEqual([[milicia], [milicia, milicia], [milicia, milicia, milicia]]);
+    expect(plantilla(4)).toEqual([['lanceros_mimbre', 25], ['lanceros_mimbre', 25], ['honderos', 20]]);
+    expect(plantilla(5)).toEqual([['espadachines_bronce', 18], ['espadachines_bronce', 18], ['lanceros_mimbre', 25], ['honderos', 20]]);
   });
 });
