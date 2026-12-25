@@ -3,6 +3,15 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.156] — 2026-12-25 · Los arqueros entran con los suyos
+
+Novedades:
+- Rota la puerta, los arqueros que manda la máquina al asalto entran detrás de su infantería, en vez de quedarse fuera mirando al muro.
+- Las escalas ya no se apoyan en las torres que flanquean una puerta: no llegaban arriba.
+- En el asalto de la máquina, la misma escuadra guarda siempre su campamento: antes dos se iban turnando a medio camino.
+
+`Plaza.flancos` lleva las torres de puerta montadas en el muro y `sitioDeEscala` las mira como a las demás. En `ia.ts`, `cubrir` deja paso a `tirador` con una puerta abierta, y `tirador`, en un asalto, sigue a la infantería que entra; `enSuBase` fija quién guarda cada bandera propia antes de mandar al resto al hueco.
+
 ## [0.271.155] — 2026-12-25 · Repaso del asalto a la muralla
 
 Novedades:

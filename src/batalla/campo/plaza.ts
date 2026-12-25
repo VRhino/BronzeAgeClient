@@ -25,7 +25,7 @@ const k = CIUDAD3D.metrosPorUl, CELDA = 3 * k;
 /** Las medidas de la plaza en la batalla (m), por ajustar jugando (Víctor, 2026-12-24). `estacas`: la vida de una celda de empalizada en
  * hombres × s (una escuadra de 40 la tumba en un minuto). `adarve`: el paso de lo alto, el grueso del muro de la visita (12,6 m). `fueraDeTiro`: a cuánto de la puerta principal nace el atacante. */
 export const PLAZA = {
-  adarve: GRUESO * k, empalizada: 3, torre: 10, torreon: 16.65, pilar: 3, estacas: 40 * 60,
+  adarve: GRUESO * k, empalizada: 3, torre: 10, flanco: 2.6 * k, torreon: 16.65, pilar: 3, estacas: 40 * 60,
   subida: { largo: 20, ancho: 6, tope: 6, cada: 80 }, escalera: 3, fueraDeTiro: 170, dentro: 40,
   /** En el interior (la segunda fase del nivel 5): lo que hay como poco del despliegue del atacante, ya dentro, a las banderas A y B y al del defensor (m). */
   calle: 170,
@@ -90,6 +90,8 @@ export interface Plaza {
   torreones: Caja[];
   pilares: Caja[];
   torres: Caja[];
+  /** Las que flanquean cada puerta, montadas en el muro (`montarMurallas`): no tapan el paso, pero en ellas no se apoya una escala. */
+  flancos: Caja[];
   subidas: Caja[];
   /** La subida al torreón de cada puerta de piedra: la boca de dentro del paso, a todo su ancho (adonde la calle siempre llega; más estrecha, quien
    * no la pisaba se quedaba abajo). En la visita, un vano a cada lado (`murallas.ts`). */
@@ -302,6 +304,8 @@ function hacerPlano(m: Extract<BattleTicket['mapa'], { case: 'mapaAsentamiento' 
   // las torres, pegadas a la cara de fuera
   const torres: Caja[] = pisable ? celdas.filter((q) => q.clase === 'torre' && !q.brecha).map((q) => ({ ...sum(q, q.n, W / 2 + PLAZA.torre / 2), ancho: PLAZA.torre, fondo: PLAZA.torre, giro: Math.atan2(-q.n.x, q.n.y) })) : [];
 
+  const flancos: Caja[] = pisable ? celdas.flatMap((q, i) => (q.clase === 'muro' && !q.brecha && vecinas[i]!.some((j) => celdas[j]!.clase === 'puerta' && !celdas[j]!.brecha) ? [{ x: q.x, y: q.y, ancho: PLAZA.flanco, fondo: PLAZA.flanco, giro: Math.atan2(-q.n.x, q.n.y) }] : [])) : [];
+
   // las subidas: por dentro, pegadas a la cara de dentro de una celda recta (con sus dos vecinas en línea), donde no pisen casa ni puerta
   const tapa = [...casas, ...pilares, ...torreones.map((t) => ({ ...t, fondo: t.fondo + 30 }))];
   const sinNada = (c: Caja, margen: number) => {
@@ -415,7 +419,7 @@ function hacerPlano(m: Extract<BattleTicket['mapa'], { case: 'mapaAsentamiento' 
   const alcanza = (q: P): boolean => !llegan || llegan.has(celdas.reduce((m, c, i) => (lejos(c, q) < lejos(celdas[m]!, q) ? i : m), 0));
   const deTorre = asedio.filter(alcanza).sort((x, y) => lejos(x, atacante) - lejos(y, atacante));
   const plano: Plaza = {
-    id: m.settlementId, nivel, fase, levantamiento: ctx.levantamiento, puertaAbierta: ctx.puertaAbierta, armas: ctx.armas, edificios, casas, celdas, lienzos, muros, estacas, torreones, pilares, torres, subidas, subidasPosibles, escaleras,
+    id: m.settlementId, nivel, fase, levantamiento: ctx.levantamiento, puertaAbierta: ctx.puertaAbierta, armas: ctx.armas, edificios, casas, celdas, lienzos, muros, estacas, torreones, pilares, torres, flancos, subidas, subidasPosibles, escaleras,
     calles: tz ? [...tz.calles, ...tz.caminos].map((r) => ({ x: (r.x + r.ancho / 2) * k, y: (r.y + r.alto / 2) * k, ancho: r.ancho * k, fondo: r.alto * k, giro: 0 })) : [],
     tope: PLAZA.subida.tope, puertas, asedio: deTorre.slice(0, 4), masAsedio: deTorre.slice(4), arriba: (ALTO_DE_ADARVE[nivel] ?? 0) * k,
     banderas: { base, a, b, atacante, ...(tesoro && { tesoro: abierto({ x: tesoro.u * k, y: tesoro.v * k }, 40, true, [base, a, b], 25) }) },
@@ -541,7 +545,7 @@ export function plazaEnCampo(t: BattleTicket, spawns: Spawns): (Plaza & { centro
   const mapa = <T extends Record<string, P | undefined>>(o: T): T => Object.fromEntries(Object.entries(o).map(([q, v]) => [q, v && en(v)])) as T;
   const plaza = {
     ...p, centro, giro,
-    casas: p.casas.map(caja), lienzos: p.lienzos.map(caja), muros: p.muros.map(caja), torreones: p.torreones.map(caja), pilares: p.pilares.map(caja), torres: p.torres.map(caja), subidas: p.subidas.map(caja), subidasPosibles: p.subidasPosibles.map(caja), calles: p.calles.map(caja), escaleras: p.escaleras.map(caja),
+    casas: p.casas.map(caja), lienzos: p.lienzos.map(caja), muros: p.muros.map(caja), torreones: p.torreones.map(caja), pilares: p.pilares.map(caja), torres: p.torres.map(caja), flancos: p.flancos.map(caja), subidas: p.subidas.map(caja), subidasPosibles: p.subidasPosibles.map(caja), calles: p.calles.map(caja), escaleras: p.escaleras.map(caja),
     estacas: p.estacas.map((e) => ({ celda: e.celda, cajas: e.cajas.map(caja) })),
     celdas: p.celdas.map((q) => ({ ...q, ...en(q), n: vec(q.n) })),
     puertas: p.puertas.map((q) => ({ ...q, a: en(q.a), b: en(q.b), centro: en(q.centro), n: vec(q.n) })),
