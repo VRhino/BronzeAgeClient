@@ -1,8 +1,10 @@
 // Las zonas de influencia de una misma Facción se pintan FUSIONADAS (Víctor, 2026-11-01): una sola frontera por fuera y, donde chocan o se
-// solapan dos plazas suyas, solo una línea tenue que separa las provincias del mismo reino. El servidor manda la silueta de cada plaza
-// (recortada contra sus vecinas) y aquí se parte cada contorno en tramos: EXTERIOR (lejos de toda zona hermana: la frontera), INTERIOR
+// solapan dos plazas suyas, solo una línea tenue que separa las provincias del mismo reino. El servidor manda la tierra de cada plaza
+// y aquí se parte cada contorno en tramos: EXTERIOR (lejos de toda zona hermana: la frontera), INTERIOR
 // (sobre el borde de una hermana: la separación entre provincias, que se da una sola vez aunque la traigan los dos contornos) y lo que cae
 // DENTRO de una hermana, que no se pinta. Lo usan el mundo 3D (`mundo3d/estado.ts`) y el modo mapa (`render.ts`).
+
+import type { ProyeccionJugador } from '../apiCliente';
 
 type Punto = { x: number; y: number };
 
@@ -17,29 +19,64 @@ const TOLERANCIA = 0.35;
 const PASO = 0.5;
 
 interface Caja { x0: number; y0: number; x1: number; y1: number }
-const cajaDe = (contornos: Contornos): Caja => {
+export const cajaDe = (contornos: Contornos): Caja => {
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
   for (const c of contornos) for (const p of c) { x0 = Math.min(x0, p.x); y0 = Math.min(y0, p.y); x1 = Math.max(x1, p.x); y1 = Math.max(y1, p.y); }
   return { x0, y0, x1, y1 };
 };
 const tocan = (a: Caja, b: Caja): boolean => a.x0 <= b.x1 + TOLERANCIA && b.x0 <= a.x1 + TOLERANCIA && a.y0 <= b.y1 + TOLERANCIA && b.y0 <= a.y1 + TOLERANCIA;
 
-/** ¿Está `p` dentro de la zona? (par-impar: un punto de un hueco queda fuera). */
-export function dentro(contornos: Contornos, p: Punto): boolean {
-  let si = false;
-  for (const c of contornos) for (let i = 0, j = c.length - 1; i < c.length; j = i++) {
-    const a = c[i]!, b = c[j]!;
-    if ((a.y > p.y) !== (b.y > p.y) && p.x < ((b.x - a.x) * (p.y - a.y)) / (b.y - a.y) + a.x) si = !si;
+/** Las zonas de influencia que se conocen: la de lo que se ve y, de lo que se recuerda, la de entonces. Una plaza sin Facción es de la suya propia. */
+export function zonasConocidas(p: Pick<ProyeccionJugador, 'asentamientosAvistados' | 'asentamientosConocidos'>): ZonaDeFaccion[] {
+  return [...(p.asentamientosAvistados ?? []), ...(p.asentamientosConocidos ?? []).map((c) => ({ ...c, id: c.asentamientoId }))]
+    .filter((a) => a.zona?.length).map((a) => ({ faccionId: a.faccionId || `sin-${a.id}`, contornos: a.zona! }));
+}
+
+/** ¿Está el punto dentro de la zona? (par-impar: un punto de un hueco queda fuera). Para muchos puntos: los de una misma fila seguidos salen baratos. */
+export function dentroDe(contornos: Contornos): (p: Punto) => boolean {
+  let fila = NaN, cortes: number[] = [];
+  return ({ x, y }) => {
+    if (y !== fila) {
+      fila = y;
+      cortes = [];
+      for (const c of contornos) for (let i = 0, j = c.length - 1; i < c.length; j = i++) {
+        const a = c[i]!, b = c[j]!;
+        if ((a.y > y) !== (b.y > y)) cortes.push(((b.x - a.x) * (y - a.y)) / (b.y - a.y) + a.x);
+      }
+    }
+    let si = false;
+    for (const q of cortes) if (x < q) si = !si;
+    return si;
+  };
+}
+export const dentro = (contornos: Contornos, p: Punto): boolean => dentroDe(contornos)(p);
+/** Los puntos del borde de lo que está en las dos tierras. */
+export const bordeComun = (a: Contornos, b: Contornos): Punto[] => [...a.flat().filter(dentroDe(b)), ...b.flat().filter(dentroDe(a))];
+
+/** La superficie con signo: positiva si el interior queda a la izquierda de los contornos. Los huecos van al revés y restan. */
+function superficie(contornos: Contornos): number {
+  let area = 0;
+  for (const c of contornos) for (let i = 0, j = c.length - 1; i < c.length; j = i++) area += c[j]!.x * c[i]!.y - c[i]!.x * c[j]!.y;
+  return area / 2;
+}
+export const areaDe = (contornos: Contornos): number => Math.abs(superficie(contornos));
+
+/** Lo que gana una tierra que pasa de `antes` a `despues`, en u², dónde cae y cuánto le quita a cada una de las `ajenas`. Se mide a puntos de 1 u. */
+export function loQueCambia(antes: Contornos, despues: Contornos, ajenas: readonly ZonaDeFaccion[]): { gana: number; centro: Punto | null; quita: Map<string, number> } {
+  const { x0, y0, x1, y1 } = cajaDe(despues), era = dentroDe(antes), es = dentroDe(despues), suyas = ajenas.map((z) => ({ faccionId: z.faccionId, en: dentroDe(z.contornos) })), quita = new Map<string, number>();
+  let gana = 0, x = 0, y = 0;
+  for (let b = Math.floor(y0) + 0.5; b < y1; b++) for (let a = Math.floor(x0) + 0.5; a < x1; a++) {
+    const p = { x: a, y: b };
+    if (!es(p) || era(p)) continue;
+    gana++; x += a; y += b;
+    const de = suyas.find((z) => z.en(p));
+    if (de) quita.set(de.faccionId, (quita.get(de.faccionId) ?? 0) + 1);
   }
-  return si;
+  return { gana, centro: gana ? { x: x / gana, y: y / gana } : null, quita };
 }
 
 /** 1 si el interior de la zona queda a la izquierda de sus contornos, -1 si a la derecha. */
-export function sentidoDe(contornos: Contornos): 1 | -1 {
-  let area = 0;
-  for (const c of contornos) for (let i = 0, j = c.length - 1; i < c.length; j = i++) area += c[j]!.x * c[i]!.y - c[i]!.x * c[j]!.y;
-  return area >= 0 ? 1 : -1;
-}
+export const sentidoDe = (contornos: Contornos): 1 | -1 => (superficie(contornos) >= 0 ? 1 : -1);
 
 function distanciaAlBorde(contornos: Contornos, p: Punto): number {
   let d = Infinity;

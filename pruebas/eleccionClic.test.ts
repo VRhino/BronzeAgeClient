@@ -19,7 +19,7 @@ const p = {
   caravanasAvistadas: [{ id: 'cav-1', faccionId: 'f-3', escoltada: true, recursos: [] }],
   pueblos: [{ id: 'pu-1', madreId: 'as-4', propio: true, tipo: 'aldeaAgricola', cultivo: 'trigo', posicion: { x: 0, y: 0 } }],
   avanzadas: [{ id: 'av-9', madreId: 'as-9', propia: false, etapa: 2, enRuinas: true, posicion: { x: 0, y: 0 } }],
-  campamentosBandidos: [{ id: 'b-1', nivel: 3, posicion: { x: 0, y: 0 } }],
+  campamentosBandidos: [{ id: 'b-1', nivel: 5, posicion: { x: 0, y: 0 } }, { id: 'bandidos-2', nivel: 2, posicion: { x: 0, y: 0 } }],
   batallas: [{ battleId: 'bt-1', punto: { x: 0, y: 0 }, ladoPropio: 'atacante' }],
 } as unknown as ProyeccionJugador;
 
@@ -34,12 +34,14 @@ describe('qué hay bajo el clic', () => {
     expect(r('caravanaAjena', 'cav-1')).toEqual(['Caravana ajena', 'Hatti, escoltada']);
     expect(r('puebloMapa', 'pu-1')).toEqual(['Aldea de trigo', 'De Pesinunte']);
     expect(r('avanzadaMapa', 'av-9')).toEqual(['Fuerte', 'De Ilión, en ruinas']);
-    expect(r('campamento', 'b-1')).toEqual(['Campamento de bandidos', 'Nivel 3']);
+    expect(r('campamento', 'b-1')).toEqual(['Campamento de bandidos', 'Nivel 5 · Las tres hogueras']);
     expect(r('batalla', 'bt-1')).toEqual(['Batalla', 'Combates en ella']);
   });
 
   test('dos campamentos de bandidos del mismo nivel se distinguen por la distancia a tu héroe', () => {
-    expect(rotuloDe(p, { tipo: 'campamento', id: 'b-1' }, { x: 3, y: 4 }).detalle).toBe('Nivel 3, a 5 de ti');
+    expect(rotuloDe(p, { tipo: 'campamento', id: 'b-1' }, { x: 3, y: 4 }).detalle).toBe('Nivel 5 · Las tres hogueras · a 5 de ti');
+    // con escena, su nombre (`campo/bandidos.ts`)
+    expect(rotuloDe(p, { tipo: 'campamento', id: 'bandidos-2' }, { x: 3, y: 4 }).detalle).toBe('Nivel 2 · La emboscada del bosque · a 5 de ti');
   });
 
   test('la misma cosa encontrada desde dos centros sale una vez, la primera', () => {

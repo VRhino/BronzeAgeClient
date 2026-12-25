@@ -6,6 +6,7 @@ import type { Asentamiento, Escuadron } from '../tiposDominio';
 import { mostrar as mostrarAviso } from './avisos';
 import type { ContextoPlaza } from './ganchos';
 import { miles } from './juegoVisual';
+import type { Mapa } from './mapaDeRutas';
 import { nombreDeTropa } from './ejercitos';
 import { nombreDeHeroe } from './nombres';
 import { cuantos, escapar, heroe, letrero } from './piezas';
@@ -24,7 +25,7 @@ export function motivoDePago(a: Asentamiento, coste: Record<string, number>): st
 
 /** Un coste, cada recurso con su dibujo; en rojo, lo que el almacén no cubre. Sin plaza (`null`), lo que no paga su almacén. */
 export const precio = (a: Asentamiento | null, coste: Record<string, number>, alto = 22): string =>
-  `<span class="vp-precio">${Object.entries(coste).map(([r, n]) => `<span${a && cuantoHay(a, r) < n ? ' class="no"' : ''}${letrero(RECURSO_NOMBRE[r] ?? r, a ? [`Hay ${miles(cuantoHay(a, r))}`] : [])}>${dibujoA(`r-${r}`, alto)}${miles(n)}</span>`).join('')}</span>`;
+  `<span class="vp-precio">${Object.entries(coste).map(([r, n]) => `<span${a && cuantoHay(a, r) < n ? ' class="no"' : ''}${letrero(RECURSO_NOMBRE[r] ?? r, a ? [`Hay ${miles(cuantoHay(a, r))}`] : [])}>${dibujoA(`r-${r}`, alto)}${cifra(n)}</span>`).join('')}</span>`;
 
 /** Con cuántos minutos por delante algo del almacén ya se acaba. */
 export const DURA_POCO_MIN = 360;
@@ -62,15 +63,20 @@ export const contador = (n: number, clave: string, cosa: string, tope: number): 
 /** Una fila: dibujo, título, texto (HTML) y lo que vaya al final. */
 export const fila = (imagen: string, titulo: string, texto: string, fin = '', clase = ''): string => `<div class="vp-fila ${clase}">${imagen}<span>${titulo && `<b>${escapar(titulo)}</b>`}${texto}</span>${fin}</div>`;
 
-/** El muñeco de un héroe por su id, con el color de su Facción si es otra; si no se ve su clase, su sombra. */
+/** La clase de los amigos cuya ficha se ha pedido. */
+export const clasesDeAmigos = new Map<string, string>();
+/** El muñeco de un héroe por su id, con el color de su Facción si es otra; si no se sabe su clase, su sombra. */
 export function persona(p: ProyeccionJugador, heroeId: string, alto: number, papel: '' | 'm' = ''): string {
   if (heroeId === p.heroeId) return heroe(p.heroe.classDefinitionId, alto, 'y');
-  const h = p.heroesVisibles.find((x) => x.heroeId === heroeId);
-  if (!h) return `<span class="vp-sombra">${heroe('lanza_escudo_redondo', alto)}</span>`;
+  const clase = p.heroesVisibles.find((x) => x.heroeId === heroeId)?.classDefinitionId ?? p.clasesDeCompaneros?.[heroeId] ?? clasesDeAmigos.get(heroeId);
+  if (!clase) return `<span class="vp-sombra">${heroe('lanza_escudo_redondo', alto)}</span>`;
   const otra = p.facciones.find((f) => f.id !== p.faccionId && f.ciudadanosIds?.includes(heroeId));
-  return otra ? `<span style="--faccion:${faccionColor(otra.id, p.facciones)}">${heroe(h.classDefinitionId, alto, papel)}</span>` : heroe(h.classDefinitionId, alto, papel);
+  return otra ? `<span style="--faccion:${faccionColor(otra.id, p.facciones)}">${heroe(clase, alto, papel)}</span>` : heroe(clase, alto, papel);
 }
 export const nombre = (p: ProyeccionJugador, heroeId: string): string => escapar(nombreDeHeroe(p, heroeId));
+/** Los tres primeros de una lista ya ordenada, el que va delante en el centro. `marcas`: HTML bajo los puntos. */
+export const podio = (p: ProyeccionJugador, l: { heroeId: string; puntos: number }[], comoSeLlama = nombre, marcas = (_heroeId: string): string => ''): string => `<div class="vp-podio">${[1, 0, 2].flatMap((i) => { const x = l[i]; return x ? [
+  `<div class="vp-pel vp-p${i + 1}">${persona(p, x.heroeId, 88)}<span class="vp-blo"><i>${i + 1}</i><b>${comoSeLlama(p, x.heroeId)}</b><strong>${miles(x.puntos)}</strong>${marcas(x.heroeId)}</span></div>`] : []; }).join('')}</div>`;
 
 export const candado = (alto: number): string => dibujoA('candado', alto);
 export const nada = (id: string, titulo: string, texto: string): string => `<div class="vp-vacio">${dibujo(id)}<span><b>${escapar(titulo)}</b>${texto}</span></div>`;
@@ -88,8 +94,8 @@ export function cablearNombre(cuerpo: HTMLElement, guardar: (boton: HTMLElement,
   campo.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') guarda(); else if (ev.key === 'Escape') { ev.stopPropagation(); deja(); } });
 }
 
-/** Lo que pinta una parte de una ventana: el cuerpo y, si los lleva, sus lengüetas propias, lo que va fijo encima, la ficha de lo elegido (sube desde abajo) y el pie. */
-export interface Pintado { html: string; lengua?: string; encima?: string; ficha?: string; pie?: string }
+/** Lo que pinta una parte de una ventana: el cuerpo y, si los lleva, sus lengüetas propias, lo que va fijo encima, la ficha de lo elegido (sube desde abajo), el pie y el mapa de detrás. */
+export interface Pintado { html: string; lengua?: string; encima?: string; ficha?: string; pie?: string; mapa?: Mapa }
 /** El cuerpo de una ventana y, encima, la ficha de lo elegido. */
 export const cuerpoConFicha = ({ html, ficha }: Pintado): string =>
   `<div class="bp-medio"><div class="losa-cuerpo${ficha ? ' bp-con' : ''}">${html}</div>${ficha ? `<div class="bp-ficha"><button type="button" class="losa-x" data-ficha-x aria-label="Cerrar">✕</button>${ficha}</div>` : ''}</div>`;

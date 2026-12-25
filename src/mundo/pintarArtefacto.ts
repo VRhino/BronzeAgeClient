@@ -1,17 +1,6 @@
-// El terreno del artefacto de mundo (contrato 06) a cualquier escala, con la cámara del mapa (`ui/geometriaVista.ts`). Mismo criterio que
-// el cliente de administración:
-//  * de LEJOS (menos de 10 px por celda de 4 u): una imagen de una celda por píxel, hecha una vez por mundo (color por clase de terreno,
-//    sombreado de ladera con luz del noroeste, bosque por densidad y ríos), escalada con `drawImage`;
-//  * de CERCA: no se amplía esa imagen (se vería a cuadros). Se pinta la vista a media resolución de pantalla: relieve con la altura
-//    interpolada, bordes de clase orgánicos (la clase se mira en un punto desplazado por ruido determinista) y suelo de bosque oscurecido;
-//    encima, árboles sueltos a escala real. Se guarda por cámara: solo se recalcula al mover o hacer zoom.
-// Lo usa el modo mapa (y la ruta de depuración `#/legacy`); el modo mundo es 3D (`src/mundo3d/`).
-//
-// Todo se pinta con la transformación de la cámara ya puesta en `ctx` (unidades × `escala`), como el resto del mapa.
+// El terreno del artefacto de mundo (contrato 06): muestreo de sus rasters y las imágenes del suelo con las que se elige dónde nacer. El mapa grande lo pinta `src/mapa/`.
 import type { MapaGenerado, RasterU8 } from '../terreno';
 
-/** Celda en px a partir de la cual se pinta de cerca. */
-const PX_POR_CELDA_CERCA = 10;
 /** Densidad (0..255) por debajo de la cual no hay bosque, como `crates/batch/src/fondo.rs` del motor. */
 const UMBRAL_BOSQUE = 38;
 /** Exageración del relieve para el sombreado (la altura del raster va de 0 a 1). */
@@ -53,14 +42,10 @@ export function hayArtefacto(mapa: MapaGenerado): boolean {
   return Boolean(mapa.rasters?.terreno && mapa.rasters.altura);
 }
 
-export function esDeCerca(mapa: MapaGenerado, escala: number): boolean {
-  return escala * (mapa.rasters?.terreno?.celda ?? 4) >= PX_POR_CELDA_CERCA;
-}
-
 // ─────────────────────────── muestreo ───────────────────────────
 
 /** Bilineal sobre un raster, en unidades de mundo (centro de celda en `(c + 0,5) · celda`). */
-function bilineal(r: { columnas: number; filas: number; celda: number; datos: ArrayLike<number> }, x: number, y: number): number {
+export function bilineal(r: { columnas: number; filas: number; celda: number; datos: ArrayLike<number> }, x: number, y: number): number {
   const fx = Math.min(r.columnas - 1, Math.max(0, x / r.celda - 0.5));
   const fy = Math.min(r.filas - 1, Math.max(0, y / r.celda - 0.5));
   const c0 = fx | 0;
@@ -75,14 +60,14 @@ function bilineal(r: { columnas: number; filas: number; celda: number; datos: Ar
   return arriba * (1 - ty) + abajo * ty;
 }
 
-function celdaDe(r: RasterU8, x: number, y: number): number {
+export function celdaDe(r: RasterU8, x: number, y: number): number {
   const c = Math.min(r.columnas - 1, Math.max(0, Math.floor(x / r.celda)));
   const f = Math.min(r.filas - 1, Math.max(0, Math.floor(y / r.celda)));
   return r.datos[f * r.columnas + c]!;
 }
 
 /** Hash entero → [0, 1). Determinista: el mismo sitio sale igual en cada repintado y en cada máquina. */
-function hash2(x: number, y: number, semilla: number): number {
+export function hash2(x: number, y: number, semilla: number): number {
   let h = Math.imul(x | 0, 374761393) ^ Math.imul(y | 0, 668265263) ^ Math.imul(semilla, 1274126177);
   h = Math.imul(h ^ (h >>> 13), 1103515245);
   h ^= h >>> 16;
@@ -90,7 +75,7 @@ function hash2(x: number, y: number, semilla: number): number {
 }
 
 /** Ruido de valor en [-1, 1] con interpolación suave, de periodo 1 en las coordenadas que recibe. */
-function ruidoValor(x: number, y: number, semilla: number): number {
+export function ruidoValor(x: number, y: number, semilla: number): number {
   const xi = Math.floor(x);
   const yi = Math.floor(y);
   const tx = x - xi;
@@ -193,22 +178,8 @@ export function imagenDeLejos(mapa: MapaGenerado): HTMLCanvasElement {
 
 // ─────────────────────────── de cerca ───────────────────────────
 
-let cacheCerca: { mapa: MapaGenerado; clave: string; capa: HTMLCanvasElement } | null = null;
-
-/** La vista a media resolución de pantalla, muestreando los rasters punto a punto. */
-function imagenDeCerca(mapa: MapaGenerado, v: VistaDelMundo): HTMLCanvasElement {
-  const ancho = Math.max(1, Math.round(((v.x1 - v.x0) * v.escala) / 2));
-  const alto = Math.max(1, Math.round(((v.y1 - v.y0) * v.escala) / 2));
-  const clave = [v.x0, v.y0, v.escala, ancho, alto].map((n) => n.toFixed(4)).join('|');
-  if (cacheCerca && cacheCerca.mapa === mapa && cacheCerca.clave === clave) return cacheCerca.capa;
-  const capa = cacheCerca?.capa ?? document.createElement('canvas');
-  muestrear(mapa, capa, v.x0, v.y0, v.x1, v.y1, ancho, alto);
-  cacheCerca = { mapa, clave, capa };
-  return capa;
-}
-
 /** Rellena `capa` (`ancho` × `alto` px) con el rectángulo de mundo `x0,y0 – x1,y1`, muestreando los rasters punto a punto. */
-function muestrear(mapa: MapaGenerado, capa: HTMLCanvasElement, x0: number, y0: number, x1: number, y1: number, ancho: number, alto: number, bosqueDeLejos = false): void {
+function muestrear(mapa: MapaGenerado, capa: HTMLCanvasElement, x0: number, y0: number, x1: number, y1: number, ancho: number, alto: number): void {
   const v = { x0, y0, x1, y1 };
   const t = mapa.rasters!.terreno!;
   const alt = mapa.rasters!.altura!;
@@ -228,13 +199,9 @@ function muestrear(mapa: MapaGenerado, capa: HTMLCanvasElement, x0: number, y0: 
       const x = v.x0 + (i + 0.5) * paso;
       const clase = celdaDe(t, x + desplazamiento(x, y, t.celda, 11), y + desplazamiento(x, y, t.celda, 23));
       let color: readonly number[] = COLOR_CLASE[clase] ?? COLOR_CLASE[1]!;
-      // El suelo del bosque, más oscuro donde es denso (los árboles van encima), como el admin.
       if (bosque && clase > 1) {
         const dens = bilineal(bosque, x, y);
-        // Sin árboles encima (`bosqueDeLejos`), el verde del bosque como en la imagen de lejos.
-        if (dens >= UMBRAL_BOSQUE) color = bosqueDeLejos
-          ? mezcla(color, COLOR_BOSQUE.map((v) => v * (0.85 + 0.3 * (bilineal(alt, x, y) / 65535))), Math.min(0.85, (dens / 255) * 1.15))
-          : mezcla(color, COLOR_BOSQUE.map((v) => v * 1.1), Math.min(0.55, (dens / 255) * 0.7));
+        if (dens >= UMBRAL_BOSQUE) color = mezcla(color, COLOR_BOSQUE.map((v) => v * (0.85 + 0.3 * (bilineal(alt, x, y) / 65535))), Math.min(0.85, (dens / 255) * 1.15));
       }
       const k = clase <= 1 ? 1 : luz((h(x + dz, y) - h(x - dz, y)) / (2 * dz), (h(x, y + dz) - h(x, y - dz)) / (2 * dz));
       const p = (j * ancho + i) * 4;
@@ -251,7 +218,7 @@ function muestrear(mapa: MapaGenerado, capa: HTMLCanvasElement, x0: number, y0: 
  * pintado como de lejos (sin árboles encima), y el borde difuminado para posarlo sobre la imagen de lejos. Para enseñar una zona concreta. */
 export function imagenDeZona(mapa: MapaGenerado, centro: { x: number; y: number }, radio: number, px: number): HTMLCanvasElement {
   const capa = document.createElement('canvas');
-  muestrear(mapa, capa, centro.x - radio, centro.y - radio, centro.x + radio, centro.y + radio, px, px, true);
+  muestrear(mapa, capa, centro.x - radio, centro.y - radio, centro.x + radio, centro.y + radio, px, px);
   const ctx = capa.getContext('2d')!;
   const fundido = ctx.createRadialGradient(px / 2, px / 2, px * 0.4, px / 2, px / 2, px / 2);
   fundido.addColorStop(0, 'rgba(0,0,0,1)');
@@ -260,58 +227,6 @@ export function imagenDeZona(mapa: MapaGenerado, centro: { x: number; y: number 
   ctx.fillStyle = fundido;
   ctx.fillRect(0, 0, px, px);
   return capa;
-}
-
-/** Árboles sueltos, como el admin: uno como mucho cada 1,2 u si la densidad lo pide (azar fijo por sitio), copa redonda de verde
- * variable con su sombra al sureste y un brillo al noroeste. Ni en el agua ni en las cimas. Solo de cerca. */
-function pintarArboles(ctx: CanvasRenderingContext2D, mapa: MapaGenerado, v: VistaDelMundo): void {
-  const bosque = mapa.rasters?.densidadBosque;
-  const t = mapa.rasters?.terreno;
-  const PASO = 1.2;
-  if (!bosque || !t || v.escala * PASO < 3) return;
-  for (let gy = Math.floor(v.y0 / PASO) - 1; gy <= Math.ceil(v.y1 / PASO); gy++) {
-    for (let gx = Math.floor(v.x0 / PASO) - 1; gx <= Math.ceil(v.x1 / PASO); gx++) {
-      const x = (gx + 0.15 + 0.7 * hash2(gx, gy, 3)) * PASO;
-      const y = (gy + 0.15 + 0.7 * hash2(gx, gy, 5)) * PASO;
-      const clase = celdaDe(t, x, y);
-      if (clase <= 1 || clase === 6) continue;
-      const dens = bilineal(bosque, x, y);
-      if (dens < UMBRAL_BOSQUE || hash2(gx, gy, 9) > (dens / 255) * 1.1) continue;
-      const r = (0.38 + 0.26 * hash2(gx, gy, 14)) * v.escala;
-      const px = x * v.escala;
-      const py = y * v.escala;
-      ctx.beginPath();
-      ctx.arc(px + r * 0.35, py + r * 0.35, r, 0, Math.PI * 2);
-      ctx.fillStyle = 'rgba(10, 30, 12, 0.35)';
-      ctx.fill();
-      ctx.beginPath();
-      ctx.arc(px, py, r, 0, Math.PI * 2);
-      ctx.fillStyle = `rgb(${30 + hash2(gx, gy, 15) * 25}, ${80 + hash2(gx, gy, 16) * 35}, ${40 + hash2(gx, gy, 17) * 20})`;
-      ctx.fill();
-      ctx.beginPath();
-      ctx.arc(px - r * 0.3, py - r * 0.3, r * 0.45, 0, Math.PI * 2);
-      ctx.fillStyle = 'rgba(160, 210, 120, 0.25)';
-      ctx.fill();
-    }
-  }
-}
-
-/** El suelo del mundo en la vista: de lejos la imagen de celdas; de cerca la vista muestreada (los árboles van aparte). */
-export function pintarSueloDelArtefacto(ctx: CanvasRenderingContext2D, mapa: MapaGenerado, v: VistaDelMundo): void {
-  ctx.save();
-  if (!esDeCerca(mapa, v.escala)) {
-    ctx.imageSmoothingEnabled = v.escala * mapa.rasters!.terreno!.celda < 2;
-    ctx.drawImage(imagenDeLejos(mapa), 0, 0, mapa.config.ancho * v.escala, mapa.config.alto * v.escala);
-  } else {
-    ctx.imageSmoothingEnabled = true;
-    ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(imagenDeCerca(mapa, v), v.x0 * v.escala, v.y0 * v.escala, (v.x1 - v.x0) * v.escala, (v.y1 - v.y0) * v.escala);
-  }
-  ctx.restore();
-}
-
-export function pintarArbolesDelArtefacto(ctx: CanvasRenderingContext2D, mapa: MapaGenerado, v: VistaDelMundo): void {
-  if (esDeCerca(mapa, v.escala)) pintarArboles(ctx, mapa, v);
 }
 
 /** El color del suelo donde está `p` (la clase de terreno, sin relieve ni bosque), para el fondo de la vista de asentamiento. Si `p` cae en

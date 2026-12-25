@@ -11,7 +11,7 @@ import { OrigenCampamento } from '../src/contrato/gen/bronzeage/v1/entities_pb';
 import { MensajeDeServidorSchema, type MensajeDeServidor } from '../src/contrato/gen/bronzeage/v1/session_pb';
 
 const BLOQUE = {
-  deterioroPorMinuto: 0.1, recuperacionPorMinuto: 0.05, politicas: {},
+  deterioroPorMinuto: 0.1, recuperacionPorMinuto: 0.05, decisiones: {},
   estados: [
     { id: 'prosperidad', desde: 80 }, { id: 'estabilidad', desde: 50 }, { id: 'normalidad', desde: 20 }, { id: 'tension', desde: -10 }, { id: 'descontento', desde: -40 },
     { id: 'insurgencia', desde: -70 }, { id: 'rebelion', desde: -99.999 }, { id: 'colapso', desde: -100 },
@@ -28,7 +28,7 @@ const { Almacen } = await import('../src/contrato/almacen');
 const { proyectar } = await import('../src/motor/proyeccion');
 const { factoresDe, htmlPasando } = await import('../src/ui/panelOrden');
 const { historialDeAvisos, procesar, textoDeSaqueo } = await import('../src/ui/avisos');
-const { htmlCaravanas } = await import('../src/ui/panelMercado');
+const { htmlCaravanas } = await import('../src/ui/mercadoFlota');
 const { estadoCliente } = await import('../src/ui/estadoCliente');
 
 beforeAll(async () => {
@@ -123,6 +123,12 @@ describe('avisos del campamento de descontento', () => {
     expect(nuevos[0]!.punto).toBeUndefined();
   });
 
+  test('el que nadie ve llega sin punto: avisa igual, sin sitio', () => {
+    dentro([]);
+    procesar({ codigo: 'bandidos.campamento_aparece', mensaje: '', version: 107, asentamientoId: 'as-1', payload: { campamentoId: 'band-7', nivel: 2 } }, 'h', 'recuperado');
+    expect(historialDeAvisos()[0]).toMatchObject({ texto: 'Aparece un campamento de descontento junto a Micenas, donde nadie vigila.', punto: undefined });
+  });
+
   test('solo si estás dentro de la plaza o tienes cargo en ella', () => {
     dentro([camp('band-9', 'descontento', 'as-7')]);
     const antes = historialDeAvisos().length;
@@ -159,15 +165,11 @@ describe('saqueo', () => {
 });
 
 describe('flota', () => {
-  const a = { id: 'as-1', nombre: 'Tirinto', faccionId: 'f-1', posicion: { x: 0, y: 0 }, nivel: 3, casasCompradas: ['h'], edificios: [{ tipo: 'mercado', estado: 'activo', nivelInterno: 1 }], almacen: {}, cargos: { tesoreroId: 'h' } };
-  const caravana = (extra: object) => ({ id: 'car-1', nombre: 'Eretria', origenAsentamientoId: 'as-1', tipo: 'comercial', estado: 'disponible', posicionActual: { x: 0, y: 0 }, carros: [], ...extra });
-  const proyeccion = (caravanas: object[]) => ({ heroeId: 'h', faccionId: 'f-1', instante: 1_000_000, facciones: [], acuerdos: [], pueblos: [], ejercitos: [], heroesVisibles: [], heroe: { ubicacion: { tipo: 'asentamiento', asentamientoId: 'as-1' }, escuadrones: [] }, asentamientos: [a], asentamientosAvistados: [], asentamientosConocidos: [], caravanas }) as never;
+  const flota = (extra: object): string => htmlCaravanas(contextoDe({}, { instante: 1_000_000, caravanas: [{ id: 'car-1', nombre: 'Eretria', origenAsentamientoId: 'as-1', tipo: 'comercial', estado: 'disponible', posicionActual: { x: 0, y: 0 }, carros: [], ...extra }] } as never)).html;
 
-  test('la caravana protegida lleva «🛡» con lo que le queda; la que no, nada', () => {
-    const h = htmlCaravanas(proyeccion([caravana({ protegidaHasta: 1_000_000 + 42 * 60_000 })]), a as never, (s) => s);
-    expect(h).toContain('flota-protegida');
-    expect(h).toMatch(/🛡 \d+ ?(min|s|h)/);
-    expect(htmlCaravanas(proyeccion([caravana({ protegidaHasta: 999_000 })]), a as never, (s) => s)).not.toContain('flota-protegida');
-    expect(htmlCaravanas(proyeccion([caravana({})]), a as never, (s) => s)).not.toContain('flota-protegida');
+  test('la caravana protegida lleva su seña con lo que le queda; la que no, nada', () => {
+    expect(flota({ protegidaHasta: 1_000_000 + 42 * 60_000 })).toContain('Durante 42 min no la atacan.');
+    expect(flota({ protegidaHasta: 999_000 })).not.toContain('A salvo de bandidos');
+    expect(flota({})).not.toContain('A salvo de bandidos');
   });
 });

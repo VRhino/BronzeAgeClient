@@ -106,7 +106,6 @@ La mayoría de acciones exigen **residir** + **tener el cargo** (`residenteConCa
 | cerrar el reclutamiento a los ciudadanos (`cerrarReclutamientoACiudadanos`) | **Gobernador** o **General**, residentes |
 | pausar el consumo de un bien (`pausarConsumo`) | **Gobernador** o **Tesorero**, residentes y dentro |
 | colocar orden de mercado / crear caravana | cualquier **residente** |
-| trueques (aceptar/rechazar) | residente del lado que contesta |
 | asignar Rey / Embajador (Facción) | ver §10 |
 
 `faccion.reyId === proyeccion.heroeId` ⇒ eres el Rey.
@@ -181,13 +180,12 @@ activar. Solo visible si el jugador tiene un cargo aquí.
 
 Solo Gobernador/Tesorero para lo de gestión; las órdenes abiertas son públicas.
 
-- `colocarOrdenMercado` — `asentamientoId, tipo` (`compra`\|`venta`)`, recurso, cantidad, precio?`
-- `proponerTrueque` / `aceptarTrueque` / `rechazarTrueque`
+- `colocarOrdenMercado` — `asentamientoId, tipo` (`compra`\|`venta`)`, recurso, cantidad, precio?, aCambio?, duracionMs?`
 - Caravanas (revamp 2026-09-08): `crearCaravana`, `agregarCarroCaravana`, `comprarAnimalCaravana`,
-  `moverCarroCaravana`, `reservarCaravana`, `prepararCaravana`, `cancelarCaravana`, +
+  `moverCarroCaravana`, `prepararCaravana`, `cancelarCaravana`, +
   `moverCargaCaravanaAparcada`, `enviarCaravanaAlOrigen`.
 
-**Info**: `proyeccion.ordenes` (las de tus plazas), `proyeccion.acuerdos` (trueques), `proyeccion.caravanas`
+**Info**: `proyeccion.ordenes` (las de tus plazas), `proyeccion.caravanas`
 (las propias), `cupoCaravanas`/`cupoEscolta`/`cooldownCaravanaRestante` (si viajan). Es un área grande —
 probablemente su propio panel más adelante.
 
@@ -220,7 +218,7 @@ completa de plazas con sus cargos (hoy no lo hace — `Features_Pendientes.md` �
 ## 12. Estructura propuesta del panel
 
 > **Desde 0.271.101** (2026-12-23) las ventanas de la plaza son las de `docs/Diseno_Interfaz.md` §5, «Vista de la plaza»: Construir, Gobierno, Defensa, Territorio, La ciudad, Almacén, La comida,
-> Mantenimiento y El Orden. Lo de abajo cuenta cómo se llegó hasta ellas.
+> Mantenimiento, El Orden, desde 0.271.106 el Mercado y desde 0.271.108 la Taberna, los Aedas y los Mercenarios. Lo de abajo cuenta cómo se llegó hasta ellas.
 
 La columna derecha (`.asent-lado`) es un **panel de gestión con pestañas**, estilo city-builder.
 
@@ -228,7 +226,7 @@ La columna derecha (`.asent-lado`) es un **panel de gestión con pestañas**, es
 > completa, cada parte se abre en su propia ventana desde el riel de iconos bajo el blasón (Víctor, 2026-11-02: había demasiado en muy
 > poco espacio). **Construcción** (auto-construcción y Edificios, Obras, Producción), **Gobierno** (Cargos con los residentes,
 > Tesorería), **Defensa** (Muralla, Puerta), **Territorio** (Pueblos y aldeas, Fundación), **Reclutamiento**, **Taberna** y
-> **Mercado** (Órdenes, Caravanas, Trueques); «Subir de nivel» sale del medallón del blasón e «Información», del «?» de la barra. El
+> **Mercado** (Órdenes, Caravanas, Rutas, Región); «Subir de nivel» sale del medallón del blasón e «Información», del «?» de la barra. El
 > Resumen desaparece: la población, el almacén, la nutrición y el mantenimiento van al pie de la pantalla en tres grupos; el nombre,
 > la residencia (casa) y la capital (corona), al blasón; la ocupación, a una franja arriba al centro. Las Misiones y el Tablón de la
 > plaza, al botón «Misiones» de la barra. El campamento y el pueblo conservan su columna derecha.
@@ -292,8 +290,8 @@ La columna derecha (`.asent-lado`) es un **panel de gestión con pestañas**, es
 > **Albergue de caravanas** (0.128.0, motor b5e27ace). Sale en «Construir», en Gobierno junto al Mercado, solo con un Mercado activo (lo
 > que pide su nivel 1, `requiereEdificio`; el rechazo del motor, `obra.falta_edificio`, tiene su texto). Su ficha dice lo que suma a la flota a
 > su nivel (3 caravanas y 5 carros en el 1, 6 y 10 en el 2, 12 y 22 en el 3) y que sin Mercado activo no suma nada; mejorarlo pide el
-> Mercado del mismo nivel. La flota del Mercado (Caravanas) cuenta su cupo y el de la «Ampliación de Flota» (`cupoDeFlota`) y lo dice en la
-> cabecera («Mercado nivel N · Albergue nivel K»). Un clic en él, en la vista 3D, abre el Mercado en Caravanas.
+> Mercado del mismo nivel. La flota del Mercado (Caravanas) cuenta su cupo y el de la «Ampliación de Flota» (`cupoDeFlota`) y lo dice en el
+> letrero de la cabecera. Un clic en él, en la vista 3D, abre el Mercado en Caravanas.
 >
 > **Centro urbano › subida de nivel, Resumen y Cargos** (0.86.0, 2026-11-02, `ui/panelCentro.ts`). **Subida**: tarjeta
 > con el escudo de ahora ➜ el del nivel siguiente (apagado, o dorado si se puede), un piloto por requisito (verde, rojo, gris = lo comprueba el
@@ -306,33 +304,17 @@ La columna derecha (`.asent-lado`) es un **panel de gestión con pestañas**, es
 > silla por cargo con su emblema (lápiz para cambiar, ＋ en una vacante) y los residentes en ranking (medallas, emblemas de sus cargos, barra de
 > puntos), en la ventana Gobierno.
 >
-> **Taberna** (0.87.0, 2026-11-02, `ui/panelIntel.ts`; Reclutar es desde 0.271.102 una ventana de barro, en `docs/Diseno_Interfaz.md`): cabecera con oro y Miradas en ojos, tarjetas de servicio (Mirada, Informe) con el precio en chip, Miradas con su barra de
-> tiempo e Informes con el nivel en escudo; el Informe abierto con edificios y guarnición en iconos y la muralla en barras.
+> **Taberna**, **Aedas** y **Mercenarios**: desde 0.271.108 son ventanas de barro, en `docs/Diseno_Interfaz.md` §5, como Reclutar desde 0.271.102.
 >
 > **Las cinco ideas del motor 906fb24** (0.200.0, 2026-11-10). **Reclutamiento**: el
 > ciudadano que no reside recluta escuadras nuevas a la columna con la que entró (si no está vetado y la plaza no lo cerró; tiene que caber en su
 > Liderazgo), con una línea encima que lo explica; el Gobernador y el General residentes tienen el interruptor que cierra el reclutamiento
-> a los de otras plazas (`ui/reclutar.ts`). **Taberna**: la tarjeta «Rumores» con las vetas de estaño de la región (`ui/rumores.ts`), sin botón si
-> la Facción ya las tiene exploradas. **Almacén** (desde 0.230.0, en la ventana del Estado): «Pausar consumo», un interruptor por bien de consumo para el Gobernador y el Tesorero
+> a los de otras plazas (`ui/reclutar.ts`).
+> **Almacén** (desde 0.230.0, en la ventana del Estado): «Pausar consumo», un interruptor por bien de consumo para el Gobernador y el Tesorero
 > (`ui/consumoPausado.ts`); lo pausado sale en la Nutrición, el tooltip del recurso y la ventana de Facción. **Ascenso**: la solvencia es un aviso
 > debajo de la tarjeta (`insolvenciaAscenso`), no un requisito.
 >
-> **Lo que trae un informe de región** (0.198.0, 2026-11-10, `ui/tabernaRegion.ts`). En «Tus informes de
-> región», cada informe con algo que ver es un botón (el de órdenes, solo mientras se ven; caducado se queda como texto) que abre debajo, uno a la
-> vez, lo que trae: la lista de las plazas de su región (las que ves y las de tu memoria, sin las de tu Facción ni las de una Facción en guerra
-> con la tuya, como el motor), por nombre, con el nivel en escudo, su Facción, el sitio y de cuándo es la ficha, y un buscador arriba (nombre o
-> Facción, sin tildes; esconde lo que no casa sin repintar, y lo buscado sigue tras el sondeo). En el de órdenes, cada plaza con órdenes lleva
-> ▲ ventas y ▼ compras y un clic abre sus órdenes (cantidad, recurso, precio y caducidad; solo para verlas, se toman desde el Mercado › Región);
-> las que no tienen dicen «sin órdenes» y no se abren.
->
-> **Mercado** (0.88.0, 2026-11-02, `ui/panelMercado.ts`, `ui/panelTrueques.ts`). **Órdenes**: una boleta con ▲ Vender
-> (ámbar) / ▼ Comprar (azul), el almacén como inventario de casillas (lo que hay primero; lo vacío, apagado), cantidad y precio con lo que se cobra
-> o paga, y las órdenes en pie como fichas con su barra de cumplido. **Caravanas**: cabecera con el Mercado, los cupos de caravanas y carros en
-> casillas, el Liderazgo de escolta y «＋ Crear»; cada caravana, una tarjeta con su carreta, el color de su estado, cuatro cifras (carga, velocidad
-> con el color de ritmo, preparación, carros que tiran) y los carros con su animal en una casilla (punteada en rojo si no tiene); «Reservada», en
-> interruptor; la aparcada aquí, con su carga en fichas. **Trueques**: cada pacto con las dos plazas frente a frente (escudo, lo que da cada una en
-> fichas con lo entregado), el estado como sello y «Aceptar» / «Rechazar»; para proponer, la plaza en tarjetas y una balanza Das / Recibes.
-> Todos los rechazos salen flotando.
+> **Mercado**: desde 0.271.106 es una ventana de barro, en `docs/Diseno_Interfaz.md` §5.
 >
 > **Muralla, Puerta, Tesorería y Fundación** (0.89.0, 2026-11-02, `ui/panelMuralla.ts`, `ui/panelPuerta.ts`, `ui/panelAliados.ts`,
 > `ui/panelTesoreria.ts`, `ui/panelFundacionDePlaza.ts`). **Muralla**: el plano de los anillos celda a celda (en pie del

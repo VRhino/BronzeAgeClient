@@ -92,7 +92,7 @@ formas, reutilizando del mundo 3D el cielo, la luz y la manera de pintar miles d
   - mejorándose, andamios;
   - dañado, ruina quemada.
 
-  El avance de la obra sale de `completaEn` y de lo que dura según el catálogo y las políticas (`minutosDeObra`, el mismo de la pestaña de
+  El avance de la obra sale de `completaEn` y de lo que dura según el catálogo (`minutosDeObra`, el mismo de la pestaña de
   obras). Las obras llevan un rótulo con su cuenta atrás.
 - **Murallas** (`murallas.ts`), por el nivel de cada celda:
   - 1, empalizada sobre talud con foso y torres de madera;

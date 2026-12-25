@@ -34,9 +34,7 @@ export const MUNDO3D = {
   ladoTesela: 64,
   /** Umbrales de clase del generador, en metros (`ELEVACION` × 1.000): agua, costa, colina, montaña y cima. */
   umbrales: { agua: 375, costa: 420, colina: 545, montana: 600, cima: 685 },
-  /** La niebla de guerra del 3D: la del 2D, salvo lo nunca visto, que aquí deja ver el mapa a media luz, entre el recordado (158) y el opaco
-   * (255) (Víctor, 2026-11-02). */
-  niebla: { ...NIEBLA, alfaSinVer: 206 },
+  niebla: NIEBLA,
   /** El cielo (sRGB): cénit, horizonte (también el de la bruma lejana) y lo que asoma bajo el horizonte. */
   cielo: { cenit: 0x3d72b0, horizonte: 0xb7c6cf, bajoHorizonte: 0x8e9a98 },
 } as const;
