@@ -29,7 +29,7 @@ Todo va por celdas del trazado (13,65 m).
 6. **Entradas**: de 2 a 4, de 10,9 m, una por cada calle suelta que toque y las demás lo más lejos posible unas de otras, a 2,5 celdas como poco. El que
    no puede tener dos se cierra.
 7. **Qué es cada uno**: patio de carga (carros y leña) si a dos celdas tiene tres talleres o más, y al menos la mitad que casas. Si no,
-   huerto (olivos en hileras y trozos de tapia) o era (almiares y trozos de tapia), según su sitio.
+   huerto (olivos en hileras) o era (almiares), según su sitio. No llevan tapias sueltas (Víctor, 2026-12-25: mejor el espacio vacío).
 8. **El claro**: un cuadro de 2 × 2 celdas sin nada, el que más espacio tiene alrededor. En la era lleva la parva. En las celdas de las entradas
    tampoco hay nada.
 9. **Lo que hay en cada celda** sale de su sitio (`hash3`), no de la ciudad entera: al construir al lado, lo demás no se mueve.

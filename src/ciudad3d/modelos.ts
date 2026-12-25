@@ -428,8 +428,7 @@ export function montarManzanas(p: Piezas, c: CiudadEnVista): void {
     const cg = Math.cos(q.giro), sg = Math.sin(q.giro), dx = u - q.x, dy = v - q.z;
     return Math.hypot(Math.max(Math.abs(dx * cg + dy * sg) - q.ancho / 2, 0), Math.max(Math.abs(-dx * sg + dy * cg) - q.fondo / 2, 0)) * k < CERCA.pared;
   });
-  const muro = (u0: number, v0: number, u1: number, v1: number, color: number) => p.viga(color, u0, v0, u1, v1, -0.1, 0.12, alto + 0.1);
-  const deManzana = c.nivel <= 2 ? (...l: Linde) => valla(p, ...l, alto) : (...l: Linde) => muro(...l, c.nivel === 3 ? COLOR.adobe : COLOR.enlucido);
+  const deManzana = c.nivel <= 2 ? (...l: Linde) => valla(p, ...l, alto) : (...l: Linde) => p.viga(c.nivel === 3 ? COLOR.adobe : COLOR.enlucido, ...l, -0.1, 0.12, alto + 0.1);
   for (const { linde: [u0, v0, u1, v1], edificio } of m.lindes) {
     const n = Math.max(1, Math.round(Math.hypot(u1 - u0, v1 - v0) / 0.75)), en = (i: number): [number, number] => [u0 + ((u1 - u0) * i) / n, v0 + ((v1 - v0) * i) / n], id = edificio === undefined ? '' : c.edificios[edificio]!.id;
     for (let i = 0; i < n; i++) if (!aPared(id, ...en(i + 0.5))) deManzana(...en(i), ...en(i + 1));
@@ -438,7 +437,6 @@ export function montarManzanas(p: Piezas, c: CiudadEnVista): void {
     for (const l of e.cercas) valla(p, ...l, alto);
     e.cobertura.forEach((q, i) => {
       if (q.que === 'olivo') arbol({ forma: (f, color, u, v, l, s, h, y = 0) => p.forma(f, color, u, v, l, s, h, 0, y) }, q.u, q.v, 0, 3);
-      else if (q.que === 'tapia') { const a = (Math.cos(q.giro) * q.ancho) / 2, b = (Math.sin(q.giro) * q.ancho) / 2; muro(q.u - a, q.v - b, q.u + a, q.v + b, COLOR.piedra); }
       else atrezo(p, q.que, q.u, q.v, q.giro, i * 7919);
     });
   }

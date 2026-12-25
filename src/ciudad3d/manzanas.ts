@@ -29,7 +29,7 @@ export interface Celda {
 export type Linde = [u0: number, v0: number, u1: number, v1: number];
 /** Lo que da juego dentro de un espacio, en ul: su centro, sus lados y su giro. */
 export interface Cobertura {
-  que: 'olivo' | 'tapia' | 'almiar' | 'carro' | 'lena';
+  que: 'olivo' | 'almiar' | 'carro' | 'lena';
   u: number;
   v: number;
   ancho: number;
@@ -193,11 +193,8 @@ export function manzanasDe(p: PlantaDeCiudad): Manzanas {
 function coberturaDe(tema: Espacio['tema'], col: number, fila: number, T: number): Cobertura[] {
   const u = (col + 0.5) * T, v = (fila + 0.5) * T, suerte = hash3(col, fila, 1), vaiven = (k: number) => hash3(col, fila, k) - 0.5;
   const pieza = (que: Cobertura['que'], ancho: number, fondo: number, giro = 0, du = 0, dv = 0): Cobertura => ({ que, u: u + du, v: v + dv, ancho, fondo, giro });
-  if (tema === 'huerto') {
-    if (fila % 2 === 0) return [-1, 1].map((s) => pieza('olivo', 0.25, 0.25, 0, s * 0.75 + vaiven(3 + s) * 0.3, vaiven(6 + s) * 0.35));
-    return suerte < 0.35 ? [pieza('tapia', 1.8, 0.12)] : [];
-  }
-  if (tema === 'era') return suerte < 0.38 ? [pieza('almiar', 0.9, 0.9)] : suerte < 0.6 ? [pieza('tapia', 1.8, 0.12, 0, 0, -0.65), pieza('tapia', 1.3, 0.12, Math.PI / 2, 0.9, 0)] : [];
+  if (tema === 'huerto') return fila % 2 === 0 ? [-1, 1].map((s) => pieza('olivo', 0.25, 0.25, 0, s * 0.75 + vaiven(3 + s) * 0.3, vaiven(6 + s) * 0.35)) : [];
+  if (tema === 'era') return suerte < 0.38 ? [pieza('almiar', 0.9, 0.9)] : [];
   const giro = [0, Math.PI / 2, 0.5, -0.4][Math.floor(hash3(col, fila, 2) * 4)]!;
   return suerte < 0.3 ? [pieza('carro', 1.3, 0.6, giro)] : suerte < 0.62 ? [pieza('lena', 1.2, 0.6, giro)] : [];
 }
