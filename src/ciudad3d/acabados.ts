@@ -98,15 +98,25 @@ export const PILAR = 3;
 /** Lo alto de la boca de una puerta en un muro de `alto` m: dos tercios, y 5 m como poco. */
 export const altoDeBoca = (alto: number): number => Math.max(5, alto * 0.65);
 /** El torreón sobre la boca de una puerta, de `l` × `s` m, de `y` a `arriba`: un pilar de `PILAR` m a cada lado con su jamba, el dintel sobre la
- * boca (`altoDeBoca`, desde su `piso`) y, encima, el paso del muro. */
-export function torreon(caja: Caja, c: Acabado, l: number, s: number, y: number, arriba: number, piso = y): void {
-  const dintel = piso + altoDeBoca(arriba - piso);
-  for (const a of [-1, 1]) {
-    panio(caja, c, a * (l / 2 - PILAR / 2), 0, PILAR, s, y - 1, arriba);
-    caja(c.labrada, a * (l / 2 - PILAR + 0.3), 0, 0.9, s + 0.4, dintel - y + 1, y - 1);
+ * boca (`altoDeBoca`, desde su `piso`) y, encima, el paso del muro. Con el paso en cuesta (`suelo(b)`), el dintel sube con ella a escalones: 5 m libres. */
+export function torreon(caja: Caja, c: Acabado, l: number, s: number, y: number, arriba: number, piso = y, suelo?: (b: number) => number): void {
+  const recto = piso + altoDeBoca(arriba - piso), n = suelo ? 8 : 1, d = s / n;
+  const dintel = (i: number) => {
+    const libre = suelo ? Math.max(suelo(-s / 2 + i * d), suelo(-s / 2 + (i + 1) * d)) + 5 : 0;
+    return libre > recto + 0.5 ? Math.max(recto, Math.min(arriba - 0.9, libre)) : recto;
+  };
+  for (const a of [-1, 1]) panio(caja, c, a * (l / 2 - PILAR / 2), 0, PILAR, s, y - 1, arriba);
+  for (let i = 0; i < n; i++) {
+    const h = dintel(i), b = -s / 2 + (i + 0.5) * d;
+    caja(c.color, 0, b, l, d, arriba - h, h, c.fabrica);
+    for (const a of [-1, 1]) caja(c.labrada, a * (l / 2 - PILAR + 0.3), b, 0.9, d, h - y + 1, y - 1);
   }
-  caja(c.color, 0, 0, l, s, arriba - dintel, dintel, c.fabrica);
-  caja(c.pie ? COLOR.maderaOscura : c.labrada, 0, 0, l - PILAR - 0.4, s + 0.5, 0.9, dintel);
+  // en cada cara, sobresaliendo de ella: las jambas y la viga del dintel
+  for (const [lado, i] of [[-1, 0], [1, n - 1]] as const) {
+    const h = dintel(i);
+    for (const a of [-1, 1]) caja(c.labrada, a * (l / 2 - PILAR + 0.3), (lado * (s + 0.2)) / 2, 0.9, 0.2, h - y + 1, y - 1);
+    caja(c.pie ? COLOR.maderaOscura : c.labrada, 0, lado * (s / 2 - 0.1), l - PILAR - 0.4, 0.7, 0.9, h - 0.02);
+  }
   caja(c.losa, 0, 0, l, s - 0.1, 0.09, arriba, 'losas');
 }
 

@@ -3,6 +3,13 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.178] — 2026-12-25 · Las puertas en cuesta, sin techo bajo
+
+Novedades:
+- En las puertas del fuerte y la ciudadela que suben una cuesta, el techo sube con ella: ya no queda bajo al llegar arriba.
+
+`torreon` (`ciudad3d/acabados.ts`): el dintel, a escalones, a 5 m del suelo del paso (en las dos puertas del recinto alto quedaba a 2,9 m). `docs/Mundo_3D.md`, «La muralla».
+
 ## [0.271.177] — 2026-12-25 · La muralla nueva, en las ciudades
 
 Novedades:
