@@ -15,7 +15,7 @@ import { anotarHechoMercenario, textoDeHechoMercenario } from './mercenarios';
 import { bloqueDeDatos, consultarEventos, tropasReclutables, type ReglasPrestigio } from '../apiCliente';
 import type { EventoDominio } from '../tiposDominio';
 import { MINIMO_FORMACION } from './ejercitos';
-import { estadoCliente, textoEnTiempoReal } from './estadoCliente';
+import { estadoCliente, fechaReal, textoEnTiempoReal } from './estadoCliente';
 import { miles } from './juegoVisual';
 import { nombreDeHeroe } from './nombres';
 import { enumerar, informeDeEvento, textoDeBotin, type InformeDeCombate } from './informeCombate';
@@ -105,7 +105,7 @@ export interface EntradaAviso {
 }
 /** Lo que aporta cada rama de `procesar`; `anotar` rellena el resto. */
 type AvisoNuevo = Pick<EntradaAviso, 'version' | 'momento' | 'texto' | 'clase' | 'categoria' | 'urgente'> & Partial<Pick<EntradaAviso, 'titulo' | 'clave' | 'informe' | 'buscaInforme' | 'punto'>>;
-type Modo = 'vivo' | 'recuperado' | 'historico';
+type Modo = 'vivo' | 'recuperado';
 
 let ultimaVersion: number | null = null;
 let historial: EntradaAviso[] = [];
@@ -148,11 +148,13 @@ function guardar(): void {
   try { localStorage.setItem(clave, JSON.stringify({ ultimaVersion, historial })); } catch { /* sin almacenamiento: el historial dura lo que la pestaña */ }
 }
 
-/** Carga el historial guardado de esta partida y héroe. Devuelve la versión hasta la que ya se había avisado, o `null`. */
-function cargar(gameId: string, heroeId: string): number | null {
+/** Carga el historial guardado de esta partida y héroe. Devuelve la versión hasta la que ya se había avisado, o 0. Si la partida va por detrás de lo guardado, es otra: empieza de cero. */
+function cargar(gameId: string, heroeId: string, version: number): number {
   clave = `bac_avisos_${gameId}_${heroeId}`;
   try {
     const g = JSON.parse(localStorage.getItem(clave) ?? 'null') as { ultimaVersion?: number; noLeidos?: number; historial?: Partial<EntradaAviso>[] } | null;
+    // shortcut: una partida nueva que ya va por delante de lo guardado no se nota; cuando el motor mande un id de partida, que vaya en la clave.
+    if ((g?.ultimaVersion ?? 0) > version) { historial = []; return 0; }
     // Lo guardado antes de J4 no trae categoría ni urgencia: se deducen de la clase; y eran no leídos los `noLeidos` primeros.
     historial = (g?.historial ?? []).map((a, i) => ({
       version: 0, texto: '', clase: 'mirada', ...a,
@@ -163,10 +165,10 @@ function cargar(gameId: string, heroeId: string): number | null {
       desde: a.desde ?? 0,
       hasta: a.hasta ?? 0,
     }));
-    return g?.ultimaVersion ?? null;
+    return g?.ultimaVersion ?? 0;
   } catch {
     historial = [];
-    return null;
+    return 0;
   }
 }
 
@@ -208,10 +210,10 @@ export function reiniciarAvisos(): void {
  * arriba como no leída); los urgentes van siempre aparte. Hace toast solo si es urgente y llega en vivo (`peligro` lo pinta en terracota).
  */
 export function anotar(a: AvisoNuevo, modo: Modo, peligro = false): void {
-  const ahora = Date.now();
+  const instante = estadoCliente.proyeccionUltima?.instante, ahora = modo === 'recuperado' && a.momento && instante !== undefined ? fechaReal(Date.parse(a.momento), instante) : Date.now();
   const previa = a.clave && !a.urgente ? historial.findIndex((x) => x.clave === a.clave) : -1;
   const antes = previa >= 0 ? historial.splice(previa, 1)[0] : undefined;
-  historial.unshift({ ...a, leido: modo === 'historico', veces: (antes?.veces ?? 0) + 1, desde: antes?.desde || ahora, hasta: ahora });
+  historial.unshift({ ...a, leido: false, veces: (antes?.veces ?? 0) + 1, desde: antes?.desde || ahora, hasta: ahora });
   if (modo === 'vivo' && a.urgente) toastDeAviso(a.texto, peligro);
 }
 
@@ -262,6 +264,20 @@ function avisoDeRelacion(e: EventoDominio): { texto: string; pideDecision: boole
     }
     default: return null;
   }
+}
+
+/** Que tu Facción entre en guerra, te ofrezcan la paz o se firme. */
+function avisoDeGuerra(e: EventoDominio): ReturnType<typeof avisoDeRelacion> {
+  const proy = estadoCliente.proyeccionUltima, mia = proy?.faccionId, p = (e.payload ?? {}) as { atacanteId?: string; contraId?: string; arrastradas?: string[]; faccionAId?: string; faccionBId?: string; faccionId?: string };
+  if (!mia) return null;
+  const n = (id = ''): string => nombreDeFaccion(proy, id), otra = n(p.faccionAId === mia ? p.faccionBId : p.faccionAId);
+  if (e.codigo === 'diplomacia.guerra_declarada') {
+    const texto = p.contraId === mia ? `${n(p.atacanteId)} os declara la guerra.` : p.atacanteId === mia ? `Declaráis la guerra a ${n(p.contraId)}.`
+      : p.arrastradas?.includes(mia) ? `${n(p.atacanteId)} declara la guerra a ${n(p.contraId)} y vuestros tratos os meten en ella.` : null;
+    return texto ? { texto, pideDecision: false } : null;
+  }
+  if ((p.faccionAId !== mia && p.faccionBId !== mia) || (e.codigo === 'diplomacia.paz_propuesta' && p.faccionId === mia)) return null;
+  return e.codigo === 'diplomacia.paz_propuesta' ? { texto: `${otra} os ofrece la paz.`, pideDecision: true } : e.codigo === 'diplomacia.paz_firmada' ? { texto: `Paz con ${otra}: se acabó la guerra.`, pideDecision: false } : null;
 }
 
 /** Anota un evento del backend en el historial (y avisa si es nuevo). `silencioso`: lo ocurrido mientras no mirabas, sin toast ni briefing. */
@@ -678,7 +694,7 @@ export function procesar(e: EventoDominio, heroeId: string, modo: Modo): void {
     anotar({ ...base, texto: h.texto, clase: h.importante ? 'baja' : 'mirada', titulo: h.titulo, categoria: 'aedas', urgente: h.importante, clave: `${e.codigo}|${e.version}|${(e.payload as { tecnologia?: string } | undefined)?.tecnologia ?? ''}` }, modo);
     return;
   }
-  const relacion = avisoDeRelacion(e);
+  const relacion = avisoDeRelacion(e) ?? avisoDeGuerra(e);
   if (relacion) {
     // Diplomacia: pocos eventos y todos importan (una propuesta recibida pide decisión): urgentes, con toast propio y sin agrupar.
     anotar({ ...base, texto: relacion.texto, clase: relacion.pideDecision ? 'peligro' : 'baja', titulo: 'Diplomacia', categoria: 'diplomacia', urgente: true }, modo, relacion.pideDecision);
@@ -831,28 +847,22 @@ export function refrescarAvisos(): void {
   oyentes.forEach((cb) => cb());
 }
 
-/** Tras cada proyección: la primera vez recupera lo ocurrido desde la última visita (en silencio) y fija el cursor; después pide lo nuevo y avisa. */
+/** Tras cada proyección: pide lo nuevo y avisa. Lo que pasó en tu ausencia, y todo lo de la primera vez, entra en silencio y sin ver. */
 export async function avisarDeEventos(gameId: string, version: number): Promise<void> {
-  const heroeId = estadoCliente.proyeccionUltima?.heroeId;
-  if (!heroeId) return;
-  let desde: number;
-  // `historico`: primera vez en esta partida, se rellena el historial con lo ya ocurrido sin contarlo como no leído.
-  let modo: Modo = 'vivo';
-  if (ultimaVersion === null) {
-    const guardada = cargar(gameId, heroeId);
-    desde = guardada ?? 0;
-    modo = guardada === null ? 'historico' : 'recuperado';
-    ultimaVersion = version;
-  } else {
-    if (version <= ultimaVersion) return;
-    desde = ultimaVersion;
-    ultimaVersion = version;
-  }
+  const proy = estadoCliente.proyeccionUltima, heroeId = proy?.heroeId;
+  // Los nombres de las demás Facciones llegan con el mapa, después de tu héroe: hasta entonces esperan.
+  if (!heroeId || (proy?.faccionId && !proy.directorioFacciones)) return;
+  const primera = ultimaVersion === null, desde = ultimaVersion ?? cargar(gameId, heroeId, version);
+  if (!primera && version <= desde) return;
+  ultimaVersion = version;
   try {
-    const eventos = await consultarEventos(gameId, desde);
-    for (const e of eventos) procesar(e, heroeId, modo);
+    const eventos = consultarEventos(desde), callado = (e: EventoDominio): boolean => primera || e.enTuAusencia === true;
+    for (const modo of ['recuperado', 'vivo'] as const) {
+      const suyos = eventos.filter((e) => callado(e) === (modo === 'recuperado'));
+      for (const e of suyos) procesar(e, heroeId, modo);
+      avisarDeDesercion(suyos, heroeId, modo);
+    }
     for (const c of estadoCliente.proyeccionUltima?.campamentosBandidos ?? []) if (c.origen === 'descontento') descontentosVistos.add(c.id);
-    avisarDeDesercion(eventos, heroeId, modo);
     refrescarAvisos();
   } catch {
     // Un aviso perdido no es un error del juego: el cursor ya avanzó y la proyección sigue siendo la verdad.
