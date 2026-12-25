@@ -123,6 +123,8 @@ export interface FuerteEnVista {
   cercas: [number, number, number, number][];
   cobertura: [string, number, number, number, number][];
   empalizada: [number, number, number, number][];
+  /** La Era de su plaza madre (1 a 5; sin ella, la I): el acabado del muro (`acabados.ts`). */
+  epoca?: number;
 }
 
 /** Lo que no es edificio en la aldea de cultivo nueva: cercas de madera [u0, v0, u1, v1], atrezo [qué (carro, lena, almiar), u, v, giro] y lo

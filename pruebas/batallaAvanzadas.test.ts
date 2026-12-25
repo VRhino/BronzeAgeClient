@@ -1,10 +1,13 @@
 // La atalaya (plano v1) y la ciudadela (plano v2) en batalla (`src/batalla/campo/fuerte.ts`): sus bocas dejan pasar una unidad entera, del
 // campamento se llega a cada bandera, con 15 héroes por bando ninguna escuadra nace sobre nada ni sobre otra (en la ciudadela, la del
 // defensor dentro) y las banderas de la ciudadela caen por orden.
+import { create } from '@bufbuild/protobuf';
 import { describe, expect, test } from 'vitest';
+import { trazadoDelTicket } from '../src/batalla/campo/pueblo';
 import { campoDelTicket } from '../src/batalla/campo/ticket';
 import { arribaDelFuerte, colocarFuerte, planoDe, relieveDePlano, type Etapa } from '../src/batalla/campo/fuerte';
 import { CIUDAD3D } from '../src/ciudad3d/config';
+import { EstiloEpocaSchema } from '../src/contrato/gen/bronzeage/v1/entities_pb';
 import { bloqueada, fondo, frente } from '../servidor-batalla/reglas';
 import { buscarCamino } from '../servidor-batalla/camino';
 import { choca, sueloDe } from '../servidor-batalla/solidos';
@@ -71,6 +74,13 @@ test('la ciudadela: la X no se toma hasta que caiga A o B, ni la base hasta que 
   expect(cerradas()).toEqual([false, false]);
   f('defensor-B').dueno = 'defensor';
   expect(cerradas()).toEqual([false, false]); // la X ya es del atacante: el defensor puede recuperarla
+}, 30_000);
+
+test('el muro del fuerte, de la Era que trae el ticket: la de su plaza madre', () => {
+  const t = ticketDe('fuerte'), c = t.contextoEstrategico!.tipo, { spawns } = campoDelTicket(t), epoca = () => trazadoDelTicket(t, spawns!)!.fuerte!.epoca;
+  expect(epoca()).toBeUndefined();
+  if (c.case === 'avanzada') c.value.estiloEpocaMadre = create(EstiloEpocaSchema, { era: 4, grado: 2 });
+  expect(epoca()).toEqual({ era: 4, grado: 2 });
 }, 30_000);
 
 test.each([['fuerte', 2], ['ciudadela', 3]] as const)('las escaleras del muro del %s acaban en un rellano, a la altura del paso y sin murete entre los dos', (_, etapa) => {
