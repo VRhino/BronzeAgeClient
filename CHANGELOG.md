@@ -7,6 +7,7 @@ commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend
 
 Novedades:
 - Los bandidos que asaltan tu caravana también llevan las tropas completas: veinticinco en el nivel I, cincuenta en el II y setenta y cinco en el III.
+- Cuando defiendes una caravana, el enemigo ya se llama «Bandidos», no «Escolta de la caravana».
 - Con dos héroes defendiéndola se les para bien. Si vas solo, en el nivel I basta una milicia; en el II, lleva dos y honderos; desde el III, lanceros de mimbre y arqueros.
 
 - Mismo motor y sin partida nueva. `PLANTILLA_BANDIDOS` (`servidor-batalla/batalla.ts`) solo dice qué tropas van; cuántos son sale de `unidadesPorDefecto`.

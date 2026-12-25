@@ -33,7 +33,7 @@ import { Piedras } from './piedras';
 import { lanzamientosDe, tiroDe } from './tirosDeTropa';
 import { enBloque, piezaDeVisto, sitiosDeMover } from './trazo';
 import { ALTO as ALTO_ESTANDARTE, ANCHO as ANCHO_ESTANDARTE, claveDe, dibujarEstandarte, type Relacion } from './estandarte';
-import { losDosBandos, SIN_HEROE, TITULO } from './entrar';
+import { losDosBandos, sinHeroe, TITULO } from './entrar';
 import { botonJabalinas, conCaballeria, conJabalinas, empujeDe, enMuro, FORMACION, htmlCarta, htmlCartaCarro, htmlCeder, htmlCima, htmlDetalle, htmlEstera, htmlMandos, htmlMetas, htmlPestanas, htmlRiel, htmlVarias, modosDe, sinEmpezar, vaADisparar, type Bandos, type DelTicket } from './hud';
 import { htmlTeclas } from './panelTeclas';
 import { htmlFinal, htmlFuera } from './final';
@@ -1442,7 +1442,7 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     rehacer($('.bt-tab'), htmlTab({
       fase: paso.fase, lado: info.lado, yo: info.heroe,
       titulo: TITULO[info.tipo] ?? 'Batalla', reloj: `${Math.floor(quedan / 60)}:${String(quedan % 60).padStart(2, '0')}`, heroes, bloques, carros, suministros, rendicion: paso.rendicion,
-      sinHeroe: SIN_HEROE[info.tipo] ?? 'Sin héroe', bandos: losBandos(), nombreFaccion: op.nombreFaccion ?? (() => ''), nombreClase: (id) => nombreDeClase(id),
+      sinHeroe: (lado) => sinHeroe(info!.tipo, lado) ?? 'Sin héroe', bandos: losBandos(), nombreFaccion: op.nombreFaccion ?? (() => ''), nombreClase: (id) => nombreDeClase(id),
       relacionDe: (h) => (h.lado !== info!.lado ? 'enemigo' : h.id === yo() ? 'tuyo' : delHeroe.get(h.id)?.comandanteId === yo() ? 'mercenario' : 'aliado'),
     }));
     $('.bn-mapa')?.append(grande.lienzo);
