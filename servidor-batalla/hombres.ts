@@ -94,7 +94,7 @@ export interface Meta {
  * `rastro` son las posiciones recientes del ancla, de la más vieja a la más nueva (la última es donde está ahora).
  * Separación O(n²) por parejas de la misma escuadra: con ≤ ~100 hombres (~5000 parejas) cuesta menos que armar un índice cada paso.
  * shortcut: el empuje entre compañeros no es exacto en filas muy apretadas (3 vueltas), cuando haga falta más, subir VUELTAS_SEPARACION. */
-export function moverHombres(hombres: Hombre[], destinos: P[], rastro: P[], s: Solidos, o: { velocidad: number; radio: number; dt: number; rodeo?: (h: P) => P; lados?: number[]; libre?: (x0: number, y0: number, x1: number, y1: number) => boolean; metas?: Meta[] }): number {
+export function moverHombres(hombres: Hombre[], destinos: P[], rastro: P[], s: Solidos, o: { velocidad: number; radio: number; dt: number; rodeo?: (h: P) => P; lados?: number[]; hasta?: (h: Hombre, meta: P, paso: number, suSitio: boolean) => number; libre?: (x0: number, y0: number, x1: number, y1: number) => boolean; metas?: Meta[] }): number {
   const { radio, dt } = o, vmax = o.velocidad < 0.05 ? ANDAR : o.velocidad * ALCANCE, n = hombres.length, falta: number[] = [];
   // en campo abierto (nada sólido entre todos ellos y sus sitios) cada uno va derecho a su sitio: lo mismo que abajo sin mirar sólidos, que es lo que
   // más cuesta (casi todas las escuadras, casi siempre)
@@ -122,7 +122,7 @@ export function moverHombres(hombres: Hombre[], destinos: P[], rastro: P[], s: S
     }
     // él solo en campo abierto (nada entre él y su sitio), igual
     if (abierto || estaLibre(Math.min(h.x, d.x) - radio, Math.min(h.y, d.y) - radio, Math.max(h.x, d.x) + radio, Math.max(h.y, d.y) + radio)) {
-      const l = Math.hypot(d.x - h.x, d.y - h.y), f = Math.min(1, (vmax * dt) / l);
+      const l = Math.hypot(d.x - h.x, d.y - h.y), f = Math.min(1, (o.hasta?.(h, d, vmax * dt, true) ?? vmax * dt) / l);
       falta.push(l);
       if (o.metas) o.metas[i] = { x: d.x, y: d.y, rastro: false };
       h.x += (d.x - h.x) * f;
@@ -133,7 +133,7 @@ export function moverHombres(hombres: Hombre[], destinos: P[], rastro: P[], s: S
     h.x = dentro.x;
     h.y = dentro.y;
     const m = metaDe(s, h, d, o.lados?.[i] ?? 0, rastro, radio, o.rodeo);
-    andar(s, h, m.meta, vmax * dt, radio);
+    andar(s, h, m.meta, o.hasta?.(h, m.meta, vmax * dt, m.meta === d) ?? vmax * dt, radio);
     falta.push(m.falta);
     if (o.metas) o.metas[i] = { x: m.meta.x, y: m.meta.y, rastro: m.meta !== d };
   }

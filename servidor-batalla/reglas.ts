@@ -165,6 +165,10 @@ export interface Bloque {
   salida?: P;
   /** El camino que lleva (`haciaPorCamino`). */
   ruta?: Ruta;
+  /** Si anduvo en el último paso; la aliada tras la que espera (su id, `aliadaDelante`); y el lado por el que rodea a la que pelea delante. */
+  anda?: boolean;
+  tras?: string;
+  rodea?: 1 | -1;
   /** Sus hombres (docs/Batallas_Por_Individuos.md §5): el hombre `i` va al sitio `i` de `sitiosDe`. Sin ellos, cada uno está en su sitio: se
    * crean ahí en su primer paso (al empezar la batalla o al unirse la escuadra). */
   hombres?: Hombre[];
@@ -287,6 +291,8 @@ export interface Batalla {
   iaEn?: number;
   /** Quién pega a quién con los hombres donde están ahora (`pelea`); se tira al moverse o caer alguno. */
   pelea?: Pelea;
+  /** Las escuadras que tenían a otra encima al acabar el paso anterior, y sus hombres (`taponarTodos`). */
+  juntas?: { bloques: Bloque[]; vecinos: Vecinos };
   /** Los proyectiles en el aire (§7.1). */
   vuelos?: Vuelo[];
   /** En el fuerte (`muro.ts`): el piso del muro, sus puertas y las veces que han cambiado lo que se pisa (al abrirse o cerrarse una). */
@@ -1227,7 +1233,7 @@ export function trabados(batalla: Batalla, b: Bloque): Bloque[] {
 
 /** Lo más que se aparta un hombre del rectángulo de su escuadra sin que deje de contar para buscarle enemigos (m): los que rodean un
  * obstáculo o se quedan atrás. */
-// shortcut: el que se aparta más de esto ni pega ni se tapona; con el rectángulo de sus hombres si se ve alguno colarse entre los enemigos
+// shortcut: el que se aparta más de esto no pega; con el rectángulo de sus hombres si se ve alguno colarse entre los enemigos
 const DESVIO_MAX = 10;
 
 /** Para cada escuadra en campo, lo que hay como poco hasta el enemigo más cercano (m, como `lejos`: los centros menos las medias diagonales),
@@ -1244,11 +1250,8 @@ function alEnemigo(batalla: Batalla): Map<Bloque, number> {
   return d;
 }
 
-/** Las escuadras en campo con algún enemigo a `umbral` m o menos (`alEnemigo`). */
-const conEnemigos = (batalla: Batalla, umbral: number, d = alEnemigo(batalla)) => [...d].filter(([, x]) => x <= umbral).map(([b]) => b);
-
 /** Los hombres de unas escuadras para `vecinosDe`. */
-const gruposDe = (bs: Bloque[]) => vecinosDe(bs.map((b) => ({ hombres: hombresDe(b), lado: b.lado === 'atacante' ? 0 : 1, radio: radioDe(b), peso: b.arrolla && (b.carga ?? 0) > 0 ? REGLAS.impacto.peso : 1 })));
+const gruposDe = (bs: Bloque[], paso?: (b: Bloque) => number) => vecinosDe(bs.map((b) => ({ paso: paso?.(b), hombres: hombresDe(b), lado: b.lado === 'atacante' ? 0 : 1, radio: radioDe(b), peso: b.arrolla && (b.carga ?? 0) > 0 ? REGLAS.impacto.peso : 1 })));
 
 const radioDe = (b: Bloque) => (CARROS.has(b.tropa.id) ? RADIO_CARRO : b.tropa.velocidad >= VELOCIDAD_CABALLERIA ? RADIO_MONTADO : RADIO_A_PIE);
 /** Hasta dónde pega un hombre de `b`, de borde a borde de los cuerpos: el alcance de su tropa; las de tiro, 1 m (§6.1). */
@@ -1261,7 +1264,7 @@ function pelea(batalla: Batalla): Pelea {
   const firma = batalla.bloques.reduce((t, b, k) => t + (k + 1) * (b.x * 7.31 + b.y * 3.17), 0);
   if (batalla.pelea?.firma === firma) return batalla.pelea;
   // solo las escuadras con algún enemigo cerca, para no buscar en las demás
-  const lejania = alEnemigo(batalla), bloques = conEnemigos(batalla, CIERRA + 2, lejania), s = batalla.solidos, rejilla = batalla.noSePisa;
+  const lejania = alEnemigo(batalla), bloques = [...lejania].filter(([, d]) => d <= CIERRA + 2).map(([b]) => b), s = batalla.solidos, rejilla = batalla.noSePisa;
   const vecinos = gruposDe(bloques);
   // los del muro, por los sólidos del muro
   const sm = batalla.pisos?.solidosMuro;
@@ -1332,6 +1335,34 @@ function chocaConEnemigo(batalla: Batalla, b: Bloque, sig: P): boolean {
   return false;
 }
 
+/** ¿Lleva una escala, una torre o un ariete, o va a cogerlo? Se abre paso entre los suyos. */
+const conMaterial = (batalla: Batalla, b: Bloque) => [...(batalla.torres ?? []), ...(batalla.escalas ?? [])].some((m) => (m.lleva === b.id && m.estado !== 'rota') || m.cogiendo === b.id);
+
+const enMarcha = (b: Bloque) => !!(b.anda || b.tras || 'mover' in b.orden);
+
+/** La aliada que tiene `b` delante al ir a `sig`, camino de `destino`, y en la que se metería (los rectángulos se pisarían): la que va hacia el mismo
+ * lado y no más despacio que ella, o espera a otra; la que está parada donde `b` va a pararse; o la trabada, si `b` va a atacar. A las demás las
+ * cruza a empujones (`entreAliados`). */
+function aliadaDelante(batalla: Batalla, b: Bloque, sig: P, destino: P): Bloque | undefined {
+  const c = Math.cos(b.rumbo), s = Math.sin(b.rumbo), { x, y } = b;
+  return batalla.bloques.find((o) => {
+    if (o === b || o.lado !== b.lado || !enCampo(o) || o.estado === 'desbandada' || 'retirada' in o.orden || !(pisoDe(o) & pisoDe(b)) || lejos(b, o, SALTO)) return false;
+    const vx = o.x - x, vy = o.y - y;
+    if ((vx * c + vy * s) / (fondo(b) + fondo(o)) <= Math.abs(vy * c - vx * s) / (frente(b) + frente(o))) return false;
+    if (enMarcha(o)) {
+      if (Math.cos(o.rumbo - b.rumbo) <= 0 || (!o.tras && o.tropa.velocidad < b.tropa.velocidad)) return false;
+      // en corro, cada una tras la siguiente, no esperaría ninguna
+      for (let k = 0, q: Bloque | undefined = o; q?.tras && k < batalla.bloques.length; k++, q = batalla.bloques.find((e) => e.id === q!.tras)) if (q.tras === b.id) return false;
+    } else if ('atacar' in b.orden) {
+      if (!trabados(batalla, o).length) return false;
+    } else if (pisoDe(b) === 3 || Math.abs((destino.x - o.x) * Math.cos(o.rumbo) + (destino.y - o.y) * Math.sin(o.rumbo)) > fondo(o) / 2 || Math.abs((destino.y - o.y) * Math.cos(o.rumbo) - (destino.x - o.x) * Math.sin(o.rumbo)) > frente(o) / 2) return false;
+    [b.x, b.y] = [sig.x, sig.y];
+    const pisa = distancia(b, o) === 0;
+    [b.x, b.y] = [x, y];
+    return pisa;
+  });
+}
+
 /** La caballería lanzada a la carga: corrió lo que pide una carga en su ventana (`REGLAS.carga`). */
 const lanzada = (b: Bloque) => deCaballeria(b.tropa) && (b.carrera ?? []).reduce((s, x) => s + x, 0) >= REGLAS.carga.metros;
 
@@ -1351,7 +1382,8 @@ function andar(batalla: Batalla, b: Bloque, destino: P, velocidad: number, dt: n
   }
   b.rumbo += Math.max(-giro, Math.min(giro, delta));
   if (claseEn(batalla, b) === CLASE.escala) velocidad = Math.min(velocidad, ESCALA.trepa);
-  if (batalla.torres && torreDe(batalla, b.id)) velocidad = Math.min(velocidad, velocidadDeTorre(b));
+  const torre = batalla.torres && torreDe(batalla, b.id);
+  if (torre) velocidad = Math.min(velocidad, velocidadDeTorre(b, torre));
   const paso = Math.min(d, velocidad * freno(b) * dt), siguiente = { x: b.x + (dx / d) * paso, y: b.y + (dy / d) * paso };
   // contra lo que no se pisa: si el camino era de antes, se rebusca en el paso siguiente; si es nuevo, no hay camino y se para
   if (!pisable(batalla, siguiente, pisoDe(b))) {
@@ -1363,6 +1395,19 @@ function andar(batalla: Batalla, b: Bloque, destino: P, velocidad: number, dt: n
   // la caballería lanzada a la carga tampoco: sigue hasta que sus jinetes llegan a los hombres y le cuenta la carga (si no, se paraba en seco
   // contra el rectángulo del que se le cruzaba y perdía el impulso; Víctor, 2026-12-20)
   if (b.estado !== 'desbandada' && !lanzada(b) && chocaConEnemigo(batalla, b, siguiente)) return false;
+  if (b.estado !== 'desbandada' && !('retirada' in b.orden) && !lanzada(b) && !conMaterial(batalla, b)) {
+    const o = aliadaDelante(batalla, b, siguiente, destino), parada = o && !enMarcha(o);
+    if (parada && 'mover' in b.orden) return true;
+    b.tras = parada ? undefined : o?.id;
+    b.rodea = parada ? (b.rodea ?? ((o.y - b.y) * Math.cos(b.rumbo) > (o.x - b.x) * Math.sin(b.rumbo) ? -1 : 1)) : undefined;
+    if (b.tras) return false;
+    // a la que pelea la rodea por un lado, por detrás de ella, mientras quepa; si no, se mete entre sus hombres
+    const alLado = b.rodea && { x: b.x - Math.sin(b.rumbo) * b.rodea * paso, y: b.y + Math.cos(b.rumbo) * b.rodea * paso };
+    if (alLado && pisable(batalla, alLado, pisoDe(b))) {
+      [b.x, b.y] = [alLado.x, alLado.y];
+      return false;
+    }
+  }
   if (corriendo) b.carrera![b.carrera!.length - 1] = paso;
   [b.x, b.y] = [siguiente.x, siguiente.y];
   if (batalla.pisos) b.piso = pisoEn(batalla, b, pisoDe(b), !deCaballeria(b.tropa), b.ruta?.piso);
@@ -1475,6 +1520,7 @@ function moverSusHombres(batalla: Batalla, b: Bloque, antes: P, dt: number): voi
   else r.push(aqui);
   if (r.length > RASTRO) r.shift();
   if (batalla.solidos) destinos = aCubierto(s, b, destinos, r, radio);
+  b.anda = Math.hypot(b.x - antes.x, b.y - antes.y) > 0.01;
   // la velocidad de la escuadra, sin el freno: si no, los que se quedan atrás no alcanzarían nunca al ancla que los espera
   const velocidad = Math.hypot(b.x - antes.x, b.y - antes.y) / dt / freno(b), huye = b.estado === 'desbandada' || 'retirada' in b.orden;
   let rastro = r, lados: number[] | undefined = susSitios(b).map((q) => q.lado);
@@ -1488,7 +1534,7 @@ function moverSusHombres(batalla: Batalla, b: Bloque, antes: P, dt: number): voi
   // y la afianzada guarda su punto (Víctor, 2026-12-20): nadie sale de su sitio tras el enemigo, pega al que le llega
   // el arrollado por una carga se queda donde lo despidieron un rato
   if (hs.some((h) => (h.aturdido ?? 0) > batalla.t)) destinos = destinos.map((p, i) => ((hs[i]!.aturdido ?? 0) > batalla.t ? { x: hs[i]!.x, y: hs[i]!.y } : p));
-  const metas = batalla.gizmos ? (b.metas = []) : undefined, s0 = batalla.solidos ?? SIN_SOLIDOS, o = { velocidad, radio, dt, rodeo: (h: Hombre) => rodeoHasta(batalla, h, aqui, pisoDe(b)) };
+  const metas = batalla.gizmos ? (b.metas = []) : undefined, s0 = batalla.solidos ?? SIN_SOLIDOS, o = { velocidad, radio, dt, hasta: huye || conMaterial(batalla, b) ? undefined : entreAliados(batalla, b, velocidad < 0.05), rodeo: (h: Hombre) => rodeoHasta(batalla, h, aqui, pisoDe(b)) };
   const enSuelo = (x0: number, y0: number, x1: number, y1: number) => libre(s0, x0, y0, x1, y1) && (!batalla.noSePisa || celdasLibres(batalla.noSePisa, x0, y0, x1, y1));
   let rezago = 0;
   if (!batalla.pisos) rezago = moverHombres(hs, destinos, rastro, s0, { ...o, metas, lados, libre: enSuelo });
@@ -1547,14 +1593,51 @@ function cerrarLinea(batalla: Batalla, b: Bloque, sitios: P[]): P[] {
   });
 }
 
+/** Lo que anda, de su paso, como poco, el que tiene delante a un hombre de otra escuadra aliada: se abre hueco a empujones. */
+const ENTRE_ALIADOS = 0.5;
+
+/** Con otra aliada encima, lo que anda cada hombre de `b` hacia `meta` en un paso: hasta topar con el aliado que tiene delante y, pegado a él,
+ * `ENTRE_ALIADOS` de su paso; con `b` parada, el que va a su sitio y lo tiene ocupado se queda donde está. Sin ninguna encima, `undefined`. */
+function entreAliados(batalla: Batalla, b: Bloque, parada: boolean): ((h: Hombre, meta: P, paso: number, suSitio: boolean) => number) | undefined {
+  const j = batalla.juntas, g = j ? j.bloques.indexOf(b) : -1;
+  if (!j || g < 0) return undefined;
+  const r = radioDe(b), { lado } = j.vecinos.grupos[g]!;
+  const cadaAliado = (p: P, radio: number, h: Hombre, f: (e: P, tocan: number) => void) => cercanos(j.vecinos, p, radio, (k, i) => {
+    const o = j.vecinos.grupos[k]!, e = o.hombres[i];
+    if (e && k !== g && o.lado === lado && mismoPiso(e, h)) f(e, r + o.radio);
+  });
+  return (h, m, paso, suSitio) => {
+    const l = Math.hypot(m.x - h.x, m.y - h.y), ux = (m.x - h.x) / l, uy = (m.y - h.y) / l;
+    let hueco = paso, ocupado = false;
+    cadaAliado(h, paso + r + RADIO_CARRO, h, (e, d) => {
+      const dx = e.x - h.x, dy = e.y - h.y, delante = dx * ux + dy * uy, lado = dx * uy - dy * ux;
+      if (delante > 0 && Math.abs(lado) < d) hueco = Math.min(hueco, delante - Math.sqrt(d * d - lado * lado));
+    });
+    if (hueco >= paso) return paso;
+    if (parada && suSitio && hueco < 0.1) cadaAliado(m, r + RADIO_CARRO, h, (e, d) => (ocupado ||= Math.hypot(e.x - m.x, e.y - m.y) < d));
+    return ocupado ? 0 : Math.max(hueco, ENTRE_ALIADOS * paso);
+  };
+}
+
 /** Acabado el paso, `Batalla.pelea` vuelve a mirar si se movió alguna ancla. */
 function soltar(batalla: Batalla): void {
   if (batalla.pelea) batalla.pelea.fija = false;
 }
 
-/** Aparta a los enemigos que se pisan (§6.1) y saca de los sólidos a los que movió. */
+/** Las escuadras en campo que tienen a otra encima: los rectángulos de sus hombres se tocan. */
+function juntas(batalla: Batalla): Bloque[] {
+  const cajas = batalla.bloques.filter(enCampo).map((b) => {
+    const r = radioDe(b), c = { b, x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity };
+    for (const h of hombresDe(b)) [c.x0, c.y0, c.x1, c.y1] = [Math.min(c.x0, h.x - r), Math.min(c.y0, h.y - r), Math.max(c.x1, h.x + r), Math.max(c.y1, h.y + r)];
+    return c;
+  });
+  return cajas.filter((a) => cajas.some((c) => c !== a && c.x0 <= a.x1 && c.x1 >= a.x0 && c.y0 <= a.y1 && c.y1 >= a.y0)).map((c) => c.b);
+}
+
+/** Aparta a los de escuadras distintas que se pisan (§6.1) y saca de los sólidos a los que movió. */
 function taponarTodos(batalla: Batalla): void {
-  const s = batalla.solidos, v = gruposDe(conEnemigos(batalla, 2));
+  const bloques = juntas(batalla), s = batalla.solidos, v = gruposDe(bloques, (b) => (conMaterial(batalla, b) ? 10 : b.anda ? 3 : 1));
+  batalla.juntas = { bloques, vecinos: v };
   for (const k of taponar(v)) {
     const g = v.grupos[k >> 12]!, h = g.hombres[k & 4095]!;
     if (!s) continue;
@@ -1634,6 +1717,7 @@ export function paso(batalla: Batalla, dt = REGLAS.paso): void {
       b.ignorar = trabados(batalla, b).map((x) => x.id);
       volver(b, contra);
     }
+    b.tras = undefined;
     b.desengancha = Math.max(0, (b.desengancha ?? 0) - dt);
     b.cambiando = Math.max(0, (b.cambiando ?? 0) - dt);
     b.empujeEspera = Math.max(0, (b.empujeEspera ?? 0) - dt);

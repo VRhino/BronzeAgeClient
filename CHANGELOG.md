@@ -13,6 +13,16 @@ Novedades:
 
 Cliente: las reglas, en `ciudad3d/manzanas.ts` (`manzanasDe`) y en `docs/Cercas_De_Ciudad.md`; salen del trazado que ya manda el motor, y son las mismas en la visita, en la batalla y en su servidor. El agua, también en la batalla, es la del trazado: el motor la manda en el ticket desde el contrato 0.93.0. Las nueve ciudades de prueba, rehechas con las dos celdas de orilla libre del motor (`trazado` 0.8.0). Pruebas: `manzanas.test.ts` y `batallaCercas.test.ts`.
 
+## [0.271.174] — 2026-12-25 · Las tropas se estorban y la puerta es un sitio donde pelear
+
+Novedades:
+- Las tropas de tu bando ya no se amontonan en el mismo sitio: se estorban al moverse, esperan a la que llevan delante y rodean a la que ya está peleando.
+- La puerta de una muralla se cruza por todo su ancho y se pelea en ella de lado a lado.
+- El ariete va a la mitad de velocidad. Romper una puerta sin él lleva siete minutos, aunque se junten varias escuadras.
+- El estandarte sube con la escuadra a lo alto de la muralla, y desde ahí se elige con un clic.
+
+`servidor-batalla`: `entreAliados` y `aliadaDelante` (`reglas.ts`), `taponar` también entre aliados, `PUERTA.rompe` y `ARIETE.velocidad`; el tejado del ariete deja pasar el 20 % de los tiros, para que una escuadra de arqueros siga sin pararlo y dos sí. En `ciudadela-v2.json`, fuera las dos cercas que tapaban los lados de la «puerta del fuerte». La regla, en `docs/Batallas_Por_Individuos.md` §2.
+
 ## [0.271.173] — 2026-12-25 · La muralla nueva del fuerte
 
 Novedades:

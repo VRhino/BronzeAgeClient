@@ -92,13 +92,13 @@ describe('el ariete', { timeout: 300_000 }, () => {
     expect(sin.escalas!.length).toBe(con.escalas!.length + 1);
   });
 
-  test('con 20 hombres va a 1 m/s y rompe la puerta en un minuto; con 10, en dos', () => {
+  test('con 20 hombres va a medio metro por segundo y rompe la puerta en un minuto; con 10, en dos', () => {
     for (const [n, s] of [[20, 60], [10, 120]] as const) {
       const b = fuerte([['milicia_lanceros', n]], [['arqueros', 20]]), a = de(b, 'atacante'), p = puertaDe(b, arieteDe(b)!);
       apartar(b, [a]);
       const t = aLaPuerta(b, a, p, 40), x0 = { x: t.x, y: t.y };
       correr(b, 10);
-      if (n === 20) expect(lejos(t, x0) / 10).toBeCloseTo(TORRE.velocidad, 0);
+      if (n === 20) expect(lejos(t, x0) / 10).toBeCloseTo(0.5, 1);
       let desde = 0;
       correr(b, 300, () => void (t.golpea && !desde && (desde = b.t)) || p.rota);
       expect(p.rota && p.abierta).toBe(true);
@@ -119,7 +119,7 @@ describe('el ariete', { timeout: 300_000 }, () => {
     return { b, a, p, t, xs };
   }
 
-  test('su tejado: los arqueros de lo alto del muro le dan a él (al 30 %) y no a los que lo empujan; con una escuadra tirándole, rompe la puerta', () => {
+  test('su tejado: los arqueros de lo alto del muro le dan a él (al 20 %) y no a los que lo empujan; con una escuadra tirándole, rompe la puerta', () => {
     const { b, a, p, t, xs } = bajoElMuro(1);
     correr(b, 300, () => p.rota || t.estado === 'rota');
     expect(xs[0]!.piso).toBe(2);

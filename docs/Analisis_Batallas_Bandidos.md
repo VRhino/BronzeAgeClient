@@ -337,15 +337,15 @@ Cada escuadra es **un bloque**: un rectángulo con centro, rumbo, columnas × fi
 - **Sus hombres** (docs/Batallas_Por_Individuos.md, fase 1). El bloque es la formación: su ancla (centro, rumbo y columnas) con sus sitios,
   los de `sitiosDe` (`src/batalla/soldados.ts`, los mismos que pinta el navegador). Cada hombre existe en el servidor
   (`servidor-batalla/hombres.ts`): el hombre `i` persigue el sitio `i`; si no lo ve en línea despejada (con su radio, 0,3 m a pie, 0,8 a
-  caballo, velocidad ≥ 60, y 1,2 el carro de guerra), va al punto más adelantado que vea del rastro del ancla (sus últimos 40 m); se aparta de los suyos (no de los
-  aliados: se cruzan) y nunca entra en un sólido (§3.1). Corre hasta ×1,25 la velocidad de su escuadra; con ella quieta, a 1,4 m/s. Se crean
+  caballo, velocidad ≥ 60, y 1,2 el carro de guerra), va al punto más adelantado que vea del rastro del ancla (sus últimos 40 m); se aparta de los suyos y de los
+  aliados y nunca entra en un sólido (§3.1). Corre hasta ×1,25 la velocidad de su escuadra; con ella quieta, a 1,4 m/s. Se crean
   en sus sitios en el primer paso del bloque, y en la desbandada y la retirada siguen al ancla igual.
 - **El ancla espera a sus hombres:** con un rezago (el percentil 95 de lo que les falta hasta adonde van: su sitio o, si no lo ven, el rastro del ancla) de más de 2 m, frena: su velocidad
   por `1 − (rezago − 2) / 3`, hasta un cuarto, sin pararse del todo.
 - **Al cambiar de formación** cambian los sitios; cada hombre conserva su número y anda al nuevo.
 - **Velocidad** en m/s: andando, `velocidad / 20` (la del catálogo: 1,5 la infantería de 30); corriendo, ×2,2. Gira a 30° por segundo (45° la
   caballería). Va en línea recta.
-- **Aliados:** dos bloques amigos **pueden solaparse**.
+- **Aliados:** se estorban (docs/Batallas_Por_Individuos.md §2).
 - **Cambiar de formación** tarda 3 s, y mientras dura el bloque recibe un 25 % más de daño.
 
 ### 3.3 Contacto: todo con geometría
