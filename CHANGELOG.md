@@ -3,7 +3,7 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
-## [0.271.172] — 2026-12-25 · Los que asaltan caravanas, completos
+## [0.271.166] — 2026-12-25 · Los que asaltan caravanas, completos
 
 Novedades:
 - Los bandidos que asaltan tu caravana también llevan las tropas completas: veinticinco en el nivel I, cincuenta en el II y setenta y cinco en el III.
@@ -13,6 +13,19 @@ Novedades:
 
 - Mismo motor y sin partida nueva. `PLANTILLA_BANDIDOS` (`servidor-batalla/batalla.ts`) solo dice qué tropas van; cuántos son sale de `unidadesPorDefecto`.
 - Las batallas de caravana sin ningún jugador se siguen resolviendo con el poder del motor por nivel.
+
+## [0.271.165] — 2026-12-25 · Lo que ha salido jugando la guía y la ciudad abandonada
+
+Novedades:
+- Al levantar tu primera aldea y tu primera cantera, la guía te dice qué le falta a la obra y te lleva hasta ella.
+- Si llevas a un mercenario contigo, el botón «Entrar en la ciudad» de la guía ya te mete dentro.
+- «Ver el tablón» abre el de tu ciudad también cuando estás fuera de ella.
+- Si tu Facción pierde su ciudad, el tablón del campamento ya no te ofrece entrar en la tuya.
+- Se lee bien el aviso de que el Rey lleva días fuera y puede perder el trono.
+- Los avisos llaman a cada caravana por su nombre, o por su número si ya no existe.
+
+- Los pasos de las obras, en `levantar` de `ui/capitulos.ts`; los otros dos de la guía, en `hacerPasoDeGuia` de `main.ts`; las caravanas, en `laCaravana` de `ui/avisos.ts`.
+- El motivo de un fallo que da el servidor empieza en mayúscula (`detalleLegible` de `apiCliente.ts`).
 
 ## [0.271.164] — 2026-12-25 · Escaleras con rellano
 
