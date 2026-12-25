@@ -1,6 +1,6 @@
 // El tablón del campamento de mercenarios, para quien no tiene Facción o la tiene sin ciudad: quién busca gente y los tres encargos del campamento, una vez cada uno. Su CSS, en `estilos/guia.css`.
 import { costoDeRefundacion, type ProyeccionJugador } from '../apiCliente';
-import { dibujo, dibujoA, dibujoEn } from '../dibujos/dibujos';
+import { dibujoA, dibujoEn } from '../dibujos/dibujos';
 import type { CampamentoMercenarios, Mision, RamaDeLaGuia } from '../tiposDominio';
 import { vivesEn } from './campamento';
 import { aMano, pedidos, type Precio } from './capitulos';
@@ -43,7 +43,7 @@ function papel(p: ProyeccionJugador, c: CampamentoMercenarios, m: Mision, precio
 
 export function htmlTablonDeCampamento({ proyeccion: p, campamento: c, refrescar }: ContextoCampamento): Pintado {
   const precio = costoDeRefundacion(refrescar), casa = p.faccionId && escapar(nombreDeFaccion(p, p.faccionId)), perdio = Boolean(casa) && perdioSuCiudad(p), buscan = casa && !perdio ? [] : quienBusca(p), encargos = c.encargos.filter((m) => m.id in ENCARGO);
-  const cabeza = perdio ? `<div class="st-enc">${dibujo('ruinas')}<span><b>${casa} se ha quedado sin ciudad</b>Tenéis dos salidas.</span></div>`
+  const cabeza = perdio ? `<div class="st-enc">${dibujoA('ruinas', 52)}<span><b>${casa} se ha quedado sin ciudad</b>Tenéis dos salidas.</span></div>`
     : casa ? `<div class="st-enc">${dibujoA('caravana', 52, colorDeFaccion(p, p.faccionId!))}<span><b>Vuestra Facción aún no tiene ciudad</b>Llenad entre todos la caravana y fundad la primera.</span>${acto('Llenarla', 'data-ir="fondo"', { clase: 'fuerte' })}</div>`
     : buscan.length ? '' : `<div class="st-enc">${dibujoA('puerta', 52)}<span><b>Nadie busca gente ahora</b>Es buen momento para fundar la tuya.</span></div>`;
   return {
