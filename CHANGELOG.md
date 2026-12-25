@@ -8,7 +8,7 @@ commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend
 Novedades:
 - En algunas ciudades junto a un río, la base del defensor caía dentro de una casa y casi no había escaleras para subir a la muralla. Ya no pasa.
 
-Cliente: en `hacerPlano` (`batalla/campo/plaza.ts`), las celdas pegadas al agua del recorte también cierran el anillo, y luego son de dentro o de fuera según lo que tengan más cerca: el motor lo cierra contra su cuenta del agua, que se aparta de ella hasta una celda. Medido en las siete ciudades de prueba con agua: rio-3 pasa de 2 subidas a 16 y rio-meandro, de 3 a 16. Prueba: `batallaPuente.test.ts`.
+Cliente: en `hacerPlano` (`batalla/campo/plaza.ts`), las celdas pegadas al agua del recorte también cierran el anillo, y luego son de dentro o de fuera según lo que tengan más cerca: el motor lo cierra contra su cuenta del agua, que se aparta de ella hasta una celda. Medido en las siete ciudades de prueba con agua: rio-3 pasa de 2 subidas a 17 y rio-meandro, de 3 a 16. Prueba: `batallaPuente.test.ts`.
 
 ## [0.271.170] — 2026-12-25 · Ríos, puentes y una sola muralla, también al visitar la ciudad
 
