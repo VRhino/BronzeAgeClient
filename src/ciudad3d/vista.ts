@@ -14,7 +14,7 @@ import { edificioEn, type CiudadEnVista, type ClaseCelda, type EdificioEnVista, 
 import { mallaDeRelieve } from './relieve';
 import { montarAdornos, montarEdificio, montarFuerte } from './modelos';
 import { idDeCeldaDeMuro, montarMurallas, muroParaAplanar, type Blason } from './murallas';
-import { svgSigilo } from '../sigilo/sigilo';
+import { materialDeBlason, planosDeBlason } from './blasones';
 import type { Sigilo } from '../tiposDominio';
 import { fabricasDe } from './fabricas';
 import { MallasDePiezas, mezclar, Piezas, type Pieza } from './piezas';
@@ -91,7 +91,6 @@ export class VistaCiudad3D {
   private claves = { edificios: '', murallas: '', guardacantones: '', seleccion: '', huella: '' };
   /** Los blasones de la Facción dueña en los pendones de las puertas: un plano por pendón, un material (con la textura del sigilo) por sigilo. */
   private readonly blasones = new THREE.Group();
-  private readonly planoBlason = new THREE.PlaneGeometry(1, 1);
   private readonly materialesBlason = new Map<string, THREE.MeshLambertMaterial>();
   private ciudad: CiudadEnVista | null = null;
   private seleccion: { id: string; tipo: string } | null = null;
@@ -194,7 +193,7 @@ export class VistaCiudad3D {
     if (cm !== this.claves.murallas) {
       this.claves.murallas = cm;
       const p = new Piezas();
-      const blasones = montarMurallas(p, c.recintos, c.sigilo);
+      const blasones = montarMurallas(p, c.recintos, c.sigilo, false, undefined, (x, z) => this.alturaEn(x, z));
       this.murallas = this.cambiar(this.murallas, p);
       if (!c.fuerte) this.ponerBlasones(blasones, c.sigilo);
     }
@@ -228,38 +227,9 @@ export class VistaCiudad3D {
   private ponerBlasones(blasones: readonly Blason[], sigilo: Sigilo | undefined): void {
     this.blasones.clear();
     if (!sigilo || !blasones.length) return;
-    const material = this.materialDeBlason(sigilo);
-    for (const b of blasones) {
-      const m = new THREE.Mesh(this.planoBlason, material);
-      m.position.set(b.x, b.y, b.z);
-      m.scale.set(b.ancho, b.alto, 1);
-      m.rotation.y = Math.atan2(b.nx, b.nz);
-      this.blasones.add(m);
-    }
-  }
-
-  /**
-   * El material del blasón de un sigilo (uno por sigilo, para todos sus pendones): la textura del SVG del sigilo, transparente fuera del
-   * escudo, solo por delante y adelantado para no parpadear contra el paño. Hasta que carga la imagen no se ve; al llegar, aparece sin rehacer nada.
-   */
-  private materialDeBlason(sigilo: Sigilo): THREE.MeshLambertMaterial {
-    const clave = JSON.stringify(sigilo);
-    let m = this.materialesBlason.get(clave);
-    if (m) return m;
-    const textura = new THREE.Texture();
-    textura.colorSpace = THREE.SRGBColorSpace;
-    const material = new THREE.MeshLambertMaterial({ map: textura, transparent: true, alphaTest: 0.4, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
-    material.visible = false;
-    const img = new Image();
-    img.onload = () => {
-      textura.image = img;
-      textura.needsUpdate = true;
-      material.visible = true;
-    };
-    // un SVG suelto pide su espacio de nombres
-    img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svgSigilo(sigilo, 160).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" '))}`;
-    this.materialesBlason.set(clave, (m = material));
-    return m;
+    const clave = JSON.stringify(sigilo), material = this.materialesBlason.get(clave) ?? materialDeBlason(sigilo);
+    this.materialesBlason.set(clave, material);
+    this.blasones.add(...planosDeBlason(blasones, material));
   }
 
   /** El color del terreno de la plaza (cuando llega el mapa). */
@@ -715,7 +685,6 @@ export class VistaCiudad3D {
     for (const m of [this.edificios, this.murallas, this.guardacantones]) m?.destruir();
     if (this.relieve) { this.relieve.malla.geometry.dispose(); (this.relieve.malla.material as THREE.Material).dispose(); }
     this.blasones.clear();
-    this.planoBlason.dispose();
     for (const m of this.materialesBlason.values()) { m.map?.dispose(); m.dispose(); }
     for (const b of this.resalte.children) (b as THREE.Mesh).geometry.dispose();
     this.suelo.destruir();

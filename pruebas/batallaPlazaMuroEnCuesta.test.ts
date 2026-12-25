@@ -1,5 +1,5 @@
 // La muralla de una plaza sobre lomas (la plaza real de `ciudad.bin`, con adarve, en su sitio del mundo): entre dos celdas vecinas, un escalón
-// como mucho y por el adarve en rampa; las escalas que se ofrecen llegan del suelo al borde; las torres, donde su puente casa con el muro.
+// como mucho y por el adarve en escalones, los que se ven; las escalas que se ofrecen llegan del suelo al borde; las torres, donde su puente casa con el muro.
 import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import { create, fromBinary } from '@bufbuild/protobuf';
@@ -7,8 +7,10 @@ import { BattleTicketSchema } from '../src/contrato/gen/bronzeage/v1/battle_pb';
 import { AsentamientoSchema } from '../src/contrato/gen/bronzeage/v1/entities_pb';
 import { campoDelTicket } from '../src/batalla/campo/ticket';
 import { alturaDelCampo, crearTicket, PARAMETROS, type Mundo } from '../src/batalla/campo/generador';
-import { arribaDePlaza, ESCALON, plazaEnCampo, plazaSobreRelieve } from '../src/batalla/campo/plaza';
-import { vecinasDeMuro } from '../src/ciudad3d/murallas';
+import { arribaDePlaza, ciudadDePlaza, dePlano, ESCALON, plazaEnCampo, plazaSobreRelieve } from '../src/batalla/campo/plaza';
+import { montarMurallas, vecinasDeMuro } from '../src/ciudad3d/murallas';
+import { Piezas } from '../src/ciudad3d/piezas';
+import { alzarPiezas } from '../src/batalla/vistaCampo';
 import { ESCALA, sitioDeEscala } from '../servidor-batalla/escalas';
 import { TORRE } from '../servidor-batalla/torres';
 import { CIUDAD3D } from '../src/ciudad3d/config';
@@ -31,7 +33,7 @@ for (const [nombre, amp] of [['suaves', 0.3], ['fuertes', 1]] as const) test(`co
   // sobre lomas de verdad: la muralla sube y baja
   expect(Math.max(...centros) - Math.min(...centros)).toBeGreaterThan(10);
   // entre dos vecinas del anillo, un escalón como mucho; junto a una puerta o una torre, ninguno. Y de centro a centro, a pasos de medio metro,
-  // lo alto del adarve no salta más de medio metro
+  // lo alto del adarve no salta más de un escalón de 35 cm
   const de = (q: { x: number; y: number }) => { const dx = q.x - f.centro.x, dy = q.y - f.centro.y, cg = Math.cos(f.giro), sg = Math.sin(f.giro); return { x: dx * cg + dy * sg, y: -dx * sg + dy * cg }; };
   const vecinas = vecinasDeMuro(f.celdas.map(de), CELDA);
   let peor = 0, pasos = 0;
@@ -47,7 +49,22 @@ for (const [nombre, amp] of [['suaves', 0.3], ['fuertes', 1]] as const) test(`co
     }
   }));
   expect(pasos).toBeGreaterThan(1000);
-  expect(peor).toBeLessThanOrEqual(0.5);
+  expect(peor).toBeLessThanOrEqual(0.36);
+  // lo que se pisa es lo que se ve: en cada punto del paso, lo alto de sus losas
+  const p = new Piezas(), ciudad = ciudadDePlaza(f), k = CIUDAD3D.metrosPorUl, cg = Math.cos(f.giro), sg = Math.sin(f.giro);
+  const alturaEn = (u: number, v: number) => suelo(f.centro.x + (u * cg - v * sg) * k, f.centro.y + (u * sg + v * cg) * k) / k;
+  montarMurallas(p, ciudad.recintos.map((r) => ({ ...r, lado: 3 })), undefined, false, [], alturaEn);
+  const losas = alzarPiezas(p.lista, ciudad, alturaEn).filter((q) => q.fabrica === 'losas');
+  let vistos = 0;
+  for (const m of f.muros) for (const [a, b] of [[-0.4, 0], [-0.2, 0.3], [0.03, -0.3], [0.2, 0.1], [0.4, 0]] as const) {
+    const x = m.x + Math.cos(m.giro) * a * m.ancho - Math.sin(m.giro) * b * m.fondo, y = m.y + Math.sin(m.giro) * a * m.ancho + Math.cos(m.giro) * b * m.fondo, q = dePlano(f, { x, y });
+    const pisado = arribaDePlaza(f, x, y, suelo)!;
+    const alto = Math.max(...losas.filter((l) => { const dx = q.x / k - l.x, dy = q.y / k - l.z, c = Math.cos(l.giro), s = Math.sin(l.giro); return Math.abs(dx * c + dy * s) <= l.ancho / 2 && Math.abs(-dx * s + dy * c) <= l.fondo / 2; }).map((l) => (l.y + l.alto) * k).filter((h) => h < pisado + 2)); // lo de más arriba, lo alto de una torre
+    if (!Number.isFinite(alto)) continue; // en el canto de una losa, medio palmo más corta que el muro
+    expect(Math.abs(alto - 0.09 - pisado), `${x.toFixed()}, ${y.toFixed()}`).toBeLessThan(0.36);
+    vistos++;
+  }
+  expect(vistos).toBeGreaterThan(4 * f.muros.length);
   // las escalas que se ofrecen (por fuera, en cada trozo de muro): lo que suben, no más que el muro y un escalón
   const ofrecidas = f.muros.filter((m) => m.fuera).flatMap((m) => { const s = sitioDeEscala(f, f.banderas.base, () => true, m, []); return s?.vale ? [s.c] : []; });
   expect(ofrecidas.length).toBeGreaterThan(5);

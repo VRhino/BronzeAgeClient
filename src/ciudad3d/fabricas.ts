@@ -4,8 +4,8 @@ import * as THREE from 'three';
 import { CIUDAD3D } from './config';
 import { hash3 } from './estado';
 
-/** Bloques enormes encajados; piedra en seco; adobe con vigas de atado; sillares iguales; hiladas altas y bajas alternas; las losas del paso. */
-export type Fabrica = 'ciclopea' | 'seco' | 'vigas' | 'sillar' | 'alterna' | 'losas';
+/** Bloques enormes encajados; piedra en seco; adobe; adobe con vigas de atado; sillares iguales; hiladas altas y bajas alternas; las losas del paso. */
+export type Fabrica = 'ciclopea' | 'seco' | 'adobe' | 'vigas' | 'sillar' | 'alterna' | 'losas';
 
 const LADO = 16, PX = 1024, POR_M = PX / LADO;
 
@@ -52,12 +52,14 @@ function encajadas(d: Uint8Array, nx: number, ny: number, t0: number, junta: num
   }
 }
 
+const adobe = (d: Uint8Array): void => { d.fill(218); hiladas(d, [0.4], 0.8, 0.8, 0.93, 0.03); };
+
 const DIBUJOS: Record<Fabrica, (d: Uint8Array) => void> = {
   ciclopea: (d) => encajadas(d, 6, 10, 0.72, 0.12),
   seco: (d) => hiladas(d, [0.5, 0.4, 0.6, 0.5], 0.7, 1.7, 0.66, 0.08, 0.12),
+  adobe,
   vigas: (d) => {
-    d.fill(218);
-    hiladas(d, [0.4], 0.8, 0.8, 0.93, 0.03);
+    adobe(d);
     // las vigas de atado, y las cabezas de las que las cruzan
     for (let y = 1; y < LADO; y += 2) {
       piedra(d, -0.1, y, LADO + 0.1, y + 0.32, 0.6, 0);
