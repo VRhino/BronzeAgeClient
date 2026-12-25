@@ -1,10 +1,12 @@
 // Las cuentas del cerco (reglas en `Docs/Mechanics/Cerco.md` del motor): en qué va cada uno, quién va primero, cuándo toca asaltar, las brechas, la comida y quién manda. Quien decide es el motor.
-import { bloqueDeDatos, instanteDeMundo, radioDeEncuentro, radioDeProteccionMercenarios, type ProyeccionJugador } from '../apiCliente';
+import { bloqueDeDatos, catalogoDeTecnologia, instanteDeMundo, radioDeEncuentro, radioDeProteccionMercenarios, type ProyeccionJugador } from '../apiCliente';
 import { ciudadDeNivel } from '../dibujos/dibujos';
 import { relacionCon } from '../mundo/relacion';
-import type { AsentamientoAvistado, BatallaVisible, Brecha, CercoDeMapa, DescansoDeAsalto, Ejercito, Reconquista } from '../tiposDominio';
+import type { ArmaDeAsedio, ArmasDeAsedio, AsentamientoAvistado, BatallaVisible, Brecha, CercoDeMapa, DescansoDeAsalto, Ejercito, Reconquista } from '../tiposDominio';
+import { nombreDeTecnologia } from './aedas';
 import { miColumna, tropaDe } from './ejercitos';
 import { ritmoDelMundo, textoEnTiempoReal } from './estadoCliente';
+import { miles } from './juegoVisual';
 import { minutosHerido } from './panelHeroe';
 import { cuantos } from './piezas';
 import { proteccionRestante } from './proteccionPlaza';
@@ -21,6 +23,7 @@ export interface ReglasCerco {
   noPresentarseReputacion: number; fraccionReembolso: number; fraccionBotinDelDefensor: number; tributoMaximo: number; sinRebelionMinutos: number;
   duracionSinMurallaMinutos: number; duracionConMurallaMinutos: number; eleccionMinutos: number;
   almacenInicial: number; almacenAmpliaciones: ({ tope: number } & Record<string, number>)[];
+  convocatoriaMinutos: number; armas: Record<ArmaDeAsedio, { madera: number; minutos: number; tecnologia: string; tope?: number }>;
 }
 
 export const reglasCerco = (alCargar?: () => void): ReglasCerco | null => bloqueDeDatos<ReglasCerco>('CERCO', alCargar);
@@ -154,6 +157,31 @@ type Campamento = NonNullable<CercoDeMapa['campamento']>;
 /** Lo que cabe de cada recurso, y la siguiente ampliación. */
 export const topeDelAlmacen = (r: ReglasCerco, ampliaciones: number): number => (ampliaciones ? r.almacenAmpliaciones[ampliaciones - 1]?.tope : undefined) ?? r.almacenInicial;
 export const minutosDeComida = (x: Campamento): number => (x.trigoPorMinuto > 0 ? (x.almacen['trigo'] ?? 0) / x.trigoPorMinuto : Infinity);
+
+// ---------------------------------------------------------------- las armas de asedio
+
+export const ARMAS: ArmaDeAsedio[] = ['escalas', 'ariete', 'torre'];
+const COMO_SE_CUENTAN: Record<ArmaDeAsedio, [string, string]> = { escalas: ['un juego de escalas', 'juegos de escalas'], ariete: ['un ariete', 'arietes'], torre: ['una torre', 'torres'] };
+export const unArma = (arma: ArmaDeAsedio): string => COMO_SE_CUENTAN[arma][0];
+/** «2 torres, un ariete y 3 juegos de escalas»; nada si no hay ninguna. */
+export const textoDeArmas = (x: ArmasDeAsedio): string =>
+  [...ARMAS].reverse().filter((a) => x[a] > 0).map((a) => (x[a] === 1 ? unArma(a) : `${miles(x[a])} ${COMO_SE_CUENTAN[a][1]}`)).join(', ').replace(/, ([^,]*)$/, ' y $1');
+
+/** ¿Hay aún muralla que asaltar? Sin ella, o con el muro ya ganado, no se arma nada. */
+export const sirvenLasArmas = (p: ProyeccionJugador, c: CercoDeMapa): boolean => c.campamento !== undefined && ciudadDe(p, c.asentamientoId).muralla !== false && !c.cita?.fase && !c.eleccionHasta;
+
+/** Cuándo salen del campamento hacia el asalto: la que no esté armada entonces, no va. */
+export const salenLasArmas = (p: ProyeccionJugador, c: CercoDeMapa, r: ReglasCerco): number => cuandoToca(p, c, r) - r.convocatoriaMinutos * MINUTO;
+
+/** Por qué no se puede armar ahora; nada si se puede. */
+export function impideArmar(p: ProyeccionJugador, c: CercoDeMapa, r: ReglasCerco, arma: ArmaDeAsedio): string | null {
+  const { armas, armando, almacen } = c.campamento!, { madera, tecnologia, tope = Infinity } = r.armas[arma], falta = madera - (almacen['madera'] ?? 0);
+  return !(p.tecnologiasAdoptadas ?? []).includes(tecnologia) ? `Tu Facción no sabe aún ${nombreDeTecnologia(catalogoDeTecnologia(), tecnologia)}.`
+    : c.batallaId ? 'Con la batalla en marcha no se arma nada.'
+      : armas[arma] + Number(armando?.arma === arma) >= tope ? 'No caben más.'
+        : armando ? 'Se arma una cada vez.'
+          : falta > 0 ? `Faltan ${miles(Math.ceil(falta))} de madera.` : null;
+}
 
 // ---------------------------------------------------------------- quién manda y qué hace falta para plantar
 

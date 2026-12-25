@@ -1,7 +1,7 @@
 // El plano de una avanzada: la atalaya (etapa 1, de `pruebas/planos-aldea/avanzadas.py --escena`), el fuerte v2 (2) y la ciudadela (3, los dos
 // de `avanzadas2.py --escena`); la batalla y la visita (docs/Mundo_3D.md).
 import type { BattleTicket } from '../../contrato/gen/bronzeage/v1/battle_pb';
-import { CIUDAD3D, COLOR } from '../../ciudad3d/config';
+import { CIUDAD3D, COLOR, TOPE_SUBIDA } from '../../ciudad3d/config';
 import { mezclar } from '../../ciudad3d/piezas';
 import type { RelieveDeAldea } from '../../ciudad3d/estado';
 import { aplanarEn } from './aldea';
@@ -159,10 +159,6 @@ export function trazadoDeFuerte(spawns: Spawns, etapa: Etapa = 2): Trazado {
   };
 }
 
-/** De una subida (20 m), los metros de arriba que no se pisan desde el suelo, y los de abajo que no se pisan desde el muro: en los del medio
- * (8 m) se está en los dos pisos. */
-const TOPE_SUBIDA = 6;
-
 /** Lo de arriba del fuerte, en el campo (docs/Batallas_Por_Individuos.md, «El muro»): el paso del muro, los machones y los torreones (`fuera`,
  * si dan al campo: su +v, hacia fuera), y los torreones aparte; las torres; las subidas, de abajo arriba por su `giro`; y las puertas, su boca de `a` a `b` (`fuera`,
  * si da al campo). */
@@ -191,13 +187,13 @@ export function obraDeFuerte(spawns: Spawns, etapa: Etapa = 2): { muros: (Caja &
 }
 
 /** Lo alto del fuerte `f` (colocado en el campo) en (x, y), en m sobre el origen de su plano: el paso de un muro, machón o torreón; en una
- * subida, el de su peldaño; null si ahí no hay nada de eso. Para pintar a los que están arriba (docs/Batallas_Por_Individuos.md, «El muro»). */
+ * subida, el de su peldaño o el de su rellano; null si ahí no hay nada de eso. Para pintar a los que están arriba (docs/Batallas_Por_Individuos.md, «El muro»). */
 export function arribaDelFuerte(f: { centro: P; giro: number; etapa?: Etapa }, x: number, y: number): number | null {
   const c = Math.cos(f.giro), s = Math.sin(f.giro), dx = x - f.centro.x, dy = y - f.centro.y, u = dx * c + dy * s, v = -dx * s + dy * c;
   for (const [t, px, py, l, fo, a, suelo, arriba] of PLANOS[f.etapa ?? 2][0].piezas) {
     if (t !== 'muro' && t !== 'machon' && t !== 'torreon' && t !== 'subida') continue;
     const ca = Math.cos(a), sa = Math.sin(a), lu = (u - px) * ca + (v - py) * sa, lv = -(u - px) * sa + (v - py) * ca;
-    if (Math.abs(lu) <= l / 2 && Math.abs(lv) <= fo / 2) return t === 'subida' ? suelo + (arriba - suelo) * (lu / l + 0.5) : arriba;
+    if (Math.abs(lu) <= l / 2 && Math.abs(lv) <= fo / 2) return t === 'subida' ? suelo + (arriba - suelo) * Math.min(1, (lu + l / 2) / (l - TOPE_SUBIDA)) : arriba;
   }
   return null;
 }

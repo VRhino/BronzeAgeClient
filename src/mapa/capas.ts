@@ -18,7 +18,7 @@ export const gruposDeCapas = (cultivos: readonly Cultivo[], cargo: boolean): Gru
   ] },
   { nombre: 'Rutas', dibujo: 'caravanaEscolta', capas: [
     { id: 'caravanas', nombre: 'Caravanas', dibujo: 'caravana', deSerie: true }, { id: 'circuitos', nombre: 'Rutas de la Facción', dibujo: 'ruta', deSerie: true, cargo: true },
-    { id: 'riesgo', nombre: 'Tramos con peligro', dibujo: 'riesgo', deSerie: true, cargo: true }, { id: 'acarreo', nombre: 'Carros de los pueblos', dibujo: 'n-piedra' },
+    { id: 'riesgo', nombre: 'Tramos con peligro', dibujo: 'riesgo', deSerie: true, cargo: true }, { id: 'robos', nombre: 'Dónde han robado', dibujo: 'calavera', cargo: true }, { id: 'grosor', nombre: 'Más ancha si mueve más', dibujo: 'grosor', cargo: true }, { id: 'acarreo', nombre: 'Carros de los pueblos', dibujo: 'n-piedra' },
   ] },
   { nombre: 'Plazas', dibujo: 'orden', capas: [
     { id: 'levantamientos', nombre: 'Levantamientos', dibujo: 'levanta', deSerie: true }, { id: 'orden', nombre: 'Orden', dibujo: 'orden', deSerie: true, cargo: true }, { id: 'comida', nombre: 'Falta de comida', dibujo: 'hambre', deSerie: true, cargo: true },
@@ -34,7 +34,7 @@ export const gruposDeCapas = (cultivos: readonly Cultivo[], cargo: boolean): Gru
 export const VISTAS: Record<string, { dibujo: string; capas: string[] | null }> = {
   Todo: { dibujo: 'territorio', capas: null },
   Guerra: { dibujo: 'batalla', capas: ['territorios', 'relaciones', 'ejercitos', 'enemigos', 'batallas', 'bandidos', 'avanzadas', 'encargos'] },
-  Comercio: { dibujo: 'caravana', capas: ['territorios', 'circuitos', 'riesgo', 'caravanas', 'bandidos', 'pueblos', 'encargos'] },
+  Comercio: { dibujo: 'caravana', capas: ['territorios', 'circuitos', 'riesgo', 'robos', 'grosor', 'caravanas', 'bandidos', 'pueblos', 'encargos'] },
   Plazas: { dibujo: 'ciudad3', capas: ['territorios', 'orden', 'comida', 'levantamientos', 'pueblos'] },
   Limpio: { dibujo: 'relieve', capas: ['territorios'] },
 };

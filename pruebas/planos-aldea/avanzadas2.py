@@ -864,7 +864,7 @@ resumen['fuerte'] = dict(avisos=av, subidas=len(M.pies), edificios=len([e for e 
                          puertas=[(n, round(math.dist(p, q), 2)) for p, q, n, _ in M.puertas], dist_x_base=math.dist(X_FUERTE, BASE), dist_x_puerta=math.dist(X_FUERTE, G))
 print(json.dumps(resumen['fuerte'], ensure_ascii=False, default=str))
 
-ALTO_MURO, RAMPA, PRETIL = 6.0, 30.0, 0.8  # el paso de arriba sobre el suelo más alto de su zona; lo que baja la rampa de la alta a la baja (m)
+ALTO_MURO, RAMPA, PRETIL, TOPE = 6.0, 30.0, 0.8, 6.0  # el paso de arriba sobre el suelo más alto de su zona; lo que baja la rampa de la alta a la baja; el rellano de una subida (`TOPE_SUBIDA`) (m)
 def marching(G, nivel=.5):
     """Los segmentos de la curva de nivel `nivel` de G (rejilla de 1 m), en índices (j, i) + .5."""
     segs = []; ny, nx = G.shape; B = G > nivel
@@ -1000,7 +1000,14 @@ def exportar_fuerte(M, S, H, ruta):
         if t != 'subida': continue
         cx, cy, a, l, f = rs[0]; pie = next(p for p, r in M.pies if r is rs[0])
         if (pie[0] - cx) * math.cos(a) + (pie[1] - cy) * math.sin(a) > 0: a += math.pi  # +u, hacia arriba
-        pieza('subida', cx, cy, l, f, a, paso(cx, cy))
+        # arriba, un rellano (TOPE) a la altura del paso de al lado: sin pretil entre los dos y con el suyo por fuera y al final
+        p_ = rot(cx, cy, a); y = paso(*p_(l / 2 - TOPE / 2, 0)); lado = next(s for s in (1, -1) if en_muro(*p_(l / 2 - TOPE / 2, s * (f / 2 + 1.5)), None)); v = -lado * (f / 2 - PRETIL / 2)
+        def en_rellano(q):
+            dx, dy = (q[0] + q[2]) / 2 - cx, (q[1] + q[3]) / 2 - cy
+            return l / 2 - TOPE < dx * math.cos(a) + dy * math.sin(a) < l / 2 and abs(dy * math.cos(a) - dx * math.sin(a)) < f / 2 + 1
+        pretiles[:] = [q for q in pretiles if not en_rellano(q)]
+        pretil([p_(l / 2 - TOPE, v), p_(l / 2 - PRETIL / 2, v), p_(l / 2 - PRETIL / 2, lado * f / 2)], 0, y)
+        pieza('subida', cx, cy, l, f, a, y)
     edificios = [[t, r2(x), r2(y), r2(l), r2(f), round(a, 4), r2(h(x, y))] for t, rs, _ in M.ed if t != 'subida' for x, y, a, l, f in rs]
     # las cercas: el borde de cada manzana y el de las parcelas y los huertos
     # (los segmentos de la curva, unidos en líneas y de 3 m)

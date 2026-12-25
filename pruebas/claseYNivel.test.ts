@@ -58,7 +58,7 @@ describe('el nivel del héroe', () => {
   test('el aviso de subir: hasta el 50 trae Liderazgo y un punto; después, solo el nivel', () => {
     expect(textoDeNivelSubido(5)).toContain('un punto de atributo');
     expect(textoDeNivelSubido(51)).toBe('Tu héroe sube al nivel 51.');
-    procesar({ version: 7, codigo: 'heroe.nivel_subio', payload: { heroe: 0, nivel: 4 } } as never, 'h', 'historico');
+    procesar({ version: 7, codigo: 'heroe.nivel_subio', payload: { heroe: 0, nivel: 4 } } as never, 'h', 'recuperado');
     expect(historialDeAvisos()[0]!.texto).toContain('nivel 4');
   });
 });

@@ -48,14 +48,14 @@
   "botin": [[-10, -98], [8, -96]],
   "suministros": [],
   "banderas": [["A", -102, 42], ["B", 128, -14], ["C", 0, -62]],
-  "oleada": {"tropa": "milicia_lanceros", "hombres": 20, "cada": 60, "max": 4, "sale": [-4, -100]},
+  "oleada": {"tropa": "milicia_lanceros", "cada": 60, "max": 4, "sale": [-4, -100]},
   "grupos": [
-    {"tropa": "lanceros_mimbre", "hombres": 25, "en": [-100, 50], "rumbo": 1.2, "frente": 38, "espalda": 20, "puesto": 0},
-    {"tropa": "lanceros_mimbre", "hombres": 25, "en": [132, -6], "rumbo": 1.4, "frente": 38, "espalda": 20, "puesto": 1},
-    {"tropa": "espadachines_bronce", "hombres": 18, "en": [-4, -12], "rumbo": 1.57, "frente": 38, "espalda": 14, "guarda": 18, "forma": "muro_escudos"},
-    {"tropa": "espadachines_bronce", "hombres": 18, "en": [4, -12], "rumbo": 1.57, "frente": 38, "espalda": 14, "guarda": 18, "forma": "muro_escudos"},
-    {"tropa": "honderos", "hombres": 18, "en": [0, -28], "rumbo": 1.57, "frente": 46, "espalda": 14},
-    {"tropa": "espadachines_bronce", "hombres": 18, "en": [0, -74], "rumbo": 1.57, "frente": 30, "espalda": 30, "guarda": 30}
+    {"tropa": "lanceros_mimbre", "en": [-100, 50], "rumbo": 1.2, "frente": 38, "espalda": 20, "puesto": 0},
+    {"tropa": "lanceros_mimbre", "en": [132, -6], "rumbo": 1.4, "frente": 38, "espalda": 20, "puesto": 1},
+    {"tropa": "espadachines_bronce", "en": [-4, -12], "rumbo": 1.57, "frente": 38, "espalda": 14, "guarda": 18, "forma": "muro_escudos"},
+    {"tropa": "espadachines_bronce", "en": [4, -12], "rumbo": 1.57, "frente": 38, "espalda": 14, "guarda": 18, "forma": "muro_escudos"},
+    {"tropa": "honderos", "en": [0, -28], "rumbo": 1.57, "frente": 46, "espalda": 14},
+    {"tropa": "espadachines_bronce", "en": [0, -74], "rumbo": 1.57, "frente": 30, "espalda": 30, "guarda": 30}
   ],
   "huida": [-50, -220]
 }

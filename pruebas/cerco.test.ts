@@ -10,9 +10,9 @@ vi.useFakeTimers({ now: AHORA });
 vi.stubGlobal('location', { protocol: 'http:', host: 'localhost' });
 vi.stubGlobal('localStorage', { getItem: () => null, setItem: () => undefined, removeItem: () => undefined });
 
-const { cercable, colaDe, cuandoToca, enOrden, fechaDe, mandaEn, minutosDeComida, primerAsalto, proximoAsalto, requisitosDeCerco, siguienteBrecha, topeDelAlmacen } = await import('../src/ui/cercoReglas');
+const { cercable, colaDe, cuandoToca, enOrden, fechaDe, impideArmar, mandaEn, minutosDeComida, primerAsalto, proximoAsalto, requisitosDeCerco, salenLasArmas, siguienteBrecha, sirvenLasArmas, textoDeArmas, topeDelAlmacen } = await import('../src/ui/cercoReglas');
 const { avisoDeCerco, MOTIVO } = await import('../src/ui/cercoAvisos');
-const { htmlPlantar } = await import('../src/ui/cerco');
+const { htmlArmas, htmlAsalto, htmlPlantar } = await import('../src/ui/cerco');
 const { sitioDeCerco, RADIO_CERCO } = await import('../src/mundo/cercos');
 const { radioDePlaza } = await import('../src/mundo/tamanos');
 
@@ -20,10 +20,12 @@ const R = {
   cierreDeTurnoMinutos: 1440, avisoMinimoMinutos: 2880, descansoMinutos: 2880, duracionConMurallaMinutos: 40, brechasAbiertas: 3, brechaCadaMinutos: 1440,
   horaMinima: 21, costePorNivel: { madera: 750, oro: 300 }, prestigioMinimo: 50, esperaPorDia: 0.25, nivelTrasArrasar: [0, 1, 2, 2, 3], descansoArrasadaMinutos: 10080, plazoReconquistaMinutos: 10080, fraccionCosteReconquista: 0.5,
   almacenInicial: 1500, almacenAmpliaciones: [{ tope: 3000 }, { tope: 4500 }, { tope: 6000 }],
+  convocatoriaMinutos: 10, armas: { escalas: { madera: 100, minutos: 15, tecnologia: 'carpinteria_militar' }, ariete: { madera: 400, minutos: 60, tecnologia: 'carpinteria_militar', tope: 2 }, torre: { madera: 1200, minutos: 240, tecnologia: 'trabajos_asedio', tope: 4 } },
 } as unknown as import('../src/ui/cercoReglas').ReglasCerco;
 const cerco = (id: string, x: Partial<CercoDeMapa> = {}): CercoDeMapa => ({
   id, asentamientoId: 'a-1', atacanteId: `f-${id}`, defensoraId: 'f-9', liderId: `h-${id}`, posicion: { x: 0, y: 0 }, plantadoEn: AHORA - DIA, hora: 21, primeraHora: AHORA + 33 * HORA, peso: 10, pesoDeTurno: 10, lazoRoto: false, reconquista: false, clasificacion: [], clasificacionDefensora: [], faltanEnElCampamento: {}, faltanEnLaCiudad: {}, ...x,
 });
+const NINGUNA = { escalas: 0, ariete: 0, torre: 0 };
 const proy = (x: object = {}): ProyeccionJugador => ({
   heroeId: 'h-1', faccionId: 'f-1', instante: AHORA, heroe: { ubicacion: { tipo: 'columna', ejercitoId: 'e-1' } }, facciones: [{ id: 'f-1', nombre: 'Ugarit', reyId: 'h-rey' }, { id: 'f-9', nombre: 'Hatti', reyId: 'h-9' }], relaciones: [],
   asentamientos: [], asentamientosAvistados: [{ id: 'a-1', nombre: 'Hattusa', faccionId: 'f-9', nivel: 4, posicion: { x: 0, y: 0 }, tieneMuralla: true }], asentamientosConocidos: [], ejercitos: [], heroesVisibles: [], batallas: [], cercos: [], ...x,
@@ -78,7 +80,7 @@ describe('las brechas y el almacén', () => {
 
   test('el tope de cada recurso, por ampliaciones, y lo que dura la comida', () => {
     expect([0, 1, 2, 3].map((n) => topeDelAlmacen(R, n))).toEqual([1500, 3000, 4500, 6000]);
-    const x = { almacen: { trigo: 600 }, ampliaciones: 0, trigoPorMinuto: 0.5, guarnicionIds: [] };
+    const x = { almacen: { trigo: 600 }, ampliaciones: 0, trigoPorMinuto: 0.5, guarnicionIds: [], armas: NINGUNA };
     expect(minutosDeComida(x)).toBe(1200);
     expect(minutosDeComida({ ...x, trigoPorMinuto: 0 })).toBe(Infinity);
   });
@@ -149,5 +151,65 @@ describe('los avisos', () => {
     expect(dice(defiende, MOTIVO.perdido)).toBe('¡Hattusa aguanta el asalto de Ugarit!');
     expect(dice(defiende, MOTIVO.arrasarla)).toBe('Ugarit arrasa Hattusa y se va.');
     expect(dice(proy({ faccionId: 'f-3' }), MOTIVO.perdido)).toBeUndefined();
+  });
+});
+
+test('el asalto de dos días dice en cuál va', () => {
+  const etapas = (fase?: string): string[] => {
+    const batalla = { battleId: 'b-1', estado: 'activa', contexto: { tipo: 'asedio', cercoId: '1', asentamientoId: 'a-1', fase }, bandos: { atacante: { heroes: 1, capacidadMaxima: 5 }, defensor: { heroes: 0, capacidadMaxima: 5 } } };
+    const html = htmlAsalto(proy({ batallas: [batalla] }), cerco('1', { cita: { en: AHORA, fase: fase === 'interior' ? 1 : 0, fases: fase ? 2 : 1 } }), R);
+    return [...html.matchAll(/<b>(La muralla|El interior)<\/b><small>([^<]*)/g)].map((x) => x[2]!);
+  };
+  expect(etapas('murallas')).toEqual(['Ahora', 'Mañana, si ganáis']);
+  expect(etapas('interior')).toEqual(['Ayer, ganada', 'Ahora']);
+  expect(etapas()).toEqual([]);
+});
+
+describe('las armas de asedio', () => {
+  const con = (campamento: Partial<NonNullable<CercoDeMapa['campamento']>> = {}, x: Partial<CercoDeMapa> = {}): CercoDeMapa =>
+    cerco('1', { liderId: 'h-1', campamento: { almacen: { madera: 5000 }, ampliaciones: 0, trigoPorMinuto: 0, guarnicionIds: [], armas: NINGUNA, ...campamento }, ...x });
+  const p = proy({ tecnologiasAdoptadas: ['carpinteria_militar'] });
+
+  test('dice por qué no se puede armar', () => {
+    expect(impideArmar(p, con(), R, 'ariete')).toBeNull();
+    expect(impideArmar(p, con(), R, 'torre')).toMatch(/no sabe aún/);
+    expect(impideArmar(p, con({ almacen: { madera: 250.5 } }), R, 'ariete')).toBe('Faltan 150 de madera.');
+    expect(impideArmar(p, con({ armando: { arma: 'escalas', listaEn: AHORA } }), R, 'ariete')).toBe('Se arma una cada vez.');
+    expect(impideArmar(p, con({}, { batallaId: 'b' }), R, 'ariete')).toMatch(/batalla/);
+  });
+
+  test('el tope cuenta también la que se está armando; las escalas no tienen', () => {
+    expect(impideArmar(p, con({ armas: { ...NINGUNA, ariete: 1 }, armando: { arma: 'ariete', listaEn: AHORA } }), R, 'ariete')).toBe('No caben más.');
+    expect(impideArmar(p, con({ armas: { ...NINGUNA, ariete: 2 } }), R, 'ariete')).toBe('No caben más.');
+    expect(impideArmar(p, con({ armas: { ...NINGUNA, escalas: 40 } }), R, 'escalas')).toBeNull();
+  });
+
+  test('sin muralla, o con ella ya ganada, no hay ventana', () => {
+    const plaza = { id: 'a-1', nombre: 'Hattusa', faccionId: 'f-9', nivel: 4, posicion: { x: 0, y: 0 } };
+    expect(sirvenLasArmas(p, con())).toBe(true);
+    expect(sirvenLasArmas(proy({ asentamientosAvistados: [{ ...plaza, tieneMuralla: false }] }), con())).toBe(false);
+    expect(sirvenLasArmas(p, con({}, { cita: { en: AHORA + HORA, fase: 0, fases: 2 } }))).toBe(true);
+    expect(sirvenLasArmas(p, con({}, { cita: { en: AHORA + HORA, fase: 1, fases: 2 } }))).toBe(false);
+  });
+
+  test('salen diez minutos antes del asalto: la que no llega, avisa', () => {
+    const cita = { en: AHORA + HORA, fase: 0, fases: 1 }, sale = AHORA + 50 * 60_000;
+    expect(salenLasArmas(p, con({}, { cita }), R)).toBe(sale);
+    expect(htmlArmas(p, con({ armando: { arma: 'ariete', listaEn: sale } }, { cita }), R)).toContain('Estará ');
+    expect(htmlArmas(p, con({ armando: { arma: 'ariete', listaEn: sale + 1 } }, { cita }), R)).toContain('No llega a tiempo');
+  });
+
+  test('solo quien manda ve los botones', () => {
+    expect(htmlArmas(p, con(), R).match(/data-cerco="armar:/g)).toHaveLength(3);
+    expect(htmlArmas(p, con({}, { liderId: 'h-2' }), R)).not.toContain('data-cerco="armar:');
+  });
+
+  test('las cuenta con palabras, y dice cuál está lista y cuál se pierde en una salida', () => {
+    expect(textoDeArmas({ escalas: 3, ariete: 1, torre: 2 })).toBe('2 torres, un ariete y 3 juegos de escalas');
+    expect(textoDeArmas(NINGUNA)).toBe('');
+    const dice = (codigo: string, q: object): string | undefined => avisoDeCerco({ codigo, payload: { plazaId: 'a-1', faccionAtacanteId: 'f-1', faccionDefensoraId: 'f-9', ...q } } as unknown as EventoDominio, p)?.texto;
+    expect(dice('cerco.arma_lista', { arma: 'ariete' })).toBe('Ya tenéis un ariete para el asalto a Hattusa.');
+    expect(dice('cerco.salida', { faccionSalida: 9, gana: 1, viveres: 5000, armaPerdida: 'torre' })).toBe('Hatti sale a por vuestro cerco de Hattusa y se lleva 5 de trigo, y destruye una torre.');
+    expect(dice('cerco.salida', { faccionSalida: 9, gana: 1, viveres: 5000 })).toMatch(/de trigo\.$/);
   });
 });

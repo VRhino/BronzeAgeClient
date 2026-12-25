@@ -3,14 +3,14 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
-## [0.271.161] — 2026-12-25 · La batalla en las ciudades de río, bien plantada
+## [0.271.170] — 2026-12-25 · La batalla en las ciudades de río, bien plantada
 
 Novedades:
 - En algunas ciudades junto a un río, la base del defensor caía dentro de una casa y casi no había escaleras para subir a la muralla. Ya no pasa.
 
 Cliente: en `hacerPlano` (`batalla/campo/plaza.ts`), las celdas pegadas al agua del recorte también cierran el anillo: el motor lo cierra contra su cuenta del agua, que se aparta de ella hasta una celda. Medido en las siete ciudades de prueba con agua: rio-3 pasa de 2 subidas a 16 y rio-meandro, de 3 a 16. Prueba: `batallaPuente.test.ts`.
 
-## [0.271.160] — 2026-12-25 · Ríos, puentes y una sola muralla, también al visitar la ciudad
+## [0.271.169] — 2026-12-25 · Ríos, puentes y una sola muralla, también al visitar la ciudad
 
 Novedades:
 - Al visitar una ciudad se ven su río o su mar, con sus orillas y su puente, y también salen en el plano pequeño de la ciudad.
@@ -20,7 +20,7 @@ Novedades:
 
 Cliente: `Edificio.frente` y `TrazadoAsentamiento.agua` salen de la proyección (`motor/proyeccion.ts`); `ciudadEnVista` y el plano de la batalla usan esa fachada y, sin ella, la de antes. `batalla/campo/puente.ts` (`puentesDe`, `tableroDe`, antes en `plaza.ts`) y `asentarOrillas` (`ciudad3d/aplanado.ts`, antes en `ticket.ts`) valen para la batalla y la visita; la visita pinta los puentes con `pintarPuentes` y aparta su suelo del agua con `enLaOrilla`, y su campo lleva el río donde lo cuenta el motor (`fondo_del_valle: 0`). El agua (`batalla/agua.ts`) ya no depende de la escala de la escena. `ui/rejilla.ts`: `edificiosFuera` y `admitePuente`, iguales que en el motor (comparados en 9 y en 200 ciudades); el motor no dice si cabe un puente, así que el cliente lo saca del trazado. Las nueve ciudades de prueba, rehechas con el motor de hoy y también en el banco de la visita. Pruebas: `rejilla.test.ts`, `muralla.test.ts`, `ciudad3d.test.ts` y `batallaPuente.test.ts`.
 
-## [0.271.159] — 2026-12-24 · La ciudad junto al río, con su puente
+## [0.271.168] — 2026-12-24 · La ciudad junto al río, con su puente
 
 Novedades:
 - La batalla en una ciudad que cruza un río se juega con su puente: un tablero de madera sobre pilas de piedra, siempre por encima del agua, por el que pasan las tropas.
@@ -31,14 +31,14 @@ Novedades:
 
 Cliente: el plano de la plaza lee el agua del recorte (`aguaDelPlano`, `batalla/campo/plaza.ts`): cierra el anillo abierto a un río o al mar y da los puentes de las calles que lo cruzan (`puentesDe`), con la altura de su tablero en `tableroDe` (1,2 m sobre el agua más alta de su huella y 10 m de rampa en cada punta), que dibuja `pintarPlaza` y pisa `Vista` (`alturaDePuente`). El campo se centra en la muralla y el atacante (`centroDeCampo`), con el río donde lo pinta el mundo (`fondo_del_valle: 0`), y `asentarPlaza` vuelve a la orilla de antes en 24 m y deja llana la calle en las puntas de cada puente. `enElPueblo` cuenta el muro y las calles. `redDeCalles`: el camino de dos celdas es calzada. En la mesa de batalla, `?tipo=asedio&ciudad=` (`pruebas/batalla/ciudadesNuevas.ts`), nueve ciudades de prueba salidas de las reglas nuevas del trazado, con campos de 1.000 y 1.300 m; el lado del campo lo pone el recorte del motor, que hoy manda el de 1.000. Pruebas: `batallaPuente.test.ts`, `batallaPlazaComoLaVisita.test.ts` y `ciudad3d.test.ts`. La maqueta de cada edificio se gira entera hacia su calle (`Marco`, `ciudad3d/modelos.ts`); los cuadrados pueden dar a cualquiera de los cuatro lados (`ciudad3d/estado.ts`).
 
-## [0.271.158] — 2026-12-24 · Las ciudades grandes ya no cuelgan la página
+## [0.271.167] — 2026-12-24 · Las ciudades grandes ya no cuelgan la página
 
 Novedades:
 - La batalla en una ciudad grande carga mucho antes y el navegador ya no da la página por colgada.
 
 Cliente: `hacerPlano` (`batalla/campo/plaza.ts`) miraba cada sitio posible de escalera contra todas las casas y todos los tramos del muro, y el plano se hace varias veces por carga: ahora, solo contra las cajas que pueden tocarlo (`junto`). El plano sale igual. Prueba en `pruebas/batallaPlazaSubida.test.ts`.
 
-## [0.271.157] — 2026-12-24 · El agua y las orillas de las batallas, segunda vuelta
+## [0.271.166] — 2026-12-24 · El agua y las orillas de las batallas, segunda vuelta
 
 Novedades:
 - El agua de las batallas tiene olas que no se repiten y el sol la hace destellar a trozos, sin manchas blancas.
@@ -50,7 +50,7 @@ Novedades:
 
 Cliente: el agua de la batalla, aparte (`batalla/agua.ts`: `laminaDeLaVista`, `materialDelAgua`, `mallaDelAgua` y `franjaDeOrilla`, esta solo en `Vista3D.pintar`); `mundo3d/agua.ts` vuelve a como estaba. La lámina sigue dos vértices en seco, sin verse: la orilla es una distancia con signo al agua del campo, suavizada, y donde el suelo corta antes la lámina, por donde la corta (junto a los ríos el suelo sigue bajo el nivel del agua de 8 a 14 m más allá del agua del campo: por eso salían los dientes). En `pintarPlaza` el suelo de la ciudad solo se quita donde el agua cubre más de 0,3 m, y junto al agua se desvanece sobre el terreno. `orillas.ts`: `distanciasDe` (al agua, a tierra y al mar, con el mar sembrado por el recorte y seguido por la lámina), `sinJunco` y `enElAgua`; `juntoAlMar` desaparece. La visita sigue mojando el suelo por vértice. Solo se ve: ni las alturas ni las zonas cambian. Pruebas nuevas en `pruebas/batallaOrillas.test.ts`.
 
-## [0.271.156] — 2026-12-24 · El agua y las orillas de las batallas
+## [0.271.165] — 2026-12-24 · El agua y las orillas de las batallas
 
 Novedades:
 - En las batallas el agua ya no es una lámina azul: tiene olas que se mueven, brilla al sol, refleja el cielo y, en los ríos, las olas bajan con la corriente; en los rápidos hace espuma.
@@ -58,7 +58,24 @@ Novedades:
 
 Cliente: `terrenoDelCampo` (`batalla/vistaCampo.ts`) pinta la lámina con el material de `Agua` (`mundo3d/agua.ts`, que ahora acepta escala, fuerza de las olas y sin niebla de guerra) con los atributos `profundidad`, `corriente` (por la caída de la lámina), `rapido` y `oscurece`. `batalla/orillas.ts`: `distanciaAlAgua`, `mojarOrilla` (en `pintarSuelo`) y `piedrasYJuncos` (en la decoración); los juncos del generador tampoco salen en la playa del mar. Solo se ve: ni las alturas ni por dónde se pisa cambian. Prueba en `pruebas/batallaOrillas.test.ts`.
 
-## [0.271.155] — 2026-12-25 · Repaso del asalto a la muralla
+## [0.271.164] — 2026-12-25 · Escaleras con rellano
+
+Novedades:
+- En el fuerte y en la ciudadela, las escaleras del muro acaban en un rellano con su murete, abierto hacia el paso: ya no terminan en el vacío.
+- Las que suben a un tramo de muro en cuesta llegan ahora a su altura.
+
+`avanzadas2.py` corta los pretiles en los 6 m de arriba de cada subida, le pone los suyos y toma la altura del paso en su rellano; de su salida se han llevado `piezas` y `pretiles` a los dos JSON. `montarFuerte` y `arribaDelFuerte` hacen llanos esos 6 m (`TOPE_SUBIDA`, ahora en `ciudad3d/config.ts`), que las reglas ya trataban como rellano.
+
+## [0.271.163] — 2026-12-25 · Los arqueros entran con los suyos
+
+Novedades:
+- Rota la puerta, los arqueros que manda la máquina al asalto entran detrás de su infantería, en vez de quedarse fuera mirando al muro.
+- Las escalas ya no se apoyan en las torres que flanquean una puerta: no llegaban arriba.
+- En el asalto de la máquina, la misma escuadra guarda siempre su campamento: antes dos se iban turnando a medio camino.
+
+`Plaza.flancos` lleva las torres de puerta montadas en el muro y `sitioDeEscala` las mira como a las demás. En `ia.ts`, `cubrir` deja paso a `tirador` con una puerta abierta, y `tirador`, en un asalto, sigue a la infantería que entra; `enSuBase` fija quién guarda cada bandera propia antes de mandar al resto al hueco.
+
+## [0.271.162] — 2026-12-25 · Repaso del asalto a la muralla
 
 Novedades:
 - Los arqueros que manda la máquina al asalto ya no se quedan parados detrás de una casa: buscan un hueco al lado, llegan a tiro del muro y disparan.
@@ -67,7 +84,7 @@ Novedades:
 
 `cubrir` (ia.ts) mandaba a los tiradores a un punto fijo de la recta al muro, aunque ahí no se pisara: sin camino, no se movían. `reservados` (torres.ts) da los sitios de torre que `sitioDeEscala` ya no ofrece. Las piezas de una torre de muralla llevan `pie`, y `alzarPiezas` las sube todas lo mismo.
 
-## [0.271.154] — 2026-12-25 · Asaltas con lo que armaste
+## [0.271.161] — 2026-12-25 · Asaltas con lo que armaste
 
 Novedades:
 - En el asalto a una ciudad salen las escalas, los arietes y las torres que armasteis en el campamento del cerco. Si no armasteis nada, no hay nada: toca romper la puerta a golpes.
@@ -78,7 +95,7 @@ Novedades:
 
 Contrato 0.89.0 (motor c70a2e18). `contextoDePlaza` lee `ContextoAsedio.armas` y `ponerMuroDePlaza` las pone; la retoma, el fuerte y la ciudadela siguen con su número fijo. En `ia.ts`, con un hueco abierto el reparto seguía de largo sin pasar por `asaltar`. En la mesa, `&armas=6,2,3` (escalas, arietes, torres).
 
-## [0.271.153] — 2026-12-25 · Las piezas de asedio se ven mejor
+## [0.271.160] — 2026-12-25 · Las piezas de asedio se ven mejor
 
 Novedades:
 - Con una escuadra elegida, al pasar el ratón por las escalas, la torre o el ariete se ilumina un aro y aparece qué hace el clic derecho; si no se puede coger, te dice por qué (solo los de a pie, ya la lleva otra escuadra, la tuya ya lleva una o está rota).
@@ -88,7 +105,7 @@ Novedades:
 
 Para pasar el ratón por una pieza, `asedioBajo` (src/batalla/vista.ts) mira, en el mismo orden que el clic derecho, lo que hay bajo el cursor y si vale: lo usan el cursor de mano, los aros y el rótulo de siempre (`.bt-atiro`). Lo que dice sobre una pieza sale de `cogerPieza` (src/batalla/apuntarAsedio.ts), con las reglas de coger del servidor; su prueba, `pruebas/batallaApuntarAsedio.test.ts`.
 
-## [0.271.152] — 2026-12-24 · El ariete
+## [0.271.159] — 2026-12-24 · El ariete
 
 Novedades:
 - Nuevo: el ariete. En cada asedio con puertas, el atacante tiene uno delante de la puerta principal: una escuadra lo empuja hasta ella y la rompe en un minuto.
@@ -100,7 +117,7 @@ Novedades:
 
 Servidor: el ariete es una torre más (`Torre.ariete`, cifras en `ARIETE`, `torres.ts`); sale en `alzarMuro` frente a la puerta principal; `embestir` (`muro.ts`, orden `{arrimar:{puerta}}`) lo lleva a una puerta y `torrear` la golpea con él; los tiros de arriba y de frente se los come él, al 30 % (`ARIETE.tiros`, `disparar`, `reglas.ts`); y la IA lo lleva a la puerta (`embestidas`) y sale a por él por otra puerta (`salirAlAriete`, `ia.ts`); sin puerta a la que se llegue (`Batalla.sinPuerta`), la IA atacante no va a una puerta abierta ni a romper una. Cliente: su figura (`src/batalla/ariete.ts`), su tronco que se balancea al golpear, y el clic derecho en la puerta. Docs §13. Pruebas en `pruebas/batallaAriete.test.ts`.
 
-## [0.271.151] — 2026-12-24 · La ciudad en su sitio, también junto al mar
+## [0.271.158] — 2026-12-24 · La ciudad en su sitio, también junto al mar
 
 Novedades:
 - El asedio de una ciudad junto al mar o en cuesta se juega en su sitio, sobre su terreno de verdad, como en la visita, y ya no en un llano.
@@ -121,7 +138,7 @@ El suelo pintado (`borroso`, `ciudad3d/suelo.ts`, y la máscara de `difuminarSue
 
 La puerta de piedra: el eje de la batalla es el de la visita (`ejeDePuerta`, `ciudad3d/murallas.ts`), los lienzos se recortan hasta dejar libre el paso que se ve (`MEDIO_PASO` a cada lado) y una puerta de dos celdas lleva una jamba en medio; las hojas, de la altura del hueco (`hojasDePiedra`, las mismas de la visita). La subida del torreón (`Plaza.escaleras`), la boca de dentro de su paso, es subida en la rejilla del muro (`alzarMuro`); quien sale de ella bajo el torreón va al piso del destino de su escuadra (`Ruta.piso`), y la visita le pone sus vanos (`vanosDeEscalera`). Las demás subidas (`subidasPosibles`), pegadas al muro sin meterse en él o de frente a él, y solo las que alcanza el defensor: `plazaEnCampo` guardaba la plaza de antes de elegirlas. Si el palacio queda fuera del recinto que se defiende, la base va junto al centro urbano. Las calles y caminos de la visita (`Trazado.calles`) se abren en el suelo de la batalla (`abrirCalles`, `servidor-batalla/solidos.ts`), y el defensor nace solo donde se llega a pie a su puerta principal (`sitiosDePlaza`). La plaza de armas y el parque no son sólidos, y de la plaza, solo su centro (4 m). Pruebas en `pruebas/batallaPlazaPuerta.test.ts`, `pruebas/batallaPlazaSubida.test.ts` y `pruebas/batallaPlazaAbierta.test.ts`.
 
-## [0.271.150] — 2026-12-24 · Torres en cuesta y batallas que abren antes
+## [0.271.157] — 2026-12-24 · Torres en cuesta y batallas que abren antes
 
 Novedades:
 - La torre de asedio también sirve en cuesta: se hace tan alta como pida el más alto de sus sitios y baja el puente justo al borde de la muralla donde se arrima.
@@ -130,7 +147,7 @@ Novedades:
 
 Servidor: `plazaSobreRelieve` (`campo/plaza.ts`) acepta los sitios de torre cuyo pie queda a un escalón o menos del pie del muro; la vista hace la torre con el alto del más alto de sus sitios (`altoDeTorre`) y pone el puente a la altura del de su sitio (`TorreMontada.alto`, `torreDeAsedio.ts`); sin sitios, `ponerMuroDePlaza` (`muro.ts`) da un juego de escalas más por torre. La carga: `cubica` (`campo/generador.ts`) sin funciones creadas en cada llamada (con tsx, el servidor les ponía nombre a cada una), el seno y el coseno de cada octava una vez, y `aplanarHuellas` (`campo/aldea.ts`) solo en el recuadro de cada grupo (sus huellas, su margen y el talud más largo que puede salir); el mismo campo, muestra a muestra. Pruebas en `pruebas/batallaPlazaMuroEnCuesta.test.ts` y `pruebas/batallaPlaza.test.ts`. Mesa: en el asedio, la retoma y el levantamiento, `&plaza=1`, `3` y `5` son las plazas de verdad del banco de la plaza 3D (`aldea`, `pueblo` y `ciudad`) en su sitio del mundo del motor, sobre su terreno (`&mundo=x,y`; por omisión, el de Lámpsaco); la 2 y la 4, o con `&muestra=1`, las de muestra en el llano.
 
-## [0.271.149] — 2026-12-24 · La plaza de la batalla, la de la visita
+## [0.271.156] — 2026-12-24 · La plaza de la batalla, la de la visita
 
 Novedades:
 - La plaza de la batalla es la misma que ves al visitarla: las mismas calles y caminos, los mismos edificios con sus obras, sus mejoras y sus bueyes, la misma época, el mismo estandarte y la muralla que aún está por levantar.
@@ -141,7 +158,7 @@ Novedades:
 
 Cliente: contrato 0.85.0 (`003feaa`), regenerado. `src/batalla/campo/plaza.ts`: `Plaza.visita` (nivel, época, ascenso, trazado, recintos, celdas por levantar y sigilo, del bando dueño), `ciudadDePlaza` y `dePlano` (de `vistaCampo.ts`), `contextoDePlaza` (asedio, retoma y levantamiento), `arribaDePlaza` sobre el relieve y `plazaSobreRelieve` (escalas que llegan y torres que casan, de `masAsedio`). `campo/ticket.ts`: el recorte de la foto, el campo centrado entre las placas de la plaza (`alSitioDeLaPlaza`) y aplanado como en la visita (`asentarPlaza`). El aplanado, compartido con la visita en `ciudad3d/aplanado.ts` (`gruposDeCiudad`, `huellasDe`, `rellanos`, `MARGEN`, `TALUD`); la muralla, a un escalón como mucho entre celdas (`limitarMuro` en `campo/aldea.ts`, `muroParaAplanar` y `enRampa` en `ciudad3d/murallas.ts`), en la visita y en la batalla; `alzarPiezas` y `alzarMalla`, en `vistaCampo.ts`. El servidor recibe el relieve de la plaza del hilo de campos (`campoAparte.ts`). Pruebas: `pruebas/batallaPlazaComoLaVisita.test.ts`, `batallaPlazaMuroEnCuesta.test.ts` y `batallaPlazaRetomaYLevantamiento.test.ts`; `fotoDeAsentamiento` y `recorteDelLugar` en `pruebas/batalla/tickets.ts`.
 
-## [0.271.148] — 2026-12-24 · Las plazas
+## [0.271.155] — 2026-12-24 · Las plazas
 
 Novedades:
 - El asedio se juega en tu plaza de verdad: sus casas, talleres y templos donde los tienes, dañados si lo están, y sus calles entre ellos.
@@ -156,49 +173,49 @@ Novedades:
 
 Servidor: `src/batalla/campo/plaza.ts` (`planoDePlaza`, `plazaEnCampo`, cifras en `PLAZA`), `servidor-batalla/muro.ts` (`ponerMuroDePlaza`, `estaquear`), las banderas de la plaza en `batalla.ts` (`trasTodas` en `reglas.ts`), el objetivo `tesoro` en `servidor.ts` y la máquina en `ia.ts` (`repartir`). Vista en `vistaCampo.ts` (`pintarPlaza`, `empalizada`); la muralla de la visita, en `ciudad3d/murallas.ts` (`GRUESO`). Mesa: `?tipo=asedio&plaza=1..5&brechas=0..3`, con `&fase=murallas|interior`, `&abierta=1` y `&lado=defensor`; en todas, `&heroes=N` (hasta 15) llena los dos bandos con héroes de la máquina y `&mirar=1` deja solo mirar. Docs en `docs/Batallas_Por_Individuos.md` §12; pruebas en `pruebas/batallaPlaza.test.ts`. La retoma y el levantamiento aún no traen la plaza en el ticket.
 
-## [0.271.147] — 2026-12-24 · Quien ya subió, sigue adelante
+## [0.271.154] — 2026-12-24 · Quien ya subió, sigue adelante
 
 Novedades:
 - En la ciudadela, las escuadras de la máquina que ya han subido a la muralla no vuelven atrás a subir otra vez por la escala.
 
 Servidor: `servidor-batalla/ia.ts` (`asaltar`): sin puertas de fuera que tomar, la de lo alto iba a una bandera y, al pisar una subida o el suelo, volvía a la escala, sin fin. Ahora la que ya estuvo arriba no entra en el reparto de las subidas (`subieron`). Prueba en `pruebas/batallaAsalto.test.ts`.
 
-## [0.271.146] — 2026-12-24 · La misma escuadra a la misma escala
+## [0.271.153] — 2026-12-24 · La misma escuadra a la misma escala
 
 Novedades:
 - Al asaltar, las escuadras de la máquina ya no se turnan una escala a medio camino: la que va a subir por ella, sube.
 
 Servidor: `servidor-batalla/ia.ts` (`asaltar`): cada subida (escala puesta o torre arrimada) conserva su escuadra con `guardian`, como los sitios del defensor; antes, la más cercana en cada decisión. Prueba en `pruebas/batallaAsalto.test.ts`.
 
-## [0.271.145] — 2026-12-24 · De camino, sin cambiar de idea
+## [0.271.152] — 2026-12-24 · De camino, sin cambiar de idea
 
 Novedades:
 - Al asaltar, las escuadras de la máquina que van a una escala o a una puerta siguen hasta allí aunque de camino pasen por una escalera de la muralla.
 
 Servidor: `servidor-batalla/ia.ts` (`asaltar`): el filtro de 0.271.114 (solo va a una escala la que está en el suelo o a su pie) dejaba sin su escala a la que pisaba de camino una subida fija, y en la ciudadela iba y venía entre la escala y una bandera. Ahora basta una regla: la que va a un torreón lo conserva (`aTorreon`) y no se la manda a una escala; las demás, como antes. Sobra `ASALTO.trepando`. Prueba en `pruebas/batallaAsalto.test.ts`.
 
-## [0.271.144] — 2026-12-24 · Camino de la torre de la puerta
+## [0.271.151] — 2026-12-24 · Camino de la torre de la puerta
 
 Novedades:
 - En la ciudadela, las escuadras de la máquina que van a tomar una puerta desde la muralla ya no se quedan yendo y viniendo entre la escalera y la puerta de abajo.
 
 Servidor: `servidor-batalla/ia.ts` (`asaltar`): la que iba a un torreón lo conserva aunque su camino pase por el suelo (`aTorreon`); si no, abajo la mandaba a romper la puerta y en la subida volvía al torreón. Lo destapó el arreglo de 0.271.114. Prueba en `pruebas/batallaAsalto.test.ts`.
 
-## [0.271.143] — 2026-12-24 · Cada defensa, en su sitio
+## [0.271.150] — 2026-12-24 · Cada defensa, en su sitio
 
 Novedades:
 - Las escuadras de la máquina que defienden un fuerte ya no se cambian el puesto una y otra vez: cada una va al suyo y lo guarda.
 
 Servidor: `servidor-batalla/ia.ts` (`repartir`, `guardian`): el defensor daba cada escala, torre y puerta a la más cercana en cada decisión, y dos podían cambiárselas sin fin. Ahora la que lo tiene lo conserva. Prueba en `pruebas/batallaAsalto.test.ts`.
 
-## [0.271.142] — 2026-12-24 · La que iba y venía por el muro
+## [0.271.149] — 2026-12-24 · La que iba y venía por el muro
 
 Novedades:
 - Al asaltar, las escuadras de la máquina que ya andan por lo alto de la muralla no se quedan yendo y viniendo al pasar por una escalera: siguen hasta la puerta.
 
 Servidor: `servidor-batalla/ia.ts` (`asaltar`): al pisar una subida fija (piso 3) contaba como «abajo» y se la mandaba a la cabeza de una escala; en el muro (piso 2), al torreón de la puerta. Alternaba cada 2 s. Ahora solo va por una escala o una torre la que está en el suelo o a `ASALTO.trepando` m de su pie. Prueba en `pruebas/batallaAsalto.test.ts`.
 
-## [0.271.141] — 2026-12-24 · Acorralada, se queda y pelea
+## [0.271.148] — 2026-12-24 · Acorralada, se queda y pelea
 
 Novedades:
 - Una escuadra sin bajada en la muralla se queda y pelea de verdad: ya no amaga con huir una y otra vez.
@@ -206,14 +223,14 @@ Novedades:
 
 Servidor: `servidor-batalla/reglas.ts`. `acorralada` cuenta también a la que está en la subida misma (piso 3): antes huía y volvía cada 2 s, y si era la del héroe restaba moral a todo su bando cada vez. Con `heroeRestado`, el héroe resta una vez por huida (hasta rehacerse). Prueba en `pruebas/batallaMuroPisable.test.ts`.
 
-## [0.271.140] — 2026-12-24 · La escuadra que se quedaba al pie de su escala
+## [0.271.147] — 2026-12-24 · La escuadra que se quedaba al pie de su escala
 
 Novedades:
 - Al asaltar un fuerte o una ciudadela, las escuadras de la máquina ya no se quedan paradas a media escala: suben hasta arriba.
 
 Servidor: `servidor-batalla/ia.ts` (`cuerpoACuerpo`): a una meta de lo alto del muro no se ha llegado hasta pisar ese piso, aunque esté dentro de la tolerancia en planta. Prueba en `pruebas/batallaAsalto.test.ts`.
 
-## [0.271.139] — 2026-12-24 · La máquina que ataca
+## [0.271.146] — 2026-12-24 · La máquina que ataca
 
 Novedades:
 - Cuando la máquina asalta un fuerte o una ciudadela, empuja sus torres, lleva sus escalas a los tramos de muralla con menos defensa y manda gente a romper una puerta.
@@ -225,7 +242,7 @@ Novedades:
 
 Servidor: `servidor-batalla/ia.ts` (`asaltar`, `elegirTramo`, `cubrir`, cifras en `ASALTO`); las órdenes de escalas y torres de `muro.ts` aceptan la de la IA (`heroe` null). Docs en `docs/Batallas_Por_Individuos.md` §11; pruebas en `pruebas/batallaAsalto.test.ts`.
 
-## [0.271.138] — 2026-12-24 · Las torres de asedio
+## [0.271.145] — 2026-12-24 · Las torres de asedio
 
 Novedades:
 - El asaltante tiene una torre de asedio en el fuerte y dos en la ciudadela, cada una a unos 150 m de la muralla, frente a su sitio.
@@ -237,7 +254,7 @@ Novedades:
 
 Servidor y cliente: `servidor-batalla/torres.ts` (cifras y geometría), `muro.ts` (`empujarTorre`, `arrimarTorre`, `torrear`, `danarTorre`; arrimada, su subida es `CLASE.puente` con el mismo `apoyar` de las escalas), los sitios `asedio` de los planos del fuerte y la ciudadela, órdenes `coger.torre` y `arrimar`, `Paso.torres`. Docs en `docs/Batallas_Por_Individuos.md` §10; pruebas en `pruebas/batallaTorres.test.ts`.
 
-## [0.271.137] — 2026-12-23 · La ciudadela, con muralla que se pisa y escalas
+## [0.271.144] — 2026-12-23 · La ciudadela, con muralla que se pisa y escalas
 
 Novedades:
 - En la ciudadela se sube a la muralla, se forma y se pelea arriba, como en el fuerte.
@@ -247,7 +264,7 @@ Novedades:
 
 Servidor y cliente: la ciudadela (de `claude/atalaya-ciudadela`) con el muro y las escalas: `obraDeFuerte`, `arribaDelFuerte` y `ponerMuro` van por etapa (2 y 3; la atalaya, sin muro), `ESCALA.juegos.ciudadela`; la IA del defensor tiene abiertas las de dentro mientras conserva todas sus banderas menos la base. Docs en `docs/Batallas_Por_Individuos.md` §9.3; pruebas en `pruebas/batallaEscalas.test.ts` («la ciudadela»).
 
-## [0.271.136] — 2026-12-23 · Las escalas de asalto
+## [0.271.143] — 2026-12-23 · Las escalas de asalto
 
 Novedades:
 - En el asalto a un fuerte hay tres juegos de escalas delante de tu campamento: clic derecho en uno y una escuadra de a pie se lo carga.
@@ -259,7 +276,7 @@ Novedades:
 
 Servidor y cliente: los juegos (`servidor-batalla/escalas.ts`, `ESCALA`) y su sitio, el mismo en los dos (`sitioDeEscala`); apoyada, la escala es una subida más del mapa de pisos (`CLASE.escala`), puesta y quitada en su sitio con sus zonas retocadas (`retocarZonas`), sin más tirón que abrir una puerta; las órdenes `coger` y `escalar`, `Paso.escalas` y cinco rechazos nuevos; quien trepa va a su paso, sin pegar y con un 50 % más de daño; la caída (`muro.ts`, `escalear`); y la IA del defensor a su cabeza. El cliente pinta los juegos, la escala a cuestas, la que se alza, la apoyada y la rota, y a los que trepan a su altura, con la escala fantasma verde o roja. Reglas en `docs/Batallas_Por_Individuos.md` §9; pruebas en `pruebas/batallaEscalas.test.ts`; la mesa, `?tipo=fuerte`.
 
-## [0.271.135] — 2026-12-23 · Se pelea en lo alto del muro
+## [0.271.142] — 2026-12-23 · Se pelea en lo alto del muro
 
 Novedades:
 - En el fuerte se sube a la muralla por sus escaleras de piedra y se forma y se pelea arriba, como abajo: clic derecho o una línea sobre el muro.
@@ -273,7 +290,7 @@ Novedades:
 
 Servidor y cliente: dos pisos (`servidor-batalla/muro.ts`), caminos por los dos con sus zonas, golpes, empujes y choques por piso, el tiro con la altura, las puertas (abrir, cerrar, tomar y romper) y la IA del fuerte (sin hombres que se quedan en el muro sin su escuadra, y abrir una puerta ya no da tirones); el cliente manda `piso: 2` al muro, pinta arriba a los de `arriba` y las hojas de `puertas` en su estado (el modelo del fuerte ya no trae las suyas). Las reglas, en `docs/Batallas_Por_Individuos.md` §8; corregidas las del asedio en `docs/Analisis_Batallas_Bandidos.md`. Pruebas en `pruebas/batallaMuroPisable.test.ts`; la mesa juega la defensa con `?tipo=fuerte&lado=defensor`.
 
-## [0.271.134] — 2026-12-23 · La atalaya y la ciudadela
+## [0.271.141] — 2026-12-23 · La atalaya y la ciudadela
 
 Novedades:
 - El asalto a una atalaya se libra en su plano: un cerro bajo con una empalizada de dos puertas, la torre de vigía, el pozo, la leñera y arboledas alrededor. Los dos bandos llegan de lados distintos y se la disputan: gana el centro quien lo tome, y con él puede ir a por la base enemiga.
@@ -288,7 +305,7 @@ Novedades:
 
 Cliente: los planos salen de `pruebas/planos-aldea/avanzadas.py --escena` (`atalaya-v1.json`) y `avanzadas2.py --etapa 3 --escena` (`ciudadela-v2.json`), con el formato del fuerte; `campo/fuerte.ts`, `montarFuerte` y `ciudadDeFuerte` sirven las tres etapas. `bloqueada` admite `tras` (las banderas que han de caer antes). Los muros son sólidos y no se andan. La mesa `avanzada` pasa a llamarse `atalaya` y hay una nueva, `ciudadela`; pruebas en `pruebas/batallaAvanzadas.test.ts`. Las decisiones, en `docs/Mundo_3D.md` («La atalaya y la ciudadela»). El A* sabe de antemano, por zonas de la rejilla, cuándo no hay camino: en la ciudadela, buscar hasta agotar la rejilla costaba hasta 1,6 s por paso. El río de la ciudadela sigue `LARGO_RIO` (600 m) por cada cabo con el ancho y el rumbo de sus últimas filas; los caminos de la atalaya (`avanzadas.py`) acaban 6 m dentro de su puerta; la ladera de la visita es de hierba en las tres etapas.
 
-## [0.271.133] — 2026-12-23 · El fuerte, en piedra
+## [0.271.140] — 2026-12-23 · El fuerte, en piedra
 
 Novedades:
 - El asalto a un fuerte tiene su plano propio: un cerro con un cortado de roca, una muralla de piedra con torres y una puerta grande con su torreón.
@@ -298,6 +315,66 @@ Novedades:
 - La defensa empieza dentro del fuerte y el asaltante delante de su campamento; nadie aparece dentro de una casa, un muro o una cerca.
 
 Cliente: el plano sale de `pruebas/planos-aldea/avanzadas2.py --escena` a `src/batalla/campo/fuerte-v2.json`; `campo/fuerte.ts` lo lleva al trazado (obstáculos, relieve, campamento, banderas y suministros) y `ciudad3d/modelos.ts` (`montarFuerte`) lo pinta en la batalla y en la visita. La muralla es un sólido y las puertas están abiertas: ni se anda por la muralla ni hay escalas; el adarve y sus pretiles solo se ven. Las cercas son sólidas, el despliegue usa los sitios del plano (`sitiosDeFuerte`), también para los que se unen (`incorporar`: el defensor, junto a su base aunque la batalla haya empezado) y el suelo se tiñe por `RelieveDeAldea.tinte`. El servidor ya no cae si una escuadra empujaría a un hombre que acaba de morir (`empujables`). Pruebas cortas de rutas por las cuatro bocas y de 15 contra 15 en `pruebas/batallaFuerte.test.ts`, y la mesa `?tipo=fuerte`. Las decisiones, en `docs/Mundo_3D.md` («El fuerte v2»).
+
+## [0.271.139] — 2026-12-25 · Las tropas de los bandidos, completas
+
+Novedades:
+- Las tropas de los bandidos van completas en todas las guaridas: veinticinco lanceros, veinte honderos, veinte jinetes… Los refuerzos también.
+- Son más duras. En la de nivel I lleva al menos dos tropas. A las de nivel II, si acabas de empezar, ve con otro héroe.
+- La guía de quien empieza siempre te manda a las guaridas de menos nivel.
+
+- Mismo motor y sin partida nueva. El botín y el poder de la carta no cambian: los pone el motor por nivel.
+- Los grupos de `src/batalla/campo/bandidos-*.json` ya no dicen cuántos son: `gruposDeBandidos` (`servidor-batalla/batalla.ts`) y la carta del mundo usan `unidadesPorDefecto`. El tercer grupo del paso estrecho se separa de su hoguera, que ya no cabía.
+- `bandidosParaIr` (`ui/capitulos.ts`) ordena siempre por nivel. El saqueo de caravanas sigue con su plantilla.
+
+## [0.271.138] — 2026-12-25 · Los avisos de tu ausencia
+
+Novedades:
+- Al volver al juego, Avisos te enseña lo que pasó mientras no estabas, con su hora y sin ver. Da igual desde qué ordenador o móvil entres.
+- Avisos dice cuándo os declaran la guerra, cuándo os ofrecen la paz y cuándo se firma.
+- Al empezar una partida nueva, ya no salen los avisos de la anterior.
+- Una ciudad sin sitio para guarnición ya no cuelga en su tablón encargos de guardia que nadie podía cumplir.
+
+- Pide el motor con contrato 0.91.0 (`Foto.eventos` del ámbito del héroe), que pide partida nueva.
+- `Sesion.alEventoDeAusencia` los reparte y `consultarEventos(desde)` tira los que ya se avisaron: vuelven en cada foto. Fuera el modo `historico` de `ui/avisos.ts`: la primera vez también entra sin ver.
+
+## [0.271.137] — 2026-12-25 · Las cuentas de cada ruta
+
+Novedades:
+- En el mapa, Rutas enseña lo que ha dado cada una en los últimos siete días: lo que ha entregado, el oro que ha ganado o gastado y lo que le han robado. Arriba está la suma de todas; toca una cifra y las rutas se ordenan por ella.
+- En la ficha de una ruta ves cada día por separado. «Ver dónde» te lleva al sitio del último robo.
+- Dos capas nuevas en el mapa: «Dónde han robado» pone una calavera en cada sitio, y «Más ancha si mueve más» engorda las rutas que más llevan.
+
+- Pide el motor con contrato 0.90.0 (`Encargo.dias` y `Encargo.robos`, PR 169), que pide partida nueva.
+- La cuenta, en `ui/cuentaDeRutas.ts`; la lista y la ficha, en `ui/mapaGrande.ts`; las calaveras y el grosor, en `mapa/pintar.ts`.
+
+## [0.271.136] — 2026-12-25 · Lo que ha salido jugando el cerco y los encargos
+
+Novedades:
+- El cartel de que os han cercado, o de que vas sin víveres, ya no queda tapado por los avisos.
+- Tras una batalla, el informe dice si los heridos son de los tuyos o del enemigo.
+- Al conquistar una ciudad, el aviso dice cuál. Al pasar un cargo a otra persona, de qué ciudad era.
+- «Conoce una ciudad» se cumple al llegar a la puerta de cualquier ciudad que busque gente, aunque la tenga cerrada.
+- En el tablón, un encargo ya cumplido dice hasta cuándo puedes recoger el premio.
+- Si la ciudad pierde un nivel, las obras que lo pedían te dicen qué nivel esperan.
+- En el asalto a una ciudad de nivel 5, la ventana dice bien en cuál de los dos días estás: la muralla o el interior.
+
+- Mismo motor y sin partida nueva. Ajustes a los últimos cambios del rediseño: `queVisitar` (`ui/tablonCampamento.ts`) no mira la puerta; el texto de «Cortar convoyes» cuenta a los aliados de la ciudad y a quien esté en guerra con vosotros; `quEspera` (`ui/arrasada.ts`) dice qué nivel espera una obra.
+- El hecho `cargo.relevo` trae la ciudad en el sobre, no en el payload.
+- `htmlAsalto` (`ui/cerco.ts`) mira la fase en la batalla: `cita.fase` cuenta desde 0.
+
+## [0.271.135] — 2026-12-25 · Armas de asedio en el campamento
+
+Novedades:
+- En el campamento de vuestro cerco hay una ventana nueva, «Armas»: allí se arman juegos de escalas, arietes y torres de asedio con la madera que hayáis llevado.
+- Las mandan armar el Rey, un General o quien plantó el cerco. Hace falta Carpintería militar para las escalas y el ariete, y Trabajos de asedio para la torre.
+- Se hace una cada vez. Caben dos arietes y cuatro torres; escalas, las que queráis.
+- Al asalto van las que estén listas diez minutos antes, y se gastan. La ventana dice si la que se está armando llega a tiempo.
+- Cuidado con las salidas: si los defensores ganan una, perdéis un arma.
+
+- Pide el motor con contrato 0.89.0 (`armar_en_cerco`, `CampamentoDeCerco.armas` y `armando`, `ContextoAsedio.armas`), con partida nueva.
+- `htmlArmas` (`ui/cerco.ts`) y sus cuentas en `ui/cercoReglas.ts` (`impideArmar`, `salenLasArmas`, `sirvenLasArmas`); costes, tiempos y topes, del bloque `CERCO` del motor. La ventana del asalto dice qué armas llevan los atacantes. Avisos de `cerco.arma_lista` y de la que se pierde en una salida, y textos de los cuatro rechazos nuevos.
+- Dibujos `escalas` y `torre`.
 
 ## [0.271.132] — 2026-12-25 · La calle mayor la eliges tú
 

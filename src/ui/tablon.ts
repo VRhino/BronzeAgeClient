@@ -77,9 +77,9 @@ function gente(p: ProyeccionJugador, e: EncargoDeTablon): string {
 
 type DePapel = Pick<EncargoDeTablon, 'objetivo' | 'cantidad' | 'puestos' | 'hasta' | 'paga' | 'texto'>;
 /** La cara de un papel: a dónde va, hasta cuándo, qué pide y las palabras de quien lo cuelga. */
-function cara(p: ProyeccionJugador, e: DePapel, b: Blanco): string {
+function cara(p: ProyeccionJugador, e: DePapel, b: Blanco, cobra = false): string {
   const plazo = plazoDe(p, e.hasta), [cifra, que] = cuanto(e);
-  return `<i class="en-clavo"></i><div class="en-escena en-${e.objetivo.tipo}">${deAqui(e.objetivo, 40)}<i></i>${dibujoDe(b, 56)}<em${plazo.ya ? ' class="ya"' : ''}>${plazo.ya ? `Quedan ${plazo.texto}` : `Hasta ${plazo.texto}`}</em></div>
+  return `<i class="en-clavo"></i><div class="en-escena en-${e.objetivo.tipo}">${deAqui(e.objetivo, 40)}<i></i>${dibujoDe(b, 56)}<em${plazo.ya ? ' class="ya"' : ''}>${plazo.ya ? `Quedan ${plazo.texto}` : `${cobra ? 'Se recoge hasta' : 'Hasta'} ${plazo.texto}`}</em></div>
     <h4>${escapar(titulo(e.objetivo, b))}</h4><p>${cifra ? `<b>${cifra}</b> ` : ''}${que}${e.objetivo.origenId ? `. <span>Sale del almacén</span>` : ''}</p>${e.texto.trim() ? `<q>${escapar(e.texto)}</q>` : ''}`;
 }
 /** Lo que hoy ya no te llevas aunque lo cumplas. */
@@ -106,7 +106,7 @@ export function papel(p: ProyeccionJugador, d: DuenoTablon, e: EncargoDeTablon, 
     : mia ? `${enMapa ? '' : `${banderin(p, clave, titulo(e.objetivo, b))}${b.donde ? boton(`mapa:${e.id}`, dibujoEn('mapa', 26), 'en-ico', ` aria-label="Verlo en el mapa"${letrero('Verlo en el mapa')}`) : ''}`}${boton(`deja:${e.id}`, 'Dejarlo')}`
     : `${retira ? boton(`retira:${e.id}`, 'Retirarlo', 'vp-liso', letrero('Retirarlo', d.tipo === 'cerco' ? [] : ['Lo que se apartó para pagarlo vuelve.'])) : ''}${motivo ? `<small class="fa-mot">${motivo}</small>` : boton(`toma:${e.id}`, 'Aceptar', 'vp-liso fa-si')}`;
   const anade = !enMapa && premias(p, d) && !e.cerrado && !cobra && e.autorId !== p.heroeId, abierto = premio?.id === e.id;
-  return `<div class="en-papel${mia && !acabado ? ' mio' : ''}${cobra ? ' hecho' : ''}${acabado || motivo ? ' gris' : ''}">${cara(p, e, b)}${
+  return `<div class="en-papel${mia && !acabado ? ' mio' : ''}${cobra ? ' hecho' : ''}${acabado || motivo ? ' gris' : ''}">${cara(p, e, b, cobra)}${
     mia && !mia.cumplida && e.cantidad > 1 ? `<span class="fa-av">${barra(hecho(p, e, mia) / e.cantidad, 'o')}<b>${enSuyo(e.objetivo, hecho(p, e, mia))} de ${enSuyo(e.objetivo, e.cantidad)}</b></span>` : ''}${gente(p, e)}${premioDe(p, d, e, sin)}
     <div class="en-pie">${firma(p, d, e, !mia || cobra)}${anade ? boton(`premia:${e.id}`, `${dibujoDeObjeto(OBJETO_DE_PREMIO.medallasHeroe, 26)}<i>+</i>`, 'en-ico', `${elegido(abierto)} aria-label="Añadir premio"${letrero('Añadir premio', ['Pones medallas o planos de los que reparte la ciudad.'])}`) : ''}<span>${pie}</span></div>${
     cobra ? lacre('Cumplido', 'v') : ''}${abierto && anade ? premiar(d, e) : ''}</div>`;

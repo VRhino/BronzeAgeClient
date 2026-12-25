@@ -100,7 +100,7 @@ const COBRO: Record<DuenoCadena, CobroMision> = { heroe: 'personal', plaza: 'pla
 function deEncargo(p: ProyeccionJugador, d: DuenoTablon, e: EncargoDeTablon): MisionVista[] {
   const mia = laTuya(p, e), b = blancoDelEncargo(p, d, e.objetivo), plazo = plazoDe(p, e.hasta), guardia = e.objetivo.tipo === 'guarnicion', enHoras = (n: number): number => (guardia ? Math.floor(n / 60) : Math.floor(n));
   return !mia || (mia.cumplida && !porCobrarDe(p, e)) ? [] : [{
-    clave: claveDeEncargo(d, e), dueno: 'tablon', duenoId: d.id, id: e.id, titulo: titulo(e.objetivo, b), texto: `${cuanto({ ...e, puestos: 1 }).filter(Boolean).join(' ')}, ${plazo.ya ? `quedan ${plazo.texto}` : `hasta ${plazo.texto}`}.`,
+    clave: claveDeEncargo(d, e), dueno: 'tablon', duenoId: d.id, id: e.id, titulo: titulo(e.objetivo, b), texto: `${cuanto({ ...e, puestos: 1 }).filter(Boolean).join(' ')}, ${plazo.ya ? `quedan ${plazo.texto}` : `${mia.cumplida ? 'se recoge ' : ''}hasta ${plazo.texto}`}.`,
     estado: mia.cumplida ? 'cumplida' : 'activa', condiciones: [{ contador: guardia ? 'horas' : e.objetivo.recurso ? 'carga' : 'encargo', avance: enHoras(hecho(p, e, mia)), umbral: enHoras(e.cantidad) }],
     premios: premiosDeEncargo(e.paga), quien: mia.cumplida && pasaDeMedallas(p, e) ? 'Mañana lo recoges' : '', dibujo: { id: b.dibujo, color: b.color },
   }];

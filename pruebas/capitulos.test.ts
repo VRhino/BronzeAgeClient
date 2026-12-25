@@ -58,6 +58,7 @@ describe('adónde lleva el botón', () => {
     ] } });
     expect(toca(p)?.boton?.[1]).toMatchObject({ tipo: 'bandidos', id: 'suyo' });
     expect(bandidosDeLaGuia(p)).toBe('suyo');
+    expect(toca(proy({ capitulo: 3, rama: 'fundar', p: { ...F1, ejercitos: p.ejercitos, campamentosBandidos: p.campamentosBandidos } }))?.boton?.[1]).toMatchObject({ tipo: 'bandidos', id: 'suyo' });
   });
   test('con botín: lejos, vuelve; a la puerta, entra; dentro, abre el Fondo', () => {
     const con = (x: number) => proy({ capitulo: 3, rama: 'fundar', p: { ...F1, ejercitos: [columna(x, { suministro: { madera: 15 } })] } });
@@ -131,6 +132,11 @@ describe('el tablón del campamento', () => {
     expect(t.c.ir).toHaveBeenCalledWith('mercenarios');
     await t.toca('data-ec-encargo', 'T2');
     expect(t.c.verEnMapa).toHaveBeenCalledWith({ x: 140, y: 100 });
+  });
+  test('la ciudad que visitar vale aunque su Facción pida permiso para entrar', async () => {
+    const t = tablon({ campamento: { faccionesQueBuscan: [{ ...HATTI, ciudad: undefined }, { ...HATTI, puerta: 'con_permiso', ciudad: { x: 7, y: 8 } }] } });
+    await t.toca('data-ec-encargo', 'T2');
+    expect(t.c.verEnMapa).toHaveBeenCalledWith({ x: 7, y: 8 });
   });
   test('en la espera tras dejar una Facción no se puede entrar', () => {
     expect(tablon({ heroe: { faccionLibreEn: 3_600_000 } }).ve()).toMatch(/data-fa-pide="f-2" disabled/);

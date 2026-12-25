@@ -465,7 +465,7 @@ interface LevantamientoConvocado { batallaEn?: number }
 export interface BatallaVisible {
   battleId: string;
   estado: 'convocando' | 'asignada' | 'en_curso' | 'aplicada' | 'cancelada' | 'fallida';
-  /** `tipo`: `asedio` (con `asentamientoId`, `cercoId` y `fase`: `murallas` o `interior` si son dos), `cerco` (una salida contra el campamento, con `cercoId` y `asentamientoId`), `campo_abierto` (con `columnas`: `ejercitos` = batalla campal, `solitarios` = persecución),
+  /** `tipo`: `asedio` (con `asentamientoId`, `cercoId`, `armas` y `fase`: `murallas` o `interior` si son dos), `cerco` (una salida contra el campamento, con `cercoId` y `asentamientoId`), `campo_abierto` (con `columnas`: `ejercitos` = batalla campal, `solitarios` = persecución),
    * `caravana`, `saqueo_caravana` (con `campamentoId`, `nivel`, `origen`, `caravanaIds`), `campamento_bandidos` (un evento PvE, con `campamentoId` y `nivel`), `intento_ocupacion` (los rebeldes
    * intentan ocupar) o `contra_rebeldes` (la lucha contra los de una ocupada; con `recuperacion` la lanzó la Facción dueña): ambos con `puebloId` o `avanzadaId`,
    * `estructura` (`extractor`, `aldea` o `atalaya`), `nivel`, `nivelPlaza` y `gravedad`; `levantamiento` (los rebeldes asaltan la plaza `asentamientoId`, con `nivelPlaza`, `gravedad`
@@ -595,7 +595,11 @@ export interface Encargo {
   cancelado: boolean;
   /** «Detener ruta» (motor 5776ab69): acaba la ida y vuelta comerciando y, al dejar en el origen, se queda sin encargo. */
   detener?: boolean;
+  /** Las cuentas de los últimos siete días, solo los que tienen algo, y lo que le han robado en ellos (contrato 0.90.0). `dia`, en días enteros. */
+  dias?: { dia: number; vueltas: number; entregado: Record<string, number>; cobrado: number; pagado: number }[];
+  robos?: RoboEnRuta[];
 }
+export interface RoboEnRuta { en: number; punto: { x: number; y: number }; carga: Record<string, number> }
 
 /** Copia local de `Ejercito` (motor, Doc 5.12) — los de TU Facción, que la proyección manda completos.
  * Solo los campos que pinta el mapa; el resto (suministro, objetivo, caravanas adjuntas) llegará cuando haya
@@ -998,6 +1002,10 @@ export interface PuestoDeCerco {
   escoltadoHoy: boolean;
 }
 
+/** Las armas de asedio que se arman en el campamento de un cerco; unas `escalas` son un juego de cuatro. */
+export type ArmaDeAsedio = 'escalas' | 'ariete' | 'torre';
+export type ArmasDeAsedio = Record<ArmaDeAsedio, number>;
+
 export interface CercoDeMapa {
   id: string;
   asentamientoId: string;
@@ -1010,7 +1018,7 @@ export interface CercoDeMapa {
   /** La hora de asalto del defensor al plantarse, y el primer día en que puede tocarle. */
   hora: number;
   primeraHora: number;
-  /** El asalto ya con día; en una ciudad de nivel 5, dos fases. */
+  /** El asalto ya con día; en una ciudad de nivel 5, dos fases. `fase` cuenta desde 0. */
   cita?: { en: number; fase: number; fases: number };
   /** Lo que pesa la Facción atacante, y con lo que lleva esperando. */
   peso: number;
@@ -1038,6 +1046,9 @@ export interface CercoDeMapa {
     trigoPorMinuto: number;
     sinViveresDesde?: number;
     guarnicionIds: string[];
+    /** Las ya armadas, y la que se está armando. */
+    armas: ArmasDeAsedio;
+    armando?: { arma: ArmaDeAsedio; listaEn: number };
     /** Lo que daría cada final, mientras se elige. */
     finales?: { oro: number; sinVasallaje?: string; tributoMaximo: Record<string, number> };
   };
@@ -1633,6 +1644,8 @@ export interface EventoDominio {
   /** Fecha de mundo del evento (ISO). */
   momento?: string;
   payload?: unknown;
+  /** Pasó mientras el héroe estaba fuera: llega al volver. */
+  enTuAusencia?: true;
 }
 
 

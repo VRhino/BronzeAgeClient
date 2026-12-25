@@ -10,6 +10,8 @@ import { colorEnElMapa, cosasDelMapa, plazasDelMapa, type Cosa, type Seleccion }
 import { pintarFertilidad, pintarParcelas } from './cultivos';
 import { marca } from './marcas';
 import { COLOR_SIN_VER, pintarNiebla } from './niebla';
+import { cuentaDe, MIDE, robadoPorSitio } from '../ui/cuentaDeRutas';
+import { miles } from '../ui/juegoVisual';
 import { estaParada, type Ruta } from './rutas';
 import { pintarSuelo } from './suelo';
 import { pintarTierras } from './tierras';
@@ -71,7 +73,7 @@ export function pintarMapa(ctx: Ctx, mapa: MapaGenerado, p: ProyeccionJugador, e
   const { dpr } = vista, m = ctx.getTransform(), W = ctx.canvas.width / dpr, H = ctx.canvas.height / dpr, ox = m.e / dpr, oy = m.f / dpr, e = Math.min(1.3, Math.max(0.7, escala / 2.7));
   ctx.save();
   miradas(ctx, p, escala);
-  rutas(ctx, o, escala, e);
+  rutas(ctx, o, escala, e, p.instante);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   const px = (q: Punto): [number, number] => [q.x * escala + ox, q.y * escala + oy], fuera = (x: number, y: number): boolean => x < -90 || y < -40 || x > W + 90 || y > H + 120;
   const tocables: Tocable[] = [], ocupado: [number, number, number, number][] = [], rotulos: [string, number, number, Rotulo][] = [];
@@ -138,6 +140,11 @@ export function pintarMapa(ctx: Ctx, mapa: MapaGenerado, p: ProyeccionJugador, e
       else if (texto) rotulos.push([texto, x, c.encima ? y - 46 * e : y + bajo + 7, c.tono === 'tu' ? { fondo: ORO, letra: '#2a1608', px: 12, fijo: true } : c.tono === 'mal' ? { fondo: c.encima ? '#8f2413' : '#7c1f14f2', letra: '#ffe6d8', fijo: c.encima } : c.tono === 'suyo' ? { lado: c.color } : {}]);
     }]);
   }
+  const una = o.rutas.find((r) => r.caravana.id === elegida?.id);
+  for (const r of una ? [una] : capas.has('robos') ? o.rutas : []) for (const { punto, n } of robadoPorSitio(cuentaDe(r.caravana, p.instante).robos)) {
+    const [x, y] = px(punto);
+    if (!fuera(x, y)) pie.push([y, () => { pon('calavera', '#000', x, y, e * 1.15, { sel: { tipo: 'caravana', id: r.caravana.id }, encima: true }); rotulos.push([`−${miles(n)}`, x, y + 21 * e, { fondo: '#7c1f14f2', letra: '#ffe6d8', fijo: r === una }]); }]);
+  }
   const nombres: (() => void)[] = [];
   for (const c of [...plazas].sort((a, b) => b.nivel - a.nivel)) {
     const [x, y] = px(c.donde);
@@ -185,11 +192,12 @@ function flecha(ctx: Ctx, [x0, y0]: [number, number], [x1, y1]: [number, number]
   ctx.restore();
 }
 
-function rutas(ctx: Ctx, { rutas: todas, capas, elegida }: OpcionesDelMapa, escala: number, e: number): void {
+function rutas(ctx: Ctx, { rutas: todas, capas, elegida }: OpcionesDelMapa, escala: number, e: number, ahora: number): void {
   const una = elegida?.tipo === 'caravana' && todas.some((r) => r.caravana.id === elegida.id) ? elegida.id : null;
+  const mueve = new Map(capas.has('grosor') ? todas.map((r) => [r.caravana.id, MIDE.entregado(cuentaDe(r.caravana, ahora))]) : []), tope = Math.max(1, ...mueve.values());
   ctx.lineCap = ctx.lineJoin = 'round';
   for (const r of todas.filter((x) => capas.has('circuitos') || x.caravana.id === una).sort((a, b) => Number(a.caravana.id === una) - Number(b.caravana.id === una))) {
-    const suya = r.caravana.id === una, ancho = 3.4 * Math.max(0.8, e) * (suya ? 1.5 : 1), parada = estaParada(r.caravana);
+    const suya = r.caravana.id === una, ancho = (capas.has('grosor') ? 1.7 + 3.4 * ((mueve.get(r.caravana.id) ?? 0) / tope) : 3.4) * Math.max(0.8, e) * (suya ? 1.5 : 1), parada = estaParada(r.caravana);
     const traza = (l: Punto[], color: string, w: number, rayas: number[] = []): void => { via(ctx, l, escala); ctx.strokeStyle = color; ctx.lineWidth = w; ctx.setLineDash(rayas); ctx.stroke(); };
     ctx.globalAlpha = una && !suya ? 0.2 : 1;
     for (const l of r.tramos) { traza(l, '#140d07', ancho + 3.4); traza(l, parada ? '#a39a88' : ORO, ancho, parada ? [2, 8] : []); }

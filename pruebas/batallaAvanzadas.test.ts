@@ -3,7 +3,7 @@
 // defensor dentro) y las banderas de la ciudadela caen por orden.
 import { describe, expect, test } from 'vitest';
 import { campoDelTicket } from '../src/batalla/campo/ticket';
-import { colocarFuerte, planoDe, relieveDePlano, type Etapa } from '../src/batalla/campo/fuerte';
+import { arribaDelFuerte, colocarFuerte, planoDe, relieveDePlano, type Etapa } from '../src/batalla/campo/fuerte';
 import { CIUDAD3D } from '../src/ciudad3d/config';
 import { bloqueada, fondo, frente } from '../servidor-batalla/reglas';
 import { buscarCamino } from '../servidor-batalla/camino';
@@ -72,3 +72,18 @@ test('la ciudadela: la X no se toma hasta que caiga A o B, ni la base hasta que 
   f('defensor-B').dueno = 'defensor';
   expect(cerradas()).toEqual([false, false]); // la X ya es del atacante: el defensor puede recuperarla
 }, 30_000);
+
+test.each([['fuerte', 2], ['ciudadela', 3]] as const)('las escaleras del muro del %s acaban en un rellano, a la altura del paso y sin murete entre los dos', (_, etapa) => {
+  const { piezas, pretiles } = planoDe(etapa), alto = (x: number, y: number) => arribaDelFuerte({ centro: { x: 0, y: 0 }, giro: 0, etapa }, x, y);
+  const subidas = piezas.filter(([t]) => t === 'subida');
+  expect(subidas.length).toBe(etapa === 2 ? 11 : 22);
+  for (const [, x, y, l, f, a, , arriba] of subidas) {
+    const en = (u: number, v: number) => [x + u * Math.cos(a) - v * Math.sin(a), y + u * Math.sin(a) + v * Math.cos(a)] as const, aqui = `(${x}, ${y})`;
+    for (const u of [l / 2 - 5.5, l / 2 - 3, l / 2 - 0.5]) expect(alto(...en(u, 0)), aqui).toBeCloseTo(arriba, 2);
+    const muro = [1, -1].map((s) => alto(...en(l / 2 - 3, s * (f / 2 + 1.5)))).find((h) => h !== null);
+    expect(Math.abs(muro! - arriba), aqui).toBeLessThan(0.3);
+    const cruzan = pretiles.filter(([x0, y0, x1, y1]) => { const dx = (x0 + x1) / 2 - x, dy = (y0 + y1) / 2 - y, u = dx * Math.cos(a) + dy * Math.sin(a), v = dy * Math.cos(a) - dx * Math.sin(a); return u > l / 2 - 5 && u < l / 2 - 1 && Math.abs(v) < f / 2 + 1; });
+    // el suyo, solo por fuera (en una esquina, ninguno: da a los dos muros)
+    expect(new Set(cruzan.map(([x0, y0, x1, y1]) => Math.sign(((y0 + y1) / 2 - y) * Math.cos(a) - ((x0 + x1) / 2 - x) * Math.sin(a)))).size, aqui).toBeLessThan(2);
+  }
+});
