@@ -473,6 +473,14 @@ describe('las tiendas del mercado', () => {
   });
 });
 
+test('la fachada que dice el motor gana a la que se deduce de las calles', () => {
+  for (const nombre of ['nueva-rio-3', 'nueva-seco-larga']) {
+    const { a, c } = plaza(nombre), lados = c.edificios.map((e) => (e.ancho >= e.alto && !e.giro ? (e.frente === 1 ? 'sur' : 'norte') : e.frente === 1 ? 'oeste' : 'este'));
+    expect(lados).toEqual(c.edificios.map((e) => a.edificios.find((x) => x.id === e.id)!.frente));
+    expect(new Set(lados).size).toBe(4);
+  }
+});
+
 test('un edificio con la calle a un lado le da la fachada, sea cual sea su semilla', () => {
   // las tinajas del almacén, el armero del cuartel y los postes de la Sala del Consejo van delante
   const LARGOS = [[6, 3, 0], [3, 6, 0]] as const, CUADRADOS = [[9, 9, 0], [9, 9, Math.PI / 2]] as const;

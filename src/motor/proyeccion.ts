@@ -132,6 +132,7 @@ function hex(b: Uint8Array): string {
 
 export const ESTADO_EDIFICIO: Record<number, d.Edificio['estado']> = { 1: 'en_cola', 2: 'en_construccion', 3: 'activo' };
 const GRUPO_PUERTA: Record<number, d.GrupoPuerta> = { 1: 'neutrales', 2: 'aliados', 3: 'enemigos', 4: 'aedas' };
+export const FACHADA: Record<number, d.Edificio['frente']> = { 1: 'norte', 2: 'este', 3: 'sur', 4: 'oeste' };
 export const CLASE_CELDA: Record<number, d.CeldaMuro['clase']> = { 1: 'muro', 2: 'puerta', 3: 'torre' };
 const TIPO_RELACION: Record<number, string> = { 1: 'vasallaje', 2: 'alianza', 3: 'guerra' };
 const POLITICA_UNION: Record<number, 'rechazar' | 'aceptar' | 'preguntar'> = { 1: 'rechazar', 2: 'aceptar', 3: 'preguntar' };
@@ -195,7 +196,7 @@ function edificio(e: pb.Edificio): d.Edificio {
     pausadoPorAlmacenLleno: e.pausadoPorAlmacenLleno || undefined, danado: e.danado || undefined, arrasado: e.arrasado || undefined,
     mejora: e.mejora ? { nivelObjetivo: e.mejora.nivelObjetivo, completaEn: instante(e.mejora.completaEnMs)! } : undefined,
     mejoraEnCola: e.mejoraEnCola,
-    buey: e.buey || undefined,
+    buey: e.buey || undefined, frente: FACHADA[e.frente],
     receta: opcional(e.receta), recetaParada: e.recetaParada || undefined,
   };
 }
@@ -370,7 +371,7 @@ function trazado(a: pb.Asentamiento): d.TrazadoAsentamiento | undefined {
       planificado: r.celdas.slice(r.avance).map(celda),
     };
   });
-  return { calles: t.calles.map(rect), caminos: t.caminos.map(rect), huellas, murallas, radio: t.radioUl || undefined, celda: T };
+  return { calles: t.calles.map(rect), caminos: t.caminos.map(rect), huellas, agua: t.agua.length ? t.agua.map(rect) : undefined, murallas, radio: t.radioUl || undefined, celda: T };
 }
 
 /** La forja de una plaza (`ForjaPlaza`): la apertura de cada grupo de fuera y el fondo, en monedas. */

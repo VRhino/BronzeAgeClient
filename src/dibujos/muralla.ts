@@ -1,6 +1,6 @@
 // La muralla de la plaza en miniatura, tramo a tramo y vista desde lo alto como los demás dibujos: lo que está en pie, el tramo que se levanta (con su andamio), lo que falta en el suelo,
 // las torres y las puertas. Dentro, unas casas, que solo dan la medida.
-import type { Recinto } from '../tiposDominio';
+import type { Recinto, TrazadoAsentamiento } from '../tiposDominio';
 import medidas from './medidas.json';
 
 type Tonos = [encima: string, izquierda: string, derecha: string];
@@ -46,8 +46,8 @@ const casa = (id: string, x: number, y: number, ancho: number): string => {
 };
 const CASAS: [string, number, number, number][] = [['e-vivienda', -0.6, -0.55, 0.62], ['e-vivienda', 0.12, -0.66, 0.62], ['e-vivienda', -0.66, 0.14, 0.62], ['e-centroUrbano', 0, 0, 1], ['e-vivienda', 0.66, -0.08, 0.62], ['e-vivienda', 0.05, 0.68, 0.62], ['e-vivienda', 0.6, 0.58, 0.62]];
 
-/** Los anillos dibujados; con varios, `mira` es el elegido y los demás se ven apagados. */
-export function dibujoDeMuralla(anillos: Recinto[], mira: number): string {
+/** Los anillos dibujados; con varios, `mira` es el elegido y los demás se ven apagados. Con el trazado `t`, también el río o el mar, que cierra donde no hay muro. */
+export function dibujoDeMuralla(anillos: Recinto[], mira: number, t?: TrazadoAsentamiento): string {
   const todas = anillos.flatMap((r) => r.celdas), dentro = anillos[0]?.celdas ?? [];
   const medio = (l: number[]): number => (l.length ? (Math.min(...l) + Math.max(...l) + 1) / 2 : 0), radio = (l: number[]): number => (l.length ? (Math.max(...l) - Math.min(...l) + 1) / 2 : 8);
   const [cols, filas] = [dentro.map((c) => c.col), dentro.map((c) => c.row)], cx = medio(cols), cy = medio(filas), r0 = Math.min(radio(cols), radio(filas)) * L * 0.72;
@@ -60,5 +60,7 @@ export function dibujoDeMuralla(anillos: Recinto[], mira: number): string {
   const suelo = todas.length ? todas.map((c) => iso((c.col - cx + 0.5) * L, (c.row - cy + 0.5) * L)) : [iso(-r0, r0), iso(r0, -r0), iso(-r0, -r0), iso(r0, r0)];
   const xs = suelo.map((p) => p[0]), ys = suelo.map((p) => p[1]), mx = (Math.min(...xs) + Math.max(...xs)) / 2, my = (Math.min(...ys) + Math.max(...ys)) / 2;
   const w = (Math.max(...xs) - Math.min(...xs)) / 2 + 14, h = (Math.max(...ys) - Math.min(...ys)) / 2 + 12;
-  return `<svg viewBox="${[mx - w, my - h - 12, w * 2, h * 2 + 14].map(Math.round).join(' ')}" stroke-linejoin="round" stroke="#2a1a0c" stroke-width=".35" role="img" aria-label="La muralla de la plaza"><ellipse cx="${Math.round(mx)}" cy="${Math.round(my)}" rx="${Math.round(w * 0.97)}" ry="${Math.round(h * 0.97)}" fill="#a9b566" stroke="none"/>${piezas.sort((a, b) => a[0] - b[0]).map((p) => p[1]).join('')}</svg>`;
+  const ovalo = (mas = ''): string => `<ellipse cx="${Math.round(mx)}" cy="${Math.round(my)}" rx="${Math.round(w * 0.97)}" ry="${Math.round(h * 0.97)}"${mas}/>`;
+  const T = t?.celda ?? 3, rio = (t?.agua ?? []).map((q) => { const x = (q.x / T - cx) * L, y = (q.y / T - cy) * L, X = x + (q.ancho / T) * L, Y = y + (q.alto / T) * L; return `M${[iso(x, y), iso(X, y), iso(X, Y), iso(x, Y)].map(en).join('L')}Z`; }).join('');
+  return `<svg viewBox="${[mx - w, my - h - 12, w * 2, h * 2 + 14].map(Math.round).join(' ')}" stroke-linejoin="round" stroke="#2a1a0c" stroke-width=".35" role="img" aria-label="La muralla de la plaza">${ovalo(' fill="#a9b566" stroke="none"')}${rio && `<clipPath id="suelo-muralla">${ovalo()}</clipPath><path clip-path="url(#suelo-muralla)" d="${rio}" fill="#4f8fa6" stroke="#4f8fa6"/>`}${piezas.sort((a, b) => a[0] - b[0]).map((p) => p[1]).join('')}</svg>`;
 }

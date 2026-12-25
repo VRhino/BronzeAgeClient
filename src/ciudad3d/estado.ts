@@ -315,16 +315,18 @@ export function ciudadEnVista(a: FuenteDeCiudad, t: TrazadoAsentamiento | undefi
   for (const e of edificios) marcar(e, e.tipo);
   for (const r of a.recintos ?? []) for (const c of r.celdas) ocupada.set(clave(c.col, c.row), 'muro');
 
-  // El frente de cada edificio: el lado largo con más calle (o camino) pegada. Con el lado largo en x, +v es hacia abajo (y crece); con el lado
+  // El frente de cada edificio: el que diga el motor o, sin él, el lado largo con más calle (o camino) pegada. Con el lado largo en x, +v es hacia abajo (y crece); con el lado
   // largo en y, la maqueta gira un cuarto de vuelta y +v es hacia la izquierda (x decrece). Uno cuadrado puede girarse a cualquiera de los cuatro.
   const viaEn = (c0: number, c1: number, f0: number, f1: number): number => {
     let n = 0;
     for (let c = c0; c <= c1; c++) for (let f = f0; f <= f1; f++) { const q = ocupada.get(clave(c, f)); if (q === 'calle' || q === 'camino') n++; }
     return n;
   };
+  const fachadas = new Map((a.edificios ?? []).map((e) => [e.id, e.frente]));
   for (const e of edificios) {
-    const { c0, c1, f0, f1 } = celdasDe(e, T);
-    const sur = viaEn(c0, c1, f1 + 1, f1 + 1), norte = viaEn(c0, c1, f0 - 1, f0 - 1), oeste = viaEn(c0 - 1, c0 - 1, f0, f1), este = viaEn(c1 + 1, c1 + 1, f0, f1);
+    const { c0, c1, f0, f1 } = celdasDe(e, T), fachada = fachadas.get(e.id);
+    const lado = (l: Edificio['frente'], ...celdas: Parameters<typeof viaEn>) => (fachada ? Number(fachada === l) : viaEn(...celdas));
+    const sur = lado('sur', c0, c1, f1 + 1, f1 + 1), norte = lado('norte', c0, c1, f0 - 1, f0 - 1), oeste = lado('oeste', c0 - 1, c0 - 1, f0, f1), este = lado('este', c1 + 1, c1 + 1, f0, f1);
     const dePie = e.ancho < e.alto || (e.ancho === e.alto && Math.max(oeste, este) > Math.max(sur, norte)), mas = dePie ? oeste : sur, menos = dePie ? este : norte;
     if (dePie && e.ancho === e.alto) e.giro = Math.PI / 2;
     if (mas !== menos) e.frente = mas > menos ? 1 : -1;

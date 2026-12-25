@@ -96,8 +96,8 @@ function dibujarAreas(
   if (!tiradas || tiradas.length === 0) return;
   ctx.fillStyle = color;
   for (const t of tiradas) {
-    const esquina = aPantalla({ x: t.x, y: t.y });
-    ctx.fillRect(esquina.x, esquina.y, t.ancho * escala, t.alto * escala);
+    const esquina = aPantalla({ x: t.x, y: t.y }), x = Math.round(esquina.x), y = Math.round(esquina.y);
+    ctx.fillRect(x, y, Math.round(esquina.x + t.ancho * escala) - x, Math.round(esquina.y + t.alto * escala) - y);
   }
 }
 
@@ -266,7 +266,8 @@ export function pintarAsentamiento(
     return;
   }
 
-  // Trazados
+  // Trazados (la calle sobre el agua es el puente)
+  dibujarAreas(ctx, trazado.agua ?? [], aPantalla, escala, '#4f7f94');
   dibujarAreas(ctx, trazado.caminos, aPantalla, escala, 'rgba(140, 118, 88, 0.55)');
   dibujarAreas(ctx, trazado.calles, aPantalla, escala, 'rgba(120, 92, 58, 0.75)');
 

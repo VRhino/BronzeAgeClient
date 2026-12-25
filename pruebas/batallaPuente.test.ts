@@ -1,4 +1,4 @@
-// El tablero de los puentes de la plaza (`tableroDe`, `src/batalla/campo/plaza.ts`): por encima del agua en toda su huella, y a la altura de la calle
+// El tablero de los puentes de la plaza (`tableroDe`, `src/batalla/campo/puente.ts`): por encima del agua en toda su huella, y a la altura de la calle
 // en sus dos puntas.
 import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
@@ -6,9 +6,11 @@ import { create, fromBinary } from '@bufbuild/protobuf';
 import { BattleTicketSchema } from '../src/contrato/gen/bronzeage/v1/battle_pb';
 import { AsentamientoSchema } from '../src/contrato/gen/bronzeage/v1/entities_pb';
 import { alturaDelCampo, crearTicket, generarCampo, PARAMETROS, recortar, type Mundo } from '../src/batalla/campo/generador';
-import { alturaDePuente, plazaEnCampo, tableroDe } from '../src/batalla/campo/plaza';
+import { alturaDePuente, plazaEnCampo } from '../src/batalla/campo/plaza';
+import { tableroDe } from '../src/batalla/campo/puente';
 import { campoDelTicket } from '../src/batalla/campo/ticket';
 import { enElPueblo } from '../src/batalla/vistaCampo';
+import { campoNatural } from '../src/ciudad3d/aplanado';
 import { fotoDeAsentamiento, MESAS, recorteDelLugar } from './batalla/tickets';
 
 test('el agua no pasa por encima del puente, aunque el río baje de un lado al otro y las orillas queden más bajas que el agua', { timeout: 30_000 }, () => {
@@ -45,4 +47,15 @@ test('en una ciudad con puente se entra en él sin escalón, aunque la orilla va
   for (const s of [-b.ancho / 2, b.ancho / 2]) for (const l of [-10, 0, 10]) expect(Math.abs(alto(s) - alturaDelCampo(c, b.x + ux * s - uy * l, b.y + uy * s + ux * l))).toBeLessThan(0.3);
   const sinArboles = enElPueblo({ plaza: f } as never);
   expect([...f.muros, ...f.calles].filter((m) => !sinArboles(m.x, m.y))).toEqual([]);
+});
+
+test('en la visita el río corre por donde lo cuenta el motor, aunque el fondo del valle quede al lado', { timeout: 30_000 }, () => {
+  // un río de norte a sur a 150 m del asentamiento, con el valle otros 150 m más allá
+  const mundo: Mundo = {
+    ancho: 200, alto: 200, alturaEn: (x) => 100 + Math.abs(x - 104) * 20, aguaEn: () => false, marEn: () => false, celda: 4, terrenoCelda: () => 3, bosqueCelda: () => 0, fertilidadCelda: () => 128,
+    rios: [{ puntos: [{ x: 102, y: 0 }, { x: 102, y: 100 }, { x: 102, y: 200 }], vados: [] }],
+  };
+  const { campo: c, sitio } = campoNatural(mundo, { x: 100, y: 100 }, 200), n = c.nAlturas;
+  const xs = [...c.lamina.keys()].filter((k) => !Number.isNaN(c.lamina[k]!)).map((k) => (k % n) * c.pasoAlturas - c.lado / 2 - sitio.x);
+  expect(Math.abs((Math.min(...xs) + Math.max(...xs)) / 2 - 150)).toBeLessThan(8);
 });

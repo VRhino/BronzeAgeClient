@@ -1,4 +1,4 @@
-// Ciudades de la evaluación del trazado (24-12), sacadas de la copia de prueba del crate `trazado`: solo para verlas en la mesa.
+// Ciudades de la evaluación del trazado (24-12), sacadas del crate `trazado` del motor (contrato 0.89.0): para verlas en la mesa y en el banco de la visita.
 export const CIUDADES_NUEVAS: Record<string, { titulo: string; mundo: [number, number]; lado: 1000 | 1200 | 1300 }> = {
   'rio-3': { titulo: 'Ciudad de río, nivel 3 (río de 93 m)', mundo: [2334,1558], lado: 1000 },
   'rio-5': { titulo: 'Ciudad de río, nivel 5 (río de 93 m)', mundo: [2334,1558], lado: 1300 },

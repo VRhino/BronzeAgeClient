@@ -98,7 +98,8 @@ const tic = () => (reloj.uTiempo.value = (performance.now() / 1000) % 3600);
 /** Cada cuántos segundos vuelve a empezar el corrimiento de las olas de un río, en dos fases que se funden (como un mapa de flujo). */
 const CICLO = 4;
 
-/** El material de la lámina (atributos `profundidad`: lo que cubre, con signo; `orilla`; `corriente`, m/s; `rapido`; `mar`; `oscurece`). */
+/** El material de la lámina (atributos `profundidad`: lo que cubre, con signo; `orilla`; `corriente`, m/s; `rapido`; `mar`; `oscurece`),
+ * en m del campo (`vMundo`): en la visita, la ciudad va a otra escala. */
 function materialDelAgua(): THREE.MeshLambertMaterial {
   const m = new THREE.MeshLambertMaterial({ color: 0xffffff, transparent: true, depthWrite: false });
   const u = {
@@ -112,7 +113,7 @@ function materialDelAgua(): THREE.MeshLambertMaterial {
     sh.vertexShader = `attribute float profundidad; attribute float orilla; attribute vec2 corriente; attribute float rapido; attribute float mar; attribute float oscurece;
       varying float vProf; varying float vOrilla; varying vec2 vCorriente; varying float vRapido; varying float vMar; varying float vOscurece; varying vec3 vMundo;
       ` + sh.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
-        vMundo = (modelMatrix * vec4(transformed, 1.0)).xyz;
+        vMundo = transformed;
         vProf = profundidad; vOrilla = orilla; vCorriente = corriente; vRapido = rapido; vMar = mar; vOscurece = oscurece;`);
     sh.fragmentShader = `uniform float uTiempo; uniform vec3 uSol; uniform vec3 uMarSomero; uniform vec3 uMarHondo; uniform vec3 uRioSomero; uniform vec3 uRioHondo;
       uniform vec3 uEspuma; uniform vec3 uCielo;
@@ -137,7 +138,7 @@ function materialDelAgua(): THREE.MeshLambertMaterial {
         normal = normalize((viewMatrix * vec4(nMundo, 0.0)).xyz);`)
       .replace('#include <opaque_fragment>', `#include <opaque_fragment>
         {
-          vec3 V = normalize(cameraPosition - vMundo);
+          vec3 V = inverseTransformDirection(normalize(vViewPosition), viewMatrix);
           // el cielo, cuando se mira de lado
           float fres = pow(1.0 - clamp(dot(nMundo, V), 0.0, 1.0), 5.0);
           gl_FragColor.rgb = mix(gl_FragColor.rgb, uCielo, 0.65 * fres);

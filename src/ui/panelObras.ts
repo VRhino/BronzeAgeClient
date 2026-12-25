@@ -13,6 +13,7 @@ import { ahora, cuentaAtras, duracion, miles } from './juegoVisual';
 import { adobes, cinta, escapar, lacre, letrero } from './piezas';
 import { faltaVivienda } from './hudPlaza';
 import { entregaDeObra, obraDeFuera } from './pueblos';
+import { admitePuente } from './rejilla';
 import { recetaActiva, maximoPorPlaza, topeDeEdificiosLleno } from './recetasUnicas';
 import { atributoTip } from './tipFicha';
 import { fijarPlazaDelTip } from './tipsPlaza';
@@ -66,6 +67,8 @@ function motivoParaConstruir(a: Asentamiento, tipo: string, def: DefEdificio, ca
       }
     }
   }
+  const t = p?.trazadoPorAsentamiento?.[a.id];
+  if (tipo === 'puente' && !(t && admitePuente(t, bloqueDeDatos<{ largoMaximoDePuente?: number }>('TRAZADO')?.largoMaximoDePuente ?? 0))) return 'La calle mayor no llega a un río que se pueda cruzar.';
   // Bodegas y prensas: tres de cada por plaza, contando la cola y las obras (motor b55e90f, `TALLERES_DE_UNA_RECETA.maximoPorPlaza`).
   if (topeDeEdificiosLleno(a, tipo)) return `Ya tiene las ${maximoPorPlaza(tipo)} que caben en una plaza.`;
   if (tipo === 'granFundicion') {
@@ -114,7 +117,7 @@ export function seOfreceMejorar(a: Asentamiento, e: Edificio): boolean {
 
 /** Los grupos de «Construir». El catálogo del motor no los agrupa: es solo cómo se enseñan. Un edificio que no esté en ninguno cae en el primero. */
 const GRUPOS: { nombre: string; dibujo: string; tipos: string[] }[] = [
-  { nombre: 'Ciudad', dibujo: 'e-vivienda', tipos: ['vivienda', 'centroUrbano', 'almacen', 'lenera', 'mercado', 'albergueCaravanas', 'pozo', 'parque', 'plaza', 'puestoMercado'] },
+  { nombre: 'Ciudad', dibujo: 'e-vivienda', tipos: ['vivienda', 'centroUrbano', 'almacen', 'lenera', 'mercado', 'albergueCaravanas', 'puente', 'pozo', 'parque', 'plaza', 'puestoMercado'] },
   { nombre: 'Comida', dibujo: 'e-horno', tipos: ['granja', 'granero', 'molino', 'horno', 'quesera', 'bodega', 'prensa'] },
   { nombre: 'Talleres', dibujo: 'e-fundicion', tipos: ['fundicion', 'granFundicion', 'curtiduria', 'armeria', 'carpinteria', 'patioDeGremios'] },
   { nombre: 'Ejército', dibujo: 'e-barracon', tipos: ['barracon', 'galeriaDeTiro', 'caballerizas', 'plazaDeArmas'] },

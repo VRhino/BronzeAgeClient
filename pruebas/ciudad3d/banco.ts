@@ -35,6 +35,7 @@ import type { Asentamiento, EscenaCampamento, EscenaPueblo, RectanguloLocal, Sig
 import { sigiloAleatorio } from '../../src/sigilo/sigilo';
 import { svgPlanoCampamento } from '../../src/ui/planoCampamento';
 import { svgPlanoPueblo } from '../../src/ui/planoPueblo';
+import { CIUDADES_NUEVAS } from '../batalla/ciudadesNuevas';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 /** La época de los mandos «Era» y «Punto» (la Era I, sin época: se ve como siempre). */
@@ -56,6 +57,11 @@ const textoEpoca = (): string => { const e = epocaElegida(); return e ? `Era ${R
 /** Las horas que vivió cada ciudad en el motor: su instante de mundo al volcarla. */
 const DIAS: Record<string, number> = { aldea: 3, pueblo: 8, ciudad: 16, lampsaco: 0 };
 const HORA = 3_600_000;
+// las del trazado nuevo (río, mar y seco), con su sitio del mundo: `?plaza=nueva-rio-3&mundo=2334,1558,2667,2000&terreno`
+for (const [k, c] of Object.entries(CIUDADES_NUEVAS)) {
+  DIAS[`nueva-${k}`] = 0;
+  $<HTMLSelectElement>('ciudad').add(new Option(`${c.titulo} [${c.mundo.join(',')}]`, `nueva-${k}`));
+}
 
 /** Lee una ciudad. En la página publicada van dentro como `data:` (y la política de la página no deja hacer `fetch` de un `data:`): se decodifica aquí. */
 async function leerBinario(url: string): Promise<Uint8Array> {

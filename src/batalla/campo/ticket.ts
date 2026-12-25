@@ -3,12 +3,12 @@
 // y se lee con su `leerTicket`, como hace el ejemplo `ticket_del_lugar` del motor: así el campo sale igual que en la mesa.
 import type { BattleTicket, RejillaDelLugar } from '../../contrato/gen/bronzeage/v1/battle_pb';
 import type { Punto } from '../../contrato/gen/bronzeage/v1/common_pb';
-import { aplanar, aplanarHuellas, distanciaDeArranque } from './aldea';
+import { aplanar, distanciaDeArranque } from './aldea';
 import { alzarFuerte, distanciaDePlano, etapaDePlano } from './fuerte';
 import { aguaBajoElPlano, alzarBandidos, distanciaDeBandidos, escenaDeBandidos } from './bandidos';
 import { ciudadDePlaza, distanciaDePlaza, PLAZA, planoDePlaza, plazaEnCampo, repartirSubidas, sitiosDePlaza, trazadoDePlaza, type Frente, type Plaza } from './plaza';
 import { abrirCalles, estampar, refinar, SUELO, type Caja } from './pueblo';
-import { aplanarGrupos, enMetros, gruposDeCiudad, MARGEN, TALUD } from '../../ciudad3d/aplanado';
+import { aplanarGrupos, asentarOrillas, enMetros, gruposDeCiudad, MARGEN, TALUD } from '../../ciudad3d/aplanado';
 import { CIUDAD3D } from '../../ciudad3d/config';
 import { muroParaAplanar } from '../../ciudad3d/murallas';
 import { alturaDelCampo, generarCampo, leerTicket, medidasDe, PARAMETROS, ZONA, type Campo, type P, type Procedencias, type Recorte, type RejillaDelTicket, type TicketDelLugar } from './generador';
@@ -250,24 +250,12 @@ function subidasAlcanzables(campo: Campo, t: BattleTicket): void {
   if (elegidas.join() !== siempre.join()) campo.spawns!.frente = { ...(campo.spawns!.frente ?? { puerta: 0 }), subidas: elegidas };
 }
 
-/** Lo que tarda la orilla en pasar del aplanado de la plaza a la de antes (m). */
-const ORILLA = 24;
-
 /** Bajo la plaza del ticket `t`, en su sitio, el terreno como en la visita (`ciudad3d/vista.ts`, `ponerTerreno`): un rellano por grupo de lo
- * construido y el núcleo sobre el relieve suavizado (`aplanarGrupos`). */
+ * construido y el núcleo sobre el relieve suavizado (`aplanarGrupos`), con sus orillas (`asentarOrillas`). */
 function asentarPlaza(campo: Campo, t: BattleTicket): void {
   const f = plazaEnCampo(t, campo.spawns!)!, ciudad = ciudadDePlaza(f), k = CIUDAD3D.metrosPorUl, antes = Float32Array.from(campo.alturas);
   aplanarGrupos({ ...campo, sitio: f.centro, grupos: enMetros(gruposDeCiudad(ciudad, true), k), margen: MARGEN * ciudad.celda * k, talud: TALUD * ciudad.celda * k, relieve: true, muro: muroParaAplanar(ciudad, k) });
-  // junto al agua, de vuelta a la orilla de antes en `ORILLA` m: sin un escalón de rellano sobre el río o el mar
-  for (let j = 0, q = 0; j < campo.nAlturas; j++) for (let i = 0; i < campo.nAlturas; i++, q++) {
-    const zi = Math.min(campo.nZonas - 1, Math.floor((i * campo.pasoAlturas) / campo.celdaZonas)), zj = Math.min(campo.nZonas - 1, Math.floor((j * campo.pasoAlturas) / campo.celdaZonas)), d = campo.aAgua[zj * campo.nZonas + zi]!;
-    if (d < ORILLA && Number.isNaN(campo.lamina[q]!)) { const t = d / ORILLA; campo.alturas[q] = antes[q]! + (campo.alturas[q]! - antes[q]!) * t * t * (3 - 2 * t); }
-  }
-  // en cada punta de un puente, la calle llana a lo ancho de su tablero: se entra en él sin escalón
-  for (const b of f.puentes) for (const s of [-1, 1]) {
-    const ux = Math.cos(b.giro), uy = Math.sin(b.giro), d = s * (b.ancho / 2 + 1), x = b.x + ux * d, y = b.y + uy * d, mx = Math.abs(ux) * 5 + (Math.abs(uy) * b.fondo) / 2, my = Math.abs(uy) * 5 + (Math.abs(ux) * b.fondo) / 2;
-    aplanarHuellas(campo, [{ x0: x - mx, y0: y - my, x1: x + mx, y1: y + my }], 1, 6);
-  }
+  asentarOrillas(campo, antes, f.puentes);
   // lo aplanado ya no es acantilado (ni lo es lo que no pasa de la pendiente que se anda), y un talud que pase de ella, sí: lo que pisa el servidor
   const n = campo.nAlturas, pa = campo.pasoAlturas, nz = campo.nZonas, cz = campo.celdaZonas, L = campo.lado, e = cz / 2;
   const tope = Math.tan((PARAMETROS_BATALLA.pendiente_max_transitable * Math.PI) / 180);
