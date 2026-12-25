@@ -499,7 +499,8 @@ export function montarFuerte(p: Piezas, c: CiudadEnVista, empalizada = false, ho
     } else if (t === 'torre') {
       torre(p, acabado, u, v, g, l * k, s * k, suelo * k - 0.6, arriba * k, junto('muro', u, v)[7] * k);
     } else if (t === 'torreon') {
-      torreon(cajasEn(p, u, v, g), acabado, l * k, s * k, suelo * k, arriba * k, junto('hoja', u, v)[7] * k);
+      const piso = (b: number) => Math.max(...[-l / 3, 0, l / 3].map((a) => c.relieve?.altura(u + a * Math.cos(g) - (b / k) * Math.sin(g), v + a * Math.sin(g) + (b / k) * Math.cos(g)) ?? suelo)) * k;
+      torreon(cajasEn(p, u, v, g), acabado, l * k, s * k, suelo * k, arriba * k, junto('hoja', u, v)[7] * k, piso);
     } else if (t === 'hoja' && hojas) {
       // de tablones, con dos barras de través; `arriba`, el suelo de la boca
       const boca = altoDeBoca((junto('torreon', u, v)[7] - arriba) * k) / k;
