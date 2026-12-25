@@ -227,6 +227,8 @@ function hacerPlano(m: Extract<BattleTicket['mapa'], { case: 'mapaAsentamiento' 
   const c0 = Math.min(...cols, 0) - h, f0 = Math.min(...filas, 0) - h, nc = Math.max(...cols, 0) + h + 1 - c0, nf = Math.max(...filas, 0) + h + 1 - f0;
   const marca = new Uint8Array(nc * nf);
   if (agua) for (let b = 0; b < nf; b++) for (let a = 0; a < nc; a++) if (agua({ x: (a + c0 + 0.5) * CELDA, y: (b + f0 + 0.5) * CELDA })) marca[b * nc + a] = 3;
+  // y las celdas pegadas a ella: el motor cierra el muro contra su cuenta del agua, que se aparta de la del recorte hasta una celda
+  marca.slice().forEach((q, i) => { if (q) for (const j of [i - 1, i + 1, i - nc, i + nc]) if (j >= 0 && j < marca.length) marca[j] = 3; });
   for (const q of crudas) marca[(q.fila - f0) * nc + (q.col - c0)] = 2;
   const pila: number[] = [];
   for (let i = 0; i < nc * nf; i++) if (!marca[i] && (i % nc === 0 || i % nc === nc - 1 || i < nc || i >= nc * (nf - 1))) { marca[i] = 1; pila.push(i); }
