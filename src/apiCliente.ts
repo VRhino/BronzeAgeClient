@@ -1136,12 +1136,13 @@ export async function ejecutarComando(_gameId: string, tipo: string, params: unk
 const RECHAZOS_CON_INSTANTE = new Set(['residencia.cooldown', 'faccion.cooldown_ingreso', 'economia.politica_alimentaria_en_enfriamiento', 'heroe.volver_base_enfriamiento']);
 
 function detalleLegible(codigo: string | undefined, mensaje: string | undefined, ahora: number): string | undefined {
-  if (mensaje && codigo && RECHAZOS_CON_INSTANTE.has(codigo)) {
-    return mensaje.replace(/(?:desde|a partir del instante) (-?\d+)/, (_, n: string) => {
+  const texto = mensaje?.replace(/^./, (l) => l.toUpperCase());
+  if (texto && codigo && RECHAZOS_CON_INSTANTE.has(codigo)) {
+    return texto.replace(/(?:desde|a partir del instante) (-?\d+)/, (_, n: string) => {
       const falta = Number(n) + EPOCA_CONTRATO - ahora;
       return falta > 0 ? `dentro de ${textoEnTiempoReal(falta)}` : 'ya';
     });
   }
-  return mensaje;
+  return texto;
 }
 

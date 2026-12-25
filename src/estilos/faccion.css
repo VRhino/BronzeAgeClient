@@ -134,7 +134,7 @@
 .vp .fa-silla b { font: 700 17px/1.1 var(--fuente-titulo); }
 .vp .fa-gran small, .vp .fa-gran b { color: #ffe9c4; }
 .vp .fa-silla .vp-liso { min-height: 32px; padding: 3px 10px; font-size: 13px; }
-.vp .fa-silla em { font-style: normal; font-size: 12.5px; line-height: 1.3; }
+.vp .fa-silla em { margin-bottom: 8px; padding: 4px 8px; border-radius: 3px; background: #fbe6b5; color: #5a2410; font-style: normal; font-size: 12.5px; line-height: 1.3; }
 .vp .fa-crudo { display: contents; --faccion: #c9b48c; }
 .vp .fa-pta { position: relative; display: inline-grid; place-items: center; flex: none; }
 .vp .fa-pta > i { position: absolute; right: -9px; bottom: -5px; line-height: 0; }

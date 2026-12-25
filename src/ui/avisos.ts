@@ -413,7 +413,7 @@ export function procesar(e: EventoDominio, heroeId: string, modo: Modo): void {
     const proy = estadoCliente.proyeccionUltima;
     const nombrePlaza = (n: string): string => {
       const id = n.startsWith('as-') ? n : `as-${n}`;
-      return proy?.asentamientos.find((x) => x.id === id)?.nombre ?? proy?.asentamientosAvistados.find((x) => x.id === id)?.nombre ?? proy?.asentamientosConocidos.find((x) => x.asentamientoId === id)?.nombre ?? id;
+      return proy?.asentamientos.find((x) => x.id === id)?.nombre ?? proy?.asentamientosAvistados.find((x) => x.id === id)?.nombre ?? proy?.asentamientosConocidos.find((x) => x.asentamientoId === id)?.nombre ?? 'una plaza';
     };
     const datos = (e.payload ?? {}) as Record<string, unknown>;
     // la calidad que salió, para la ficha de la pieza recién forjada (la pieza no la lleva: solo sus cifras ya multiplicadas)
@@ -738,6 +738,9 @@ export function textoDeCedida(codigo: string, d: Record<string, unknown>, p: Pro
 const CODIGOS_DE_ENCARGO = new Set(['comercio.encargo_dado', 'comercio.caravana_espera', 'comercio.caravana_carga', 'comercio.caravana_descarga', 'comercio.encargo_terminado', 'comercio.parada_saltada', 'comercio.caravana_sale_de_batalla', 'comercio.encargo_cancelado']);
 const DATOS_DE_ENCARGO = new Set(['caravana', 'plaza', 'destino', 'modo', 'carros', 'finPaso', 'tirado', 'aBordo', 'motivo', 'volcado', 'perdido']);
 
+/** El nombre de una caravana de la que solo se tiene el id; si ya no existe, su número. */
+const laCaravana = (id: unknown): string => nombreDeCaravana(estadoCliente.proyeccionUltima?.caravanas.find((c) => c.id === id) ?? { id: String(id) });
+
 /** El texto de un hecho del encargo de una caravana; las cifras llegan en milésimas y los recursos, como claves sueltas del payload. */
 export function textoDeEncargo(codigo: string, p: Record<string, unknown>): string | null {
   const proy = estadoCliente.proyeccionUltima;
@@ -745,10 +748,10 @@ export function textoDeEncargo(codigo: string, p: Record<string, unknown>): stri
   const cifra = (n: number): string => (Number.isInteger(n) ? String(n) : n.toFixed(1));
   const plaza = (k: string): string => {
     const id = String(p[`${k}Id`] ?? `as-${String(p[k] ?? '')}`);
-    return proy?.asentamientos.find((x) => x.id === id)?.nombre ?? proy?.asentamientosAvistados.find((x) => x.id === id)?.nombre ?? proy?.asentamientosConocidos.find((x) => x.asentamientoId === id)?.nombre ?? id;
+    return proy?.asentamientos.find((x) => x.id === id)?.nombre ?? proy?.asentamientosAvistados.find((x) => x.id === id)?.nombre ?? proy?.asentamientosConocidos.find((x) => x.asentamientoId === id)?.nombre ?? 'una plaza';
   };
   const idCaravana = String(p.caravanaId ?? `car-${String(p.caravana ?? '?')}`);
-  const caravana = `La caravana ${idCaravana}`;
+  const caravana = laCaravana(idCaravana);
   const recursos = Object.entries(p).filter(([k, v]) => !DATOS_DE_ENCARGO.has(k) && Number(v) > 0).map(([k, v]) => `${cifra(Number(v) / 1000)} ${RECURSO_NOMBRE[k]?.toLowerCase() ?? k}`).join(', ');
   const ajena = (k: string): boolean => {
     const id = String(p[`${k}Id`] ?? `as-${String(p[k] ?? '')}`);
@@ -773,7 +776,7 @@ export function textoDeEncargo(codigo: string, p: Record<string, unknown>): stri
       const recurso = RECURSO_NOMBRE[String(p.recurso ?? '')]?.toLowerCase() ?? String(p.recurso ?? '');
       const lado = parada?.dejar.some((l) => l.recurso === p.recurso) ? 'compra' : parada?.recoger.some((l) => l.recurso === p.recurso) ? 'vende' : 'compra ni vende';
       const motivo = p.motivo === 'sin_acuerdo' ? 'comercia contigo' : p.motivo === 'sin_mercado' ? 'tiene Mercado' : `${lado} ${recurso}`;
-      return `La ruta de ${c ? nombreDeCaravana(c) : idCaravana} se canceló: ${plaza('plaza')} ya no ${motivo}; la caravana vuelve a casa.`;
+      return `La ruta de ${caravana} se canceló: ${plaza('plaza')} ya no ${motivo}; la caravana vuelve a casa.`;
     }
     case 'comercio.parada_saltada': return `${caravana} se salta la parada en ${plaza('plaza')}: ya no vale.`;
     case 'comercio.encargo_terminado': {
@@ -795,7 +798,7 @@ const CAUSA_POR_NUMERO = ['', 'batalla', '', 'sin_camino', 'sin_plaza', 'sin_pue
 /** El texto de `comercio.caravana_perdida` (la caravana entera) y `comercio.carros_perdidos` (solo unos carros, en una batalla): nombre, causa, carros
  * y carga (en milésimas). */
 export function textoDeCaravanaPerdida(codigo: string, p: Record<string, unknown>): string {
-  const nombre = String(p.nombre || p.caravanaId || 'Una caravana');
+  const nombre = String(p.nombre || laCaravana(p.caravanaId));
   const carros = Number(p.carros ?? 0);
   const n = Number(p.carga ?? 0) / 1000;
   const carga = n > 0 ? `${Number.isInteger(n) ? n : n.toFixed(1)} de carga` : '';
@@ -805,11 +808,10 @@ export function textoDeCaravanaPerdida(codigo: string, p: Record<string, unknown
   return `${nombre} se ha perdido: ${causa}.${lleva ? ` Se pierden ${lleva}.` : ''}`;
 }
 
-/** El texto de `bandidos.caravana_saqueada` (el porcentaje en ppm y lo robado en milésimas) y `bandidos.saqueo_rechazado`: la caravana por su nombre, o «Una caravana» si no está a la vista. Tras una batalla
+/** El texto de `bandidos.caravana_saqueada` (el porcentaje en ppm y lo robado en milésimas) y `bandidos.saqueo_rechazado`: la caravana por su nombre. Tras una batalla
  * (el saqueo jugado como batalla de caravana, motor del 2026-12-13) trae `carrosPerdidos` en lugar del porcentaje: los carros que se quedaron los bandidos, destruidos. */
 export function textoDeSaqueo(codigo: string, p: Record<string, unknown>): string {
-  const c = estadoCliente.proyeccionUltima?.caravanas.find((x) => x.id === p.caravanaId);
-  const nombre = c ? nombreDeCaravana(c) : 'Una caravana';
+  const nombre = laCaravana(p.caravanaId);
   const bajas = Number(p.bajasEscolta ?? 0);
   const escolta = bajas ? `; caen ${bajas} de su escolta` : '';
   const carros = p.carrosPerdidos === undefined ? null : Number(p.carrosPerdidos);
