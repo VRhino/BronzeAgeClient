@@ -3,12 +3,9 @@
 // soldados (`TROPAS_RECLUTABLES.velocidad`) y de cada caravana enganchada (la del animal más lento, o la de su tipo en `CARAVANA_CATALOGO`; la de
 // Fundación, `CARAVANA_CATALOGO.construccion`); sin ninguna, la del héroe solo (`MOVIMIENTO.velocidadJugador`); con marcha forzada,
 // × `MOVIMIENTO.factorVelocidadMarchaForzada`. Nada de eso se copia aquí: llega en `GET /v1/datos`.
-// El color compara con la infantería ligera: rojo por debajo, blanco igual, azul por encima. La «ligera» es la velocidad más común del catálogo de
+// Las flechas del mundo la comparan con la infantería ligera. La «ligera» es la velocidad más común del catálogo de
 // tropas (hoy 30: milicia, leva, honderos, peltastas…), así que si el motor la cambia, cambia aquí sola.
 import { bloqueDeDatos, tropasReclutables } from '../apiCliente';
-import { ayuda } from './ayuda';
-
-type Escapar = (valor: string) => string;
 
 /** Lo que va en la columna y puede frenarla: su nombre (para decir quién la frena) y su velocidad en u/min (`undefined` si aún no llegó el catálogo). */
 export interface PiezaDeColumna { nombre: string; velocidad: number | undefined }
@@ -70,8 +67,6 @@ export function velocidadDePiezas(piezas: PiezaDeColumna[], forzada = false): Ve
   return { valor, ritmo, limita: lenta?.nombre ?? 'el héroe solo', ligera, forzada };
 }
 
-const TEXTO_RITMO: Record<Ritmo, string> = { lenta: 'más lenta que la infantería ligera', ligera: 'al paso de la infantería ligera', rapida: 'más rápida que la infantería ligera' };
-
 /** Cuántas de las 4 flechas se encienden: por debajo de la ligera 1 (lo más lento) o 2 (la tropa media), la ligera 3 y por encima 4. */
 export function flechasEncendidas(v: VelocidadEstimada): number {
   if (v.ritmo === null || v.ligera === null) return 0;
@@ -82,29 +77,4 @@ export function flechasEncendidas(v: VelocidadEstimada): number {
   return debajo.length > 0 && v.valor >= debajo[0]! ? 2 : 1;
 }
 
-/** El icono: cuatro flechas de marcha, encendidas según el ritmo y del color del ritmo. */
-export function iconoRitmo(v: VelocidadEstimada, alto = 16): string {
-  const n = flechasEncendidas(v);
-  const flecha = (i: number): string => `<path d="M${2 + i * 6} 3 l5 5 -5 5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" opacity="${i < n ? 1 : 0.22}"/>`;
-  return `<svg class="ritmo-icono" viewBox="0 0 29 16" width="${Math.round((alto * 29) / 16)}" height="${alto}" aria-hidden="true">${[0, 1, 2, 3].map(flecha).join('')}</svg>`;
-}
-
 export const cifraVelocidad = (n: number): string => (Math.round(n * 10) / 10).toLocaleString('es-ES');
-
-/** La explicación (para el `title` y la ayuda). */
-function textoVelocidad(v: VelocidadEstimada): string {
-  const ritmo = v.ritmo ? `, ${TEXTO_RITMO[v.ritmo]}${v.ligera !== null ? ` (${cifraVelocidad(v.ligera)})` : ''}` : '';
-  return `${cifraVelocidad(v.valor)} u/min${ritmo}. Marca el paso ${v.limita}${v.forzada ? ', con marcha forzada' : ''}.`;
-}
-
-const AYUDA = 'La columna va al paso de lo más lento que lleva: la escuadra más lenta (con soldados) o la caravana enganchada más lenta; sin tropa ni caravanas, al del héroe solo. La marcha forzada la acelera. El terreno y los caminos cambian luego el tiempo de cada tramo.<br><span class="ritmo-lenta">Rojo</span>: más lenta que la infantería ligera. <span class="ritmo-ligera">Blanco</span>: igual. <span class="ritmo-rapida">Azul</span>: más rápida.';
-
-/** La línea de la ventana de salida: icono, cifra y quién marca el paso, con su color. */
-export function htmlLineaVelocidad(v: VelocidadEstimada, e: Escapar): string {
-  return `<div class="salida-velocidad ritmo-${v.ritmo ?? 'ligera'}" title="${e(textoVelocidad(v))}">
-    <span class="salida-velocidad-etq">Velocidad de la columna${ayuda('salida:velocidad', AYUDA)}</span>
-    ${iconoRitmo(v, 18)}<strong>${cifraVelocidad(v.valor)}</strong><small>u/min</small>
-    <span class="salida-velocidad-texto">${e(v.ritmo ? TEXTO_RITMO[v.ritmo] : '')}${v.limita !== 'el héroe solo' || !v.ritmo ? ` · marca el paso ${e(v.limita)}` : ' · vas solo'}${v.forzada ? ' · marcha forzada' : ''}</span>
-  </div>`;
-}
-

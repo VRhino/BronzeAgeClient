@@ -1,14 +1,16 @@
 // Las marcas del mundo (maqueta aprobada por Víctor): un medallón con el dibujo de cada cosa y una placa con su nombre. El aro dice qué es para ti: un sol amarillo, tú; azul,
 // los tuyos y tus aliados; de púas rojas, un enemigo; de bronce, los demás. Aquí, qué marca lleva cada cosa; las pinta `etiquetas.ts`.
 import type { ProyeccionJugador } from '../apiCliente';
-import { dibujoDeNodo } from '../dibujos/dibujos';
+import { ciudadDeNivel, dibujoDeNodo } from '../dibujos/dibujos';
 import { nombreDeAeda } from '../mundo/aedas';
 import { sitioDeCerco } from '../mundo/cercos';
 import { relacionCon, type Relacion } from '../mundo/relacion';
-import { RECURSO_NOMBRE, faccionColor } from '../paletas';
+import { APAGADO, RECURSO_NOMBRE, faccionColor } from '../paletas';
 import { svgSigilo } from '../sigilo/sigilo';
-import { cuandoCorto } from '../ui/cercoReglas';
+import { arrasadaAun, cuandoCorto, reconquistaHasta } from '../ui/cercoReglas';
+import { bandidosDeLaGuia } from '../ui/capitulos';
 import { tropaDe } from '../ui/ejercitos';
+import { palabraDeSaqueo, saqueadoAun } from '../ui/pueblos';
 import type { CaravanaEnVista, ColumnaEnVista, FundacionEnVista, MiradaEnVista } from './estado';
 
 type Punto = { x: number; y: number };
@@ -31,6 +33,8 @@ export interface EtiquetaEnVista {
   /** Lo que solo se recuerda, y los yacimientos que quedarían fuera de la plaza. */
   tenue?: boolean;
   elegida?: boolean;
+  /** A donde manda la guía de quien llega: con una flecha encima. */
+  guia?: boolean;
 }
 
 const ANCHO_ESCUDO = 22;
@@ -61,15 +65,15 @@ export function etiquetasDesdeProyeccion(p: ProyeccionJugador, columnas: readonl
 
   // Un Aeda parado en una plaza y la Armería activa salen en la marca de la plaza: ahí se le oye, y ahí se compra y se forja.
   const conAeda = new Set((p.aedasAvistados ?? []).map((a) => a.enAsentamientoId).filter(Boolean));
-  const plaza = (id: string, posicion: Punto, nombre: string, faccionId: string, nivel: number): EtiquetaEnVista => {
+  const plaza = (id: string, posicion: Punto, nombre: string, faccionId: string, nivel: number, arrasada = false): EtiquetaEnVista => {
     const { faccion, relacion, ...suyo } = de(faccionId);
-    return { id: `plaza:${id}`, posicion, tipo: 'plaza', dibujo: `ciudad${Math.max(1, Math.min(5, nivel))}`, ...suyo, texto: nombre, subtexto: junta(`Nivel ${nivel}`, relacion !== 'tuya' && faccion) };
+    return { id: `plaza:${id}`, posicion, tipo: 'plaza', dibujo: ciudadDeNivel(nivel, arrasada), ...suyo, texto: nombre, subtexto: junta(`Nivel ${nivel}`, relacion !== 'tuya' && faccion) };
   };
   const cercadas = new Set((p.cercos ?? []).map((c) => c.asentamientoId));
   for (const a of p.asentamientosAvistados ?? []) {
-    const cercada = cercadas.has(a.id), hay = [...(cercada ? ['cerco'] : []), ...(a.armeriaActiva ? ['armeria'] : []), ...(conAeda.has(a.id) ? ['aedaCanta'] : [])];
-    const pasa = a.tomada ? 'Tomada por los rebeldes' : a.levantamiento ? 'Levantamiento convocado' : '';
-    out.push({ ...plaza(a.id, a.posicion, a.nombre || a.id, a.faccionId, a.nivel), ...(hay.length ? { hay } : {}), ...(cercada ? { subtexto: 'Cercada' } : {}), ...(pasa ? { subtexto: pasa, trato: 'enemigo' as const } : {}) });
+    const cercada = cercadas.has(a.id), arrasada = arrasadaAun(p, a) !== undefined, hay = [...(cercada ? ['cerco'] : []), ...(a.armeriaActiva ? ['armeria'] : []), ...(conAeda.has(a.id) ? ['aedaCanta'] : [])];
+    const pasa = a.tomada ? 'Tomada por los rebeldes' : a.levantamiento ? 'Levantamiento convocado' : '', cerco = cercada ? 'Cercada' : arrasada ? 'Arrasada' : a.abandonada ? 'Abandonada' : reconquistaHasta(p, a) !== undefined ? 'Era vuestra' : '';
+    out.push({ ...plaza(a.id, a.posicion, a.nombre || a.id, a.faccionId, a.nivel, arrasada), ...(hay.length ? { hay } : {}), ...(cerco ? { subtexto: cerco } : {}), ...(a.abandonada ? { color: APAGADO } : {}), ...(pasa ? { subtexto: pasa, trato: 'enemigo' as const } : {}) });
   }
   for (const c of p.asentamientosConocidos ?? []) out.push({ ...plaza(c.asentamientoId, c.posicion, c.nombre || c.asentamientoId, c.faccionId, c.nivel), tenue: true });
 
@@ -77,7 +81,7 @@ export function etiquetasDesdeProyeccion(p: ProyeccionJugador, columnas: readonl
   const madre = (id: string) => de([...(p.asentamientos ?? []), ...(p.asentamientosAvistados ?? [])].find((a) => a.id === id)?.faccionId);
   for (const x of p.pueblos ?? []) if (x.nombre) {
     const { faccion: _f, relacion: _r, sigilo: _s, ...suyo } = madre(x.madreId);
-    out.push({ id: `pueblo:${x.id}`, posicion: x.posicion, tipo: 'pueblo', dibujo: x.tipo === 'aldeaAgricola' ? 'o-aldea' : 'o-pueblo', ...suyo, texto: x.nombre });
+    out.push({ id: `pueblo:${x.id}`, posicion: x.posicion, tipo: 'pueblo', dibujo: x.tipo === 'aldeaAgricola' ? 'o-aldea' : 'o-pueblo', ...suyo, texto: x.nombre, ...(saqueadoAun(p, x) ? { subtexto: palabraDeSaqueo(x), color: APAGADO } : {}) });
   }
   for (const x of p.avanzadas ?? []) {
     const { faccion, relacion, ...suya } = madre(x.madreId);
@@ -91,9 +95,10 @@ export function etiquetasDesdeProyeccion(p: ProyeccionJugador, columnas: readonl
   }
   // un campamento de bandidos asaltado se ve como su batalla (`bandidosEnElMapa`), y la marca lo cuenta
   const asaltados = new Map((p.batallas ?? []).filter((b) => b.bloqueoCampamentoId).map((b) => [b.bloqueoCampamentoId, b]));
+  const guiados = bandidosDeLaGuia(p);
   for (const c of p.campamentosBandidos ?? []) {
     const lucha = asaltados.get(c.id)?.bandos?.atacante;
-    out.push({ id: `bandidos:${c.id}`, posicion: c.posicion, tipo: 'campamento', dibujo: `bandidos${Math.max(1, Math.min(3, c.nivel))}`, trato: 'enemigo', texto: `Bandidos ${ROMANO[c.nivel] ?? c.nivel}`, ...(lucha ? { subtexto: `En combate, ${lucha.heroes} de ${lucha.capacidadMaxima}` } : {}) });
+    out.push({ id: `bandidos:${c.id}`, posicion: c.posicion, tipo: 'campamento', dibujo: `bandidos${Math.max(1, Math.min(3, c.nivel))}`, trato: 'enemigo', texto: `Bandidos ${ROMANO[c.nivel] ?? c.nivel}`, ...(c.id === guiados ? { guia: true } : {}), ...(lucha ? { subtexto: `En combate, ${lucha.heroes} de ${lucha.capacidadMaxima}` } : {}) });
   }
   const conMarca = new Set((p.campamentosBandidos ?? []).map((c) => c.id));
   for (const b of p.batallas ?? []) if (!conMarca.has(b.bloqueoCampamentoId ?? '')) out.push({ id: `batalla:${b.battleId}`, posicion: b.punto, tipo: 'batalla', dibujo: 'batalla', trato: b.ladoPropio ? 'tuyo' : 'neutral', texto: 'Batalla', subtexto: b.ladoPropio ? 'Combates en ella' : b.estado === 'convocando' ? 'Va a empezar' : 'En curso' });
@@ -121,6 +126,7 @@ export function etiquetasDesdeProyeccion(p: ProyeccionJugador, columnas: readonl
   return out;
 }
 
+const VETO = { campamento: 'Mercenarios', plaza: 'Otra plaza', ajeno: 'De otra Facción', ruinas: 'Ruinas' };
 /** Las marcas de la vista previa de fundar: si aquí se puede (sobre tu columna), cada parcela de bosque, la mejor tierra de trigo y los círculos donde no se funda. */
 export function etiquetasDeFundar(f: FundacionEnVista): EtiquetaEnVista[] {
   const out: EtiquetaEnVista[] = [{ id: 'fundar:aqui', posicion: f.centro, tipo: 'fundar', dibujo: 'ciudad1', trato: f.valido ? 'si' : 'no', texto: f.valido ? 'Aquí sí' : 'Aquí no' }];
@@ -130,7 +136,7 @@ export function etiquetasDeFundar(f: FundacionEnVista): EtiquetaEnVista[] {
   f.prohibidos.forEach((x, i) => {
     // en el borde del círculo que mira hacia tu columna, un poco hacia dentro
     const d = Math.hypot(f.centro.x - x.centro.x, f.centro.y - x.centro.y) || 1, r = Math.min(d, x.radio) - 2;
-    out.push({ id: `veto:${i}`, posicion: { x: x.centro.x + ((f.centro.x - x.centro.x) / d) * r, y: x.centro.y + ((f.centro.y - x.centro.y) / d) * r }, tipo: 'veto', trato: 'no', texto: `${x.de === 'campamento' ? 'Mercenarios' : 'Otra plaza'}: aquí no se funda` });
+    out.push({ id: `veto:${i}`, posicion: { x: x.centro.x + ((f.centro.x - x.centro.x) / d) * r, y: x.centro.y + ((f.centro.y - x.centro.y) / d) * r }, tipo: 'veto', trato: 'no', texto: `${VETO[x.de]}: aquí no se funda` });
   });
   return out;
 }

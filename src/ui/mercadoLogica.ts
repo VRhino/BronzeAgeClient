@@ -1,6 +1,7 @@
 // Qué puede hacer el jugador con las órdenes de mercado y los carros de su plaza (diseño comercio y caravanas, §1-§3, 2026-12-11).
-// Lógica pura, sin HTML: el panel (`panelMercado.ts`) la usa para pintar solo lo que se puede pulsar. Quien decide sigue siendo el servidor.
+// Lógica pura, sin HTML: las ventanas del Mercado la usan para pintar solo lo que se puede pulsar. Quien decide sigue siendo el servidor.
 import type { Asentamiento, Caravana, OrdenMercado } from '../tiposDominio';
+import { miles } from './juegoVisual';
 
 /** Los recursos que se ofrecen al poner una orden: no el que ya tiene orden activa de ese sentido en la plaza (una por recurso y sentido). */
 export function recursosParaOrden(recursos: string[], ordenes: OrdenMercado[], plazaId: string, tipo: 'compra' | 'venta'): string[] {
@@ -32,9 +33,9 @@ export function motivoOrden(a: Asentamiento, tipo: 'compra' | 'venta', recurso: 
   const apartado = apartadoDeOrden(tipo, cantidad, precio);
   if (apartado === null) return null;
   const tiene = Math.floor(a.almacen?.[tipo === 'venta' ? recurso : 'oro']?.cantidad ?? 0);
-  if (tiene < Math.ceil(apartado)) return tipo === 'venta' ? 'No tienes tanto en el almacén para ponerlo a la venta.' : `No hay oro para pagarlo: pide ${Math.ceil(apartado)} y hay ${tiene}.`;
+  if (tiene < Math.ceil(apartado)) return tipo === 'venta' ? 'No tienes tanto' : `Falta ${miles(Math.ceil(apartado) - tiene)} de oro`;
   const libre = (a.espacioComercioTotal ?? 0) - ((tipo === 'venta' ? a.espacioComercioUsado : a.espacioComercioOroUsado) ?? 0);
-  if (a.espacioComercioTotal !== undefined && apartado > libre) return `No cabe en el espacio de ${tipo === 'venta' ? 'mercancía' : 'oro'} del Mercado: pide ${Math.ceil(apartado)} y quedan ${Math.max(0, Math.floor(libre))}.`;
+  if (a.espacioComercioTotal !== undefined && apartado > libre) return `En el puesto solo ${tipo === 'venta' ? 'caben' : 'cabe oro por'} ${miles(Math.max(0, libre))}`;
   return null;
 }
 
@@ -42,4 +43,30 @@ export function motivoOrden(a: Asentamiento, tipo: 'compra' | 'venta', recurso: 
 export function accionesDeCarros(c: Caravana, reside: boolean, enPlaza: boolean, conMercado: boolean): { quitar: boolean; descartar: boolean } {
   const lista = reside && enPlaza && conMercado && c.tipo === 'comercial' && c.estado === 'en_taller' && Object.values(c.contenido ?? {}).every((n) => n < 1);
   return { quitar: lista && (c.carros?.length ?? 0) > 0, descartar: lista };
+}
+
+/** Lo más que se puede tomar de una orden con lo que llevas en el carro, como lo mira el motor (Comercio_Caravanas §8.3), y por qué no se puede nada. Lo que quepa en la plaza solo lo sabe el servidor. */
+export function cuantoTomas(o: OrdenMercado, carro: { bienes: Record<string, number>; capacidad: number }, tasa: number): { cuanto: number; motivo: string } {
+  const vende = o.tipo === 'venta', neto = o.precioUnitario * (vende ? 1 + tasa : 1 - tasa), hay = (r: string): number => Math.floor(carro.bienes[r] ?? 0);
+  const quedan = Math.floor(o.cantidad - o.cantidadCumplida), sitio = Math.max(0, carro.capacidad - Object.values(carro.bienes).reduce((t, n) => t + n, 0));
+  const crece = vende ? 1 - neto : neto - 1, cabe = crece > 0 ? Math.floor(sitio / crece) : Infinity, alcanza = vende ? Math.floor(hay('oro') / neto + 1e-9) : hay(o.recurso);
+  return { cuanto: Math.max(0, Math.min(quedan, alcanza, cabe)), motivo: quedan < 1 ? 'Se acabó' : alcanza < 1 ? (vende ? 'No llevas oro' : 'No llevas') : cabe < 1 ? 'No te cabe en el carro' : '' };
+}
+
+/** El oro de tomar `q` unidades: lo que valen, la comisión y lo que cambia de manos, hacia arriba como en el motor. */
+export function cuentaDelMostrador(o: OrdenMercado, q: number, tasa: number): { valor: number; comision: number; mueve: number } {
+  const valor = q * o.precioUnitario;
+  return { valor, comision: valor * tasa, mueve: Math.ceil(valor * (o.tipo === 'venta' ? 1 + tasa : 1 - tasa) - 1e-9) };
+}
+
+const PPM = 1_000_000;
+/** Llevarse algo de lo que la plaza vende pagando con lo que compra, con lo que llevas (`lleva` de eso, `oro` y `sitio` en el carro), con las cuentas de `servir_a_cambio` del motor:
+ * `cuanto`, lo más que te llevas; `sinOro`, lo más sin poner oro; `cuenta`, lo que das por cada cantidad, y el oro que pone lo que falte. */
+export function tratoACambio(venta: OrdenMercado, compra: OrdenMercado, { lleva, oro, sitio }: { lleva: number; oro: number; sitio: number }, tasa: number): { cuanto: number; sinOro: number; cuenta: (n: number) => { das: number; oro: number } } {
+  const t = Math.round(tasa * PPM), pide = Math.round(venta.precioUnitario * PPM), conOro = Math.floor((pide * (PPM + t)) / PPM), paga = Math.floor((Math.round(compra.precioUnitario * PPM) * (PPM - t)) / PPM);
+  const tope = Math.floor(Math.min(lleva, compra.cantidad - compra.cantidadCumplida)), cubre = (das: number): number => Math.floor((das * paga) / pide);
+  const cuenta = (n: number): { das: number; oro: number } => { const das = Math.min(tope, Math.ceil((n * pide) / paga)); return { das, oro: Math.ceil((Math.max(0, n - cubre(das)) * conOro) / PPM) }; };
+  let cuanto = tope < 1 ? 0 : Math.min(Math.floor(venta.cantidad - venta.cantidadCumplida), cubre(tope) + Math.floor((oro * PPM) / conOro));
+  for (; cuanto > 0; cuanto--) { const x = cuenta(cuanto); if (x.oro <= oro && cuanto - x.das - x.oro <= sitio) break; }
+  return { cuanto, sinOro: Math.min(cuanto, Math.max(1, cubre(tope))), cuenta };
 }

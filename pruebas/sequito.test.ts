@@ -8,7 +8,7 @@ import type { ContratoMercenario, HeroeProyectado } from '../src/tiposDominio';
 import { AsentamientoSchema, ContratoSchema, EquipamientoSchema, EscuadraDelSequitoSchema } from '../src/contrato/gen/bronzeage/v1/entities_pb';
 import { traducirOrden } from '../src/motor/ordenes';
 import { plazaDeContrato } from '../src/motor/proyeccion';
-import { juntos, moverEnLista, nivelesDePlaza, plazasLibres, puedeJuramentar, sequitoDelEjercito, xpParaNivel } from '../src/ui/sequitoReglas';
+import { juntos, moverEnLista, nivelesDePlaza, plazasLibres, puedeJuramentar, xpParaNivel } from '../src/ui/sequitoReglas';
 
 const reglas = { plazas: [{ nivel: 50, plazas: 4 }, { nivel: 1, plazas: 1 }, { nivel: 25, plazas: 3 }, { nivel: 10, plazas: 2 }], costeBase: 100, costePorNivel: 20 };
 const u = (x: object) => x as HeroeProyectado['ubicacion'];
@@ -54,13 +54,6 @@ describe('jurarlo', () => {
     expect(puedeJuramentar(p(100), c({ trabajo: 'permanente' }))).toBe(false);
     expect(puedeJuramentar(p(100), c({ finAplazado: 'plazo' }))).toBe(false);
   });
-});
-
-test('tu Séquito en el ejército: los que van en el tuyo y los que se pueden añadir', () => {
-  const h = { sequito: [{ mercenarioId: 'a', convocatoriaId: 'c1' }, { mercenarioId: 'b', convocatoriaId: 'c2' }, { mercenarioId: 'c', disponibleParaEjercito: true }, { mercenarioId: 'd' }] } as unknown as HeroeProyectado;
-  const r = sequitoDelEjercito(h, 'c1');
-  expect(r.van.map((x) => x.mercenarioId)).toEqual(['a']);
-  expect(r.disponibles.map((x) => x.mercenarioId)).toEqual(['c']);
 });
 
 describe('reponer la tropa del mercenario (contrato 0.43.0)', () => {

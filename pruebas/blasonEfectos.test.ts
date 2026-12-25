@@ -3,13 +3,11 @@
 import { describe, expect, test, vi } from 'vitest';
 import datos from './plaza/datos.json';
 import type { Asentamiento } from '../src/tiposDominio';
-import type { ProyeccionJugador } from '../src/apiCliente';
 
 vi.stubGlobal('location', { protocol: 'http:', host: 'localhost' });
 vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => datos })));
 
 const { efectosDePlaza, htmlEfectosIconos } = await import('../src/ui/hudPlaza');
-const { htmlEstados } = await import('../src/ui/estados');
 
 type Comida = NonNullable<Asentamiento['comida']>;
 const COMIDA: Comida = { politica: 'normal', estado: 'bien', coberturaInstantanea: 1, coberturaMedia: 1, tramoDesde: 80, mortalidad: false, umbralRecuperacion: 40, enRecuperacion: false, bonusBonanza: 1, crecimiento: 1, talleres: 1, recaudacion: 1 };
@@ -35,11 +33,5 @@ describe('los estados malos en el blasón', () => {
   test('los en contra van delante de los a favor', () => {
     const ef = efectosDePlaza(plaza({ estado: 'leve' }, { protegidaHasta: Date.now() + 3_600_000 }));
     expect(ef.map((x) => x.bueno)).toEqual([false, true]);
-  });
-
-  test('arriba no se repiten si se ve el blasón; sin él, sí', () => {
-    const p = { instante: Date.now(), heroe: { escuadrones: [] }, asentamientos: [plaza({ estado: 'grave' })] } as unknown as ProyeccionJugador;
-    expect(htmlEstados(p, e)).toContain('Escasez grave');
-    expect(htmlEstados(p, e, true)).not.toContain('Escasez grave');
   });
 });

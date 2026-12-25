@@ -8,7 +8,7 @@ import type { P, Spawns } from './generador';
 import { trazadoDeAldea, type PlantaEnBatalla } from './aldea';
 import type { RelieveDeAldea } from '../../ciudad3d/estado';
 import { esFuerte, trazadoDeFuerte } from './fuerte';
-import { enPoligono, esBandidos1, trazadoDeBandidos, type CampamentoDeBandidos } from './bandidos';
+import { enPoligono, escenaDeBandidos, trazadoDeBandidos, type CampamentoDeBandidos } from './bandidos';
 
 type Lado = 'atacante' | 'defensor';
 
@@ -56,7 +56,7 @@ export interface Trazado {
   planta?: PlantaEnBatalla;
   /** En el fuerte (`fuerte.ts`): dónde va su plano (el origen, en `centro`, girado `giro`) y su relieve, en ul. */
   fuerte?: { centro: P; giro: number; metrosPorUl: number; relieve: RelieveDeAldea };
-  /** En el campamento de bandidos de nivel 1 (`bandidos.ts`): su plano en el campo. */
+  /** En un campamento de bandidos con escena (`bandidos.ts`): su plano en el campo. */
   bandidos?: CampamentoDeBandidos;
 }
 
@@ -78,7 +78,8 @@ const sumar = (a: P, b: P, k = 1): P => ({ x: a.x + b.x * k, y: a.y + b.y * k })
 export function trazadoDelTicket(t: BattleTicket, spawns: Spawns): Trazado | null {
   const c = t.contextoEstrategico?.tipo;
   if (esFuerte(t)) return trazadoDeFuerte(spawns);
-  if (esBandidos1(t)) return trazadoDeBandidos(spawns);
+  const escena = escenaDeBandidos(t);
+  if (escena) return trazadoDeBandidos(spawns, escena);
   if ((c?.case !== 'saqueoPueblo' && c?.case !== 'intentoOcupacion' && c?.case !== 'contraRebeldes') || !c.value.pueblo) return null;
   // shortcut: solo las aldeas de trigo de nivel 1 a 3 tienen ya su planta del juego (Víctor, 2026-12-14: caso a caso); las demás, el trazado de antes
   return trazadoDeAldea(c.value.pueblo, spawns, c.value.puebloId ?? '') ?? trazadoDelPueblo(c.value.puebloId ?? '', c.value.pueblo, spawns);

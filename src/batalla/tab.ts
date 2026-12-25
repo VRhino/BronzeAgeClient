@@ -1,7 +1,10 @@
-// La pantalla del Tab de la batalla: una fila por héroe de cada bando, con sus escuadras y sus cifras, y en el centro el sitio del minimapa grande y los datos del campo.
-// Función pura: recibe los datos ya a mano y devuelve el HTML; quien la monta (vista.ts) pone el minimapa en `.batalla-tab-minimapa`.
+// Los dos bandos (la tecla Tab), en HTML puro: una fila por héroe con sus tropas, lo que le queda y lo que ha abatido, y en medio el reloj, el mapa y
+// lo que se disputa. Quien la monta (`vista.ts`) pone el mapa en `.bn-mapa`. Su CSS, `estilos/batallaTab.css`.
 import type { BloqueVisto, CarroVisto, Fase, HeroeVisto, Lado, Paso, SuministroVisto } from '../../servidor-batalla/protocolo';
-import { tropaConColor } from '../ui/tropaConColor';
+import { dibujo, dibujoA, figura } from '../dibujos/dibujos';
+import { cabecera, cuantos, escapar, heroe, letrero } from '../ui/piezas';
+import type { Relacion } from './estandarte';
+import { sinEmpezar, type Bandos } from './hud';
 
 export interface DatosDelTab {
   fase: Fase;
@@ -16,78 +19,57 @@ export interface DatosDelTab {
   carros: CarroVisto[];
   suministros: SuministroVisto[];
   rendicion: Paso['rendicion'];
-  /** El nombre de la fila de los bloques sin héroe de cada bando («Escolta de la caravana», «Bandidos · nivel 2»). */
-  sinHeroe: Record<Lado, string>;
+  /** El nombre de la fila de las tropas sin héroe («Escolta de la caravana», «Bandidos»). */
+  sinHeroe: string;
+  bandos: Bandos;
   nombreFaccion: (id: string | null) => string;
   nombreClase: (id: string) => string;
+  /** Tú, un mercenario tuyo, un aliado o el enemigo. */
+  relacionDe: (h: HeroeVisto) => Relacion;
 }
 
-const esc = (s: string): string => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const suma = (bs: BloqueVisto[], f: (b: BloqueVisto) => number): number => bs.reduce((a, b) => a + f(b), 0);
-const ESTADO: Record<HeroeVisto['estado'], [string, string]> = {
-  conectado: ['●', 'Conectado'],
-  sin_conexion: ['◌', 'Sin conexión: vuelve en unos segundos o sale'],
-  salio: ['⎋', 'Salió de la batalla'],
-  bot: ['⚙', 'Lo lleva un bot'],
-};
+const ESTADO: Record<HeroeVisto['estado'], string> = { conectado: '', sin_conexion: 'Sin conexión', salio: 'Se fue', bot: 'Lo lleva un bot' };
+const ORDEN: Relacion[] = ['tuyo', 'mercenario', 'aliado', 'enemigo'];
+const abatidos = (n: number): string => `<span class="bn-abat" tabindex="0"${letrero('Enemigos abatidos')}>${dibujo('calavera')}${n}</span>`;
 
-function fila(clase: string, medallon: string, nombre: string, sub: string, bs: BloqueVisto[], estado: string, bajas: boolean, title = ''): string {
-  const escuadras = bs.map((b) => `<span class="tf-e${b.soldados === 0 ? ' caida' : ''}">${tropaConColor(b.tropaId, { lado: 24 })}<small>${b.soldados}</small></span>`).join('');
-  const iniciales = suma(bs, (b) => b.iniciales), enPie = suma(bs, (b) => b.soldados);
-  return `<div class="tf${clase}"><span class="tf-med"${title}>${medallon}</span><span class="tf-nom"><b>${nombre}</b><small>${sub}</small></span><span class="tf-esc">${escuadras}</span>`
-    + `<span class="tf-n">${enPie}<small>/${iniciales}</small></span>${bajas ? `<span class="tf-n">${iniciales - enPie}</span><span class="tf-n abat">${suma(bs, (b) => b.abatidos)}</span>` : ''}${estado}</div>`;
+/** Una fila: quién es, sus tropas, los que le quedan y los que ha abatido. */
+function fila(clase: string, imagen: string, nombre: string, sub: string, bs: BloqueVisto[], pre: boolean): string {
+  const de = suma(bs, (b) => b.iniciales), n = suma(bs, (b) => b.soldados);
+  const tropas = bs.map((b) => `<span class="${b.soldados ? '' : 'caida'}" tabindex="0"${letrero(b.nombre, [`${b.soldados} de ${b.iniciales}`])}>${figura(`t-${b.tropaId}`, 32)}<small>${b.soldados}</small></span>`).join('');
+  return `<div class="bn-fila ${clase}"><span class="bn-cara">${imagen}</span><span class="bn-nombre"><b>${escapar(nombre)}</b>${sub}</span><span class="bn-tropas">${tropas}</span>
+    <span class="bn-queda" tabindex="0"${letrero('En pie', [`${n} de ${de}`])}><b>${n}</b><u style="--v:${de ? Math.round((100 * n) / de) : 0}%"></u></span>${pre ? '' : abatidos(suma(bs, (b) => b.abatidos))}</div>`;
 }
 
-function columna(d: DatosDelTab, lado: Lado, bajas: boolean): string {
-  const bs = d.bloques.filter((b) => b.lado === lado && !b.sinFuerza);
-  const filaDe = (h: HeroeVisto): string => {
-    const tu = h.id === d.yo, [icono, texto] = ESTADO[h.estado];
-    const sub = `${[d.nombreClase(h.clase), d.nombreFaccion(h.faccionId)].filter(Boolean).map(esc).join(' · ')}${h.unido ? ' · <i class="tf-unido">se unió</i>' : ''}`;
-    return fila(`${tu ? ' tu' : ''}${h.estado === 'salio' ? ' fuera' : ''}`, String(h.nivel), `${esc(h.nombre)}${tu ? ' <em>(tú)</em>' : ''}`, sub,
-      bs.filter((b) => b.de === h.id), `<span class="tf-est ${h.estado}" title="${texto}">${icono}</span>`, bajas, ` title="${esc(d.nombreClase(h.clase))}, nivel ${h.nivel}"`);
-  };
-  const sin = bs.filter((b) => b.de === null);
-  const grupo = sin.length ? fila(' grupo', '⚑', esc(d.sinHeroe[lado]), 'Sin héroe', sin, '<span class="tf-est"></span>', bajas) : '';
-  const cab = `<div class="tf cab"><span></span><span>Héroe</span><span>Escuadras</span><span title="Soldados en pie de los que entraron">En pie</span>${bajas ? '<span title="Soldados caídos de los que entraron">Caídos</span><span title="Enemigos que han abatido sus escuadras">Abatidos</span>' : ''}<span></span></div>`;
-  return `<div class="tl ${lado === d.lado ? 'mio' : 'suyo'}${bajas ? '' : ' sin-bajas'}">${cab}${d.heroes.filter((h) => h.lado === lado).map(filaDe).join('')}${grupo}</div>`;
+function columna(d: DatosDelTab, lado: Lado, nombre: string): string {
+  const pre = sinEmpezar(d.fase), mio = lado === d.lado, bs = d.bloques.filter((b) => b.lado === lado && !b.sinFuerza), hs = d.heroes.filter((h) => h.lado === lado), sin = bs.filter((b) => b.de === null);
+  const filas = hs.map((h) => [h, d.relacionDe(h)] as const).sort((a, b) => ORDEN.indexOf(a[1]) - ORDEN.indexOf(b[1])).map(([h, r]) => {
+    const faccion = d.nombreFaccion(h.faccionId), sub = ESTADO[h.estado] ? `<small class="bn-${h.estado}">${ESTADO[h.estado]}</small>` : `<small>${r === 'mercenario' ? 'Tu mercenario' : escapar(faccion || d.nombreClase(h.clase))}</small>`;
+    return fila(`bt-${r}${h.estado === 'salio' ? ' ido' : ''}`, `<span tabindex="0"${letrero(h.nombre, [`${d.nombreClase(h.clase)}, nivel ${h.nivel}`, ...(faccion ? [faccion] : [])])}>${heroe(h.clase, 44, r === 'tuyo' ? 'y' : r === 'mercenario' ? 'm' : '')}<i>${h.nivel}</i></span>`,
+      r === 'tuyo' ? 'Tú' : h.nombre, `${sub}${h.unido && !pre ? '<small>Se unió después</small>' : ''}`, bs.filter((b) => b.de === h.id), pre);
+  }).join('');
+  const grupo = sin.length ? fila(`bt-${mio ? 'aliado' : 'enemigo'}`, dibujoA('general', 34), d.sinHeroe, '', sin, pre) : '';
+  const enPie = hs.filter((h) => h.estado !== 'salio').length, n = suma(bs, (b) => b.soldados), de = suma(bs, (b) => b.iniciales);
+  return `<section class="bn-lado ${mio ? 'mio' : 'suyo'}"><header>${mio ? d.bandos.mio : d.bandos.suyo}<span><b>${escapar(nombre)}</b>${hs.length ? `<small>${pre || enPie === hs.length ? cuantos(hs.length, 'héroe') : `${enPie} de ${hs.length} héroes`}</small>` : ''}</span>
+    <span class="bn-pie" tabindex="0"${letrero('En pie')}>${n}<small>/${de}</small></span>${pre ? '' : abatidos(suma(bs, (b) => b.abatidos))}</header><div class="bn-lista" data-rueda>${filas}${grupo}</div></section>`;
 }
 
-function placa(d: DatosDelTab, lado: Lado, combate: boolean): string {
-  const mio = lado === d.lado, bs = d.bloques.filter((b) => b.lado === lado && !b.sinFuerza), hs = d.heroes.filter((h) => h.lado === lado);
-  const enPie = suma(bs, (b) => b.soldados), iniciales = suma(bs, (b) => b.iniciales);
-  const verbo = (lado === 'atacante') === mio ? 'Atacáis' : 'Defendéis';
-  const verboLado = lado === 'atacante' ? 'Atacan' : 'Defienden';
-  return `<div class="tc-bando ${mio ? 'mio' : 'suyo'}"><span class="tc-lado">${mio ? verbo : verboLado}</span><b>${mio ? 'Tu bando' : 'El enemigo'}</b>`
-    + `<span class="tc-cifras"><span title="Héroes en la batalla">⚔ ${hs.filter((h) => h.estado !== 'salio').length}/${hs.length}</span><span title="Soldados en pie">🛡 ${enPie}<small>/${iniciales}</small></span>${combate ? `<span title="Enemigos abatidos">✕ ${suma(bs, (b) => b.abatidos)}</span>` : ''}</span>`
-    + `<span class="tc-barra"><i style="width:${iniciales ? (100 * enPie) / iniciales : 0}%"></i></span></div>`;
+/** Una cuenta de lo que se disputa: lo vuestro, lo de nadie (si puede haberlo) y lo suyo. */
+const cuenta = (id: string, nombre: string, detalle: string[], mio: string | number, suyo: string | number, nadie?: number): string =>
+  `<div class="bn-cuenta" tabindex="0"${letrero(nombre, detalle)}>${dibujoA(id, 26, '#efe6d0')}<b class="mio">${mio}</b>${nadie === undefined ? '' : `<b>${nadie}</b>`}<b class="suyo">${suyo}</b></div>`;
+
+function enMedio(d: DatosDelTab): string {
+  const pre = sinEmpezar(d.fase), otro: Lado = d.lado === 'atacante' ? 'defensor' : 'atacante', de = (xs: { dueno: Lado | null }[], l: Lado | null) => xs.filter((x) => x.dueno === l).length;
+  const robados = d.carros.filter((c) => c.de === otro && c.dueno === d.lado).length, perdidos = d.carros.filter((c) => c.de === d.lado && c.dueno === otro).length, r = d.rendicion;
+  return `<div class="bn-medio"><b class="bn-hora">${escapar(d.reloj)}</b><small>${pre ? 'para empezar' : 'para el final'}</small><div class="bn-mapa"></div>
+    ${d.suministros.length ? cuenta('b-suministro', 'Suministros', ['Donde tus tropas se rehacen y recargan: vuestros, de nadie y suyos.'], de(d.suministros, d.lado), de(d.suministros, otro), de(d.suministros, null)) : ''}
+    ${d.carros.length ? cuenta('b-carro', 'Carros', [robados ? `Habéis robado ${robados}.` : '', perdidos ? `Os han robado ${perdidos}.` : ''].filter(Boolean), de(d.carros, d.lado), de(d.carros, otro)) : ''}
+    ${r ? cuenta('b-rendir', 'Votos para rendirse', ['Hace falta más de la mitad del bando.'], `${r[d.lado].votos}/${r[d.lado].conectados}`, `${r[otro].votos}/${r[otro].conectados}`) : ''}</div>`;
 }
 
-function datos(d: DatosDelTab, combate: boolean): string {
-  const otro: Lado = d.lado === 'atacante' ? 'defensor' : 'atacante';
-  const fila = (k: string, v: string): string => `<div><span>${k}</span><b>${v}</b></div>`;
-  const n = d.suministros.length;
-  if (!combate) return `<div class="tm-datos">${fila('Suministros', `${n} en el campo`)}</div>`;
-  const mios = d.suministros.filter((s) => s.dueno === d.lado).length, suyos = d.suministros.filter((s) => s.dueno === otro).length;
-  const toma = (l: Lado): number | undefined => d.suministros.find((s) => s.tomando === l)?.progreso;
-  const yoTomo = toma(d.lado), meToman = toma(otro);
-  const tomando = `${yoTomo === undefined ? '' : ` <small>(lo estás tomando: ${Math.round(yoTomo)} %)</small>`}${meToman === undefined ? '' : ` <small>(te lo están tomando: ${Math.round(meToman)} %)</small>`}`;
-  const sum = fila('Suministros', `<i class="pt a"></i> ${mios} tuyo${mios === 1 ? '' : 's'} · <i class="pt"></i> ${n - mios - suyos} de nadie · <i class="pt d"></i> ${suyos} suyo${suyos === 1 ? '' : 's'}${tomando}`);
-  const tienes = d.carros.filter((c) => c.dueno === d.lado).length, tienen = d.carros.filter((c) => c.dueno === otro).length;
-  const robados = d.carros.filter((c) => c.de === otro && c.dueno === d.lado).length, perdidos = d.carros.filter((c) => c.de === d.lado && c.dueno === otro).length;
-  const extra = `${robados ? ` <small>(has robado ${robados})</small>` : ''}${perdidos ? ` <small>(te han robado ${perdidos})</small>` : ''}`;
-  const carros = d.carros.length ? fila('Carros', `tuyos ${tienes} · suyos ${tienen}${extra}`) : '';
-  const r = d.rendicion;
-  const rendicion = r ? fila('Rendición', `tu bando ${r[d.lado].votos} de ${r[d.lado].conectados} · el suyo ${r[otro].votos} de ${r[otro].conectados}`) : '';
-  return `<div class="tm-datos">${sum}${carros}${rendicion}</div>`;
-}
-
-/** El HTML de toda la capa del Tab. Antes de empezar solo hay tu bando: el servidor no manda nada del enemigo. */
+/** Antes de empezar, el otro bando sale tapado: el servidor no manda nada suyo. */
 export function htmlTab(d: DatosDelTab): string {
-  const combate = d.fase !== 'esperando' && d.fase !== 'preparacion';
-  const otro: Lado = d.lado === 'atacante' ? 'defensor' : 'atacante';
-  return `<div class="batalla-tab"><header class="tc">${placa(d, d.lado, combate)}`
-    + `<div class="tc-centro"><b>${esc(d.titulo)}</b><span class="tc-reloj">⏳ ${esc(d.reloj)} <small>${combate ? 'para el final' : 'para empezar'}</small></span></div>`
-    + `${combate ? placa(d, otro, true) : '<div></div>'}</header>`
-    + `<div class="tab-cuerpo">${columna(d, d.lado, combate)}<div class="tm"><div class="tm-marco"><div class="tm-greca"></div><div class="batalla-tab-minimapa"></div><div class="tm-greca"></div></div>${datos(d, combate)}<p class="tm-pie">Tab para cerrar</p></div>`
-    + `${combate ? columna(d, otro, true) : ''}</div></div>`;
+  const pre = sinEmpezar(d.fase), otro: Lado = d.lado === 'atacante' ? 'defensor' : 'atacante';
+  return `<div class="bn losa${d.heroes.length > 12 ? ' muchos' : ''}">${cabecera(d.titulo, 'data-cerrar', 'b-ejercitos')}<div class="bn-cols">${columna(d, d.lado, pre ? (d.lado === 'atacante' ? 'Atacáis' : 'Defendéis') : 'Vosotros')}${enMedio(d)}
+    ${pre ? `<section class="bn-lado suyo tapado"><header>${d.bandos.suyo}<span><b>${escapar(d.bandos.enemigo)}</b><small>No se ve hasta empezar</small></span></header></section>` : columna(d, otro, d.bandos.enemigo)}</div></div>`;
 }

@@ -5,6 +5,8 @@ import { bloqueDeDatos } from '../apiCliente';
 import { dibujoA } from '../dibujos/dibujos';
 import { EDIFICIO_NOMBRE, RECURSO_NOMBRE } from '../paletas';
 import type { Asentamiento } from '../tiposDominio';
+import { arrasados, dibujoRoto, nivelPerdido } from './arrasada';
+import { catalogoDeDecisiones } from './decisiones';
 import { confirmar } from './dialogo';
 import type { ContextoPlaza } from './ganchos';
 import { enumerar } from './informeCombate';
@@ -30,8 +32,8 @@ export const nivelMaximo = (alCargar?: () => void): number => deNivel(alCargar)?
 
 // ---------------------------------------------------------------- subir de nivel
 
-/** `falta`: cómo se dice en el pie cuando no se cumple. */
-interface Requisito { ok: boolean; id: string; valor: string; nombre: string; falta: string; detalle?: string[] }
+/** `falta`: cómo se dice en el pie cuando no se cumple. `roto`: el edificio está, pero arrasado. */
+interface Requisito { ok: boolean; id: string; valor: string; nombre: string; falta: string; detalle?: string[]; roto?: string }
 
 /** Lo que pide subir a `objetivo`, menos la cesta y el coste. */
 function requisitosDe(p: ProyeccionJugador, a: Asentamiento, objetivo: number): Requisito[] {
@@ -44,8 +46,8 @@ function requisitosDe(p: ProyeccionJugador, a: Asentamiento, objetivo: number): 
     ...gente('g-pesants', total, r.poblacion, 'almas', [`${miles(pesants)} campesinos, ${miles(artesanos)} artesanos y ${miles(nobles)} nobles`]),
     ...gente('g-pesants', pesants, r.pesants, 'campesinos'), ...gente('g-artesanos', artesanos, r.artesanos, 'artesanos'),
     ...(r.edificios ?? []).map((tipo) => {
-      const nivel = r.nivelInternoMinimo?.[tipo] ?? 1, suyos = a.edificios.filter((x) => x.tipo === tipo), ok = suyos.some((x) => x.estado === 'activo' && (x.nivelInterno ?? 1) >= nivel), nombre = EDIFICIO_NOMBRE[tipo] ?? tipo;
-      return { ok, id: `e-${tipo}`, valor: nombre, nombre: nivel > 1 ? `de nivel ${romano(nivel)}` : ok ? 'en pie' : suyos.length ? 'aún no está en pie' : 'sin levantar', falta: 'edificios' };
+      const nivel = r.nivelInternoMinimo?.[tipo] ?? 1, suyos = a.edificios.filter((x) => x.tipo === tipo), ok = suyos.some((x) => x.estado === 'activo' && (x.nivelInterno ?? 1) >= nivel), roto = !ok && suyos.some((x) => x.arrasado && (x.nivelInterno ?? 1) >= nivel), nombre = EDIFICIO_NOMBRE[tipo] ?? tipo;
+      return { ok, id: `e-${tipo}`, valor: nombre, nombre: roto ? 'por rehacer' : nivel > 1 ? `de nivel ${romano(nivel)}` : ok ? 'en pie' : suyos.length ? 'aún no está en pie' : 'sin levantar', falta: 'edificios', ...(roto && { roto: tipo }) };
     }),
     ...(r.pueblosActivos ? [{ ok: pueblos >= r.pueblosActivos, id: 'o-pueblo', valor: `${pueblos} de ${r.pueblosActivos}`, nombre: 'pueblos o aldeas', falta: 'pueblos' }] : []),
     ...(muro ? [{ ok: (a.recintos ?? []).some((x) => x.nivel >= muro && cerrado(x)), id: `muro${muro}`, valor: MURO[muro]!, nombre: 'con el anillo cerrado', falta: 'muralla' }] : []),
@@ -83,10 +85,10 @@ export const pide = (ok: boolean, imagen: string, valor: string, nombre: string,
 
 /** Lo que trae el nivel `n`: cuánta gente, cuántos pueblos, qué muralla y qué edificios. */
 function htmlLoQueTrae(a: Asentamiento, n: number): string {
-  const techo = deNivel()?.techoPoblacion ?? {}, antes = cuposConNivel(a.nivel), luego = cuposConNivel(n), muro = nivelDeMurallaCon(n);
+  const vuelve = n <= nivelPerdido(a), decision = catalogoDeDecisiones().find((d) => d.nivel === n), techo = deNivel()?.techoPoblacion ?? {}, antes = cuposConNivel(a.nivel), luego = cuposConNivel(n), muro = nivelDeMurallaCon(n);
   const mas = (id: string, valor: string, nombre: string): string => `<span>${dibujoA(id, 60)}<b>${valor}</b><small>${nombre}</small></span>`;
   const nuevos = Object.entries(catalogo() ?? {}).filter(([, d]) => d.requisitoNivelAsentamientoConstruccion === n).map(([t]) => t);
-  return `${cinta(`Con el nivel ${romano(n)}`)}<div class="vp-trae">${techo[n] ? mas('e-vivienda', `${miles(techo[n])} almas`, `hoy caben ${miles(techo[a.nivel] ?? 0)}`) : ''}${luego.pueblos ? mas('o-pueblo', `${luego.pueblos} pueblos`, `hoy caben ${antes.pueblos ?? 0}`) : ''}${luego.avanzadas ? mas('o-avanzada', `${luego.avanzadas} avanzadas`, `hoy caben ${antes.avanzadas ?? 0}`) : ''}</div>
+  return `${cinta(vuelve ? `Al volver al nivel ${romano(n)}` : `Con el nivel ${romano(n)}`)}<div class="vp-trae">${techo[n] ? mas('e-vivienda', `${miles(techo[n])} almas`, `hoy caben ${miles(techo[a.nivel] ?? 0)}`) : ''}${luego.pueblos ? mas('o-pueblo', `${luego.pueblos} pueblos`, `hoy caben ${antes.pueblos ?? 0}`) : ''}${luego.avanzadas ? mas('o-avanzada', `${luego.avanzadas} avanzadas`, `hoy caben ${antes.avanzadas ?? 0}`) : ''}${decision ? mas(`decision-${decision.id}`, vuelve ? 'La decisión' : 'Otra decisión', vuelve ? 'se elige de nuevo' : 'para siempre') : ''}</div>
     ${nuevos.length || muro ? `<div class="vp-mvs vp-nuevos">${muro ? `<span class="vp-mv">${dibujoA(`muro${muro}`, 28)}<span>${MURO[muro]}</span></span>` : ''}${nuevos.map((t) => `<span class="vp-mv">${dibujoA(`e-${t}`, 28)}<span>${escapar(EDIFICIO_NOMBRE[t] ?? t)}</span></span>`).join('')}</div>` : ''}`;
 }
 
@@ -97,9 +99,9 @@ function htmlSolvencia(a: Asentamiento, objetivo: number): string {
 }
 
 export function htmlSubir(c: ContextoPlaza): { html: string; pie?: string } {
-  const { proyeccion: p, asentamiento: a } = c, techo = nivelMaximo(c.refrescar), asc = deAscenso(c.refrescar), objetivo = a.nivel + 1, obra = a.ascenso, actual = a.nivelActual ?? a.nivel, sanos = bloqueDeDatos<{ minutosSanosParaRecuperarNivel?: number }>('MANTENIMIENTO', c.refrescar)?.minutosSanosParaRecuperarNivel;
+  const { proyeccion: p, asentamiento: a } = c, perdido = nivelPerdido(a), caida = arrasados(a).length && a.nivel < 4 ? 'arrasada' : 'ciudad', techo = nivelMaximo(c.refrescar), asc = deAscenso(c.refrescar), objetivo = a.nivel + 1, obra = a.ascenso, actual = a.nivelActual ?? a.nivel, sanos = bloqueDeDatos<{ minutosSanosParaRecuperarNivel?: number }>('MANTENIMIENTO', c.refrescar)?.minutosSanosParaRecuperarNivel;
   if (!deNivel() || !asc) return { html: '' };
-  const etapas = `<div class="vp-etapas vp-niv">${Array.from({ length: techo }, (_, i) => i + 1).map((n) => `<div class="vp-eta ${n < a.nivel ? 'fue' : n === a.nivel ? 'es' : n === objetivo ? 'va' : ''}">${dibujoA(`ciudad${n}`, 38 + n * 9)}<i class="vp-medalla">${romano(n)}</i></div>`).join('')}</div>`;
+  const etapas = `<div class="vp-etapas vp-niv">${Array.from({ length: techo }, (_, i) => i + 1).map((n) => `<div class="vp-eta ${n < a.nivel ? 'fue' : n === a.nivel ? 'es' : n === objetivo ? 'va' : ''}${n > a.nivel && n <= perdido ? ' cayo' : ''}"${n > a.nivel && n <= perdido ? `${letrero(`Nivel ${romano(n)}`, ['Lo perdió cuando la arrasaron.'])} tabindex="0"` : ''}>${dibujoA(`${n === a.nivel ? caida : 'ciudad'}${n}`, 38 + n * 9)}<i class="vp-medalla">${romano(n)}</i></div>`).join('')}</div>`;
   const rinde = actual !== a.nivel ? `<button type="button" class="vp-fila grave" data-ver-mantenimiento>${dibujoA('pilar', 44)}<span><b>Rinde como nivel ${romano(actual)}</b>No se pagó entero el mantenimiento.${sanos ? ` Sube un nivel cuando se pague ${duracion(sanos)} seguidos.` : ''}</span>${sanos ? `<span class="vp-vara vp-roja" style="--l:${Math.min(100, Math.round(((a.rachaMantenimientoSano ?? 0) / sanos) * 100))}%"></span>` : ''}</button>` : '';
   if (obra) {
     const total = obra.completaEn - obra.iniciadoEn;
@@ -109,10 +111,10 @@ export function htmlSubir(c: ContextoPlaza): { html: string; pie?: string } {
   const cesta = cestaDe(a, objetivo), resta = a.ordenPublico?.factores.find((f) => f.id === 'cesta')?.puntos ?? 0, coste = costeDe(objetivo), falta = loQueFalta(p, a, objetivo), gobernador = a.cargos?.gobernadorId;
   const pie = c.cargo !== 'gobernador' ? `<p class="vp-mandan">${dibujoA('c-gobernador', 28)}${gobernador ? `Lo pide el Gobernador, ${escapar(nombreDeHeroe(p, gobernador))}.` : 'Lo pide el Gobernador, y no hay.'}</p>`
     : falta.length ? `<p class="vp-mandan">${candado(26)}Aún no se puede: falta ${enumerar(falta)}.</p>`
-      : `${acto(`Subir a nivel ${romano(objetivo)}`, 'data-subir', { id: 'corona', clase: 'fuerte' })}<span class="vp-tarda">${reloj(duracion(asc.porNivelObjetivo?.[String(objetivo)]?.obraMinutos ?? 0))}</span>`;
+      : `${acto(`${objetivo <= perdido ? 'Volver al' : 'Subir a'} nivel ${romano(objetivo)}`, 'data-subir', { id: 'corona', clase: 'fuerte' })}<span class="vp-tarda">${reloj(duracion(asc.porNivelObjetivo?.[String(objetivo)]?.obraMinutos ?? 0))}</span>`;
   return {
     html: `${etapas}${rinde}${htmlLoQueTrae(a, objetivo)}
-      ${cinta('Qué pide')}<div class="vp-pides">${requisitosDe(p, a, objetivo).map((x) => pide(x.ok, dibujoA(x.id, 56), x.valor, x.nombre, x.detalle)).join('')}</div>
+      ${cinta('Qué pide')}<div class="vp-pides">${requisitosDe(p, a, objetivo).map((x) => pide(x.ok, x.roto ? dibujoRoto(x.roto, 56) : dibujoA(x.id, 56), x.valor, x.nombre, x.detalle)).join('')}</div>
       ${cesta.length ? `<div class="vp-cesta"><b>La gente come de todo</b><span>${cesta.map(([b, n]) => `<i class="${n >= 1 ? 'si' : ''}"${letrero(RECURSO_NOMBRE[b] ?? b, [n >= 1 ? 'Lo come toda la plaza.' : n > 0 ? `Solo llega para ${Math.floor(n * 100)} de cada 100.` : 'No llega a la mesa.'])} tabindex="0">${dibujoA(`r-${b}`, 32)}</i>`).join('')}</span></div>${resta < 0 ? fila(dibujoA('orden', 34), '', `Lo que falta en la mesa le resta <b class="vp-baja">${cifra(-resta)}</b> al Orden.`, '<button type="button" class="vp-liso" data-ver-orden>Ver el Orden</button>') : ''}` : ''}
       ${cinta('Qué cuesta')}${casillasDeCoste(a, coste)}${htmlSolvencia(a, objetivo)}`,
     pie: `<div class="losa-pie">${pie}</div>`,
@@ -124,7 +126,7 @@ export function cablearSubir(c: ContextoPlaza): void {
   alTocar(cuerpo, 'data-ver-mantenimiento', () => c.ir('mantenimiento'));
   alTocar(cuerpo, 'data-ver-orden', () => c.ir('orden'));
   alTocar(cuerpo, 'data-subir', async (_v, b) => {
-    if (await confirmar(`Los materiales se pagan ahora y tarda ${duracion(minutos)}. Si conquistan la plaza antes de acabar, se pierde lo pagado.`, { titulo: `¿Subir a nivel ${romano(objetivo)}?`, aceptar: 'Subir' })) await mandar(c, b, 'solicitarAscenso', { asentamientoId: a.id });
+    if (await confirmar(`Los materiales se pagan ahora y tarda ${duracion(minutos)}. Si conquistan la plaza antes de acabar, se pierde lo pagado.`, { titulo: `¿${objetivo <= nivelPerdido(a) ? 'Volver al' : 'Subir a'} nivel ${romano(objetivo)}?`, aceptar: 'Empezar la obra' })) await mandar(c, b, 'solicitarAscenso', { asentamientoId: a.id });
   });
 }
 

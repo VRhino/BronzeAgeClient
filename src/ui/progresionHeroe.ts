@@ -1,6 +1,6 @@
 // EL NIVEL DEL HÉROE (motor fefe4014, Heroe_Y_Tropa §4.3 y §5). Del nivel 1 al 2 pide `experienciaBase`, y del n al n + 1 lo del anterior más la
 // `suma` del último tramo de `incrementos` cuyo `desdeNivel` no pasa de `min(n, nivelDeTope)` (hoy 3, 6… 27, 37… 127, 147… 747, y 747 desde el
-// tope), todo de `PROGRESION_HEROE`. La experiencia sale del combate y de la medalla del héroe. `Heroe.experiencia_hacia_siguiente_nivel` es lo
+// tope), todo de `PROGRESION_HEROE`. La experiencia sale del combate, y una medalla del héroe puesta la aumenta. `Heroe.experiencia_hacia_siguiente_nivel` es lo
 // que le FALTA para el siguiente (en la proyección, ya en unidades). Cada nivel hasta el tope da un punto de atributo; el Liderazgo, `liderazgo_base`.
 import { bloqueDeDatos } from '../apiCliente';
 import type { HeroeProyectado } from '../tiposDominio';
