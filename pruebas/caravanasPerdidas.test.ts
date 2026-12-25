@@ -11,7 +11,7 @@ vi.stubGlobal('localStorage', { getItem: (k: string) => almacenamiento.get(k) ??
 
 const { catalogoDeCaravanas } = await import('../src/apiCliente');
 const { cablearCaravanas, htmlCaravanas } = await import('../src/ui/mercadoFlota');
-const { historialDeAvisos, procesar, textoDeCaravanaPerdida } = await import('../src/ui/avisos');
+const { historialDeAvisos, procesar, textoDeCaravanaPerdida, textoDeEncargo } = await import('../src/ui/avisos');
 const { htmlAvisos } = await import('../src/ui/ventanaAvisos');
 
 beforeAll(async () => {
@@ -32,6 +32,11 @@ describe('aviso', () => {
     expect(aviso.urgente).toBe(true);
     expect(aviso.punto).toEqual({ x: 40, y: 12 });
     expect(texto(htmlAvisos(contextoDe({}).proyeccion))).toContain('Ver en el mapa');
+  });
+
+  test('de una caravana y una ciudad que ya no existen, el número de una y ningún id', () => {
+    expect(textoDeEncargo('comercio.caravana_descarga', { caravanaId: 'car-77', plazaId: 'as-77', trigo: 5_000 })).toBe('Caravana 77 descarga en una plaza 5 trigo.');
+    expect(textoDeCaravanaPerdida('comercio.caravana_perdida', { caravanaId: 'car-77', causa: 1 })).toMatch(/^Caravana 77 se ha perdido/);
   });
 
   test('carros perdidos: cuántos y que sigue con los demás', () => {

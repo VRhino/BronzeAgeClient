@@ -317,6 +317,7 @@ async function sesionAbierta(): Promise<Sesion> {
     oyenteDeEventos?.(evento);
     if (e.codigo === 'cronica.entrada') { const x = entradaDeCronica(e); for (const cb of oyentesCronica) cb(x); }
   });
+  s.alEventoDeAusencia((e) => guardarEvento({ ...eventoDeDominio(e), enTuAusencia: true }));
   s.alChat((e) => {
     if (e.tipo === 'amigos') {
       for (const id of e.desconectados) amigosConectados.delete(id);
@@ -761,10 +762,9 @@ export async function paginaDeCronica(hastaVersion?: number, limite = 200): Prom
 }
 
 /** La crónica de la partida va por páginas en la sesión (`paginaDeCronica`); los avisos de siempre llegan por `alEventoTiempoReal`. */
-/** Los eventos llegados por la sesión desde la última consulta. El motor no tiene un cursor de eventos como el REST (`GET .../eventos?desde=`):
- * llegan en las `Delta` y se guardan al llegar (`guardarEvento`). Antes esto devolvía siempre nada y no salía ningún aviso ni informe. */
-export async function consultarEventos(_gameId: string, _desde: number): Promise<EventoDominio[]> {
-  return eventosPorAvisar.splice(0);
+/** Los eventos llegados por la sesión desde la última consulta. Los de tu ausencia vuelven en cada foto de tu héroe: solo salen los posteriores a `desde`. */
+export function consultarEventos(desde: number): EventoDominio[] {
+  return eventosPorAvisar.splice(0).filter((e) => !e.enTuAusencia || e.version > desde);
 }
 export interface TropaReclutable {
   id: string;
@@ -1136,12 +1136,13 @@ export async function ejecutarComando(_gameId: string, tipo: string, params: unk
 const RECHAZOS_CON_INSTANTE = new Set(['residencia.cooldown', 'faccion.cooldown_ingreso', 'economia.politica_alimentaria_en_enfriamiento', 'heroe.volver_base_enfriamiento']);
 
 function detalleLegible(codigo: string | undefined, mensaje: string | undefined, ahora: number): string | undefined {
-  if (mensaje && codigo && RECHAZOS_CON_INSTANTE.has(codigo)) {
-    return mensaje.replace(/(?:desde|a partir del instante) (-?\d+)/, (_, n: string) => {
+  const texto = mensaje?.replace(/^./, (l) => l.toUpperCase());
+  if (texto && codigo && RECHAZOS_CON_INSTANTE.has(codigo)) {
+    return texto.replace(/(?:desde|a partir del instante) (-?\d+)/, (_, n: string) => {
       const falta = Number(n) + EPOCA_CONTRATO - ahora;
       return falta > 0 ? `dentro de ${textoEnTiempoReal(falta)}` : 'ya';
     });
   }
-  return mensaje;
+  return texto;
 }
 

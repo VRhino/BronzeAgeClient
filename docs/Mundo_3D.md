@@ -548,6 +548,8 @@ El JSON lleva:
 Las decisiones:
 - **El adarve**, a una sola altura por zona: la baja, a ~10,0 m; la alta, a ~15,7 m (lo más alto del suelo de la zona más 6 m de muro). Las
   dos se juntan con una rampa de 30 m sobre el muro, en el lado de la baja.
+- **Las subidas** (20 m) acaban en un rellano de 6 m (`TOPE_SUBIDA`) a la altura del adarve de su lado, sin pretil entre los dos y con el suyo por
+  fuera y al final.
 - **El pretil** va solo por los bordes del adarve, a 0,8 m de ancho: se corta donde caería dentro de otro tramo de muro o de un torreón, así
   que no cruza el paso en los quiebros, junto a la puerta grande ni donde el muro de dentro se junta con el de fuera.
 - **Los torreones** tienen el piso arriba a la altura del adarve, con pretil en los cuatro lados (almenado el de fuera). La puerta grande, que

@@ -1,6 +1,6 @@
 // El tablón del campamento de mercenarios, para quien no tiene Facción o la tiene sin ciudad: quién busca gente y los tres encargos del campamento, una vez cada uno. Su CSS, en `estilos/guia.css`.
 import { costoDeRefundacion, type ProyeccionJugador } from '../apiCliente';
-import { dibujo, dibujoA, dibujoEn } from '../dibujos/dibujos';
+import { dibujoA, dibujoEn } from '../dibujos/dibujos';
 import type { CampamentoMercenarios, Mision, RamaDeLaGuia } from '../tiposDominio';
 import { vivesEn } from './campamento';
 import { aMano, pedidos, type Precio } from './capitulos';
@@ -29,11 +29,11 @@ function reunido(p: ProyeccionJugador, c: CampamentoMercenarios): Record<string,
 
 const ENCARGO: Record<string, { clase: string; de: string; a: string; texto: string; boton: string }> = {
   T1: { clase: 'limpieza', de: 'carpa', a: 'bandidos2', texto: 'Gana a unos bandidos con un mercenario.', boton: 'Ver quién se ofrece' },
-  T2: { clase: 'porte', de: 'casco', a: 'ciudad4', texto: 'Visita una que tenga la puerta abierta.', boton: 'Ver en el mapa' },
+  T2: { clase: 'porte', de: 'casco', a: 'ciudad4', texto: 'Llega a la puerta de una que busque gente.', boton: 'Ver en el mapa' },
   T3: { clase: 'material', de: 'bandidos1', a: 'caravana', texto: 'Reúne lo que pide la caravana de Fundación.', boton: 'Salir a por ello' },
 };
-/** Una ciudad que visitar: la de la primera Facción con la puerta abierta. */
-const queVisitar = (c: CampamentoMercenarios) => c.faccionesQueBuscan.find((f) => f.puerta === 'abierta' && f.ciudad)?.ciudad;
+/** Una ciudad que visitar: la de la primera Facción que busca gente y la tiene. */
+const queVisitar = (c: CampamentoMercenarios) => c.faccionesQueBuscan.find((f) => f.ciudad)?.ciudad;
 function papel(p: ProyeccionJugador, c: CampamentoMercenarios, m: Mision, precio: Precio): string {
   const e = ENCARGO[m.id]!, hecho = m.estado === 'cumplida', puede = m.id !== 'T2' || queVisitar(c);
   return `<div class="en-papel${hecho ? ' hecho' : ''}"><i class="en-clavo"></i><div class="en-escena en-${e.clase}">${dibujoEn(e.de, 42)}<i></i>${dibujoEn(e.a, 54)}</div><h4>${escapar(textoDeMision(m.id).titulo)}</h4><p>${e.texto}</p>${
@@ -43,7 +43,7 @@ function papel(p: ProyeccionJugador, c: CampamentoMercenarios, m: Mision, precio
 
 export function htmlTablonDeCampamento({ proyeccion: p, campamento: c, refrescar }: ContextoCampamento): Pintado {
   const precio = costoDeRefundacion(refrescar), casa = p.faccionId && escapar(nombreDeFaccion(p, p.faccionId)), perdio = Boolean(casa) && perdioSuCiudad(p), buscan = casa && !perdio ? [] : quienBusca(p), encargos = c.encargos.filter((m) => m.id in ENCARGO);
-  const cabeza = perdio ? `<div class="st-enc">${dibujo('ruinas')}<span><b>${casa} se ha quedado sin ciudad</b>Tenéis dos salidas.</span></div>`
+  const cabeza = perdio ? `<div class="st-enc">${dibujoA('ruinas', 52)}<span><b>${casa} se ha quedado sin ciudad</b>Tenéis dos salidas.</span></div>`
     : casa ? `<div class="st-enc">${dibujoA('caravana', 52, colorDeFaccion(p, p.faccionId!))}<span><b>Vuestra Facción aún no tiene ciudad</b>Llenad entre todos la caravana y fundad la primera.</span>${acto('Llenarla', 'data-ir="fondo"', { clase: 'fuerte' })}</div>`
     : buscan.length ? '' : `<div class="st-enc">${dibujoA('puerta', 52)}<span><b>Nadie busca gente ahora</b>Es buen momento para fundar la tuya.</span></div>`;
   return {

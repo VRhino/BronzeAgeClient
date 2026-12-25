@@ -21,10 +21,10 @@
   "carros": [[54, -4], [50, -18], [38, -33]],
   "salida": [134, 96],
   "grupos": [
-    { "tropa": "milicia_lanceros", "hombres": 10, "en": [-16, -47], "rumbo": 3.3, "frente": 34, "espalda": 14 },
-    { "tropa": "honderos", "hombres": 6, "en": [0, -46], "rumbo": 3.3, "frente": 44, "espalda": 14 },
-    { "tropa": "milicia_lanceros", "hombres": 7, "en": [50, 4], "rumbo": 1.7, "frente": 24, "espalda": 24, "carro": 0 },
-    { "tropa": "milicia_lanceros", "hombres": 7, "en": [30, -40], "rumbo": 0.5, "frente": 24, "espalda": 24, "carro": 2 }
+    { "tropa": "milicia_lanceros", "en": [-16, -47], "rumbo": 3.3, "frente": 34, "espalda": 14 },
+    { "tropa": "honderos", "en": [0, -46], "rumbo": 3.3, "frente": 44, "espalda": 14 },
+    { "tropa": "milicia_lanceros", "en": [50, 4], "rumbo": 1.7, "frente": 24, "espalda": 24, "carro": 0 },
+    { "tropa": "milicia_lanceros", "en": [30, -40], "rumbo": 0.5, "frente": 24, "espalda": 24, "carro": 2 }
   ],
   "huida": [200, 118]
 }

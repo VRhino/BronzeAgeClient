@@ -23,7 +23,7 @@
 //       un podio alto con su escalinata.
 // Y su estado: en obra, un armazón de postes y vigas que crece con el avance; en mejora, su modelo con andamios; en cola (solo la propia),
 // estacas y cuerda; dañado, ruina de muros bajos, escombro y vigas quemadas.
-import { CIUDAD3D, COLOR } from './config';
+import { CIUDAD3D, COLOR, TOPE_SUBIDA } from './config';
 import type { Linde } from './manzanas';
 import { hash3, type AdornosDeAldea, type CiudadEnVista, type EdificioEnVista } from './estado';
 import { mezclar, oscurecer, type Forma, type Piezas, type Pieza } from './piezas';
@@ -492,9 +492,11 @@ export function montarFuerte(p: Piezas, c: CiudadEnVista, empalizada = false, ho
       caja(COLOR.madera, u, v, g, 0, 0, l, s, paso - 0.2 / k, arriba);
       for (const y of [0.25, 0.7]) caja(COLOR.maderaOscura, u, v, g, 0, 0, l * 0.96, s * 1.4, 0.35 / k, arriba + paso * y);
     } else if (t === 'subida') {
-      // peldaños de 1,4 m, del suelo (en −u) al paso del muro (en +u)
-      const n = Math.max(2, Math.round(l / (1.4 / k)));
-      for (let i = 0; i < n; i++) caja(COLOR.piedra, u, v, g, -l / 2 + (i + 0.5) * (l / n), 0, l / n + 0.01, s, ((arriba - suelo) * (i + 1)) / n + 0.3, suelo - 0.3);
+      // peldaños de 1 m, del suelo (en −u) al rellano (en +u), a la altura del paso del muro
+      const tope = TOPE_SUBIDA / k, r = l - tope, n = Math.round(r * k), ancho = s + 0.4 / k;
+      for (let i = 0; i < n; i++) caja(COLOR.piedra, u, v, g, -l / 2 + (i + 0.5) * (r / n), 0, r / n + 0.01, ancho, ((arriba - suelo) * (i + 1)) / n + 0.3, suelo - 0.3);
+      caja(COLOR.piedra, u, v, g, (l - tope) / 2, 0, tope, ancho, arriba - suelo + 0.3, suelo - 0.3);
+      caja(COLOR.piedraClara, u, v, g, (l - tope) / 2, 0, tope, ancho, 0.02, arriba);
     }
   });
   // los pretiles; los almenados, con una almena cada dos tramos

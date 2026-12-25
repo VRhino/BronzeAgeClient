@@ -15,7 +15,7 @@ import { anotarHechoMercenario, textoDeHechoMercenario } from './mercenarios';
 import { bloqueDeDatos, consultarEventos, tropasReclutables, type ReglasPrestigio } from '../apiCliente';
 import type { EventoDominio } from '../tiposDominio';
 import { MINIMO_FORMACION } from './ejercitos';
-import { estadoCliente, textoEnTiempoReal } from './estadoCliente';
+import { estadoCliente, fechaReal, textoEnTiempoReal } from './estadoCliente';
 import { miles } from './juegoVisual';
 import { nombreDeHeroe } from './nombres';
 import { enumerar, informeDeEvento, textoDeBotin, type InformeDeCombate } from './informeCombate';
@@ -105,7 +105,7 @@ export interface EntradaAviso {
 }
 /** Lo que aporta cada rama de `procesar`; `anotar` rellena el resto. */
 type AvisoNuevo = Pick<EntradaAviso, 'version' | 'momento' | 'texto' | 'clase' | 'categoria' | 'urgente'> & Partial<Pick<EntradaAviso, 'titulo' | 'clave' | 'informe' | 'buscaInforme' | 'punto'>>;
-type Modo = 'vivo' | 'recuperado' | 'historico';
+type Modo = 'vivo' | 'recuperado';
 
 let ultimaVersion: number | null = null;
 let historial: EntradaAviso[] = [];
@@ -148,11 +148,13 @@ function guardar(): void {
   try { localStorage.setItem(clave, JSON.stringify({ ultimaVersion, historial })); } catch { /* sin almacenamiento: el historial dura lo que la pestaña */ }
 }
 
-/** Carga el historial guardado de esta partida y héroe. Devuelve la versión hasta la que ya se había avisado, o `null`. */
-function cargar(gameId: string, heroeId: string): number | null {
+/** Carga el historial guardado de esta partida y héroe. Devuelve la versión hasta la que ya se había avisado, o 0. Si la partida va por detrás de lo guardado, es otra: empieza de cero. */
+function cargar(gameId: string, heroeId: string, version: number): number {
   clave = `bac_avisos_${gameId}_${heroeId}`;
   try {
     const g = JSON.parse(localStorage.getItem(clave) ?? 'null') as { ultimaVersion?: number; noLeidos?: number; historial?: Partial<EntradaAviso>[] } | null;
+    // shortcut: una partida nueva que ya va por delante de lo guardado no se nota; cuando el motor mande un id de partida, que vaya en la clave.
+    if ((g?.ultimaVersion ?? 0) > version) { historial = []; return 0; }
     // Lo guardado antes de J4 no trae categoría ni urgencia: se deducen de la clase; y eran no leídos los `noLeidos` primeros.
     historial = (g?.historial ?? []).map((a, i) => ({
       version: 0, texto: '', clase: 'mirada', ...a,
@@ -163,10 +165,10 @@ function cargar(gameId: string, heroeId: string): number | null {
       desde: a.desde ?? 0,
       hasta: a.hasta ?? 0,
     }));
-    return g?.ultimaVersion ?? null;
+    return g?.ultimaVersion ?? 0;
   } catch {
     historial = [];
-    return null;
+    return 0;
   }
 }
 
@@ -208,10 +210,10 @@ export function reiniciarAvisos(): void {
  * arriba como no leída); los urgentes van siempre aparte. Hace toast solo si es urgente y llega en vivo (`peligro` lo pinta en terracota).
  */
 export function anotar(a: AvisoNuevo, modo: Modo, peligro = false): void {
-  const ahora = Date.now();
+  const instante = estadoCliente.proyeccionUltima?.instante, ahora = modo === 'recuperado' && a.momento && instante !== undefined ? fechaReal(Date.parse(a.momento), instante) : Date.now();
   const previa = a.clave && !a.urgente ? historial.findIndex((x) => x.clave === a.clave) : -1;
   const antes = previa >= 0 ? historial.splice(previa, 1)[0] : undefined;
-  historial.unshift({ ...a, leido: modo === 'historico', veces: (antes?.veces ?? 0) + 1, desde: antes?.desde || ahora, hasta: ahora });
+  historial.unshift({ ...a, leido: false, veces: (antes?.veces ?? 0) + 1, desde: antes?.desde || ahora, hasta: ahora });
   if (modo === 'vivo' && a.urgente) toastDeAviso(a.texto, peligro);
 }
 
@@ -264,6 +266,20 @@ function avisoDeRelacion(e: EventoDominio): { texto: string; pideDecision: boole
   }
 }
 
+/** Que tu Facción entre en guerra, te ofrezcan la paz o se firme. */
+function avisoDeGuerra(e: EventoDominio): ReturnType<typeof avisoDeRelacion> {
+  const proy = estadoCliente.proyeccionUltima, mia = proy?.faccionId, p = (e.payload ?? {}) as { atacanteId?: string; contraId?: string; arrastradas?: string[]; faccionAId?: string; faccionBId?: string; faccionId?: string };
+  if (!mia) return null;
+  const n = (id = ''): string => nombreDeFaccion(proy, id), otra = n(p.faccionAId === mia ? p.faccionBId : p.faccionAId);
+  if (e.codigo === 'diplomacia.guerra_declarada') {
+    const texto = p.contraId === mia ? `${n(p.atacanteId)} os declara la guerra.` : p.atacanteId === mia ? `Declaráis la guerra a ${n(p.contraId)}.`
+      : p.arrastradas?.includes(mia) ? `${n(p.atacanteId)} declara la guerra a ${n(p.contraId)} y vuestros tratos os meten en ella.` : null;
+    return texto ? { texto, pideDecision: false } : null;
+  }
+  if ((p.faccionAId !== mia && p.faccionBId !== mia) || (e.codigo === 'diplomacia.paz_propuesta' && p.faccionId === mia)) return null;
+  return e.codigo === 'diplomacia.paz_propuesta' ? { texto: `${otra} os ofrece la paz.`, pideDecision: true } : e.codigo === 'diplomacia.paz_firmada' ? { texto: `Paz con ${otra}: se acabó la guerra.`, pideDecision: false } : null;
+}
+
 /** Anota un evento del backend en el historial (y avisa si es nuevo). `silencioso`: lo ocurrido mientras no mirabas, sin toast ni briefing. */
 /** Los de descontento que se han visto en la proyección: al dispersarse ya no están en ella y el hecho no dice su origen. */
 const descontentosVistos = new Set<string>();
@@ -285,8 +301,8 @@ function plazaDeTuFaccion(id: string): { nombre: string; punto: { x: number; y: 
 }
 
 /** Quién pierde la silla por llevar días fuera y a quién pasa; sin heredero, queda vacía. */
-function textoDeRelevo(p: ProyeccionJugador, q: { heroeId?: string; cargo: string; asentamientoId?: string; relevadoId?: string }): string {
-  const rey = q.cargo === 'rey', silla = rey ? 'el trono' : `la silla de ${CARGOS[q.cargo as keyof typeof CARGOS]?.nombre ?? q.cargo} de ${plazaDeTuFaccion(q.asentamientoId ?? '')?.nombre ?? 'una plaza'}`;
+function textoDeRelevo(p: ProyeccionJugador, q: { heroeId?: string; cargo: string; relevadoId?: string }, plazaId = ''): string {
+  const rey = q.cargo === 'rey', silla = rey ? 'el trono' : `la silla de ${CARGOS[q.cargo as keyof typeof CARGOS]?.nombre ?? q.cargo} de ${plazaDeTuFaccion(plazaId)?.nombre ?? 'una plaza'}`;
   const pasa = !q.heroeId ? 'y queda vacía' : q.heroeId === p.heroeId ? 'y pasa a ti' : `y pasa a ${nombreDeHeroe(p, q.heroeId)}`;
   return q.relevadoId === p.heroeId ? `Pierdes ${silla} por llevar días fuera, ${pasa}.` : `${nombreDeHeroe(p, q.relevadoId ?? '')} lleva días fuera: pierde ${silla}, ${pasa}.`;
 }
@@ -397,7 +413,7 @@ export function procesar(e: EventoDominio, heroeId: string, modo: Modo): void {
     const proy = estadoCliente.proyeccionUltima;
     const nombrePlaza = (n: string): string => {
       const id = n.startsWith('as-') ? n : `as-${n}`;
-      return proy?.asentamientos.find((x) => x.id === id)?.nombre ?? proy?.asentamientosAvistados.find((x) => x.id === id)?.nombre ?? proy?.asentamientosConocidos.find((x) => x.asentamientoId === id)?.nombre ?? id;
+      return proy?.asentamientos.find((x) => x.id === id)?.nombre ?? proy?.asentamientosAvistados.find((x) => x.id === id)?.nombre ?? proy?.asentamientosConocidos.find((x) => x.asentamientoId === id)?.nombre ?? 'una plaza';
     };
     const datos = (e.payload ?? {}) as Record<string, unknown>;
     // la calidad que salió, para la ficha de la pieza recién forjada (la pieza no la lleva: solo sus cifras ya multiplicadas)
@@ -511,9 +527,9 @@ export function procesar(e: EventoDominio, heroeId: string, modo: Modo): void {
     return;
   }
   if (e.codigo === 'cargo.relevo') {
-    const q = (e.payload ?? {}) as { heroeId?: string; cargo: string; faccionId?: string; asentamientoId?: string; relevadoId?: string }, proy = estadoCliente.proyeccionUltima;
+    const q = (e.payload ?? {}) as { heroeId?: string; cargo: string; faccionId?: string; relevadoId?: string }, proy = estadoCliente.proyeccionUltima;
     if (!proy || q.faccionId !== proy.faccionId) return;
-    anotar({ ...base, texto: textoDeRelevo(proy, q), clase: 'baja', titulo: 'Relevo', categoria: 'diplomacia', urgente: [q.heroeId, q.relevadoId].includes(heroeId), clave: `${e.codigo}|${e.version}` }, modo);
+    anotar({ ...base, texto: textoDeRelevo(proy, q, e.asentamientoId), clase: 'baja', titulo: 'Relevo', categoria: 'diplomacia', urgente: [q.heroeId, q.relevadoId].includes(heroeId), clave: `${e.codigo}|${e.version}` }, modo);
     return;
   }
   if (e.codigo === 'decision.elegida') {
@@ -678,7 +694,7 @@ export function procesar(e: EventoDominio, heroeId: string, modo: Modo): void {
     anotar({ ...base, texto: h.texto, clase: h.importante ? 'baja' : 'mirada', titulo: h.titulo, categoria: 'aedas', urgente: h.importante, clave: `${e.codigo}|${e.version}|${(e.payload as { tecnologia?: string } | undefined)?.tecnologia ?? ''}` }, modo);
     return;
   }
-  const relacion = avisoDeRelacion(e);
+  const relacion = avisoDeRelacion(e) ?? avisoDeGuerra(e);
   if (relacion) {
     // Diplomacia: pocos eventos y todos importan (una propuesta recibida pide decisión): urgentes, con toast propio y sin agrupar.
     anotar({ ...base, texto: relacion.texto, clase: relacion.pideDecision ? 'peligro' : 'baja', titulo: 'Diplomacia', categoria: 'diplomacia', urgente: true }, modo, relacion.pideDecision);
@@ -722,6 +738,9 @@ export function textoDeCedida(codigo: string, d: Record<string, unknown>, p: Pro
 const CODIGOS_DE_ENCARGO = new Set(['comercio.encargo_dado', 'comercio.caravana_espera', 'comercio.caravana_carga', 'comercio.caravana_descarga', 'comercio.encargo_terminado', 'comercio.parada_saltada', 'comercio.caravana_sale_de_batalla', 'comercio.encargo_cancelado']);
 const DATOS_DE_ENCARGO = new Set(['caravana', 'plaza', 'destino', 'modo', 'carros', 'finPaso', 'tirado', 'aBordo', 'motivo', 'volcado', 'perdido']);
 
+/** El nombre de una caravana de la que solo se tiene el id; si ya no existe, su número. */
+const laCaravana = (id: unknown): string => nombreDeCaravana(estadoCliente.proyeccionUltima?.caravanas.find((c) => c.id === id) ?? { id: String(id) });
+
 /** El texto de un hecho del encargo de una caravana; las cifras llegan en milésimas y los recursos, como claves sueltas del payload. */
 export function textoDeEncargo(codigo: string, p: Record<string, unknown>): string | null {
   const proy = estadoCliente.proyeccionUltima;
@@ -729,10 +748,10 @@ export function textoDeEncargo(codigo: string, p: Record<string, unknown>): stri
   const cifra = (n: number): string => (Number.isInteger(n) ? String(n) : n.toFixed(1));
   const plaza = (k: string): string => {
     const id = String(p[`${k}Id`] ?? `as-${String(p[k] ?? '')}`);
-    return proy?.asentamientos.find((x) => x.id === id)?.nombre ?? proy?.asentamientosAvistados.find((x) => x.id === id)?.nombre ?? proy?.asentamientosConocidos.find((x) => x.asentamientoId === id)?.nombre ?? id;
+    return proy?.asentamientos.find((x) => x.id === id)?.nombre ?? proy?.asentamientosAvistados.find((x) => x.id === id)?.nombre ?? proy?.asentamientosConocidos.find((x) => x.asentamientoId === id)?.nombre ?? 'una plaza';
   };
   const idCaravana = String(p.caravanaId ?? `car-${String(p.caravana ?? '?')}`);
-  const caravana = `La caravana ${idCaravana}`;
+  const caravana = laCaravana(idCaravana);
   const recursos = Object.entries(p).filter(([k, v]) => !DATOS_DE_ENCARGO.has(k) && Number(v) > 0).map(([k, v]) => `${cifra(Number(v) / 1000)} ${RECURSO_NOMBRE[k]?.toLowerCase() ?? k}`).join(', ');
   const ajena = (k: string): boolean => {
     const id = String(p[`${k}Id`] ?? `as-${String(p[k] ?? '')}`);
@@ -757,7 +776,7 @@ export function textoDeEncargo(codigo: string, p: Record<string, unknown>): stri
       const recurso = RECURSO_NOMBRE[String(p.recurso ?? '')]?.toLowerCase() ?? String(p.recurso ?? '');
       const lado = parada?.dejar.some((l) => l.recurso === p.recurso) ? 'compra' : parada?.recoger.some((l) => l.recurso === p.recurso) ? 'vende' : 'compra ni vende';
       const motivo = p.motivo === 'sin_acuerdo' ? 'comercia contigo' : p.motivo === 'sin_mercado' ? 'tiene Mercado' : `${lado} ${recurso}`;
-      return `La ruta de ${c ? nombreDeCaravana(c) : idCaravana} se canceló: ${plaza('plaza')} ya no ${motivo}; la caravana vuelve a casa.`;
+      return `La ruta de ${caravana} se canceló: ${plaza('plaza')} ya no ${motivo}; la caravana vuelve a casa.`;
     }
     case 'comercio.parada_saltada': return `${caravana} se salta la parada en ${plaza('plaza')}: ya no vale.`;
     case 'comercio.encargo_terminado': {
@@ -779,7 +798,7 @@ const CAUSA_POR_NUMERO = ['', 'batalla', '', 'sin_camino', 'sin_plaza', 'sin_pue
 /** El texto de `comercio.caravana_perdida` (la caravana entera) y `comercio.carros_perdidos` (solo unos carros, en una batalla): nombre, causa, carros
  * y carga (en milésimas). */
 export function textoDeCaravanaPerdida(codigo: string, p: Record<string, unknown>): string {
-  const nombre = String(p.nombre || p.caravanaId || 'Una caravana');
+  const nombre = String(p.nombre || laCaravana(p.caravanaId));
   const carros = Number(p.carros ?? 0);
   const n = Number(p.carga ?? 0) / 1000;
   const carga = n > 0 ? `${Number.isInteger(n) ? n : n.toFixed(1)} de carga` : '';
@@ -789,11 +808,10 @@ export function textoDeCaravanaPerdida(codigo: string, p: Record<string, unknown
   return `${nombre} se ha perdido: ${causa}.${lleva ? ` Se pierden ${lleva}.` : ''}`;
 }
 
-/** El texto de `bandidos.caravana_saqueada` (el porcentaje en ppm y lo robado en milésimas) y `bandidos.saqueo_rechazado`: la caravana por su nombre, o «Una caravana» si no está a la vista. Tras una batalla
+/** El texto de `bandidos.caravana_saqueada` (el porcentaje en ppm y lo robado en milésimas) y `bandidos.saqueo_rechazado`: la caravana por su nombre. Tras una batalla
  * (el saqueo jugado como batalla de caravana, motor del 2026-12-13) trae `carrosPerdidos` en lugar del porcentaje: los carros que se quedaron los bandidos, destruidos. */
 export function textoDeSaqueo(codigo: string, p: Record<string, unknown>): string {
-  const c = estadoCliente.proyeccionUltima?.caravanas.find((x) => x.id === p.caravanaId);
-  const nombre = c ? nombreDeCaravana(c) : 'Una caravana';
+  const nombre = laCaravana(p.caravanaId);
   const bajas = Number(p.bajasEscolta ?? 0);
   const escolta = bajas ? `; caen ${bajas} de su escolta` : '';
   const carros = p.carrosPerdidos === undefined ? null : Number(p.carrosPerdidos);
@@ -831,28 +849,22 @@ export function refrescarAvisos(): void {
   oyentes.forEach((cb) => cb());
 }
 
-/** Tras cada proyección: la primera vez recupera lo ocurrido desde la última visita (en silencio) y fija el cursor; después pide lo nuevo y avisa. */
+/** Tras cada proyección: pide lo nuevo y avisa. Lo que pasó en tu ausencia, y todo lo de la primera vez, entra en silencio y sin ver. */
 export async function avisarDeEventos(gameId: string, version: number): Promise<void> {
-  const heroeId = estadoCliente.proyeccionUltima?.heroeId;
-  if (!heroeId) return;
-  let desde: number;
-  // `historico`: primera vez en esta partida, se rellena el historial con lo ya ocurrido sin contarlo como no leído.
-  let modo: Modo = 'vivo';
-  if (ultimaVersion === null) {
-    const guardada = cargar(gameId, heroeId);
-    desde = guardada ?? 0;
-    modo = guardada === null ? 'historico' : 'recuperado';
-    ultimaVersion = version;
-  } else {
-    if (version <= ultimaVersion) return;
-    desde = ultimaVersion;
-    ultimaVersion = version;
-  }
+  const proy = estadoCliente.proyeccionUltima, heroeId = proy?.heroeId;
+  // Los nombres de las demás Facciones llegan con el mapa, después de tu héroe: hasta entonces esperan.
+  if (!heroeId || (proy?.faccionId && !proy.directorioFacciones)) return;
+  const primera = ultimaVersion === null, desde = ultimaVersion ?? cargar(gameId, heroeId, version);
+  if (!primera && version <= desde) return;
+  ultimaVersion = version;
   try {
-    const eventos = await consultarEventos(gameId, desde);
-    for (const e of eventos) procesar(e, heroeId, modo);
+    const eventos = consultarEventos(desde), callado = (e: EventoDominio): boolean => primera || e.enTuAusencia === true;
+    for (const modo of ['recuperado', 'vivo'] as const) {
+      const suyos = eventos.filter((e) => callado(e) === (modo === 'recuperado'));
+      for (const e of suyos) procesar(e, heroeId, modo);
+      avisarDeDesercion(suyos, heroeId, modo);
+    }
     for (const c of estadoCliente.proyeccionUltima?.campamentosBandidos ?? []) if (c.origen === 'descontento') descontentosVistos.add(c.id);
-    avisarDeDesercion(eventos, heroeId, modo);
     refrescarAvisos();
   } catch {
     // Un aviso perdido no es un error del juego: el cursor ya avanzó y la proyección sigue siendo la verdad.

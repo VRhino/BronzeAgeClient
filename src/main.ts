@@ -37,6 +37,7 @@ import {
   obtenerMapa,
   edificiosMilitaresDeCampamento,
   tropasReclutables,
+  unidadesDeTropa,
   catalogoDeTecnologia,
   grafoDeNavegacion,
   obtenerRelieve,
@@ -157,13 +158,13 @@ import { actualizarSeguimiento, misionesPorReclamar } from './ui/misiones';
 import { pintarRollo } from './ui/misionesEnPantalla';
 import { ambitoMisiones, cablearVentanaMisiones, elegirMision, htmlMisiones, irAlTablon, type ContextoMisiones } from './ui/ventanaMisiones';
 import { ambitoDeTablon, cablearPapeles, cablearTablon, pedirAyuda, type ContextoTablon } from './ui/tablon';
-import { tablonDeCerco } from './ui/tablonLogica';
+import { tablonDeCerco, tablonDePlaza } from './ui/tablonLogica';
 import { cablearEncargos, htmlDeEncargos, type Ayuda } from './ui/tablonMapa';
 import type { AccionDeGuia } from './ui/capitulos';
 import { abrirCartas } from './ui/eligeCasa';
 import { calleAlFundar, dondeSeFunda, sitioDeFundacion } from './ui/sitioDeFundacion';
 import { cablearFundar, calleElegida, capasDeFundar, fundasTu, htmlFundar, type SueloDeFundar } from './ui/ventanaFundar';
-import { PARTES_DE_CERCADA, cablearCerco, htmlAlmacenDeCerco, htmlAsalto, htmlCerco, htmlCercada, htmlGente, htmlPlantar, htmlTablonDeCerco, levantar, partesDelCampamento } from './ui/cerco';
+import { PARTES_DE_CERCADA, cablearCerco, htmlAlmacenDeCerco, htmlArmas, htmlAsalto, htmlCerco, htmlCercada, htmlGente, htmlPlantar, htmlTablonDeCerco, levantar, partesDelCampamento } from './ui/cerco';
 import { pintarFinal, reiniciarFinal } from './ui/cercoFinal';
 import { alPieDe, htmlAbandono, htmlBarraCerco, htmlBlasonCerco, htmlCercosDeCiudad, htmlCintaDeCerco, htmlHambreEnElCerco, htmlRepisaCerco, laCercais } from './ui/cercoMundo';
 import { arrasadaAun, asaltoDe, cercable, cercoActual, cercosDe, ciudadDe, reglasCerco, type ReglasCerco } from './ui/cercoReglas';
@@ -852,7 +853,7 @@ const FICHA_BANDIDOS: FichaMapaExtra = {
     return htmlFicha(p, {
       titulo: nombreDeBandidos(x.nivel), escena: dibujo(`guarida${dibujoDeBandidos(x.nivel)}`),
       dice: [guarida && `${guarida.nombre}.`, acosa && `Acosan a ${escaparHtml(acosa)}.`, lejania(p, x.posicion)],
-      cuerpo: `${datos(nivel ? dato(guarida?.grupos.reduce((n, g) => n + g.hombres, 0) ?? nivel.unidades, 'bandidos') : '', dato(x.poder, 'poder'))}
+      cuerpo: `${datos(nivel ? dato(guarida?.grupos.reduce((n, g) => n + (unidadesDeTropa(g.tropa) ?? 0), 0) ?? nivel.unidades, 'bandidos') : '', dato(x.poder, 'poder'))}
         ${botin || monedas ? `<div class="mu-botin" tabindex="0"${letrero('Botín para cada héroe', ['Va al carro de tu columna: lo que no quepa se pierde. Sin plaza en tu Facción, llena el fondo de la Caravana de Fundación.', 'Si aguantan, quedas herido y pierdes la mitad del carro.'])}><b>Botín para cada héroe</b>${recursos(soloMonedas || !botin ? [] : [['madera', botin], ['piedra', botin], ['trigo', botin]])}${monedas ? `<span class="recursos"><span>${dibujo('moneda')}<b>${miles(monedas)}</b></span></span>` : ''}</div>` : ''}
         ${htmlCupoBandidos(p.heroe.bandidosDestruidos ?? [], p.instante, soloMonedas)}`,
       lugar: x.posicion, acciones: [{ id: 'atacar', etiqueta: 'Atacar', icono: 'batalla', principal: true, motivo: impide || undefined }],
@@ -1418,6 +1419,7 @@ const mandosDelMapa: MandosDelMapa = {
   alCambiar: () => { renderPanelesDelMapa(); repintarMapa(); },
   zoom: (direccion) => controlVistaMapa?.zoomHacia(direccion),
   cerrar: () => { seleccionMapa = null; alternarVistaMapa(false); renderSeleccionMapa(); },
+  ver: (punto) => { const interior = document.querySelector<HTMLElement>('.mapa-interior'); if (interior) controlVistaMapa?.encuadrar([punto], margenesDelMapa(interior), ESCALA_DEL_MAPA); },
 };
 
 /** La carta del sitio tocado. */
@@ -1545,7 +1547,7 @@ const contextoTablonDeCerco = (cuerpo: HTMLElement, proyeccion: ProyeccionJugado
 /** Las ventanas de un cerco: plantarlo y, dentro del campamento, las suyas. */
 function pintarPanelDeCerco(panel: HTMLElement, p: ProyeccionJugador): void {
   const r = reglasCerco(renderPanelRiel), c = cercoActual(p), a = p.asentamientosAvistados.find((x) => x.id === plazaACercar);
-  const html = !r ? '' : panelMapaAbierto === 'cercar' ? (a ? htmlPlantar(p, a, r) : '') : !c ? '' : panelMapaAbierto === 'gente' ? htmlGente(p, c) : panelMapaAbierto === 'almacen' ? htmlAlmacenDeCerco(p, c, r) : panelMapaAbierto === 'asalto' ? htmlAsalto(p, c, r) : panelMapaAbierto === 'tablon' ? htmlTablonDeCerco(p, c) : htmlCerco(p, c, r);
+  const html = !r ? '' : panelMapaAbierto === 'cercar' ? (a ? htmlPlantar(p, a, r) : '') : !c ? '' : panelMapaAbierto === 'gente' ? htmlGente(p, c) : panelMapaAbierto === 'almacen' ? htmlAlmacenDeCerco(p, c, r) : panelMapaAbierto === 'armas' ? htmlArmas(p, c, r) : panelMapaAbierto === 'asalto' ? htmlAsalto(p, c, r) : panelMapaAbierto === 'tablon' ? htmlTablonDeCerco(p, c) : htmlCerco(p, c, r);
   const tablon = c && panelMapaAbierto === 'tablon' ? tablonDeCerco(c) : undefined;
   pintar(panel, html, () => { cablearCerco(panel, p, ejecutarYRefrescar); if (tablon) { const x = contextoTablonDeCerco(panel, p); cablearPapeles(x); cablearTablon(x, tablon); } }, `${panelMapaAbierto ?? ''}${tablon ? ambitoDeTablon() : ''}`);
 }
@@ -2513,7 +2515,7 @@ function hacerPasoDeGuia(a: AccionDeGuia): void {
   if (a.tipo === 'cartas') { abrirCartas({ proyeccion: p, ejecutar: ejecutarYRefrescar, hacer: hacerPasoDeGuia }); return; }
   if (a.tipo === 'faccion') { ponLado(a.lado); pon('faccion'); return; }
   if (a.tipo === 'tablon') {
-    if (p.asentamientos[0]) { irAlTablon(); pon('misiones'); } else { elegirEnFaccion('tablon'); pon('faccion'); }
+    if (tablonDePlaza(p)) { irAlTablon(); pon('misiones'); } else { elegirEnFaccion('tablon'); pon('faccion'); }
     return;
   }
   pon(null);
@@ -2523,14 +2525,14 @@ function hacerPasoDeGuia(a: AccionDeGuia): void {
     case 'ventana': irDesdeLaBase(a.ventana, a.parte)?.(); return;
     case 'mapa': alternarVistaMapa(true, a.posicion); return;
     case 'marchar': void marcharAObjetivo({ tipo: 'punto', punto: a.posicion }); return;
-    case 'bandidos':
-      // su ficha, con «Atacar», y la columna marcha hacia ellos
-      seleccionMapa = { tipo: 'campamento', id: a.id };
+    case 'bandidos': case 'obra':
+      // su ficha, con «Atacar» o «Entregar», y la columna marcha hacia allí
+      seleccionMapa = { tipo: a.tipo === 'obra' ? 'obraMapa' : 'campamento', id: a.id };
       renderSeleccionMapa();
       void marcharAObjetivo({ tipo: 'punto', punto: a.posicion });
       return;
     case 'entrar':
-      void ejecutarYRefrescar('campamentoId' in a.en ? 'entrarEnCampamento' : 'entrarEnAsentamiento', { ...a.en, heroeId: p.heroeId }).then((m) => { if (m) avisoMapa(m); });
+      void ejecutarYRefrescar('campamentoId' in a.en ? 'entrarEnCampamento' : comoVoy(p).conEjercito ? 'guarnecer' : 'entrarEnAsentamiento', { ...a.en, heroeId: p.heroeId }).then((m) => { if (m) avisoMapa(m); });
   }
 }
 

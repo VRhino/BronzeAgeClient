@@ -1,10 +1,11 @@
 // La guía de quien llega (motor, `Tutorial_Elige_Casa.md`): seis capítulos que son misiones de tu héroe; del tercero al quinto dependen de lo elegido en «Elige casa». Aquí, sin pintar, por cuál vas,
 // qué pasos tiene y qué hace su botón. La pinta `guia.ts`; lo que hace cada botón, en `main.ts`.
 import { bloqueDeDatos, costoDeRefundacion, distanciasDeFundar, type ProyeccionJugador } from '../apiCliente';
-import type { CampamentoBandido, CampamentoMercenarios, Point, RamaDeLaGuia, RecompensaMision } from '../tiposDominio';
+import type { CampamentoBandido, CampamentoMercenarios, ObraDeMapa, Point, RamaDeLaGuia, RecompensaMision } from '../tiposDominio';
 import { campamentoActual, vivesEn } from './campamento';
 import { tieneCargoEnPlaza, type CargoDePlaza } from './cargosPlaza';
 import { miColumna } from './ejercitos';
+import { estadoCliente } from './estadoCliente';
 import { nuestrasCiudades, soyRecluta, soyRey } from './faccionLogica';
 import type { VentanaPlaza } from './ganchos';
 import { misionesDe, textoDeMision } from './misiones';
@@ -18,7 +19,7 @@ export type AccionDeGuia =
   | { tipo: 'cartas' | 'salir' | 'fundar' | 'tablon' }
   | { tipo: 'faccion'; lado: 'entrar' | 'crear' }
   | { tipo: 'ventana'; ventana: VentanaPlaza; parte?: string }
-  | { tipo: 'bandidos'; id: string; posicion: Point }
+  | { tipo: 'bandidos' | 'obra'; id: string; posicion: Point }
   | { tipo: 'marchar' | 'mapa'; posicion: Point }
   | { tipo: 'entrar'; en: { campamentoId: string } | { asentamientoId: string } };
 type Boton = [texto: string, accion: AccionDeGuia];
@@ -74,14 +75,14 @@ function enTuCiudad(p: ProyeccionJugador, texto: string, accion: AccionDeGuia): 
   if (cerca && yo && aLaPuerta(p, yo, cerca.posicion)) return ['Entrar en la ciudad', { tipo: 'entrar', en: { asentamientoId: cerca.id } }];
   return cerca && ['Ver el camino', { tipo: 'mapa', posicion: cerca.posicion }];
 }
-/** Los bandidos a por los que ir: los del campamento de mercenarios antes que otros más cercanos; con `flojos`, los de menos nivel. */
-export function bandidosParaIr(p: ProyeccionJugador, flojos: boolean): CampamentoBandido | undefined {
+/** Los bandidos a por los que ir: los de menos nivel y, entre ellos, los del campamento de mercenarios antes que otros más cercanos. */
+export function bandidosParaIr(p: ProyeccionJugador): CampamentoBandido | undefined {
   const c = tuCampamento(p), yo = enElMundo(p) ?? c?.posicion ?? { x: 0, y: 0 }, orden = (x: CampamentoBandido): number => Number(x.campamentoMercenariosId !== c?.id);
-  return [...(p.campamentosBandidos ?? [])].sort((a, b) => (flojos ? a.nivel - b.nivel : 0) || orden(a) - orden(b) || distancia(a.posicion, yo) - distancia(b.posicion, yo))[0];
+  return [...(p.campamentosBandidos ?? [])].sort((a, b) => a.nivel - b.nivel || orden(a) - orden(b) || distancia(a.posicion, yo) - distancia(b.posicion, yo))[0];
 }
-function aPorBandidos(p: ProyeccionJugador, texto: string, hecho: boolean, flojos = false): PasoDeGuia {
+function aPorBandidos(p: ProyeccionJugador, texto: string, hecho: boolean): PasoDeGuia {
   if (!enElMundo(p)) return { texto, hecho, boton: ['Salir a por ellos', { tipo: 'salir' }] };
-  const x = bandidosParaIr(p, flojos);
+  const x = bandidosParaIr(p);
   return x ? { texto, hecho, boton: ['Ir a por ellos', { tipo: 'bandidos', id: x.id, posicion: x.posicion }] } : { texto, hecho, nota: 'Búscalos alrededor de tu campamento.' };
 }
 
@@ -129,8 +130,16 @@ function conSilla(p: ProyeccionJugador, paso: PasoDeGuia, ...sillas: CargoDePlaz
   return soyRey(p) ? { ...paso, nota: 'Antes, siéntate de Gobernador.', boton: ['Ver las sillas', { tipo: 'ventana', ventana: 'gobierno', parte: 'cargos' }] } : { ...paso, nota: 'Lo hace el Gobernador: pídele al Rey esa silla.', boton: undefined };
 }
 
+/** Levantar una aldea o una cantera: marcarla en tu ciudad y, con la obra ya en el mapa, llevarle lo que pide. */
+function levantar(p: ProyeccionJugador, texto: string, hecho: boolean, esEsa: (o: ObraDeMapa) => boolean): PasoDeGuia {
+  const o = hecho ? undefined : p.obrasDeMapa?.find((x) => x.propia && esEsa(x));
+  if (!o) return conSilla(p, { texto, hecho, boton: enTuCiudad(p, 'Abrir Territorio', { tipo: 'ventana', ventana: 'territorio' }) }, 'gobernador', 'maestroObras');
+  if (o.terminaEn !== undefined) return { texto, hecho, nota: 'La obra ya tiene todo: espera a que acabe.' };
+  return { texto, hecho, nota: 'Llévale a la obra lo que le falta, en tu carro.', bienes: pedidos(o.requerido, o.entregado), boton: enElMundo(p) ? ['Ir a la obra', { tipo: 'obra', id: o.id, posicion: o.posicion }] : ['Salir con ello', { tipo: 'salir' }] };
+}
+
 const PASOS: Record<string, (p: ProyeccionJugador, ya: (contador: string) => boolean, precio: Precio) => PasoDeGuia[]> = {
-  C1: (p, ya) => [aPorBandidos(p, 'Gana a unos bandidos de nivel I', ya('bandidos'), true)],
+  C1: (p, ya) => [aPorBandidos(p, 'Gana a unos bandidos de nivel I', ya('bandidos'))],
   C2: (p, ya) => [
     { texto: 'Contrata a un mercenario', hecho: Boolean(p.heroe.sequito?.length), boton: enTuCampamento(p, 'Ver quién se ofrece', 'mercenarios') },
     aPorBandidos(p, 'Gana a otros bandidos con él', ya('bandidos_acompanado')),
@@ -143,8 +152,8 @@ const PASOS: Record<string, (p: ProyeccionJugador, ya: (contador: string) => boo
   C4U: (p, ya) => [{ texto: 'Deja trigo en el almacén', hecho: ya('trigo_dejado'), nota: aMano(p, p.heroe.residenciaId === p.asentamientos[0]?.id)['trigo'] ? undefined : 'Tráelo en tu carro: lo guardan los bandidos.', boton: enTuCiudad(p, 'Abrir el almacén', { tipo: 'ventana', ventana: 'almacen', parte: 'carro' }) }],
   C4F: (p, ya, precio) => [
     fundarla(p, ya('ciudad_fundada'), precio),
-    conSilla(p, { texto: 'Levanta una aldea', hecho: ya('aldea_en_pie'), boton: enTuCiudad(p, 'Abrir Territorio', { tipo: 'ventana', ventana: 'territorio' }) }, 'gobernador', 'maestroObras'),
-    conSilla(p, { texto: 'Levanta una cantera', hecho: ya('cantera_en_pie'), boton: enTuCiudad(p, 'Abrir Territorio', { tipo: 'ventana', ventana: 'territorio' }) }, 'gobernador', 'maestroObras'),
+    levantar(p, 'Levanta una aldea', ya('aldea_en_pie'), (o) => o.tipo === 'aldea'),
+    levantar(p, 'Levanta una cantera', ya('cantera_en_pie'), (o) => o.tipo === 'pueblo' && estadoCliente.mapaCache?.mapa.nodos.find((n) => n.id === o.nodoId)?.tipo === 'piedra'),
     conSilla(p, { texto: 'Elige el trazado', hecho: ya('trazado_elegido'), boton: enTuCiudad(p, 'Elegirlo', { tipo: 'ventana', ventana: 'gobierno', parte: 'decisiones' }) }, 'gobernador'),
   ],
   C5U: (p, ya) => [

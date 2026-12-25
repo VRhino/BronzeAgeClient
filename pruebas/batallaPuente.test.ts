@@ -6,7 +6,7 @@ import { create, fromBinary } from '@bufbuild/protobuf';
 import { BattleTicketSchema } from '../src/contrato/gen/bronzeage/v1/battle_pb';
 import { AsentamientoSchema } from '../src/contrato/gen/bronzeage/v1/entities_pb';
 import { alturaDelCampo, crearTicket, generarCampo, PARAMETROS, recortar, type Mundo } from '../src/batalla/campo/generador';
-import { alturaDePuente, plazaEnCampo } from '../src/batalla/campo/plaza';
+import { alturaDePuente, planoDePlaza, plazaEnCampo } from '../src/batalla/campo/plaza';
 import { tableroDe } from '../src/batalla/campo/puente';
 import { campoDelTicket } from '../src/batalla/campo/ticket';
 import { enElPueblo } from '../src/batalla/vistaCampo';
@@ -47,6 +47,20 @@ test('en una ciudad con puente se entra en él sin escalón, aunque la orilla va
   for (const s of [-b.ancho / 2, b.ancho / 2]) for (const l of [-10, 0, 10]) expect(Math.abs(alto(s) - alturaDelCampo(c, b.x + ux * s - uy * l, b.y + uy * s + ux * l))).toBeLessThan(0.3);
   const sinArboles = enElPueblo({ plaza: f } as never);
   expect([...f.muros, ...f.calles].filter((m) => !sinArboles(m.x, m.y))).toEqual([]);
+});
+
+test('el agua cierra la muralla de una ciudad de río aunque la del recorte se aparte una celda de la del motor', { timeout: 30_000 }, () => {
+  // el río de verdad de rio-3, junto a la ciudad
+  const rio = [[-100, -2.89], [-6.96, -2.89], [-4.72, -2.88], [-2.48, -2.93], [-0.24, -2.92], [1.99, -2.74], [4.21, -2.49], [6.45, -2.43], [100, -2.43]];
+  const mundo: Mundo = {
+    ancho: 200, alto: 200, alturaEn: () => 500, aguaEn: () => false, marEn: () => false, celda: 4, terrenoCelda: () => 3, bosqueCelda: () => 0, fertilidadCelda: () => 128,
+    rios: [{ puntos: rio.map(([x, y]) => ({ x: 100 + x!, y: 100 + y! })), vados: [], anchos: rio.map(() => 1.235) }],
+  };
+  const lugar = crearTicket(mundo, { x: 100, y: 100 }, { atacante: null, defensor: null }, 'rio', PARAMETROS, { tipo: 'campo_abierto', solitarios: false });
+  const foto = Object.assign(fotoDeAsentamiento(fromBinary(AsentamientoSchema, readFileSync('pruebas/ciudad3d/ciudades/nueva-rio-3.bin'))), { centro: { x: 100_000n, y: 100_000n }, recorte: recorteDelLugar(lugar) });
+  const f = planoDePlaza(create(BattleTicketSchema, { contextoEstrategico: { tipo: MESAS.asedio!.contexto as never }, mapa: { case: 'mapaAsentamiento', value: foto } }))!;
+  expect([f.banderas.base, f.banderas.a, f.banderas.b].map(f.dentro)).toEqual([true, true, true]);
+  expect(f.subidas.length).toBeGreaterThan(10);
 });
 
 test('en la visita el río corre por donde lo cuenta el motor, aunque el fondo del valle quede al lado', { timeout: 30_000 }, () => {

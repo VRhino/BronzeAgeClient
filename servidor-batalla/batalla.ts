@@ -157,14 +157,14 @@ const banderaDe = (E: CampamentoDeBandidos['escena'], n: number) => (E.hogueras 
  * Detrás, los de sus oleadas, que salen ya alertados (`sale` a los 0 s) y van andando hasta tener a alguien cerca. */
 function gruposDeBandidos(c: CampamentoDeBandidos, datos: DatosDeBatalla, azar: () => number): Bloque[] {
   const o = c.escena.oleada, sale = o?.sale ?? c.escena.hogueras?.[0]?.sale;
-  const oleadas = o ? Array.from({ length: o.max }, () => ({ tropa: o.tropa, hombres: o.hombres, en: sale!, rumbo: 0, frente: 0, espalda: 0, sale: 0 })) : [];
+  const oleadas = o ? Array.from({ length: o.max }, () => ({ tropa: o.tropa, en: sale!, rumbo: 0, frente: 0, espalda: 0, sale: 0 })) : [];
   return [...c.escena.grupos, ...oleadas].map((g: CampamentoDeBandidos['escena']['grupos'][number], i) => {
-    const tropa = datos.tropas.find((q) => q.id === g.tropa)!, formacion = g.forma ?? (formaDe(tropa.id, 'reposo') ? 'reposo' : 'linea'), p = c.en(g.en), rumbo = g.rumbo + c.giro;
+    const tropa = datos.tropas.find((q) => q.id === g.tropa)!, n = tropa.unidadesPorDefecto, formacion = g.forma ?? (formaDe(tropa.id, 'reposo') ? 'reposo' : 'linea'), p = c.en(g.en), rumbo = g.rumbo + c.giro;
     return {
       id: `bandidos-${i + 1}`, squadId: null, lado: 'defensor', nombre: tropa.nombre, mando: { ia: 'defensor' }, tropa, nivel: 1, ...p, rumbo,
       // el caudillo: su aura y, si huye, el golpe a los suyos, como un héroe
       ...(i === c.escena.caudillo ? { heroe: 'caudillo', nombre: 'El caudillo' } : {}),
-      columnas: columnasPara(tropa.id, formacion, g.hombres, tropa.tier), formacion, permitidas: formacionesDe(tropa.id, SIN_TECNOLOGIA), soldados: g.hombres, iniciales: g.hombres, herida: 0, moral: 100, moralInicial: 100,
+      columnas: columnasPara(tropa.id, formacion, n, tropa.tier), formacion, permitidas: formacionesDe(tropa.id, SIN_TECNOLOGIA), soldados: n, iniciales: n, herida: 0, moral: 100, moralInicial: 100,
       estado: 'firme', rehecho: true, orden: { quieto: true }, ignorar: [], dia: 1 + (azar() * 2 - 1) * datos.varianza, vistos: [],
       vigia: {
         frente: g.frente, espalda: g.espalda, ...(g.guarda ? { guarda: g.guarda } : {}), puesto: { ...p }, rumbo, alerta: false,

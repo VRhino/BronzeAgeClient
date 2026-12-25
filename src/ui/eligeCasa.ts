@@ -10,9 +10,9 @@ import { PAISAJE, type ContextoGuia } from './guia';
 import { acto, banda, escapar, heroe } from './piezas';
 import { alTocar, mandar } from './ventanaPlaza';
 
-/** Las Facciones de jugadores donde cabe gente y que no cierran la puerta: las que dice el campamento o, fuera de él, las del directorio. */
+/** Las otras Facciones de jugadores donde cabe gente y que no cierran la puerta: las que dice el campamento o, fuera de él, las del directorio. */
 export const quienBusca = (p: ProyeccionJugador): FaccionDelDirectorio[] =>
-  campamentoActual(p)?.faccionesQueBuscan ?? (p.directorioFacciones ?? []).filter((f) => !f.esBot && !f.derrotada && f.puerta !== 'cerrada' && f.ciudadanos > 0 && !llena(p, f.id));
+  (campamentoActual(p)?.faccionesQueBuscan ?? (p.directorioFacciones ?? []).filter((f) => !f.esBot && !f.derrotada && f.puerta !== 'cerrada' && f.ciudadanos > 0 && !llena(p, f.id))).filter((f) => f.id !== p.faccionId);
 
 const DE_OTRA = '#e0b23f';
 /** Las dos cartas. Cada botón lleva `atributo` con `unirse` o `fundar`; `sinCiudad`, las de quien tenía ciudad y la perdió. */

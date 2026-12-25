@@ -63,7 +63,7 @@ export interface InformeDeCombate {
   jugada?: boolean;
 }
 
-const redondea = (n: number): string => (Math.round(n * 10) / 10).toString();
+const redondea = (n: number): string => String(Math.round(n * 10) / 10).replace('.', ',');
 
 /** «a, b y c». */
 export const enumerar = (xs: string[]): string => (xs.length <= 1 ? xs.join('') : `${xs.slice(0, -1).join(', ')} y ${xs[xs.length - 1]}`);
@@ -210,7 +210,9 @@ function informeEntreJugadores(e: EventoDominio, heroeId: string, p?: Proyeccion
   const faccionRival = esColumna ? (atacando ? d.faccionBId : d.faccionAId) : e.codigo.startsWith('combate.asedio') ? (atacando ? d.faccionDefensoraId : d.faccionAtacanteId) : undefined;
   const generico = esColumna ? 'Columna enemiga' : e.codigo.startsWith('combate.asedio') ? (atacando ? 'La plaza' : 'Los asaltantes') : e.codigo.startsWith('combate.pueblo') ? 'El pueblo' : e.codigo.startsWith('combate.avanzada') ? 'La avanzada' : 'La caravana';
   const rivalNombre = nombreDeFaccion(p, faccionRival) ?? generico;
-  const plaza = e.asentamientoId ? (p?.asentamientos.find((a) => a.id === e.asentamientoId)?.nombre ?? p?.asentamientosAvistados.find((a) => a.id === e.asentamientoId)?.nombre ?? '') : '';
+  // la conquista no dice qué plaza: es la del cerco en el que estás
+  const tuyo = p?.heroe.ubicacion?.tipo === 'cerco' ? p.heroe.ubicacion.cercoId : undefined, plazaId = e.asentamientoId ?? (e.codigo === 'combate.asedio_conquista' ? p?.cercos?.find((c) => c.id === tuyo)?.asentamientoId : undefined);
+  const plaza = plazaId ? (p?.asentamientos.find((a) => a.id === plazaId)?.nombre ?? p?.asentamientosAvistados.find((a) => a.id === plazaId)?.nombre ?? '') : '';
   const propio = atacando ? ladoA : ladoD, rival = atacando ? ladoD : ladoA;
   const titulo = tituloEntreJugadores(e.codigo, atacando, plaza);
   const cargaGanada = victoria && atacando ? mil('botin') + (esColumna ? 0 : mil('saqueado')) : victoria && esColumna ? mil('botin') : 0;

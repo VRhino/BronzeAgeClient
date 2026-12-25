@@ -7,10 +7,11 @@ import { BattleTicketSchema, FaseDeAsalto } from '../src/contrato/gen/bronzeage/
 import { fotoDePlaza, heroe, MESAS } from './batalla/tickets';
 import { campoDelTicket } from '../src/batalla/campo/ticket';
 import { plazaEnCampo, PLAZA } from '../src/batalla/campo/plaza';
+import { CIUDAD3D } from '../src/ciudad3d/config';
 import { sueloDe } from '../servidor-batalla/solidos';
 import { alSeco, crearBatalla, datosDe, objetivosDe } from '../servidor-batalla/batalla';
-import { ponerMuroDePlaza } from '../servidor-batalla/muro';
-import { ESCALA } from '../servidor-batalla/escalas';
+import { mandarPuerta, ponerMuroDePlaza } from '../servidor-batalla/muro';
+import { ESCALA, sitioDeEscala } from '../servidor-batalla/escalas';
 import { TORRE } from '../servidor-batalla/torres';
 import { bloqueada, paso, REGLAS, type Batalla } from '../servidor-batalla/reglas';
 import datosJson from './plaza/datos.json';
@@ -88,6 +89,27 @@ describe('el asalto a una plaza', { timeout: 600_000 }, () => {
     Object.assign(b.puertas!.find((p) => p.fuera)!, { rota: true, abierta: true, vida: 0 });
     correr(b, 600, () => e.estado === 'puesta' && torre.estado === 'arrimada');
     expect([e.estado, torre.estado, ariete.estado]).toEqual(['puesta', 'arrimada', 'parada']);
+  });
+
+  test('rota la puerta, los arqueros de la máquina entran tras los suyos, y una sola escuadra guarda su base', () => {
+    const { b, f } = asedio(5, 0, FaseDeAsalto.UNICA, false, { escalas: 1, arietes: 0, torres: 1 }, [...Array.from({ length: 5 }, () => ['milicia_lanceros', 30] as [string, number]), ['arqueros', 20]]);
+    const de = b.bloques.filter((x) => x.lado === 'atacante'), arqueros = de.find((x) => x.tropa.combate.municion)!, base = b.banderas!.find((x) => x.de === 'atacante')!, puerta = b.puertas!.find((p) => p.fuera)!;
+    mandarPuerta(b, 'defensor', puerta.id, true);
+    puerta.rota = true;
+    const guardan = new Set<string>();
+    correr(b, 600, () => {
+      for (const x of de) if (x.guardia && x.puesto && lejos(x.puesto, base) < 1) guardan.add(x.id);
+      return f.dentro(arqueros);
+    });
+    expect(f.dentro(arqueros)).toBe(true);
+    expect(guardan.size).toBe(1);
+  });
+
+  test('en las torres que flanquean una puerta no se apoya una escala', () => {
+    const { f } = asedio(5), puertas = f.celdas.filter((q) => q.clase === 'puerta');
+    const junto = f.celdas.filter((q) => q.clase === 'muro' && !q.brecha && puertas.some((p) => lejos(p, q) < 3 * CIUDAD3D.metrosPorUl * 1.1));
+    expect(junto.length).toBeGreaterThan(1);
+    for (const q of junto) expect(sitioDeEscala(f, f.banderas.base, () => true, q, [])?.vale ?? false).toBe(false);
   });
 
   test('empalizada: no se sube; la máquina la golpea y una escuadra tumba un trozo en un minuto, por donde se entra', () => {

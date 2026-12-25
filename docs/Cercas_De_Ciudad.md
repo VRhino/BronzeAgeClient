@@ -15,7 +15,8 @@ Todo va por celdas del trazado (13,65 m).
 1. **Dentro y fuera.** Con muralla, dentro es lo que cierran la muralla y el agua. Sin ella, solo cuentan los huecos de menos de 8 celdas que
    rodean calles y casas. Fuera no se cerca nada más que los solares.
 2. **Se anda** por las calles, los caminos, la plaza (menos su altar), la plaza de armas y el parque. También, siempre, por las celdas que tocan
-   la muralla o el agua, aunque sea en diagonal: por ahí van la ronda, el pie de las escaleras y el paseo de la orilla.
+   la muralla, aunque sea en diagonal, y por las dos de orilla que el trazado del motor deja libres: por ahí van la ronda, el pie de las escaleras y
+   el paseo de la orilla.
 3. **Espacio grande**: un hueco en el que caben cuadros de 2 × 2 celdas seguidos hasta sumar 8 o más. Queda abierto, cercado y con entradas.
 4. **Hueco pequeño**: si toca un solar, se cierra con su manzana, con un bancal. Si no toca ninguno, o si es el único paso entre dos sitios por
    donde se anda, se queda abierto.

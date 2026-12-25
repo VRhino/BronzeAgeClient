@@ -25,6 +25,8 @@ const SPAWNS: Spawns = { atacante: { x: -100, y: 60 }, defensor: { x: 100, y: -6
 const b1 = colocarBandidos(SPAWNS, E);
 const redondo = (p: { x: number; y: number }) => [Math.round(p.x), Math.round(p.y)];
 const grupo = (b: Batalla, n: number) => b.bloques.find((x) => x.id === `bandidos-${n}`)!;
+/** Los hombres de una escuadra completa: los que lleva cada grupo de bandidos (Víctor, 2026-12-25). */
+const completa = (id: string) => datos.tropas.find((t) => t.id === id)!.unidadesPorDefecto;
 const tuyas = (b: Batalla) => b.bloques.filter((x) => x.lado === 'atacante');
 
 /** Las escuadras del héroe: la primera en (u, v) del plano, mirando a `rumbo`; la otra, en la placa. */
@@ -41,7 +43,7 @@ describe('el nivel 1', () => {
   test('sale con sus tres grupos en su sitio y un solo suministro, de nadie; sin banderas', () => {
     const b = crearBatalla(ticketDe('bandidos-1'), datos, SPAWNS, 600);
     expect(redondo(b1.en(E.placa))).toEqual(redondo(SPAWNS.atacante));
-    expect(b.bloques.filter((x) => x.lado === 'defensor').map((x) => [x.id, x.tropa.id, x.soldados, ...redondo(x)])).toEqual(E.grupos.map((g, i) => [`bandidos-${i + 1}`, g.tropa, g.hombres, ...redondo(b1.en(g.en))]));
+    expect(b.bloques.filter((x) => x.lado === 'defensor').map((x) => [x.id, x.tropa.id, x.soldados, ...redondo(x)])).toEqual(E.grupos.map((g, i) => [`bandidos-${i + 1}`, g.tropa, completa(g.tropa), ...redondo(b1.en(g.en))]));
     expect(b.suministros!.map((s) => [s.dueno, ...redondo(s)])).toEqual([[null, ...redondo(b1.en(E.suministros[0]!))]]);
     expect(b.banderas).toBeUndefined();
   });
@@ -122,7 +124,7 @@ describe('el nivel 2', () => {
 
   test.each(['emboscada', 'paso', 'carros'])('«%s»: sus grupos, y se pisa lo que hay que pisar', (k) => {
     const t = ticketDe(`bandidos-2-${k}`), e = escena(k), c = campoDelTicket(t), en = colocarBandidos(c.spawns!, e).en, b = Object.assign(crearBatalla(t, datos, c.spawns!, c.jugable), sueloDe(t, c));
-    expect(b.bloques.filter((x) => x.lado === 'defensor').map((x) => [x.tropa.id, x.soldados])).toEqual(e.grupos.map((g) => [g.tropa, g.hombres]));
+    expect(b.bloques.filter((x) => x.lado === 'defensor').map((x) => [x.tropa.id, x.soldados])).toEqual(e.grupos.map((g) => [g.tropa, completa(g.tropa)]));
     for (const q of [...e.grupos.map((g) => g.en), ...(e.carros ?? []), ...(e.bandera ? [e.bandera] : []), ...e.caminos.flatMap((w) => w.puntos.slice(1, -1))]) expect(pisable(b, en(q)), `${q}`).toBe(true);
     // y en el minimapa se ven sus bosques y su camino
     const zona = (q: number[]) => { const p = en(q); return zonaDelCampo(c, p.x, p.y); };
@@ -213,7 +215,7 @@ describe('el nivel 3', () => {
 
   test.each(['guarida', 'rescate'])('«%s»: sus grupos, y se pisa lo que hay que pisar; la empalizada, no', (k) => {
     const t = ticketDe(`bandidos-3-${k}`), e = escena(k), c = campoDelTicket(t), en = colocarBandidos(c.spawns!, e).en, b = Object.assign(crearBatalla(t, datos, c.spawns!, c.jugable), sueloDe(t, c));
-    expect(b.bloques.filter((x) => x.lado === 'defensor').map((x) => [x.tropa.id, x.soldados])).toEqual(e.grupos.map((g) => [g.tropa, g.hombres]));
+    expect(b.bloques.filter((x) => x.lado === 'defensor').map((x) => [x.tropa.id, x.soldados])).toEqual(e.grupos.map((g) => [g.tropa, completa(g.tropa)]));
     for (const q of [...e.grupos.flatMap((g) => [g.en, ...(g.patrulla ?? []), ...(g.ruta ?? [])]), ...(e.carros ?? []), ...(e.casa ? [e.casa] : []), ...(e.bandera ? [e.bandera] : [])]) expect(pisable(b, en(q)), `${q}`).toBe(true);
     // shortcut: la rejilla marca cada tramo cada 0,5 m y en diagonal puede saltarse una celda (lo para `solidos`); basta con que se marque
     for (const [a, z] of e.empalizadas ?? []) expect([0.25, 0.5, 0.75].some((f) => !pisable(b, en([a![0]! + (z![0]! - a![0]!) * f, a![1]! + (z![1]! - a![1]!) * f]))), `${a}`).toBe(true);
@@ -344,7 +346,7 @@ describe('el nivel 4', () => {
 
   test.each(['caudillo', 'campamento'])('«%s»: sus grupos, y se pisa lo que hay que pisar; el corral, no', (k) => {
     const t = ticketDe(`bandidos-4-${k}`), e = escena(k), c = campoDelTicket(t), b = Object.assign(crearBatalla(t, datos, c.spawns!, c.jugable), sueloDe(t, c)), en = colocarBandidos(c.spawns!, e).en;
-    expect(b.bloques.filter((x) => x.lado === 'defensor').map((x) => [x.tropa.id, x.soldados])).toEqual(e.grupos.map((g) => [g.tropa, g.hombres]));
+    expect(b.bloques.filter((x) => x.lado === 'defensor').map((x) => [x.tropa.id, x.soldados])).toEqual(e.grupos.map((g) => [g.tropa, completa(g.tropa)]));
     for (const q of [...e.grupos.flatMap((g) => [g.en, ...(g.ruta ?? [])]), ...(e.suministros ?? [])]) expect(pisable(b, en(q)), `${q}`).toBe(true);
     for (const s of colocarBandidos(c.spawns!, e).corral) expect([0.25, 0.5, 0.75].some((f) => !pisable(b, { x: s.a.x + (s.b.x - s.a.x) * f, y: s.a.y + (s.b.y - s.a.y) * f }))).toBe(true);
     expect(colocarBandidos(c.spawns!, e).corral.length).toBe(e.corral ? 13 : 0);
@@ -431,7 +433,7 @@ describe('el nivel 5', () => {
 
   test.each(['fortaleza', 'hogueras'])('«%s»: sus grupos, dos héroes, y se pisa lo que hay que pisar; los muros, no', (k) => {
     const t = ticketDe(`bandidos-5-${k}`), e = escena(k), b = conSuelo(t), en = colocarBandidos(b.spawns, e).en;
-    expect(b.bloques.filter((x) => x.lado === 'defensor').map((x) => [x.tropa.id, x.soldados])).toEqual(e.grupos.map((g) => [g.tropa, g.hombres]));
+    expect(b.bloques.filter((x) => x.lado === 'defensor').map((x) => [x.tropa.id, x.soldados])).toEqual(e.grupos.map((g) => [g.tropa, completa(g.tropa)]));
     expect([tuyas(b).length, b.oleada!.reserva.length]).toEqual([6, e.oleada!.max]);
     for (const q of [...e.grupos.map((g) => g.en), ...(e.banderas ?? []).map(([, x, y]) => [x, y]), ...(e.hogueras ?? []).flatMap((h) => [h.en, h.sale]), ...(e.oleada!.sale ? [e.oleada!.sale] : [])]) expect(pisable(b, en(q)), `${q}`).toBe(true);
     for (const [a, z] of e.muros ?? []) expect([0.25, 0.5, 0.75].some((f) => !pisable(b, en([a![0]! + (z![0]! - a![0]!) * f, a![1]! + (z![1]! - a![1]!) * f]))), `${a}`).toBe(true);
@@ -484,7 +486,7 @@ describe('el nivel 5', () => {
     expect(suyos(b)).toBe(0);
     segundos(b, 4);
     const o = b.bloques.at(-1)!;
-    expect([suyos(b), o.tropa.id, o.soldados, redondo(o.vigia!.puesto), o.vigia!.alerta]).toEqual([1, 'milicia_lanceros', 20, redondo(enLa('fortaleza', e.oleada!.sale!)), true]);
+    expect([suyos(b), o.tropa.id, o.soldados, redondo(o.vigia!.puesto), o.vigia!.alerta]).toEqual([1, 'milicia_lanceros', completa('milicia_lanceros'), redondo(enLa('fortaleza', e.oleada!.sale!)), true]);
     expect(o.orden).toMatchObject({ correr: false });
     segundos(b, 60);
     expect(suyos(b)).toBe(2);

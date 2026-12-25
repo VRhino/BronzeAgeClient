@@ -93,6 +93,21 @@
 .cerco-tam li:not(.es, .ya) .dibujo { opacity: 0.38; filter: grayscale(0.8); }
 .cerco-tam .es i { background: #fff3d0; box-shadow: 0 0 0 3px #c99a35; border-bottom-color: #c99a35; }
 .cerco-ampliar { display: flex; padding: 10px 14px 4px; }
+.cerco-arma { display: grid; grid-template-columns: 124px 1fr auto; align-items: center; gap: 8px 14px; padding: 12px 14px; border-bottom: 2px solid #5a241233; }
+.cerco-piezas { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 5px; }
+.cerco-piezas i { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 4px; background: #5a241218; box-shadow: inset 0 0 0 2px #8a5a3466; }
+.cerco-piezas .dibujo { width: 46px; height: 46px; }
+.cerco-piezas i:not(.ya) .dibujo { opacity: 0.35; filter: grayscale(0.8); }
+.cerco-piezas .ya { background: #fff3d0; box-shadow: 0 0 0 2px #5f8a35; }
+.cerco-piezas .es { box-shadow: 0 0 0 3px #c99a35; }
+.cerco-piezas .es .dibujo { opacity: 0.7; }
+.cerco-piezas b { font: 700 18px var(--fuente-titulo); }
+.cerco-arma h3 { font: 700 17px/1.2 var(--fuente-titulo); }
+.losa .cerco-precio { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 4px; }
+.cerco-precio > span { display: inline-flex; align-items: center; gap: 4px; font-weight: 600; }
+.cerco-precio .dibujo { width: 24px; height: 23px; }
+.cerco-armar { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 128px; text-align: center; }
+.cerco-armar small { font-size: 12.5px; line-height: 1.2; color: #8f2413; }
 
 /* quién está, y el asalto */
 .cerco-huecos { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; padding: 14px 10px 4px; }
@@ -204,6 +219,10 @@ body:has(:is(.pz-losa, .puerta-losa):not([hidden])) .chat-raiz { display: none; 
   .cerco-carro { gap: 8px; }
   .losa .cerco-carro button { flex-basis: 82px; }
   .cerco-gana { padding-inline: 10px; }
+  .cerco-arma { grid-template-columns: 92px 1fr; }
+  .cerco-piezas i { width: 42px; height: 42px; }
+  .cerco-piezas .dibujo { width: 34px; height: 34px; }
+  .cerco-armar { grid-column: 1 / -1; flex-direction: row; justify-content: flex-end; gap: 10px; width: auto; }
   .losa .nota:has(.cerco-cierra) { flex-wrap: wrap; }
   .cerco-cierra { flex: 1 0 100%; flex-direction: row; align-items: center; justify-content: flex-end; }
   .cerco-horas { grid-template-columns: repeat(3, 1fr); }

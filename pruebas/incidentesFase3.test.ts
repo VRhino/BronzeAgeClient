@@ -160,7 +160,7 @@ describe('El Orden', () => {
 });
 
 describe('los avisos', () => {
-  const lleno = (codigo: string, payload: object, modo: 'vivo' | 'historico' = 'vivo') => {
+  const lleno = (codigo: string, payload: object, modo: 'vivo' | 'recuperado' = 'vivo') => {
     estadoCliente.proyeccionUltima = proy({ pueblos: [mina()], avanzadas: [atalaya()] });
     procesar({ codigo, mensaje: codigo, version: 1, asentamientoId: 'as-1', heroesIds: ['h'], momento: new Date().toISOString(), payload } as never, 'h', modo);
   };
@@ -194,10 +194,10 @@ describe('los avisos', () => {
 
   test('si te echan de un pueblo ocupado, aviso urgente claro; otros motivos de expulsión no avisan aquí', () => {
     reiniciarAvisos();
-    lleno('heroe.expulsado', { heroeId: 'h', sitioId: 'pueblo-1', lugar: 1, motivo: 4 }, 'historico');
+    lleno('heroe.expulsado', { heroeId: 'h', sitioId: 'pueblo-1', lugar: 1, motivo: 4 }, 'recuperado');
     expect(historialDeAvisos()[0]).toMatchObject({ texto: 'Los rebeldes ocupan Mina de cobre y te echan: sales a la puerta.', urgente: true, titulo: 'Orden público' });
     reiniciarAvisos();
-    lleno('heroe.expulsado', { heroeId: 'h', sitioId: 'pueblo-1', lugar: 1, motivo: 0 }, 'historico');
+    lleno('heroe.expulsado', { heroeId: 'h', sitioId: 'pueblo-1', lugar: 1, motivo: 0 }, 'recuperado');
     expect(historialDeAvisos()).toHaveLength(0);
   });
 

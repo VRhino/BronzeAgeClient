@@ -93,6 +93,7 @@ export class Sesion {
 
   private oyentesCambio = new Set<(ambito: string) => void>();
   private oyentesEvento = new Set<(ambito: string, e: EventoDominio) => void>();
+  private oyentesAusencia = new Set<(e: EventoDominio) => void>();
   private oyentesAviso = new Set<(a: Aviso) => void>();
   private oyentesEstado = new Set<(e: EstadoSesion, error?: ErrorSesion) => void>();
   private oyentesBienvenida = new Set<(b: Bienvenida) => void>();
@@ -208,6 +209,8 @@ export class Sesion {
 
   alCambiar(f: (ambito: string) => void): () => void { return suscribir(this.oyentesCambio, f); }
   alEvento(f: (ambito: string, e: EventoDominio) => void): () => void { return suscribir(this.oyentesEvento, f); }
+  /** Lo que pasó mientras el héroe estaba fuera: llega en la foto de su ámbito. */
+  alEventoDeAusencia(f: (e: EventoDominio) => void): () => void { return suscribir(this.oyentesAusencia, f); }
   alAviso(f: (a: Aviso) => void): () => void { return suscribir(this.oyentesAviso, f); }
   alEstado(f: (e: EstadoSesion, error?: ErrorSesion) => void): () => void { return suscribir(this.oyentesEstado, f); }
   alBienvenida(f: (b: Bienvenida) => void): () => void { return suscribir(this.oyentesBienvenida, f); }
@@ -306,6 +309,7 @@ export class Sesion {
           throw e;
         }
         if (ambito?.startsWith('VISTA:')) this.soltarEsperasVista(c.case === 'foto' ? Number.POSITIVE_INFINITY : c.case === 'delta' ? c.value.peticionVista : 0);
+        if (c.case === 'foto') for (const ev of c.value.eventos) for (const f of this.oyentesAusencia) f(ev);
         if (c.case === 'delta') for (const ev of c.value.eventos) for (const f of this.oyentesEvento) f(ambito!, ev);
         if (ambito) for (const f of this.oyentesCambio) f(ambito);
         break;

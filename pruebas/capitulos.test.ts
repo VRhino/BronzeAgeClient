@@ -13,6 +13,7 @@ vi.mock('../src/ui/avisos', async (original) => ({ ...(await original<object>())
 
 const { costoDeRefundacion } = await import('../src/apiCliente');
 const { bandidosDeLaGuia, guiaDe, pasoQueToca } = await import('../src/ui/capitulos');
+const { estadoCliente } = await import('../src/ui/estadoCliente');
 const { cablearGuia, htmlLibro } = await import('../src/ui/guia');
 const { elegirCarta } = await import('../src/ui/eligeCasa');
 const { cablearTablonDeCampamento, htmlTablonDeCampamento } = await import('../src/ui/tablonCampamento');
@@ -58,6 +59,7 @@ describe('adónde lleva el botón', () => {
     ] } });
     expect(toca(p)?.boton?.[1]).toMatchObject({ tipo: 'bandidos', id: 'suyo' });
     expect(bandidosDeLaGuia(p)).toBe('suyo');
+    expect(toca(proy({ capitulo: 3, rama: 'fundar', p: { ...F1, ejercitos: p.ejercitos, campamentosBandidos: p.campamentosBandidos } }))?.boton?.[1]).toMatchObject({ tipo: 'bandidos', id: 'suyo' });
   });
   test('con botín: lejos, vuelve; a la puerta, entra; dentro, abre el Fondo', () => {
     const con = (x: number) => proy({ capitulo: 3, rama: 'fundar', p: { ...F1, ejercitos: [columna(x, { suministro: { madera: 15 } })] } });
@@ -84,6 +86,18 @@ describe('adónde lleva el botón', () => {
     expect(en({})?.boton).toEqual(['Ver las sillas', { tipo: 'ventana', ventana: 'gobierno', parte: 'cargos' }]);
     expect(en({}, RECLUTA)?.boton).toBeUndefined();
     expect(en({ maestroObrasId: 'h' })?.boton?.[1]).toEqual({ tipo: 'ventana', ventana: 'territorio' });
+  });
+  test('marcada la aldea, llevarle a la obra lo que le falta; con todo entregado, esperar; una mina no cuenta como la cantera', () => {
+    estadoCliente.mapaCache = { mapa: { nodos: [{ id: 'n-cobre', tipo: 'cobre' }, { id: 'n-piedra', tipo: 'piedra' }] } } as never;
+    const obra = (extra: object) => ({ id: 'obra-1', propia: true, tipo: 'aldea', posicion: { x: 40, y: 100 }, requerido: { madera: 200 }, entregado: { madera: 50 }, ...extra });
+    const en = (o: object, avances: object = {}, p: object = {}) => toca(proy({ capitulo: 4, rama: 'fundar', avances: { ciudad_fundada: 1, ...avances }, p: { ...F1, obrasDeMapa: [obra(o)], asentamientos: [{ id: 'as-1', faccionId: 'f-1', posicion: { x: 0, y: 0 }, cargos: { gobernadorId: 'h' } }], ...p } }));
+    expect(en({})).toMatchObject({ bienes: [{ recurso: 'madera', hay: 50, de: 200 }], boton: ['Salir con ello', { tipo: 'salir' }] });
+    expect(en({}, {}, { asentamientos: [], ejercitos: [columna(140)] })?.boton).toEqual(['Ir a la obra', { tipo: 'obra', id: 'obra-1', posicion: { x: 40, y: 100 } }]);
+    expect(en({ terminaEn: 1 })).toMatchObject({ texto: 'Levanta una aldea', nota: 'La obra ya tiene todo: espera a que acabe.' });
+    expect(en({ terminaEn: 1 })?.boton).toBeUndefined();
+    expect(en({ propia: false })?.boton?.[0]).toBe('Abrir Territorio');
+    expect(en({ tipo: 'pueblo', nodoId: 'n-piedra' }, { aldea_en_pie: 1 })?.boton?.[0]).toBe('Salir con ello');
+    expect(en({ tipo: 'pueblo', nodoId: 'n-cobre' }, { aldea_en_pie: 1 })?.boton?.[0]).toBe('Abrir Territorio');
   });
   test('quien se quedó sin Facción a medio camino vuelve a buscar casa', () => {
     expect(toca(proy({ capitulo: 4, rama: 'unirse' }))?.boton?.[1]).toEqual({ tipo: 'ventana', ventana: 'tablon' });
@@ -132,6 +146,11 @@ describe('el tablón del campamento', () => {
     await t.toca('data-ec-encargo', 'T2');
     expect(t.c.verEnMapa).toHaveBeenCalledWith({ x: 140, y: 100 });
   });
+  test('la ciudad que visitar vale aunque su Facción pida permiso para entrar', async () => {
+    const t = tablon({ campamento: { faccionesQueBuscan: [{ ...HATTI, ciudad: undefined }, { ...HATTI, puerta: 'con_permiso', ciudad: { x: 7, y: 8 } }] } });
+    await t.toca('data-ec-encargo', 'T2');
+    expect(t.c.verEnMapa).toHaveBeenCalledWith({ x: 7, y: 8 });
+  });
   test('en la espera tras dejar una Facción no se puede entrar', () => {
     expect(tablon({ heroe: { faccionLibreEn: 3_600_000 } }).ve()).toMatch(/data-fa-pide="f-2" disabled/);
   });
@@ -146,8 +165,10 @@ describe('el tablón del campamento', () => {
     expect(t.ve()).not.toContain('data-ec-carta');
   });
   test('la que perdió su ciudad tiene dos salidas: llenar otra caravana o irse a otra Facción', async () => {
-    const t = tablon({ p: { ...F1, misiones: { heroe: [], plaza: [], faccion: [mision('F1', 'reclamada')] } } });
+    const t = tablon({ campamento: { faccionesQueBuscan: [HATTI, { ...HATTI, id: 'f-1', nombre: 'Troya' }] }, p: { ...F1, misiones: { heroe: [], plaza: [], faccion: [mision('F1', 'reclamada')] } } });
     expect(texto(t.ve())).toMatch(/Troya se ha quedado sin ciudad.*Dejas Troya y esperas \d+ h.*Seguís siendo Troya/);
+    expect(t.ve()).toContain('data-fa-pide="f-2"');
+    expect(t.ve()).not.toContain('data-fa-pide="f-1"');
     await t.toca('data-ec-carta', 'fundar');
     await t.toca('data-ec-carta', 'unirse');
     expect((t.c.hacer as ReturnType<typeof vi.fn>).mock.calls.map(([a]) => a)).toEqual([{ tipo: 'ventana', ventana: 'fondo' }, { tipo: 'faccion', lado: 'entrar' }]);

@@ -12,7 +12,7 @@ vi.mock('../src/ui/dialogo', async (de) => ({ ...(await de<object>()), confirmar
 const { bloqueDeDatos } = await import('../src/apiCliente');
 const { catalogoDeDecisiones, efectosDe, factorDeDecisiones } = await import('../src/ui/decisiones');
 const { cablearDecisiones, cintaDeDecision, htmlDecisiones } = await import('../src/ui/panelDecisiones');
-const { arrasados, costeDeRehacer, minutosDeRehacer, nivelPerdido } = await import('../src/ui/arrasada');
+const { arrasados, costeDeRehacer, minutosDeRehacer, nivelPerdido, quEspera } = await import('../src/ui/arrasada');
 const { cablearRehacer, cintaDeArrasada, htmlRehacer } = await import('../src/ui/panelRehacer');
 const { historialDeAvisos, procesar, reiniciarAvisos } = await import('../src/ui/avisos');
 const { estadoCliente } = await import('../src/ui/estadoCliente');
@@ -88,6 +88,13 @@ describe('ciudad arrasada', () => {
     expect(cintaDeArrasada({ ...c, cargo: null })).not.toContain('data-cinta-ir');
   });
 
+  test('una obra o una mejora en cola que pide un nivel perdido dice que lo espera', () => {
+    const { asentamiento: a } = contextoDe({ nivel: 1 }), taller = { id: 'g', nivelInterno: 1, posicion: { x: 0, y: 0 } };
+    expect(quEspera(a, { ...taller, tipo: 'vivienda', estado: 'en_cola' } as never)).toBe('Espera su turno en la cola.');
+    expect(quEspera(a, { ...taller, tipo: 'granFundicion', estado: 'en_cola' } as never)).toMatch(/^Espera a que la ciudad vuelva a nivel (III|IV|V)\.$/);
+    expect(quEspera(a, { ...taller, tipo: 'mercado', estado: 'activo', mejoraEnCola: 3 } as never)).toMatch(/^Espera a que la ciudad vuelva a nivel I+/);
+  });
+
   test('cuesta y tarda la mitad que levantarlo con sus mejoras', () => {
     const def = datos.documentos.Economia_Construccion.EDIFICIO_CATALOGO.mercado, c = contextoDe(arrasada), uno = c.asentamiento.edificios.find((e) => e.id === 'm1')!;
     expect(costeDeRehacer(uno)).toEqual(Object.fromEntries(Object.entries(def.costo).map(([r, n]) => [r, Math.ceil(n / 2)])));
@@ -113,9 +120,9 @@ test('avisa a la Facción de la decisión tomada y de a quién pasa una silla; a
   estadoCliente.proyeccionUltima = contextoDe({}, { nombresDeCompaneros: { 'h-2': 'Néstor', 'h-3': 'Áyax' } }).proyeccion;
   hecho('decision.elegida', 1, { decision: catalogoDeDecisiones().findIndex((d) => d.id === 'leva'), nivel: 3 });
   hecho('decision.elegida', 2, { decision: 0, nivel: 1 }, 'as-lejos');
-  hecho('cargo.relevo', 3, { cargo: 'gobernador', faccionId: 'f', asentamientoId: 'as-1', relevadoId: 'h-2', heroeId: 'h' });
+  hecho('cargo.relevo', 3, { cargo: 'gobernador', faccionId: 'f', relevadoId: 'h-2', heroeId: 'h' });
   hecho('cargo.relevo', 4, { cargo: 'rey', faccionId: 'f', relevadoId: 'h-2', heroeId: 'h-3' });
-  hecho('cargo.relevo', 5, { cargo: 'tesorero', faccionId: 'f', asentamientoId: 'as-1', relevadoId: 'h' });
+  hecho('cargo.relevo', 5, { cargo: 'tesorero', faccionId: 'f', relevadoId: 'h' });
   hecho('cargo.relevo', 6, { cargo: 'rey', faccionId: 'f-2', relevadoId: 'h-9' });
   const avisos = [...historialDeAvisos()].sort((x, y) => x.version - y.version);
   expect(avisos.map((a) => a.texto.replaceAll('\u00a0', ' '))).toEqual([
