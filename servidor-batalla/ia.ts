@@ -77,6 +77,7 @@ function pensarBando(batalla: Batalla, lado: Lado): void {
   const cuerpos = mios.filter((b) => !esDeTiro(b.tropa) && !deCampamento(batalla, b) && !b.vigia);
   const tareas = repartir(batalla, lado, cuerpos);
   if (batalla.puertas) mandarPuertas(batalla, lado);
+  const seguidos: Bloque[] = [];
   for (const b of mios) {
     if (b.vigia) {
       vigilar(batalla, b, enemigos);
@@ -101,7 +102,7 @@ function pensarBando(batalla: Batalla, lado: Lado): void {
       if (lado === 'atacante' && batalla.pisos && cubrir(batalla, b, enemigos)) continue;
       // en el asalto, ni tras la que lleva una escala o empuja una torre ni tras la que guarda su base
       const delante = lado === 'atacante' && batalla.pisos ? aliados.filter((a) => !tareas.get(a)?.asalto && !tareas.get(a)?.puesto) : aliados;
-      tirador(batalla, b, delante, enemigos, trabadosConAliados);
+      tirador(batalla, b, delante, enemigos, trabadosConAliados, seguidos);
       // las de jabalinas lanzan en cuanto tienen a quién (y no les queda ninguna en el aire)
       if (blancoDeJabalinas(batalla, b)) b.andanada = true;
     } else {
@@ -409,19 +410,25 @@ function enElPretil(batalla: Batalla, b: Bloque, mios: Bloque[], enemigos: Bloqu
   return true;
 }
 
+/** Lo que dejan libre los tiradores a cada lado de una puerta abierta (m). */
+const BOCA_LIBRE = 8;
+
 /** Tiradores: no cargan. Disparan al enemigo más cercano a su alcance; mejor uno que no esté trabado con los suyos. Si no tienen a quién, se
- * quedan detrás del cuerpo a cuerpo más cercano, mirando hacia el enemigo. */
-function tirador(batalla: Batalla, b: Bloque, aliados: Bloque[], enemigos: Bloque[], trabadosConAliados: Set<Bloque>): void {
+ * quedan detrás del cuerpo a cuerpo más cercano, mirando hacia el enemigo. Donde hay puertas, para no taparlas, cada uno detrás de uno
+ * distinto mientras haya (`seguidos`, los ya elegidos), y en la boca de una abierta no se paran a tirar. */
+function tirador(batalla: Batalla, b: Bloque, aliados: Bloque[], enemigos: Bloque[], trabadosConAliados: Set<Bloque>, seguidos: Bloque[]): void {
   [b.guardia, b.escaramuza] = [false, true];
   const municion = b.tropa.combate.municion!, alcance = b.tropa.combate.alcance;
   const dist = (e: Bloque) => distancia(b, e);
   const blancos = (b.tiros ?? municion) > 0 ? enemigos.filter((e) => dist(e) <= alcance) : [];
   // Víctor puede cambiarlo: si todos los que alcanza están trabados con los suyos, dispara al más cercano igualmente
   const blanco = mejorPor(blancos.filter((e) => !trabadosConAliados.has(e)), dist) ?? mejorPor(blancos, dist);
-  if (blanco) return poner(b, { atacar: blanco.id });
-  const cuerpo = mejorPor(aliados.filter((a) => !esDeTiro(a.tropa) && !a.sinFuerza && pisoDe(a) === 1), (a) => mide(a, b));
+  const estorba = batalla.puertas?.some((p) => (p.abierta || p.rota) && mide(b, p.torreon) <= p.torreon.fondo / 2 + BOCA_LIBRE);
+  if (blanco && !estorba) return poner(b, { atacar: blanco.id });
+  const cuerpos = aliados.filter((a) => !esDeTiro(a.tropa) && !a.sinFuerza && pisoDe(a) === 1), sueltos = batalla.puertas ? cuerpos.filter((a) => !seguidos.includes(a)) : [], cuerpo = mejorPor(sueltos.length ? sueltos : cuerpos, (a) => mide(a, b));
   // sin cuerpo a cuerpo al que seguir, va hacia el enemigo más cercano y se para a su alcance
   if (!cuerpo) return poner(b, { atacar: mejorPor(enemigos, dist)!.id });
+  seguidos.push(cuerpo);
   const e = mejorPor(enemigos, (x) => mide(x, cuerpo))!, n = mide(e, cuerpo) || 1, u = { x: (e.x - cuerpo.x) / n, y: (e.y - cuerpo.y) / n };
   const atras = (fondo(cuerpo) + fondo(b)) / 2 + IA.detras, detras = { x: cuerpo.x - u.x * atras, y: cuerpo.y - u.y * atras }, sitio = !batalla.pisos || pisable(batalla, detras) ? detras : copia(cuerpo);
   poner(b, mide(b, sitio) > IA.tolerancia ? { mover: sitio, rumbo: Math.atan2(u.y, u.x) } : { quieto: true });

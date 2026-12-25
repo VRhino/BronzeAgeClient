@@ -3,6 +3,13 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.176] — 2026-12-25 · Los arqueros ya no tapan la puerta
+
+Novedades:
+- Cuando cae una puerta, los arqueros que lleva la máquina ya no se quedan parados en ella: entran detrás de los suyos y dejan el paso libre.
+
+`tirador` (`servidor-batalla/ia.ts`): donde hay puertas, cada escuadra de tiro sigue a un cuerpo a cuerpo distinto y no se para a tirar en la boca de una puerta abierta ni a menos de 8 m (`BOCA_LIBRE`). Simulado, 15 contra 15: de 12 escuadras de tiro paradas en la boca, a 4 como mucho; a los 9 min de caer la puerta han entrado 31 escuadras en vez de 25.
+
 ## [0.271.174] — 2026-12-25 · Las tropas se estorban y la puerta es un sitio donde pelear
 
 Novedades:
