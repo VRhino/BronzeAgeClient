@@ -397,8 +397,10 @@ fuerte) y lo usan igual el servidor y el cliente. Las medidas, en `PLAZA`, por a
 - **Escalas, torres y arietes.** En un asedio, los que el atacante armó en su cerco (`ContextoAsedio.armas` del ticket, contrato 0.89.0;
   `Plaza.armas`), también ninguno. En una retoma, que no tiene cerco, los de su nivel: piedra, 4 juegos y 1 torre; adarve, 5 y 2; y un ariete.
   Contra una empalizada, solo arietes. La torre sin sitio y el ariete sin puerta van como un juego de escalas más. Los sitios de las torres los
-  elige el juego: los tramos rectos más largos sin torre ni puerta, con el carril de delante libre; de ellos, los más cercanos a la base del
-  atacante. Sin torres, los carriles no se pintan.
+  elige el juego: de los tramos rectos adonde llega el atacante (`Frente.fuera`), los más largos sin torre ni puerta, con el carril de delante
+  libre; de ellos, los más cercanos a su base. Sin torres, los carriles no se pintan.
+- **Minimapa** (`minimapa.ts`; también en el fuerte, la ciudadela, los pueblos y las aldeas). El suelo con su relieve y, encima, los campos, las
+  calles, los puentes, las cercas, las casas, la muralla (en claro) y sus puertas (en oscuro), sacados del trazado y de la obra de la batalla.
 - **Brechas.** Cada una, 4 celdas sin muro (55 m) con escombros, que se cruzan a pie y cortan el paso de arriba. Con `puertaAbierta`, la principal
   empieza abierta.
 - **Banderas.** La base del defensor, junto al palacio si está dentro de la muralla que se defiende (si no, junto al centro

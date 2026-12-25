@@ -116,7 +116,6 @@ export class Vista3D {
     const sol = new THREE.DirectionalLight(0xfff0d8, 1.9);
     sol.position.set(-400, 600, 300);
     this.escena.add(sol, this.grupo, this.marcasRegla);
-    this.escena.add(etiqueta('N', 0xffffff, 60, new THREE.Vector3(0, 60, -560)));
     new ResizeObserver(() => this.ajustar()).observe(caja);
     this.ajustar();
     // la regla: un clic (sin arrastrar) sobre el terreno
@@ -359,6 +358,8 @@ export class Vista3D {
     this.decoracion.visible = this.conDecoracion;
     this.grupo.add(this.decoracion);
 
+    // el norte, a 60 m por fuera del área jugable
+    this.grupo.add(etiqueta('N', 0xffffff, 60, new THREE.Vector3(0, 60, -J / 2 - 60)));
     // el borde del área jugable
     const borde: THREE.Vector3[] = [];
     const esquinas = [[-J / 2, -J / 2], [J / 2, -J / 2], [J / 2, J / 2], [-J / 2, J / 2], [-J / 2, -J / 2]] as const;

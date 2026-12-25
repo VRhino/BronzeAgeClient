@@ -356,7 +356,9 @@ function hacerPlano(m: Extract<BattleTicket['mapa'], { case: 'mapaAsentamiento' 
   // las banderas buscan sitio con las de siempre (si no, la base se movería y las placas del campo, con ella)
   const deSiempre = repartirSubidas(candidatas, puertas), subidas = frente?.subidas ? frente.subidas.map((i) => subidasPosibles[i]!) : deSiempre;
 
-  // los sitios de las torres de asedio: en medio de los tramos rectos más largos sin torre ni puerta, con sitio delante
+  const llegan = frente?.fuera && new Set(frente.fuera);
+  const alcanza = (q: P): boolean => !llegan || llegan.has(celdas.reduce((m, c, i) => (lejos(c, q) < lejos(celdas[m]!, q) ? i : m), 0));
+  // los sitios de las torres de asedio: en medio de los tramos rectos más largos adonde llega el atacante, sin torre ni puerta, con sitio delante
   const asedio: SitioDeTorre[] = [];
   if (pisable) {
     const llave = (c: number, f: number) => `${c},${f}`, sirve = new Map<string, number>();
@@ -372,7 +374,7 @@ function hacerPlano(m: Extract<BattleTicket['mapa'], { case: 'mapaAsentamiento' 
     for (const run of tramos) {
       const a = celdas[run[0]!]!, b = celdas[run.at(-1)!]!, m0 = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, n = celdas[run[run.length >> 1]!]!.n;
       const carril: Caja = { ...sum(m0, n, W / 2 + 25), ancho: 8 + 6, fondo: 50, giro: Math.atan2(-n.x, n.y) };
-      if (asedio.some((s) => lejos(s, m0) < 60) || puertas.some((p) => lejos(p.centro, m0) < 45) || torres.some((t) => lejos(t, m0) < 20) || casas.some((c) => pisaElCarril(c, carril))) continue;
+      if (!alcanza(m0) || asedio.some((s) => lejos(s, m0) < 60) || puertas.some((p) => lejos(p.centro, m0) < 45) || torres.some((t) => lejos(t, m0) < 20) || casas.some((c) => pisaElCarril(c, carril))) continue;
       asedio.push({ ...m0, nx: n.x, ny: n.y, cara: W / 2 });
       if (asedio.length === 12) break;
     }
@@ -420,9 +422,7 @@ function hacerPlano(m: Extract<BattleTicket['mapa'], { case: 'mapaAsentamiento' 
   const a = abierto(lejosDelAtacante ? { x: boca.x + (base.x - boca.x) * 0.75, y: boca.y + (base.y - boca.y) * 0.75 } : haciaA, 90, true, [base], 50, lejosDelAtacante);
   const b = abierto(haciaB, 90, true, [base, a], 50, lejosDelAtacante);
   const tesoro = edificios.find((e) => e.tipo === 'tesoro');
-  const llegan = frente?.fuera && new Set(frente.fuera);
-  const alcanza = (q: P): boolean => !llegan || llegan.has(celdas.reduce((m, c, i) => (lejos(c, q) < lejos(celdas[m]!, q) ? i : m), 0));
-  const deTorre = asedio.filter(alcanza).sort((x, y) => lejos(x, atacante) - lejos(y, atacante));
+  const deTorre = asedio.sort((x, y) => lejos(x, atacante) - lejos(y, atacante));
   const banderas = { base, a, b, atacante, ...(tesoro && { tesoro: abierto({ x: tesoro.u * k, y: tesoro.v * k }, 40, true, [base, a, b], 25) }) };
   const suministros = { base: abierto(base, 40, true, [base], 15), a: abierto(a, 40, true, [a, base], 15), b: abierto(b, 40, true, [b, base, a], 15), atacante: abierto(atacante, 40, fase === 'interior', [atacante], 15) };
   const puntos: P[] = [...Object.values(banderas), ...Object.values(suministros)];
