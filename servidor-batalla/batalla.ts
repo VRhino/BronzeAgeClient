@@ -146,8 +146,8 @@ const TROPA_BANDIDOS = 'milicia_lanceros';
 /** Las tropas de los bandidos que saquean una caravana, por nivel; cada una, una escuadra completa (Víctor, 2026-12-25). */
 const PLANTILLA_BANDIDOS: Record<number, string[]> = {
   1: [TROPA_BANDIDOS], 2: [TROPA_BANDIDOS, TROPA_BANDIDOS], 3: [TROPA_BANDIDOS, TROPA_BANDIDOS, TROPA_BANDIDOS],
-  4: ['lanceros_mimbre', 'lanceros_mimbre', 'honderos'],
-  5: ['espadachines_bronce', 'espadachines_bronce', 'lanceros_mimbre', 'honderos'],
+  4: ['lanceros_mimbre', 'lanceros_mimbre', 'espadachines_bronce', 'espadachines_bronce', 'honderos'],
+  5: ['lanceros_mimbre', 'lanceros_mimbre', 'espadachines_bronce', 'espadachines_bronce', 'espadachines_bronce', 'honderos'],
 };
 /** La bandera (u hoguera) `n` de la escena. */
 const banderaDe = (E: CampamentoDeBandidos['escena'], n: number) => (E.hogueras ? `hoguera-${n + 1}` : `defensor-${E.banderas![n]![0]}`);

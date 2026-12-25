@@ -138,9 +138,9 @@ describe('los bandidos de un saqueo de caravana', () => {
       (t.contextoEstrategico!.tipo.value as { nivel: number }).nivel = nivel;
       return crearBatalla(t, datos, SPAWNS, 600).bloques.filter((x) => x.nombre === 'Bandidos').map((x) => [x.tropa.id, x.soldados]);
     };
-    const milicia = ['milicia_lanceros', 25];
+    const milicia = ['milicia_lanceros', 25], mimbre = ['lanceros_mimbre', 25], bronce = ['espadachines_bronce', 18], honderos = ['honderos', 20];
     expect([1, 2, 3].map(plantilla)).toEqual([[milicia], [milicia, milicia], [milicia, milicia, milicia]]);
-    expect(plantilla(4)).toEqual([['lanceros_mimbre', 25], ['lanceros_mimbre', 25], ['honderos', 20]]);
-    expect(plantilla(5)).toEqual([['espadachines_bronce', 18], ['espadachines_bronce', 18], ['lanceros_mimbre', 25], ['honderos', 20]]);
+    expect(plantilla(4)).toEqual([mimbre, mimbre, bronce, bronce, honderos]);
+    expect(plantilla(5)).toEqual([mimbre, mimbre, bronce, bronce, bronce, honderos]);
   });
 });
