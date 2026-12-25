@@ -18,7 +18,7 @@ import { MallasDePiezas, Piezas, type Pieza } from '../ciudad3d/piezas';
 import { Suelo } from '../ciudad3d/suelo';
 import { Calzada, montarGuardacantones } from '../ciudad3d/calzada';
 import { ciudadDeAldea, esDeArbol, LLANO } from './campo/aldea';
-import { arbol, montarAdornos, montarEdificio, montarFuerte } from '../ciudad3d/modelos';
+import { arbol, montarAdornos, montarEdificio, montarFuerte, montarManzanas } from '../ciudad3d/modelos';
 import { ciudadDeFuerte } from '../ciudad3d/avanzada';
 import { enRampa, idDeCeldaDeMuro, ladoDe, montarMurallas, vecinasDeMuro } from '../ciudad3d/murallas';
 import { pintarBandidos } from './vistaBandidos';
@@ -475,6 +475,7 @@ function pintarPlaza(c: Campo, f: NonNullable<Trazado['plaza']>, base: number): 
   poner(llano);
   const p = new Piezas();
   for (const e of ciudad.edificios) montarEdificio(p, e);
+  montarManzanas(p, ciudad);
   // los escombros de cada brecha: piedras sueltas por sus celdas, de la fábrica del muro
   f.celdas.forEach((q, i) => {
     if (!q.brecha) return;

@@ -107,7 +107,8 @@ import { avanzadaActual, faccionAmiga, nombreConArticulo } from './ui/avanzadas'
 import { htmlAtaque, htmlBarraDeFuera, htmlBlasonDeFuera, lugarActual, plazaDe, ventanaDePieza, ventanasDeFuera } from './ui/lugarDeFuera';
 import { plegar } from './ui/fichaTerritorio';
 import { tieneCargo, tieneCargoEnPlaza } from './ui/cargosPlaza';
-import { ciudadEnVista, type CiudadEnVista } from './ciudad3d/estado';
+import type { CiudadEnVista } from './ciudad3d/estado';
+import { plazaEnVista } from './ciudad3d/manzanas';
 import { encuadreDeSvg, Minimapa } from './ciudad3d/minimapa';
 import { VistaCiudad3D, type MurallaElegida } from './ciudad3d/vista';
 import { colorDelSueloEn } from './mundo/pintarArtefacto';
@@ -2394,7 +2395,7 @@ async function dibujarPantallaSegunModo(proyeccion: ProyeccionJugador): Promise<
       if (suelo) c3.vista.fijarSuelo((suelo[0] << 16) | (suelo[1] << 8) | suelo[2]);
       if (mapa) c3.vista.fijarMundo(asentamiento.posicion, mapa.config.ancho, mapa.config.alto);
       if (mapa) void mundoDeBatalla(mapa).then((w) => { if (w && ciudad3d === c3) c3.vista.fijarTerreno(w); });
-      c3.vista.fijar(ciudadEnVista(asentamiento, trazado, { instante: proyeccion.instante, minutosDeObra: (e) => minutosDeObra(asentamiento, e), epoca: asentamiento.estiloEpoca, sigilo: faccionDuena(proyeccion, asentamiento)?.sigilo }));
+      c3.vista.fijar(plazaEnVista(asentamiento, trazado, { instante: proyeccion.instante, minutosDeObra: (e) => minutosDeObra(asentamiento, e), epoca: asentamiento.estiloEpoca, sigilo: faccionDuena(proyeccion, asentamiento)?.sigilo }));
       c3.vista.seleccionar(edificioSeleccionado());
       c3.minimapa.fijarTrazado(trazado);
     }

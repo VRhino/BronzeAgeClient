@@ -69,6 +69,8 @@ export const COLOR = {
     // la cantera: el polvo de piedra de su explanada
     cantera: { escombrera: 0xc4bca8, mineral: 0xddd6c4 },
   } as Record<string, { escombrera: number; mineral: number }>,
+  /** Las manzanas cercadas (el corral del fuerte) y los espacios grandes de una plaza (`manzanas.ts`). */
+  manzana: 0x8a7a4c, espacio: { carga: 0x9a8058, huerto: 0x7d8f4c, era: 0xb09a5c },
   roca: 0x9b9384, rocaClara: 0xc9c1ad,
   estaca: 0xd8c08a, cuerda: 0xe8d8a8, ruina: 0x6f655a, quemado: 0x3f3730,
   seleccion: 0xffd24a,

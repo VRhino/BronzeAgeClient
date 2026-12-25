@@ -22,6 +22,16 @@ Novedades:
 
 `tirador` (`servidor-batalla/ia.ts`): donde hay puertas, cada escuadra de tiro sigue a un cuerpo a cuerpo distinto y no se para a tirar en la boca de una puerta abierta ni a menos de 8 m (`BOCA_LIBRE`). Simulado, 15 contra 15: de 12 escuadras de tiro paradas en la boca, a 4 como mucho; a los 9 min de caer la puerta han entrado 31 escuadras en vez de 25.
 
+## [0.271.175] — 2026-12-25 · Las ciudades, con sus cercas y sus huertos
+
+Novedades:
+- En la ciudad se ve por dónde se anda: cada manzana de casas lleva su cerca, de zarzo al principio y de tapia desde el nivel 3, y los patios de dentro quedan cerrados.
+- Los huecos grandes son ahora huertos, eras y patios de carga, con sus entradas y con olivos, almiares, carros o leña para cubrirse.
+- En la batalla, las cercas paran a las tropas y las jabalinas, pero no las flechas.
+- En los dos espacios más grandes de la ciudad hay un suministro que al empezar no es de nadie: es de quien lo tome.
+
+Cliente: las reglas, en `ciudad3d/manzanas.ts` (`manzanasDe`) y en `docs/Cercas_De_Ciudad.md`; salen del trazado que ya manda el motor, y son las mismas en la visita, en la batalla y en su servidor. El agua, también en la batalla, es la del trazado: el motor la manda en el ticket desde el contrato 0.93.0. Las nueve ciudades de prueba, rehechas con las dos celdas de orilla libre del motor (`trazado` 0.8.0). Pruebas: `manzanas.test.ts` y `batallaCercas.test.ts`.
+
 ## [0.271.174] — 2026-12-25 · Las tropas se estorban y la puerta es un sitio donde pelear
 
 Novedades:
