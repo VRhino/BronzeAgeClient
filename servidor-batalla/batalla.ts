@@ -9,11 +9,13 @@ import {
 import type { Spawns } from '../src/batalla/campo/generador';
 import { formacionesDe, formaDe } from '../src/batalla/formasDeTropa';
 import { combateDe } from '../src/batalla/tirosDeTropa';
+import { esFuerte, etapaDePlano, sitiosDeFuerte } from '../src/batalla/campo/fuerte';
+import { plazaEnCampo, sitiosDePlaza } from '../src/batalla/campo/plaza';
 import { trazadoDelTicket } from '../src/batalla/campo/pueblo';
 import type { CampamentoDeBandidos } from '../src/batalla/campo/bandidos';
 import { BANDERAS_POR_TIPO, type Sitio } from './banderas';
 import type { Lado, Razon, Rect } from './protocolo';
-import { azarDe, bloqueada, CARROS, CATEGORIA, FORMACIONES_CABALLERIA, FORMACIONES_FALANGE, MURO_DE_ESCUDOS, VELOCIDAD_CARRO, columnasPara, fondo, frente, pisable, REGLAS, SIN_TECNOLOGIA, type Bandera, hombresDe, type Batalla, type Bloque, type Carro, type Mando, type Suministro, type Tropa } from './reglas';
+import { alPisable, azarDe, bloqueada, CARROS, CATEGORIA, FORMACIONES_CABALLERIA, FORMACIONES_FALANGE, MURO_DE_ESCUDOS, VELOCIDAD_CARRO, columnasPara, fondo, frente, pisable, REGLAS, SIN_TECNOLOGIA, type Bandera, hombresDe, type Batalla, type Bloque, type Carro, type Mando, type Suministro, type Tropa } from './reglas';
 
 /** Quién resolvió la batalla, en `BattleResult.version_servidor`. */
 export const VERSION_SERVIDOR = 'bronzeage-client-batallas 0';
@@ -299,6 +301,15 @@ export function crearBatalla(t: BattleTicket, datos: DatosDeBatalla, spawns: Spa
       antes = hondo;
     }
   }
+  // en una avanzada, cada escuadra donde cabe en su sitio del plano (en el fuerte y la ciudadela, el defensor dentro)
+  const etapa = etapaDePlano(t), plaza = pueblo?.plaza;
+  if (etapa) for (const lado of ['atacante', 'defensor'] as const) {
+    sitiosDeFuerte(spawns, lado, porLado[lado].map((b) => ({ frente: frente(b), fondo: fondo(b) })), [], etapa).forEach((s, i) => s && Object.assign(porLado[lado][i]!, s));
+  }
+  // en una plaza, el defensor dentro, lo más cerca de su base, y el atacante junto a su placa (`plaza.ts`)
+  if (plaza) for (const lado of ['atacante', 'defensor'] as const) {
+    sitiosDePlaza(plaza, lado, porLado[lado].map((b) => ({ frente: frente(b), fondo: fondo(b) }))).forEach((s, i) => s && Object.assign(porLado[lado][i]!, s));
+  }
   const deCampamento = merodeadores ? gruposDeBandidos(merodeadores, datos, azar) : [], E = merodeadores?.escena;
   porLado.defensor.push(...deCampamento.splice(0, E?.grupos.length ?? 0));
   const norma = (q: { x: number; y: number }) => Math.hypot(q.x, q.y) || 1;
@@ -312,7 +323,8 @@ export function crearBatalla(t: BattleTicket, datos: DatosDeBatalla, spawns: Spa
   const suministros = merodeadores
     ? merodeadores.escena.suministros.map((q, i) => ({ ...suministro(`carro-${i + 1}`, 'atacante', merodeadores.en(q)), dueno: null }))
     : pueblo
-    ? [suministro('atacante-A', 'atacante', pueblo.suministros.atacante), suministro('defensor-A', 'defensor', pueblo.suministros.defensor),
+    ? plaza ? [suministro('atacante-A', 'atacante', plaza.suministros.atacante), suministro('defensor-A', 'defensor', plaza.suministros.a), suministro('defensor-B', 'defensor', plaza.suministros.b), suministro('defensor-C', 'defensor', plaza.suministros.base)]
+    : [suministro('atacante-A', 'atacante', pueblo.suministros.atacante), suministro('defensor-A', 'defensor', pueblo.suministros.defensor),
       // los de los complejos de los lados de la aldea, de nadie al empezar: se toman como los demás
       ...(pueblo.afueras ?? []).map((p, i) => ({ ...suministro(`afueras-${i + 1}`, i ? 'defensor' : 'atacante', p), dueno: null }))]
     : plan
@@ -320,9 +332,30 @@ export function crearBatalla(t: BattleTicket, datos: DatosDeBatalla, spawns: Spa
       : [suministro('atacante', 'atacante', spawns.atacante), suministro('defensor', 'defensor', spawns.defensor)];
   // en un pueblo (Víctor, 2026-12-14): la del centro, de nadie, y la base de cada bando delante de su campamento; en la ocupación y contra los
   // rebeldes, solo la del defensor: el atacante gana con las dos
-  const delPueblo = (): Bandera[] => [
+  // en el fuerte (Víctor, 2026-12-23): la X, del defensor, y su base arriba, que no se toma mientras tenga la X (`bloqueada`); la del
+  // atacante, en su campamento. En la ciudadela, además, las A y B de la ciudad: la X (la C) no se toma hasta que caiga A o B, ni la base
+  // hasta que caiga la C (`tras`). La atalaya, como la aldea de un saqueo: la X de nadie y las dos bases
+  const delFuerte = (id: string, de: Lado, p: { x: number; y: number }, base = false, tras?: string[]): Bandera => ({ ...suministro(id, de, p), base, bloqueada: false, tras });
+  // en una plaza (fase 6): la base del defensor, junto a su centro urbano, no se toma hasta que caigan la A y la B, cada una en una plaza o un
+  // cruce entre una de las dos puertas principales y la base; y la del Tesoro, si lo hay, que no decide la batalla (Batalla_Unity_Ciclo.md)
+  const delPueblo = (): Bandera[] => plaza ? [
+    delFuerte('atacante-A', 'atacante', plaza.banderas.atacante, true),
+    delFuerte('defensor-A', 'defensor', plaza.banderas.a),
+    delFuerte('defensor-B', 'defensor', plaza.banderas.b),
+    { ...delFuerte('defensor-C', 'defensor', plaza.banderas.base, true, ['defensor-A', 'defensor-B']), trasTodas: true },
+    ...(plaza.banderas.tesoro ? [delFuerte('tesoro', 'defensor', plaza.banderas.tesoro)] : []),
+  ] : esFuerte(t) ? [
+    delFuerte('atacante-A', 'atacante', pueblo!.banderas.atacante, true),
+    delFuerte('defensor-A', 'defensor', pueblo!.banderas.centro),
+    delFuerte('defensor-B', 'defensor', pueblo!.banderas.defensor, true),
+  ] : etapa === 3 ? [
+    delFuerte('atacante-A', 'atacante', pueblo!.banderas.atacante, true),
+    ...pueblo!.banderas.otras!.map((p, i) => delFuerte(`defensor-${'AB'[i]}`, 'defensor', p)),
+    delFuerte('defensor-C', 'defensor', pueblo!.banderas.centro, false, ['defensor-A', 'defensor-B']),
+    delFuerte('defensor-D', 'defensor', pueblo!.banderas.defensor, true, ['defensor-C']),
+  ] : [
     { ...suministro('centro', 'defensor', pueblo!.banderas.centro), dueno: null, base: false, bloqueada: false, centro: true },
-    ...(t.contextoEstrategico?.tipo.case === 'saqueoPueblo' ? ['atacante', 'defensor'] as const : ['defensor'] as const)
+    ...(t.contextoEstrategico?.tipo.case === 'saqueoPueblo' || etapa === 1 ? ['atacante', 'defensor'] as const : ['defensor'] as const)
       .map((lado) => ({ ...suministro(`${lado}-base`, lado, pueblo!.banderas[lado]), base: true, bloqueada: false })),
   ];
   const bandera = merodeadores?.escena.bandera;
@@ -399,10 +432,7 @@ export function crearBatalla(t: BattleTicket, datos: DatosDeBatalla, spawns: Spa
 /** Los carros, las banderas, los suministros y el círculo de llegada que caen en agua honda o en un acantilado se acercan a la placa de su bando (que
  * siempre se pisa) de 2 en 2 m hasta dar con suelo que se pise; los grupos de un campamento de bandidos, al centro de su plano. */
 export function alSeco(batalla: Batalla, spawns: Spawns): void {
-  const acercar = (p: { x: number; y: number }, placa: { x: number; y: number }) => {
-    const d = Math.hypot(placa.x - p.x, placa.y - p.y);
-    for (let k = 0; k < d && !pisable(batalla, p); k += 2) [p.x, p.y] = [p.x + ((placa.x - p.x) * 2) / (d - k), p.y + ((placa.y - p.y) * 2) / (d - k)];
-  };
+  const acercar = (p: { x: number; y: number }, placa: { x: number; y: number }) => alPisable(batalla, p, placa);
   for (const c of batalla.carros ?? []) acercar(c, spawns[c.dueno]);
   for (const p of [...(batalla.suministros ?? []), ...(batalla.banderas ?? [])]) acercar(p, spawns[p.de]);
   for (const lado of ['atacante', 'defensor'] as const) if (batalla.llegadas) acercar(batalla.llegadas[lado], spawns[lado]);
@@ -421,8 +451,9 @@ function atrasDeLoQueNoSePisa(batalla: Batalla, b: Bloque): void {
 /** Despliega lo que trae la última incorporación (§3.8): sus bloques entran en línea a 15 m del borde de su bando (en una caravana, en su
  * círculo de llegada, §3.10.1), mirando al centro. Si aún no ha empezado (`placas`, Víctor 2026-12-15), entran junto a los de su bando:
  * en la misma línea delante de su placa, a la derecha del último, y se despliegan como los demás. En los
- * últimos 30 s no se despliega: sus escuadras salen enteras y sin desplegar. Devuelve los bloques nuevos. */
-export function incorporar(batalla: Batalla, t: BattleTicket, incorporaciones: IncorporacionBatalla[], datos: DatosDeBatalla, placas?: Spawns): Bloque[] {
+ * últimos 30 s no se despliega: sus escuadras salen enteras y sin desplegar. En el fuerte, en su sitio del plano (`spawns`, las placas de la
+ * batalla). Devuelve los bloques nuevos. */
+export function incorporar(batalla: Batalla, t: BattleTicket, incorporaciones: IncorporacionBatalla[], datos: DatosDeBatalla, placas?: Spawns, spawns = placas): Bloque[] {
   if (batalla.duracion - batalla.t < UNIRSE_HASTA_S) return [];
   const porLado = bloquesNuevos(t, incorporaciones, datos, azarDe(`${t.battleId}-${incorporaciones.length}`), batalla.bloques);
   for (const lado of ['atacante', 'defensor'] as const) {
@@ -445,6 +476,14 @@ export function incorporar(batalla: Batalla, t: BattleTicket, incorporaciones: I
       [b.x, b.y, b.rumbo] = [h.x * d + l.x * c, h.y * d + l.y * c, Math.atan2(-h.y, -h.x)];
       x += frente(b) + HUECO;
     }
+  }
+  // en una avanzada, en su sitio del plano, sin pisar a los que ya están; empezada la batalla, el atacante sigue entrando por su borde
+  const etapa = etapaDePlano(t);
+  const plaza = spawns && plazaEnCampo(t, spawns);
+  if (etapa || plaza) for (const lado of placas ? (['atacante', 'defensor'] as const) : (['defensor'] as const)) {
+    const ya = batalla.bloques.filter((b) => b.estado !== 'fuera' && b.estado !== 'muerto').map((b) => ({ x: b.x, y: b.y, rumbo: b.rumbo, frente: frente(b), fondo: fondo(b) }));
+    const medidas = porLado[lado].map((b) => ({ frente: frente(b), fondo: fondo(b) }));
+    if (spawns) (plaza ? sitiosDePlaza(plaza, lado, medidas, ya) : sitiosDeFuerte(spawns, lado, medidas, ya, etapa)).forEach((s, i) => s && Object.assign(porLado[lado][i]!, s));
   }
   const nuevos = [...porLado.atacante, ...porLado.defensor];
   for (const b of nuevos) atrasDeLoQueNoSePisa(batalla, b);
@@ -486,6 +525,12 @@ const RAZON = { aniquilacion: RazonVictoria.ANIQUILACION, tiempo_agotado: RazonV
   // el motor solo tiene cinco: los carros de los bandidos tomados, como la bandera; escapados, como el tiempo
   carros_tomados: RazonVictoria.OBJETIVOS_CAPTURADOS, carros_escapados: RazonVictoria.TIEMPO_AGOTADO, caudillo: RazonVictoria.OBJETIVOS_CAPTURADOS, hogueras: RazonVictoria.OBJETIVOS_CAPTURADOS };
 const LADO = { atacante: LadoId.ATACANTE, defensor: LadoId.DEFENSOR };
+
+/** Los objetivos del resultado: los carros y, en una plaza, la bandera del Tesoro como el objetivo `tesoro`, con quien la tiene (Batalla_Unity_Ciclo.md). */
+export function objetivosDe(batalla: Batalla, carros: { id: string; lado: Lado }[]): { id: string; lado: Lado }[] {
+  const tesoro = batalla.banderas?.find((f) => f.id === 'tesoro');
+  return tesoro?.dueno ? [...carros, { id: 'tesoro', lado: tesoro.dueno }] : carros;
+}
 
 /** El `BattleResult` que entiende el motor: todas las escuadras, todos los héroes que siguen dentro y, en una caravana, un objetivo por carro
  * con el bando que se lo queda. Sin `ganador`, empate: nadie sale derrotado. */

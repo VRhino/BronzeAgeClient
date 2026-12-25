@@ -15,7 +15,13 @@ import {
   type BattleResult, type BattleServerAssignment, type BattleTicket, type IncorporacionBatalla,
 } from '../src/contrato/gen/bronzeage/v1/battle_pb';
 import { hiloDeCampos } from './campoAparte';
-import { alSeco, bajasPorEscuadra, crearBatalla, escuadrasDeLaSalida, incorporar, participantesDe, type DatosDeBatalla, PREPARACION_S, resultadoDe, VERSION_SERVIDOR } from './batalla';
+import { etapaDePlano } from '../src/batalla/campo/fuerte';
+import { arrimarTorre, cogerEscala, embestir, empujarTorre, escalarMuro, mandarPuerta, ponerMuro, ponerMuroDePlaza, PUERTA } from './muro';
+import { plazaEnCampo, plazaSobreRelieve } from '../src/batalla/campo/plaza';
+import { alturaDelCampo, type Campo } from '../src/batalla/campo/generador';
+import { ARIETE, TORRE } from './torres';
+import { ESCALA } from './escalas';
+import { alSeco, bajasPorEscuadra, crearBatalla, objetivosDe, escuadrasDeLaSalida, incorporar, participantesDe, type DatosDeBatalla, PREPARACION_S, resultadoDe, VERSION_SERVIDOR } from './batalla';
 import { EXPULSADO, PERDIDA, VERSION, type BloqueVisto, type CampoDeBatalla, type DelCliente, type DelServidor, type Fase, type Fin, type HeroeVisto, type Lado, type Paso, type Razon } from './protocolo';
 import { empacarDesvios } from '../src/batalla/soldados';
 import { sitiosDeMover } from '../src/batalla/trazo';
@@ -87,6 +93,8 @@ function visto(batalla: Batalla, b: Batalla['bloques'][number], lado: Lado, gizm
   const reasigna = (b.reasignas ?? []).filter((r) => batalla.t - r.t < 2).map(({ n, de }) => ({ n, de }));
   if (reasigna.length) v.reasigna = reasigna;
   if (b.escudoRoto) v.escudoRoto = b.escudoRoto;
+  const arriba = batalla.pisos ? (b.hombres ?? []).flatMap((h, i) => ((h.piso ?? 1) & 2 ? [i] : [])) : [];
+  if (arriba.length) v.arriba = arriba;
   if (b.empujeEspera) [v.empujeEspera, v.empujeTotal] = [Math.round(b.empujeEspera * 10) / 10, empujeDe(b.tropa).espera];
   if (b.empujon !== undefined && b.empujon < empujeDe(b.tropa).aturde) v.empujon = Math.round(b.empujon * 100) / 100;
   if (b.disparos?.length) v.disparos = b.disparos.map((d) => ({ ...d, ...cm(d), vuela: Math.round(d.vuela * 1000) / 1000 }));
@@ -136,6 +144,11 @@ export async function arrancarServidor(puerto: number, secreto: string, registro
     banderas: (s.batalla.banderas ?? []).map((x) => ({ ...x, progreso: Math.round(x.progreso), radio: REGLAS.bandera.radio })),
     carros: (s.batalla.carros ?? []).filter((c) => s.fase === 'en_curso' || s.fase === 'acabada' || c.de === lado).map((c) => ({ id: c.id, x: c.x, y: c.y, de: c.de, dueno: c.dueno, progreso: Math.round(c.progreso), tomando: c.tomando, disputado: c.disputado, asegurando: Math.floor(c.asegurando), asegurado: c.asegurado, ...(c.tiene && { tiene: c.tiene }), ...(c.huye && c.asegurado && c.de === 'defensor' && { escapado: true as const }) })),
     rendicion: s.batalla.llegadas && !s.batalla.saqueo ? { atacante: rendicion(s, 'atacante'), defensor: rendicion(s, 'defensor') } : null,
+    ...(s.batalla.escalas && { escalas: s.batalla.escalas.map((e) => ({ id: e.id, x: e.x, y: e.y, rumbo: e.rumbo, estado: e.estado, caidas: e.caidas, ...(e.lleva && { lleva: e.lleva }), ...(e.sitio && { sitio: e.sitio }),
+      ...(e.estado === 'apoyando' && { apoyo: Math.round((e.t / ESCALA.apoyar) * 100) / 100 }), ...(e.estado === 'puesta' && e.t > 0 && { empuje: Math.round((e.t / ESCALA.tirar) * 100) / 100 }) })) }),
+    ...(s.batalla.torres?.length && { torres: s.batalla.torres.map((t) => ({ id: t.id, x: t.x, y: t.y, rumbo: t.rumbo, estado: t.estado, vida: Math.round((t.vida / (t.ariete ? ARIETE.vida : TORRE.vida)) * 100) / 100, ...(t.lleva && { lleva: t.lleva }), ...(t.sitio !== undefined && { sitio: t.sitio }), ...(t.ariete && { ariete: true as const }), ...(t.golpea && { golpea: true as const }) })) }),
+    ...(s.batalla.estacas?.length && { estacas: s.batalla.estacas.filter((e) => e.vida <= 0).map((e) => e.celda) }),
+    ...(s.batalla.puertas && { puertas: s.batalla.puertas.map((p) => ({ id: p.id, nombre: p.nombre, x: p.hoja.x, y: p.hoja.y, abierta: p.abierta, rota: p.rota, dueno: p.dueno, ...(p.toma && { toma: { lado: p.toma.lado, progreso: Math.round((p.toma.t / PUERTA.toma) * 100) / 100 } }) })) }),
   });
 
   /** Los héroes de la batalla, con su estado (las filas del Tab); antes de empezar, solo los del bando `lado`. */
@@ -169,6 +182,12 @@ export async function arrancarServidor(puerto: number, secreto: string, registro
     sala.batalla.noSePisa = campo.noSePisa;
     sala.batalla.solidos = campo.solidos;
     alSeco(sala.batalla, campo.spawns);
+    // el muro de piedra, en el fuerte y la ciudadela; la atalaya tiene empalizada
+    const etapa = etapaDePlano(ticket);
+    // y el de la plaza de un asedio, con su empalizada o su muro (`campo/plaza.ts`)
+    const plaza = plazaEnCampo(ticket, campo.spawns);
+    if (etapa === 2 || etapa === 3) ponerMuro(sala.batalla, campo.spawns, etapa);
+    else if (plaza?.nivel) ponerMuroDePlaza(sala.batalla, campo.relieve ? plazaSobreRelieve(plaza, (x, y) => alturaDelCampo(campo.relieve as Campo, x, y)) : plaza);
     registro(`${id}: abierta (${campo.tipo}, ${sala.batalla.bloques.length} bloques, ${sala.tokens.size} humanos)`);
     return sala;
   }
@@ -189,7 +208,7 @@ export async function arrancarServidor(puerto: number, secreto: string, registro
       if (sala.fin) return;
       // los que se unen entran por el borde de su bando, o junto a los suyos si aún no ha empezado; a quien ya está y recibe bloques (un
       // comandante y su mercenario), su campo otra vez
-      const nuevos = incorporar(sala.batalla, sala.ticket, sala.incorporaciones, sala.datos, sala.fase === 'en_curso' ? undefined : sala.spawns);
+      const nuevos = incorporar(sala.batalla, sala.ticket, sala.incorporaciones, sala.datos, sala.fase === 'en_curso' ? undefined : sala.spawns, sala.spawns);
       registro(`${id}: se unen ${nuevos.length} bloques`);
       for (const h of new Set(nuevos.flatMap((b) => ('humano' in b.mando ? [b.mando.humano] : [])))) enviar(sala.jugadores.get(h), empaquetar({ v: VERSION, campo: campoPara(sala, h) }));
     }
@@ -246,6 +265,10 @@ export async function arrancarServidor(puerto: number, secreto: string, registro
       elegirCarros(sala.batalla, quien.heroe, ladoDe(sala, quien.heroe), a.carros);
       return enviar(ws, { v: VERSION, respuesta: { id: o.id, ok: true } });
     }
+    if ('puerta' in a) {
+      const rechazo = sala.fase === 'en_curso' && typeof a.puerta?.id === 'string' ? mandarPuerta(sala.batalla, ladoDe(sala, quien.heroe), a.puerta.id, a.puerta.abrir === true) : 'no_existe';
+      return enviar(ws, { v: VERSION, respuesta: rechazo ? { id: o.id, rechazo } : { id: o.id, ok: true } });
+    }
     if ('rendirse' in a) {
       if (!sala.batalla.llegadas || sala.batalla.saqueo) return enviar(ws, { v: VERSION, respuesta: { id: o.id, rechazo: 'sin_carros' } });
       if (a.rendirse) sala.votos.add(quien.heroe);
@@ -295,10 +318,16 @@ export async function arrancarServidor(puerto: number, secreto: string, registro
     if ('recargar' in a) return aTodos((b) => recargar(sala.batalla, quien.heroe!, b));
     if ('empujar' in a) return aTodos((b) => empujar(sala.batalla, quien.heroe!, b));
     if ('modo' in a) return aTodos((b) => ponerModo(sala.batalla, quien.heroe!, b, a.modo?.cual, a.modo?.activo));
+    if ('coger' in a) return aTodos((b) => (sala.fase !== 'en_curso' ? 'orden_invalida' : a.coger?.torre !== undefined ? empujarTorre(sala.batalla, quien.heroe!, b, String(a.coger.torre), a.correr === true) : cogerEscala(sala.batalla, quien.heroe!, b, String(a.coger?.escala), a.correr === true)));
+    if ('arrimar' in a) return aTodos((b) => (sala.fase !== 'en_curso' ? 'orden_invalida' : typeof a.arrimar?.puerta === 'string' ? embestir(sala.batalla, quien.heroe!, b, a.arrimar.puerta) : Number.isInteger(a.arrimar?.sitio) ? arrimarTorre(sala.batalla, quien.heroe!, b, a.arrimar.sitio!) : 'orden_invalida'));
+    if ('escalar' in a) {
+      const p = { x: Number(a.escalar?.x), y: Number(a.escalar?.y) };
+      return aTodos((b) => (sala.fase === 'en_curso' && Number.isFinite(p.x) && Number.isFinite(p.y) ? escalarMuro(sala.batalla, quien.heroe!, b, p) : 'orden_invalida'));
+    }
     const correr = 'alto' in a || 'retirada' in a ? false : a.correr === true, encadenar = ('mover' in a || 'atacar' in a) && a.encadenar === true;
     // el trazo (rumbo y frente) se valida entero antes de repartir nada: con un NaN las cuentas salen mal
     if ('mover' in a && !trazoValido(a)) return enviar(ws, { v: VERSION, respuesta: { id: o.id, rechazo: 'orden_invalida' } });
-    const orden: OrdenDeBloque = 'mover' in a ? { mover: a.mover, correr, rumbo: a.rumbo } : 'atacar' in a ? { atacar: a.atacar.bloque, correr, ...(a.cuerpo && { cuerpo: true }) } : 'retirada' in a ? { retirada: true } : { quieto: true };
+    const orden: OrdenDeBloque = 'mover' in a ? { mover: a.mover, correr, rumbo: a.rumbo, ...(a.piso === 2 && { piso: 2 }) } : 'atacar' in a ? { atacar: a.atacar.bloque, correr, ...(a.cuerpo && { cuerpo: true }) } : 'retirada' in a ? { retirada: true } : { quieto: true };
     // varios bloques a un punto, o un trazo: cada uno a su sitio, guardando la forma o a lo largo de la línea (fuera del campo, la orden tal cual, que se rechaza)
     // shortcut: con Mayús y varios bloques, los sitios se calculan desde donde están ahora y no desde el final de su ruta; con el último punto de cada uno si hace falta
     const j = sala.batalla.jugable / 2, juntos = o.bloques.flatMap((id) => sala.batalla.bloques.filter((b) => b.id === id));
@@ -347,7 +376,7 @@ export async function arrancarServidor(puerto: number, secreto: string, registro
     const escuadras = bajasPorEscuadra(sala.ticket, sala.incorporaciones, sala.batalla, sala.salidos), carros = repartoDeCarros(sala.batalla, ganador);
     sala.fin = { ganador, razon, escuadras, carros };
     [sala.fase, sala.plazo] = ['acabada', null];
-    sala.resultado = resultadoDe(sala.ticket, sala.asignacion, sala.incorporaciones, ganador, razon, escuadras, sala.inicioMs, Date.now(), VERSION_SERVIDOR, carros, sala.salidos);
+    sala.resultado = resultadoDe(sala.ticket, sala.asignacion, sala.incorporaciones, ganador, razon, escuadras, sala.inicioMs, Date.now(), VERSION_SERVIDOR, objetivosDe(sala.batalla, carros), sala.salidos);
     registro(`${id}: acabada, ${ganador ? `gana el ${ganador}` : 'empate'} (${razon}, ${Math.round(sala.batalla.t)} s)`);
     for (const ws of sala.jugadores.values()) enviar(ws, { v: VERSION, fin: sala.fin });
     enviar(sala.rele, { resultado: b64(toBinary(BattleResultSchema, sala.resultado)) });

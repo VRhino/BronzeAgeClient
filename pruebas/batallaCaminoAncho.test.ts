@@ -53,3 +53,16 @@ describe('la caballería forma más abierta', () => {
     expect(pieza(bloque(60, 'muro_escudos')).lateral).toBe(1.7);
   });
 });
+
+describe('sin camino', () => {
+  test('al otro lado de una pared sin hueco, ni por una esquina, no hay camino (sin buscar por toda la rejilla)', () => {
+    const n = 100, celdas = new Uint8Array(n * n);
+    // la pared en x = 0, con una rendija en diagonal: dos celdas que se tocan solo por la esquina
+    for (let j = 0; j < n; j++) celdas[j * n + 50] = celdas[j * n + 51] = j === 50 ? 0 : SUELO.noSePisa;
+    celdas[50 * n + 51] = SUELO.noSePisa;
+    celdas[51 * n + 51] = 0;
+    celdas[51 * n + 50] = SUELO.noSePisa;
+    expect(buscarCamino({ lado: n, celda: 1, n, celdas }, { x: -20, y: 0 }, { x: 20, y: 0 }, 50)).toBeNull();
+    expect(buscarCamino({ lado: n, celda: 1, n, celdas }, { x: -20, y: 0 }, { x: -20, y: 30 }, 50)).not.toBeNull();
+  });
+});

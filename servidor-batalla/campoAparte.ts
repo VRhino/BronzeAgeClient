@@ -5,6 +5,8 @@ import { isMainThread, parentPort, Worker } from 'node:worker_threads';
 import { fromBinary } from '@bufbuild/protobuf';
 import { BattleTicketSchema } from '../src/contrato/gen/bronzeage/v1/battle_pb';
 import { campoDelTicket } from '../src/batalla/campo/ticket';
+import { planoDePlaza } from '../src/batalla/campo/plaza';
+import type { Campo } from '../src/batalla/campo/generador';
 import type { Rejilla } from '../src/batalla/campo/pueblo';
 import { sueloDe, type Solidos } from './solidos';
 
@@ -16,6 +18,8 @@ export interface CampoDelServidor {
   noSePisa: Rejilla;
   /** Los sólidos con su forma real, para el movimiento de cada hombre. */
   solidos: Solidos;
+  /** En la plaza con muralla: el relieve del campo (`alturaDelCampo`), para ver dónde llegan sus escalas y sus torres (`plazaSobreRelieve`). */
+  relieve?: Pick<Campo, 'lado' | 'pasoAlturas' | 'nAlturas' | 'alturas'>;
 }
 
 export { CELDA_CAMINO } from './solidos';
@@ -23,7 +27,8 @@ export { CELDA_CAMINO } from './solidos';
 /** El campo del ticket (protobuf) tal como lo usa el servidor. */
 function campoDelServidor(ticket: Uint8Array): CampoDelServidor {
   const t = fromBinary(BattleTicketSchema, ticket), c = campoDelTicket(t);
-  return { tipo: c.informe.tipo, spawns: c.spawns ?? null, jugable: c.jugable, ...sueloDe(t, c) };
+  const relieve = planoDePlaza(t)?.nivel ? { lado: c.lado, pasoAlturas: c.pasoAlturas, nAlturas: c.nAlturas, alturas: c.alturas } : undefined;
+  return { tipo: c.informe.tipo, spawns: c.spawns ?? null, jugable: c.jugable, ...sueloDe(t, c), relieve };
 }
 
 if (!isMainThread) parentPort!.on('message', ({ id, ticket }: { id: number; ticket: Uint8Array }) => {

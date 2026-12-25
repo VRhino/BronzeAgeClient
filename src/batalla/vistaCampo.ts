@@ -16,11 +16,15 @@ import { MallasDePiezas, Piezas, type Pieza } from '../ciudad3d/piezas';
 import { Suelo } from '../ciudad3d/suelo';
 import { Calzada, montarGuardacantones } from '../ciudad3d/calzada';
 import { ciudadDeAldea, esDeArbol, LLANO } from './campo/aldea';
-import { arbol, montarAdornos, montarEdificio } from '../ciudad3d/modelos';
-import { montarMurallas } from '../ciudad3d/murallas';
+import { arbol, montarAdornos, montarEdificio, montarFuerte } from '../ciudad3d/modelos';
+import { ciudadDeFuerte } from '../ciudad3d/avanzada';
+import { enRampa, idDeCeldaDeMuro, ladoDe, montarMurallas, vecinasDeMuro } from '../ciudad3d/murallas';
 import { pintarBandidos } from './vistaBandidos';
 import { coloresDeRelieve } from '../ciudad3d/relieve';
-import { COLOR } from '../ciudad3d/config';
+import { CIUDAD3D, COLOR } from '../ciudad3d/config';
+import { hash3, type CiudadEnVista } from '../ciudad3d/estado';
+import { ciudadDePlaza, dePlano as deCampo } from './campo/plaza';
+import { mezclar } from '../ciudad3d/piezas';
 
 const COLOR_ZONA: Record<number, number> = {
   [ZONA.llano]: 0x7d9450, [ZONA.colina]: 0x8e8a5a, [ZONA.bosqueClaro]: 0x5f7d3e, [ZONA.bosqueCerrado]: 0x3f5e2c, [ZONA.arena]: 0xd9c79a,
@@ -59,6 +63,8 @@ export class Vista3D {
   private grupo = new THREE.Group();
   private arboles: THREE.Group | null = null;
   private decoracion: THREE.Group | null = null;
+  /** En el asalto a una plaza: la plaza, su muralla (que se rehace al caer la empalizada) y las celdas caídas con que se hizo. */
+  private plaza: { f: NonNullable<Trazado['plaza']>; muro: THREE.Group; caidas: string } | null = null;
   private suelo: THREE.Mesh | null = null;
   private campo: Campo | null = null;
   private regla = false;
@@ -254,6 +260,27 @@ export class Vista3D {
     this.alRegla(`Regla: ${Math.round(Math.hypot(b.x - a.x, b.z - a.z))} m en planta · ${Math.round(suelo)} m por el suelo · desnivel ${(b.y - a.y).toFixed(1)} m`);
   }
 
+  /** La muralla de la plaza del asalto con las celdas de empalizada `caidas` (de `Plaza.celdas`) ya tumbadas: se rehace cuando cambian. */
+  empalizada(caidas: readonly number[]): void {
+    const pl = this.plaza, clave = caidas.join(',');
+    if (!pl || !this.campo || (clave === pl.caidas && pl.muro.children.length)) return;
+    pl.caidas = clave;
+    for (const o of pl.muro.children) o.traverse((x) => { if (x instanceof THREE.Mesh) { x.geometry.dispose(); (x.material as THREE.Material).dispose(); } });
+    pl.muro.clear();
+    const f = pl.f, ciudad = ciudadDePlaza(f, new Set(caidas)), p = new Piezas(), k = CIUDAD3D.metrosPorUl;
+    montarMurallas(p, ciudad.recintos.map((r) => ({ ...r, lado: 3 })), undefined, false, true);
+    // lo tumbado: las estacas por el suelo, de través
+    for (const i of caidas) {
+      const q = deCampo(f, f.celdas[i]!);
+      for (let j = 0; j < 6; j++) p.caja(mezclar(COLOR.madera, COLOR.maderaOscura, hash3(i, j, 7)), q.x / k + (hash3(i, j, 8) - 0.5) * 2.4, q.y / k + (hash3(i, j, 9) - 0.5) * 2.4, 1.7, 0.17, 0.17, hash3(i, j, 10) * 6);
+    }
+    const o = new MallasDePiezas(alzarPiezas(p.lista, ciudad, alturaEnPlaza(this.campo, f)), new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true })).grupo;
+    o.scale.setScalar(k);
+    o.rotation.y = -f.giro;
+    o.position.set(f.centro.x, alturaDelCampo(this.campo, f.centro.x, f.centro.y), f.centro.y);
+    pl.muro.add(o);
+  }
+
   /** `pueblo`: el trazado de una batalla de pueblo (`campo/pueblo.ts`), que se pinta sobre el terreno. */
   pintar(c: Campo, pueblo: Trazado | null = null): void {
     this.campo = c;
@@ -281,7 +308,8 @@ export class Vista3D {
     this.arboles = terreno.arboles;
     this.arboles.visible = this.conArboles;
     this.grupo.add(terreno.grupo);
-    if (pueblo?.planta?.relieve) pintarRelieve(c, pueblo.planta, terreno.suelo);
+    const relieve = pueblo?.planta ?? pueblo?.fuerte;
+    if (relieve?.relieve) pintarRelieve(c, relieve, terreno.suelo);
     if (pueblo?.bandidos) pintarRelieve(c, pueblo.bandidos, terreno.suelo);
 
     // la decoración del suelo: las geometrías y los colores de las matas del mapa de mundo, a su tamaño de verdad; las piedras, mayores en
@@ -379,7 +407,12 @@ export class Vista3D {
       this.grupo.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(eje), new THREE.LineBasicMaterial({ color: 0xffffff })));
     }
 
-    if (pueblo) this.grupo.add(pueblo.bandidos ? pintarBandidos(c, pueblo.bandidos, [...pueblo.campamentos.atacante.tramos, ...pueblo.campamentos.defensor.tramos], terreno.suelo) : pueblo.planta ? pintarAldea(c, pueblo.planta, colorEn(c, col, pueblo.planta.centro)) : pintarPueblo(c, pueblo));
+    this.plaza = null;
+    if (pueblo?.plaza) {
+      this.plaza = { f: pueblo.plaza, muro: new THREE.Group(), caidas: '' };
+      this.grupo.add(pintarPlaza(c, pueblo.plaza, colorEn(c, col, pueblo.plaza.centro)), this.plaza.muro);
+      this.empalizada([]);
+    } else if (pueblo) this.grupo.add(pueblo.fuerte ? pintarFuerte(c, pueblo.fuerte) : pueblo.bandidos ? pintarBandidos(c, pueblo.bandidos, [...pueblo.campamentos.atacante.tramos, ...pueblo.campamentos.defensor.tramos], terreno.suelo) : pueblo.planta ? pintarAldea(c, pueblo.planta, colorEn(c, col, pueblo.planta.centro)) : pintarPueblo(c, pueblo));
 
     // La niebla, al final del anillo de fondo (autor, 2026-11-25): por la distancia al centro del campo (la del cuadrado, como su borde), no
     // a la cámara; empieza a `NIEBLA_DESDE` del anillo y lo tapa entero en su borde, así no se ve dónde se corta el mapa.
@@ -392,14 +425,114 @@ export class Vista3D {
   }
 }
 
+/** La altura del campo `c` bajo el punto (x, z) del plano de la plaza `f` (ul), desde la de su centro (ul): para asentar en él lo que se dibuja
+ * de la plaza (`alzarPiezas`, `alzarMalla`), como en la visita. */
+function alturaEnPlaza(c: Campo, f: NonNullable<Trazado['plaza']>): (x: number, z: number) => number {
+  const k = CIUDAD3D.metrosPorUl, h0 = alturaDelCampo(c, f.centro.x, f.centro.y), cg = Math.cos(f.giro), sg = Math.sin(f.giro);
+  return (x, z) => (alturaDelCampo(c, f.centro.x + (x * cg - z * sg) * k, f.centro.y + (x * sg + z * cg) * k) - h0) / k;
+}
+
+/** La plaza del asalto `f` (`campo/plaza.ts`), con lo de su visita (`ciudad3d`, `ciudadDePlaza`): el suelo y las calles, los edificios (el
+ * dañado, dañado) y, aparte, su muralla (`muralla`); en ul, a `metrosPorUl` m, girada y con el origen de su plano en `centro`, asentado en el
+ * terreno como en la visita. `base`: el color del campo en el centro. */
+function pintarPlaza(c: Campo, f: NonNullable<Trazado['plaza']>, base: number): THREE.Group {
+  const ciudad = ciudadDePlaza(f), grupo = new THREE.Group(), k = CIUDAD3D.metrosPorUl, h0 = alturaDelCampo(c, f.centro.x, f.centro.y), altura = alturaEnPlaza(c, f);
+  const poner = (o: THREE.Object3D) => {
+    o.scale.setScalar(k);
+    o.rotation.y = -f.giro;
+    o.position.set(f.centro.x, h0, f.centro.y);
+    grupo.add(o);
+  };
+  const plano = new Suelo(4), calzada = new Calzada(4), radio = ciudad.nucleo + 20;
+  plano.actualizar(ciudad, base);
+  difuminar(plano.malla.material as THREE.MeshLambertMaterial, plano.medio, radio, radio + 30);
+  calzada.actualizar(ciudad);
+  alzarMalla(plano.malla, 'plaza', altura);
+  alzarMalla(calzada.malla, 'plaza', altura);
+  const llano = new THREE.Group();
+  llano.add(plano.malla, calzada.malla);
+  llano.position.y = 0.03;
+  poner(llano);
+  const p = new Piezas();
+  for (const e of ciudad.edificios) montarEdificio(p, e);
+  // las subidas del muro: peldaños de lo bajo a lo alto, por su giro
+  for (const s of f.subidas) {
+    const q = deCampo(f, s), g = s.giro - f.giro, n = 10;
+    for (let i = 0; i < n; i++) {
+      const d = (-s.ancho / 2 + ((i + 0.5) * (s.ancho - f.tope)) / n) / k, alto = (f.arriba * (i + 1)) / n / k;
+      p.caja(COLOR.piedra, q.x / k + Math.cos(g) * d, q.y / k + Math.sin(g) * d, (s.ancho - f.tope) / n / k + 0.02, s.fondo / k, alto, g);
+    }
+    p.caja(COLOR.piedra, q.x / k + (Math.cos(g) * (s.ancho / 2 - f.tope / 2)) / k, q.y / k + (Math.sin(g) * (s.ancho / 2 - f.tope / 2)) / k, f.tope / k, s.fondo / k, f.arriba / k, g);
+  }
+  // los escombros de cada brecha: piedras sueltas por sus celdas, de la fábrica del muro
+  f.celdas.forEach((q, i) => {
+    if (!q.brecha) return;
+    const u = deCampo(f, q);
+    for (let j = 0; j < 9; j++) {
+      const a = hash3(i, j, 1) - 0.5, b = hash3(i, j, 2) - 0.5, t = 0.35 + 0.5 * hash3(i, j, 3);
+      p.caja(mezclar(COLOR.piedra, COLOR.piedraOscura, hash3(i, j, 4)), u.x / k + a * 2.6, u.y / k + b * 2.6, t * 1.4, t, t * 0.7, hash3(i, j, 5) * 3);
+    }
+  });
+  poner(new MallasDePiezas(alzarPiezas(p.lista, ciudad, altura), new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true })).grupo);
+  return grupo;
+}
+
+/** Lleva al terreno una malla del suelo de una ciudad (la pintada, las calzadas), vértice a vértice, con `alturaEn` (x, z en ul de la ciudad):
+ * los caminos de fuera siguen sus cuestas. Una vez por `clave` (la del terreno). En la visita (`ciudad3d/vista.ts`) y en la plaza de un asalto. */
+export function alzarMalla(m: THREE.Mesh, clave: string, alturaEn: (x: number, z: number) => number): void {
+  const g = m.geometry;
+  if (g.userData.alzada === clave) return;
+  const p = g.getAttribute('position') as THREE.BufferAttribute, llano = (g.userData.llano ??= Float32Array.from(p.array as Float32Array)) as Float32Array;
+  m.updateMatrix();
+  const M = m.matrix, I = M.clone().invert(), v = new THREE.Vector3();
+  for (let i = 0; i < p.count; i++) {
+    v.fromArray(llano, i * 3).applyMatrix4(M);
+    v.y += alturaEn(v.x, v.z);
+    v.applyMatrix4(I);
+    p.setXYZ(i, v.x, v.y, v.z);
+  }
+  p.needsUpdate = true;
+  g.computeBoundingSphere();
+  g.userData.alzada = clave;
+}
+
+/** Sobre el relieve, las cajas que arrancan del suelo bajan ZOCALO ul más (`alzarPiezas`). */
+const ZOCALO = 2;
+
+/** Las piezas de la ciudad `c` a la altura del terreno (`alturaEn`, en ul de la ciudad): las de un edificio, todas a la de su centro (en su
+ * llano); las de una celda de muralla, a la de la celda y, hacia una vecina más alta, en rampa (`enRampa`: sus hiladas y sus almenas suben en
+ * gradas); las demás, a la de su sitio. En la visita y en la plaza de un asalto. */
+export function alzarPiezas(lista: readonly Pieza[], c: CiudadEnVista, alturaEn: (x: number, z: number) => number): Pieza[] {
+  const centros = new Map<string, (x: number, z: number) => number>(c.edificios.map((e) => { const h = alturaEn(e.x + e.ancho / 2, e.y + e.alto / 2); return [e.id, () => h]; }));
+  for (const r of c.recintos) {
+    const alturas = r.celdas.map((q) => alturaEn(q.x, q.y)), vecinas = vecinasDeMuro(r.celdas, ladoDe(r));
+    r.celdas.forEach((_, k) => centros.set(idDeCeldaDeMuro(r.id, k), (x, z) => enRampa(r.celdas, alturas, vecinas, k, { x, y: z })));
+  }
+  return lista.map((p) => {
+    const { x, z } = p.pie ?? p, h = (p.de ? centros.get(p.de)?.(x, z) : undefined) ?? alturaEn(x, z);
+    // el zócalo: las cajas de un edificio o de la muralla que arrancan del suelo bajan ZOCALO más, por si al lado el suelo está más bajo
+    return p.de && p.forma === 'caja' && p.y === 0 ? { ...p, y: h - ZOCALO, alto: p.alto + ZOCALO } : { ...p, y: p.y + h };
+  });
+}
+
 /** ¿Cae (x, z) del campo en el pueblo `t` (el círculo de su planta o, sin ella, hasta su casa o cerca más lejana del centro, y 5 m más) o
  * dentro de uno de sus campamentos? */
 function enElPueblo(t: Trazado): (x: number, z: number) => boolean {
+  // en la plaza: dentro de su muralla o a menos de 15 m de una casa (una rejilla de 5 m, hecha una vez: se pregunta por cada árbol y mata)
+  const pl = t.plaza;
+  if (pl) {
+    const R = 5, marcadas = new Set<number>(), llave = (i: number, j: number) => i * 4096 + j;
+    for (const c of pl.casas) {
+      const r = Math.hypot(c.ancho, c.fondo) / 2 + 15;
+      for (let i = Math.floor((c.x - r) / R); i <= Math.floor((c.x + r) / R); i++) for (let j = Math.floor((c.y - r) / R); j <= Math.floor((c.y + r) / R); j++) marcadas.add(llave(i, j));
+    }
+    return (x, z) => marcadas.has(llave(Math.floor(x / R), Math.floor(z / R))) || pl.dentro({ x, y: z });
+  }
   const lejos = (p: { x: number; y: number }) => Math.hypot(p.x - t.centro.x, p.y - t.centro.y);
   const r = t.planta ? t.planta.escena.radio * t.planta.metrosPorUl : Math.max(0, ...t.casas.map((c) => lejos(c) + Math.hypot(c.ancho, c.fondo) / 2), ...t.cerca.flatMap((s) => [lejos(s.a), lejos(s.b)])) + 5;
   const campamentos = [t.campamentos.atacante, t.campamentos.defensor];
-  // en la de mina, tampoco en su roca ni en su explanada, ni a menos de una celda de ellas
-  const p = t.planta, re = p?.relieve, cos = Math.cos(p?.giro ?? 0), sin = Math.sin(p?.giro ?? 0);
+  // en la de mina, tampoco en su roca ni en su explanada, ni a menos de una celda de ellas; en el fuerte y la ciudadela, ni en su roca ni en su río
+  const p = t.planta ?? t.fuerte, re = p?.relieve, cos = Math.cos(p?.giro ?? 0), sin = Math.sin(p?.giro ?? 0);
   const enLaRoca = (x: number, z: number) => {
     if (!p || !re) return false;
     const dx = (x - p.centro.x) / p.metrosPorUl, dy = (z - p.centro.y) / p.metrosPorUl, u = dx * cos + dy * sin, v = -dx * sin + dy * cos;
@@ -467,17 +600,30 @@ function pintarAldea(c: Campo, a: NonNullable<Trazado['planta']>, base: number):
   return grupo;
 }
 
+/** La atalaya, el fuerte o la ciudadela de la avanzada (`campo/fuerte.ts`), el de su visita (`ciudadDeFuerte`) con la empalizada del campamento del atacante: en ul,
+ * a `metrosPorUl` m, girado y con el origen de su plano en `centro`; su relieve ya va en el campo (`alzarFuerte`). */
+function pintarFuerte(c: Campo, f: NonNullable<Trazado['fuerte']>): THREE.Group {
+  const p = new Piezas();
+  montarFuerte(p, ciudadDeFuerte({ instante: 0 }, 'fuerte', false, f.etapa), true, false);
+  const o = new MallasDePiezas(p.lista, new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true })).grupo;
+  o.scale.setScalar(f.metrosPorUl);
+  o.rotation.y = -f.giro;
+  o.position.set(f.centro.x, alturaDelCampo(c, f.centro.x, f.centro.y) - f.relieve.altura(0, 0) * f.metrosPorUl, f.centro.y);
+  return o;
+}
+
 /** El relieve de la aldea de mina, que el campo ya lleva (`aplanar`): sus vértices, del color de su clase (`coloresDeRelieve`, los de la
  * visita) y, en lo empinado (las paredes y su pie), de roca; sin hierba en las laderas ni malla aparte que se separe del campo. */
 function pintarRelieve(c: Campo, a: Pick<NonNullable<Trazado['planta']>, 'relieve' | 'metrosPorUl' | 'giro' | 'centro' | 'mina'>, suelo: THREE.Mesh): void {
   const r = a.relieve!, k = a.metrosPorUl, cos = Math.cos(a.giro), sin = Math.sin(a.giro), n = c.nAlturas, p = c.pasoAlturas, H = c.alturas;
   const colores = coloresDeRelieve(COLOR.mina[a.mina ?? '']?.escombrera ?? COLOR.roca).map((h) => new THREE.Color().setHex(h, THREE.SRGBColorSpace));
-  const roca = colores[3]!, attr = suelo.geometry.getAttribute('color') as THREE.BufferAttribute, col = attr.array as Float32Array, [u0, v0, u1, v1] = r.caja;
+  const roca = colores[3]!, tinte = new THREE.Color(), otro = new THREE.Color(), attr = suelo.geometry.getAttribute('color') as THREE.BufferAttribute, col = attr.array as Float32Array, [u0, v0, u1, v1] = r.caja;
   for (let j = 1; j < n - 1; j++) for (let i = 1; i < n - 1; i++) {
     const dx = (-c.lado / 2 + i * p - a.centro.x) / k, dy = (-c.lado / 2 + j * p - a.centro.y) / k, u = dx * cos + dy * sin, v = -dx * sin + dy * cos;
     if (u < u0 - 3 || u > u1 + 3 || v < v0 - 3 || v > v1 + 3) continue;
     const q = j * n + i, pendiente = Math.max(Math.abs(H[q + 1]! - H[q - 1]!), Math.abs(H[q + n]! - H[q - n]!)) / (2 * p), clase = r.clase(u, v);
     if (pendiente > 0.45) roca.toArray(col, q * 3);
+    else if (r.tinte) { const [hex, peso] = r.tinte(u, v); if (peso > 0) tinte.fromArray(col, q * 3).lerp(otro.setHex(hex, THREE.SRGBColorSpace), peso).toArray(col, q * 3); }
     else if (clase > 0) colores[clase]!.toArray(col, q * 3);
   }
   attr.needsUpdate = true;

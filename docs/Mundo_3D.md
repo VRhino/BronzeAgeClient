@@ -530,3 +530,59 @@ Parámetros:
 - `?carga=N` fija la distancia de carga en N u.
 
 En desarrollo, el juego deja la vista en `window.__vista3d` y `?sinNiebla` la quita.
+
+## El fuerte v2 (0.271.105)
+
+El fuerte de una avanzada en etapa 2 es un plano fijo: `pruebas/planos-aldea/avanzadas2.py <salida> --escena src/batalla/campo/fuerte-v2.json`
+lo exporta en metros del plano, y `src/batalla/campo/fuerte.ts` lo usa para la batalla (el trazado y el despliegue del servidor) y para la
+visita (`src/ciudad3d/avanzada.ts`, que lo pasa a ul con `CIUDAD3D.metrosPorUl`). El banco de la plaza lo abre con `?avanzada=2`, y la mesa de
+batallas con `?tipo=fuerte`.
+
+El JSON lleva:
+- `piezas`: muro, machones, torres, torreones, hojas, subidas, restos, carros, máquinas y escalas, cada una con su altura;
+- `pretiles`: segmentos `[x0, y0, x1, y1, alto, almena]` (almena 1, el de fuera, con merlones);
+- `cercas`: segmentos `[x0, y0, x1, y1]`, las de las manzanas (el contorno suavizado de la manzana) y las de parcelas y huertos;
+- `suelo`: rejilla de alturas, «dentro» y los campos suaves de calle, manzana y roca (un carácter por celda, de 0 a 40);
+- `sitios`: dónde puede nacer cada bando, en orden de preferencia.
+
+Las decisiones:
+- **El adarve**, a una sola altura por zona: la baja, a ~10,0 m; la alta, a ~15,7 m (lo más alto del suelo de la zona más 6 m de muro). Las
+  dos se juntan con una rampa de 30 m sobre el muro, en el lado de la baja.
+- **Las subidas** (20 m) acaban en un rellano de 6 m (`TOPE_SUBIDA`) a la altura del adarve de su lado, sin pretil entre los dos y con el suyo por
+  fuera y al final.
+- **El pretil** va solo por los bordes del adarve, a 0,8 m de ancho: se corta donde caería dentro de otro tramo de muro o de un torreón, así
+  que no cruza el paso en los quiebros, junto a la puerta grande ni donde el muro de dentro se junta con el de fuera.
+- **Los torreones** tienen el piso arriba a la altura del adarve, con pretil en los cuatro lados (almenado el de fuera). La puerta grande, que
+  no es de flanco, lleva una torre de 10 m en la punta de cada entrante. Las hojas se abren hacia dentro, a 75°, desde la cara de fuera del
+  muro, y se ven las dos desde fuera.
+- **Las manzanas** van cercadas como en el plano, con sus callejones; las cercas son sólidas en la batalla, como en las aldeas. El suelo tiñe
+  calle, corral y roca con los campos suaves del JSON, sin escalones: en el campo (`pintarRelieve`) y en la visita (`mallaDeRelieve`), por
+  `RelieveDeAldea.tinte`.
+- **El cortado del este** es roca: su clase no se pisa, y el relieve le sube unos 8 m con algo de ruido para que no quede liso.
+- **Lo de fuera**: los restos de muro son sillares bajos sueltos con piedras alrededor; en ruinas, del muro queda uno de cada dos trozos y no quedan pretiles (no quedan colgando sobre los huecos).
+- **La boca del campamento del atacante** mide 14 m (pedía al menos 13,65 m, una UNIDAD), en el plano y en la batalla.
+- **El despliegue** (`sitiosDeFuerte`): en el fuerte, cada escuadra va al primer sitio del plano donde cabe entera (+1 m) sin pisar nada
+  construido, ni cerca, ni roca, ni a otra escuadra, de cara a lo que diga el sitio. El defensor solo nace dentro: primero en anillos
+  alrededor de su base y, si no cabe, por las calles de la zona alta y después la baja. El atacante nace delante de su campamento. La
+  escuadra que se une (`incorporar`) también va a los sitios, sin pisar a las ya desplegadas; empezada la batalla, la del defensor nace junto
+  a su base y la del atacante entra por su borde.
+- **Las manzanas vacías** (restos diminutos del suavizado, sin ningún edificio) no se cercan.
+
+## La atalaya y la ciudadela (0.271.106)
+
+Las tres etapas de una avanzada comparten formato y código: `campo/fuerte.ts` carga el JSON de la etapa (`etapaDePlano`), y la visita y la
+batalla salen de él (`ciudadDeFuerte`, `montarFuerte`). La mesa las abre con `?tipo=atalaya|fuerte|ciudadela`.
+
+- **La atalaya** (`atalaya-v1.json`, `avanzadas.py <salida> --escena <json>`) es el plano v1, de celdas a 13,65 m. La empalizada son piezas
+  `estaca` (sólidas, sin paso de arriba), cortada en cada puerta por una celda entera entre dos troncos; los árboles de las arboledas son
+  cobertura sólida de 2 × 2 m. Como en el plano, los dos campamentos están fuera y la X es de nadie: banderas como las del saqueo de una
+  aldea (las dos bases, que toma quien tiene el centro). Por eso aquí el defensor no nace dentro.
+- **La ciudadela** (`ciudadela-v2.json`, `avanzadas2.py <salida> --etapa 3 --escena <json>`) es el fuerte y la ciudad baja. El adarve tiene
+  una altura por zona; el muro de la ciudad sube con rampa a la del fuerte donde lo toca. El río va en `suelo.agua`: no se pisa y se tiñe de
+  azul. El llano bajo el plano es de 480 m de radio.
+- **Las banderas de la ciudadela**: A y B en la ciudad, C en la X del fuerte y la base arriba (D). `Bandera.tras` lista las que han de caer
+  antes: la C, A o B; la base, la C. La que ya cayó deja de estar bloqueada, para que la defensa pueda recuperarla.
+- La escuadra que se une (`incorporar`) va a los sitios de su plano, como en el fuerte.
+- **Límite conocido**: la ciudadela jugada solo por la IA no acaba en 1500 s (gana la defensa por tiempo; por aniquilación, a los ~1866 s). Es la regla; la IA que ataca se mejora en la fase 4.
+- El río de la ciudadela sigue 600 m por cada cabo (`LARGO_RIO`), con el ancho y el rumbo de sus últimas 20 filas: cruza el campo jugable de borde a borde, y todo lo que nace y los suministros quedan del mismo lado que la X.
+

@@ -113,7 +113,7 @@ let seleccion: { id: string; tipo: string } | null = null;
 let campActual: CiudadEnVista | null = null;
 const vista = new VistaCiudad3D($('escena'), {
   alElegir: (id) => {
-    const e = actual?.asentamiento.edificios.find((x) => x.id === id) ?? campActual?.edificios.find((x) => x.id === id);
+    const e = actual?.asentamiento.edificios.find((x) => x.id === id) ?? campActual?.edificios.find((x) => x.id === id) ?? vista.ciudadActual()?.edificios.find((x) => x.id === id);
     seleccion = e ? { id: e.id, tipo: e.tipo } : null;
     vista.seleccionar(seleccion);
     $('ficha').textContent = e ? `${EDIFICIO_NOMBRE[e.tipo] ?? e.tipo} · ${e.id} · ${e.estado}${'danado' in e && e.danado ? ' · dañado' : ''}${e.mejora ? ' · mejorando' : ''}` : 'Clic en un edificio.';

@@ -10,7 +10,8 @@ type Punto = { x: number; y: number };
 export interface EdificioEnVista {
   id: string;
   tipo: string;
-  /** La huella: esquina de arriba a la izquierda y lados, en ul. */
+  /** La huella: esquina de arriba a la izquierda y lados, en ul; con `giro` (rad, en el fuerte), la maqueta gira sobre su centro. */
+  giro?: number;
   x: number;
   y: number;
   ancho: number;
@@ -107,6 +108,18 @@ export interface CiudadEnVista {
   adornos?: AdornosDeAldea;
   /** El relieve de la aldea de mina (`batalla/campo/mina.ts`): la roca y la explanada, sobre el suelo de la aldea. */
   relieve?: RelieveDeAldea;
+  /** El fuerte de una avanzada (`avanzada.ts`, `ciudadDeFuerte`): su muro y lo de fuera; los edificios, sobre su relieve. */
+  fuerte?: FuerteEnVista;
+}
+
+/** Lo del fuerte, en ul (`fuerte-v2.json`, docs/Mundo_3D.md): las piezas [qué, u, v, largo, fondo, giro, suelo, arriba], los pretiles
+ * [u0, v0, u1, v1, altura, almenado], las cercas [u0, v0, u1, v1], lo de fuera [qué, u, v, giro, suelo] y la empalizada del campamento. */
+export interface FuerteEnVista {
+  piezas: [string, number, number, number, number, number, number, number][];
+  pretiles: [number, number, number, number, number, number][];
+  cercas: [number, number, number, number][];
+  cobertura: [string, number, number, number, number][];
+  empalizada: [number, number, number, number][];
 }
 
 /** Lo que no es edificio en la aldea de cultivo nueva: cercas de madera [u0, v0, u1, v1], atrezo [qué (carro, lena, almiar), u, v, giro] y lo
@@ -124,6 +137,10 @@ export interface AdornosDeAldea {
 export interface RelieveDeAldea {
   altura(u: number, v: number): number;
   clase(u: number, v: number): number;
+  /** El color del suelo y cuánto tapa el de debajo (0 a 1), si no basta el de la clase: bordes suaves. */
+  tinte?(u: number, v: number): [number, number];
+  /** En la visita, el color del relieve donde no hay otro (la ladera de hierba de la atalaya); si no, el de la clase 0. */
+  ladera?: number;
   caja: [number, number, number, number];
 }
 
