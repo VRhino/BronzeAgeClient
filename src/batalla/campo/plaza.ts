@@ -120,6 +120,14 @@ export interface Plaza {
   /** ¿Se llega a pie desde el atacante a la cara de fuera del muro junto a `p` (`Frente.fuera`)? ¿Y a una puerta de fuera? */
   alcanza: (p: P) => boolean;
   porPuerta: boolean;
+  armas?: Armas;
+}
+
+/** Las armas de asedio que el atacante armó en su cerco; sin él (una retoma), ninguna y van las del nivel (`ponerMuroDePlaza`). */
+interface Armas {
+  escalas: number;
+  arietes: number;
+  torres: number;
 }
 
 /** Lo de la batalla en una plaza: su fase, si la puerta principal está abierta, el bando de su dueño (el de su sigilo) y si es un levantamiento. */
@@ -128,6 +136,7 @@ interface EnLaPlaza {
   puertaAbierta: boolean;
   dueno: 'atacante' | 'defensor';
   levantamiento: boolean;
+  armas?: Armas;
 }
 
 /** Lo de la batalla del ticket en una plaza, si se juega en una con su foto: el asedio, con su fase y su puerta; la retoma, que defienden los
@@ -136,7 +145,7 @@ interface EnLaPlaza {
 function contextoDePlaza(t: BattleTicket): EnLaPlaza | null {
   const c = t.contextoEstrategico?.tipo;
   if (t.mapa.case !== 'mapaAsentamiento') return null;
-  if (c?.case === 'asedio') return { fase: c.value.fase, puertaAbierta: c.value.puertaAbierta, dueno: 'defensor', levantamiento: false };
+  if (c?.case === 'asedio') return { fase: c.value.fase, puertaAbierta: c.value.puertaAbierta, dueno: 'defensor', levantamiento: false, armas: c.value.armas ?? { escalas: 0, arietes: 0, torres: 0 } };
   if (c?.case === 'retoma') return { fase: FaseDeAsalto.UNICA, puertaAbierta: false, dueno: 'atacante', levantamiento: false };
   if (c?.case === 'levantamiento') return { fase: FaseDeAsalto.INTERIOR, puertaAbierta: false, dueno: 'defensor', levantamiento: true };
   return null;
@@ -416,11 +425,12 @@ function hacerPlano(m: Extract<BattleTicket['mapa'], { case: 'mapaAsentamiento' 
   const tesoro = edificios.find((e) => e.tipo === 'tesoro');
   const llegan = frente?.fuera && new Set(frente.fuera);
   const alcanza = (q: P): boolean => !llegan || llegan.has(celdas.reduce((m, c, i) => (lejos(c, q) < lejos(celdas[m]!, q) ? i : m), 0));
+  const deTorre = asedio.filter(alcanza).sort((x, y) => lejos(x, atacante) - lejos(y, atacante));
   const puentes = agua && tz ? puentesDe([...tz.calles, ...tz.caminos], agua) : [];
   const plano: Plaza = {
-    id: m.settlementId, nivel, fase, levantamiento: ctx.levantamiento, puertaAbierta: ctx.puertaAbierta, edificios, casas, celdas, lienzos, muros, estacas, torreones, pilares, torres, subidas, subidasPosibles, escaleras,
+    id: m.settlementId, nivel, fase, levantamiento: ctx.levantamiento, puertaAbierta: ctx.puertaAbierta, armas: ctx.armas, edificios, casas, celdas, lienzos, muros, estacas, torreones, pilares, torres, subidas, subidasPosibles, escaleras,
     calles: tz ? [...tz.calles, ...tz.caminos].map((r) => ({ x: (r.x + r.ancho / 2) * k, y: (r.y + r.alto / 2) * k, ancho: r.ancho * k, fondo: r.alto * k, giro: 0 })).concat(puentes) : [], puentes,
-    tope: PLAZA.subida.tope, puertas, asedio: asedio.filter(alcanza).slice(0, 4), masAsedio: asedio.filter(alcanza).slice(4), arriba: (ALTO_DE_ADARVE[nivel] ?? 0) * k,
+    tope: PLAZA.subida.tope, puertas, asedio: deTorre.slice(0, 4), masAsedio: deTorre.slice(4), arriba: (ALTO_DE_ADARVE[nivel] ?? 0) * k,
     banderas: { base, a, b, atacante, ...(tesoro && { tesoro: abierto({ x: tesoro.u * k, y: tesoro.v * k }, 40, true, [base, a, b], 25) }) },
     suministros: { base: abierto(base, 40, true, [base], 15), a: abierto(a, 40, true, [a, base], 15), b: abierto(b, 40, true, [b, base, a], 15), atacante: abierto(atacante, 40, fase === 'interior', [atacante], 15) },
     placas: { atacante, defensor: base },

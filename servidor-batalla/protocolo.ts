@@ -179,6 +179,9 @@ export interface TorreVisto {
   lleva?: string;
   sitio?: number;
   vida: number;
+  /** El ariete (`ARIETE`, `torres.ts`), que no se arrima: `golpea`, mientras golpea una puerta. */
+  ariete?: true;
+  golpea?: true;
 }
 
 /** Un juego de escalas (docs/Batallas_Por_Individuos.md, «Las escalas»): tirado en el suelo, a cuestas de la escuadra `lleva`, apoyándose
@@ -314,9 +317,9 @@ export interface Fin {
  * (docs/Batallas_Por_Individuos.md, «El muro»). `puerta`: abrir o cerrar una puerta del fuerte (`bloques` vacío). `coger`: ir a por un juego
  * de escalas y cargarlo, o a por una torre de asedio y empujarla (con `correr`, a la carrera hasta ella); `escalar`: llevar el que se carga al muro, donde se pincha, y apoyarlo
  * («Las escalas»); `arrimar`: llevar la torre que se empuja al sitio marcado `sitio` (su índice en los del plano) y arrimarla («Las torres de
- * asedio»). */
+ * asedio»), o el ariete que se empuja a la puerta `puerta`, a golpearla. */
 type Accion = { mover: { x: number; y: number }; correr?: boolean; rumbo?: number; frente?: number; encadenar?: boolean; piso?: 1 | 2 } | { atacar: { bloque: string }; correr?: boolean; cuerpo?: boolean; encadenar?: boolean } | { alto: true } | { formacion: string } | { listo: true } | { retirada: true }
-  | { carro: { id: string; mover: { x: number; y: number } } } | { rendirse: boolean } | { modo: { cual: Modo; activo: boolean } } | { ceder: { a: string } } | { recuperar: true } | { aLaCarrera: boolean } | { jabalinas: true } | { recargar: true } | { empujar: true } | { carros: string[] } | { puerta: { id: string; abrir: boolean } } | { coger: { escala?: string; torre?: string }; correr?: boolean } | { escalar: { x: number; y: number } } | { arrimar: { sitio: number } };
+  | { carro: { id: string; mover: { x: number; y: number } } } | { rendirse: boolean } | { modo: { cual: Modo; activo: boolean } } | { ceder: { a: string } } | { recuperar: true } | { aLaCarrera: boolean } | { jabalinas: true } | { recargar: true } | { empujar: true } | { carros: string[] } | { puerta: { id: string; abrir: boolean } } | { coger: { escala?: string; torre?: string }; correr?: boolean } | { escalar: { x: number; y: number } } | { arrimar: { sitio?: number; puerta?: string } };
 interface Orden {
   id: number;
   bloques: string[];

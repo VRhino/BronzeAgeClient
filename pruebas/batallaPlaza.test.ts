@@ -21,10 +21,10 @@ const lejos = (a: P, b: P) => Math.hypot(a.x - b.x, a.y - b.y);
 const tropas: [string, number][] = [['milicia_lanceros', 30], ['milicia_lanceros', 30]], ctx = MESAS.asedio!.contexto as { case: 'asedio'; value: object };
 
 /** El asedio de la plaza de nivel `nivel` (1..5) con `brechas` brechas, ya empezado y con las dos máquinas. */
-function asedio(nivel: number, brechas = 0, fase = FaseDeAsalto.UNICA, puertaAbierta = false): { b: Batalla; f: NonNullable<ReturnType<typeof plazaEnCampo>> } {
+function asedio(nivel: number, brechas = 0, fase = FaseDeAsalto.UNICA, puertaAbierta = false, armas = { escalas: 4, arietes: 1, torres: 1 }, at = tropas): { b: Batalla; f: NonNullable<ReturnType<typeof plazaEnCampo>> } {
   const t = create(BattleTicketSchema, { battleId: `plaza-${nivel}-${brechas}-${fase}`, ticketRevision: 1, reglas: { duracionMaximaSegundos: 1800 },
-    atacante: { participantes: [heroe('a1', 'A1', 'lanza_escudo_redondo', tropas)] }, defensor: { participantes: [heroe('d1', 'D1', 'espada_escudo_mediano', tropas)] },
-    contextoEstrategico: { tipo: { ...ctx, value: { ...ctx.value, fase, puertaAbierta } } as never }, mapa: { case: 'mapaAsentamiento', value: fotoDePlaza(nivel, brechas) } });
+    atacante: { participantes: [heroe('a1', 'A1', 'lanza_escudo_redondo', at)] }, defensor: { participantes: [heroe('d1', 'D1', 'espada_escudo_mediano', tropas)] },
+    contextoEstrategico: { tipo: { ...ctx, value: { ...ctx.value, fase, puertaAbierta, armas } } as never }, mapa: { case: 'mapaAsentamiento', value: fotoDePlaza(nivel, brechas) } });
   const c = campoDelTicket(t), s = sueloDe(t, c), b = crearBatalla(t, datos, c.spawns!, c.jugable), f = plazaEnCampo(t, c.spawns!)!;
   b.noSePisa = s.noSePisa;
   b.solidos = s.solidos;
@@ -42,7 +42,7 @@ describe('el asalto a una plaza', { timeout: 600_000 }, () => {
     const boca = f.puertas[0]!.centro;
     for (const x of b.bloques.filter((y) => y.lado === 'atacante')) expect(lejos(x, boca)).toBeGreaterThan(PLAZA.fueraDeTiro - 40);
     expect(b.escalas!.length).toBe(ESCALA.juegos.piedra);
-    expect(b.torres!.length).toBe(TORRE.torres.piedra);
+    expect(b.torres!.filter((t) => !t.ariete).length).toBe(TORRE.torres.piedra);
     const fl = (id: string) => b.banderas!.find((x) => x.id === id)!;
     expect(bloqueada(b.banderas!, fl('defensor-C'))).toBe(true);
     fl('defensor-A').dueno = 'atacante';
@@ -56,14 +56,44 @@ describe('el asalto a una plaza', { timeout: 600_000 }, () => {
     b.escalas = [];
     b.torres = [];
     ponerMuroDePlaza(b, sin);
-    expect(b.torres!.length).toBe(0);
+    expect(b.torres!.filter((t) => !t.ariete).length).toBe(0);
     expect(b.escalas!.length).toBe(ESCALA.juegos.piedra + TORRE.torres.piedra);
+  });
+
+  test('van las armas que se armaron en el cerco: los arietes, uno al lado de otro; las torres, a los sitios más cercanos; sin ninguna, nada', () => {
+    const { b, f } = asedio(5, 0, FaseDeAsalto.UNICA, false, { escalas: 8, arietes: 2, torres: 3 }), arietes = b.torres!.filter((t) => t.ariete), base = f.banderas.atacante;
+    expect(b.escalas!.length).toBe(8);
+    expect(b.torres!.length - arietes.length).toBe(3);
+    expect(arietes.length).toBe(2);
+    expect(lejos(arietes[0]!, arietes[1]!)).toBeGreaterThan(5);
+    const lejanias = [...f.asedio, ...f.masAsedio].map((s) => lejos(s, base));
+    expect(lejanias).toEqual([...lejanias].sort((x, y) => x - y));
+    // la que no tiene sitio, como un juego de escalas más
+    ponerMuroDePlaza(b, { ...f, asedio: f.asedio.slice(0, 1) });
+    expect([b.escalas!.length, b.torres!.filter((t) => !t.ariete).length]).toEqual([10, 1]);
+    const nada = asedio(5, 0, FaseDeAsalto.UNICA, false, { escalas: 0, arietes: 0, torres: 0 }).b;
+    expect([nada.escalas!.length, nada.torres!.length]).toEqual([0, 0]);
+  });
+
+  test('rota la puerta, la máquina que ya llevaba escalas y torre acaba de ponerlas, y suelta el ariete', () => {
+    const { b } = asedio(5, 0, FaseDeAsalto.UNICA, false, { escalas: 1, arietes: 1, torres: 1 }, Array.from({ length: 5 }, () => ['milicia_lanceros', 30] as [string, number]));
+    const e = b.escalas![0]!, torre = b.torres!.find((t) => !t.ariete)!, ariete = b.torres!.find((t) => t.ariete)!;
+    // una escuadra junto a cada pieza, para que las cojan a la vez
+    b.bloques.filter((x) => x.lado === 'atacante').slice(0, 3).forEach((x, i) => {
+      const { x: px, y } = [e, torre, ariete][i]!;
+      Object.assign(x, { x: px, y, hombres: undefined, rastro: undefined, ruta: undefined });
+    });
+    correr(b, 30, () => e.estado === 'llevada' && torre.estado === 'empujada' && ariete.estado === 'empujada');
+    expect([e.estado, torre.estado, ariete.estado]).toEqual(['llevada', 'empujada', 'empujada']);
+    Object.assign(b.puertas!.find((p) => p.fuera)!, { rota: true, abierta: true, vida: 0 });
+    correr(b, 600, () => e.estado === 'puesta' && torre.estado === 'arrimada');
+    expect([e.estado, torre.estado, ariete.estado]).toEqual(['puesta', 'arrimada', 'parada']);
   });
 
   test('empalizada: no se sube; la máquina la golpea y una escuadra tumba un trozo en un minuto, por donde se entra', () => {
     const { b } = asedio(2);
     expect(b.escalas!.length).toBe(0);
-    expect(b.torres!.length).toBe(0);
+    expect(b.torres!.filter((t) => !t.ariete).length).toBe(0);
     correr(b, 400, () => b.estacas!.some((e) => e.vida <= 0));
     const caida = b.estacas!.find((e) => e.vida <= 0);
     expect(caida).toBeDefined();
@@ -98,10 +128,11 @@ describe('el asalto a una plaza', { timeout: 600_000 }, () => {
     expect(objetivosDe(b, [])).toEqual([{ id: 'tesoro', lado: 'atacante' }]);
   });
 
-  test('con la única brecha al otro lado de la plaza, el atacante no da la vuelta: va con las escalas', () => {
+  test('con la única brecha al otro lado de la plaza, el atacante no da la vuelta: va al muro, con las escalas, la torre o el ariete', () => {
     const { b } = asedio(3, 1);
-    correr(b, 300, () => b.escalas!.some((e) => e.estado !== 'suelo'));
-    expect(b.escalas!.some((e) => e.estado !== 'suelo')).toBe(true);
+    const asalta = () => b.escalas!.some((e) => e.estado !== 'suelo') || b.torres!.some((t) => t.estado !== 'parada');
+    correr(b, 300, asalta);
+    expect(asalta()).toBe(true);
   });
 
   test('el interior de una plaza de nivel 5: el muro es del atacante, con sus puertas abiertas, y él nace dentro de la principal', () => {

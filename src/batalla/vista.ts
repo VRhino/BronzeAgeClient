@@ -11,7 +11,7 @@
 import * as THREE from 'three';
 import type { BattleTicket } from '../contrato/gen/bronzeage/v1/battle_pb';
 import { medir } from '../rendimiento';
-import { EXPULSADO, MODOS, VERSION, type BanderaVisto, type BloqueVisto, type CampoDeBatalla, type CarroVisto, type DelServidor, type EscalaVisto, type HeroeVisto, type TorreVisto, type Lado, type Modo, type Rect, type Fin, type Paso, type PuertaVisto, type SuministroVisto } from '../../servidor-batalla/protocolo';
+import { CATEGORIA, EXPULSADO, MODOS, VERSION, type BanderaVisto, type BloqueVisto, type CampoDeBatalla, type CarroVisto, type DelServidor, type EscalaVisto, type HeroeVisto, type TorreVisto, type Lado, type Modo, type Rect, type Fin, type Paso, type PuertaVisto, type SuministroVisto } from '../../servidor-batalla/protocolo';
 import { campoDelTicket } from './campo/ticket';
 import { alturaDelCampo, type Campo } from './campo/generador';
 import { trazadoDelTicket } from './campo/pueblo';
@@ -23,6 +23,8 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { ESCALA, pisaEn, sitioDeEscala } from '../../servidor-batalla/escalas';
 import { enCarril, subidaDeTorre, TORRE, type SitioDeTorre } from '../../servidor-batalla/torres';
 import { montarTorre, type TorreMontada } from './torreDeAsedio';
+import { montarAriete, type ArieteMontado } from './ariete';
+import { cogerPieza } from './apuntarAsedio';
 import { sueloDe } from '../../servidor-batalla/solidos';
 import { ESCENA_BANDIDOS_1, escenaDeBandidos } from './campo/bandidos';
 import { claveDeConsejos, consejoDe, CONSEJOS, type Consejos } from './consejos';
@@ -407,6 +409,7 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
       if (m.paso.estacas) vista.empalizada(m.paso.estacas);
       if (m.paso.escalas) pintarEscalas(m.paso.escalas);
       if (m.paso.torres) pintarTorres(m.paso.torres);
+      pintarAsedio();
       if (gizmos?.grupo.visible) gizmos.pintarEscuadras(m.paso.bloques);
     }
     else if ('fin' in m) acabar(m.fin);
@@ -870,20 +873,36 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
   /** Las torres de asedio (docs/Batallas_Por_Individuos.md, «Las torres de asedio»): de madera, con su puente arriba, alzado, hasta que se
    * arriman y lo bajan sobre el muro; la rota, oscura, caída de lado. Y los sitios marcados donde se arriman, en el suelo, para los dos bandos. */
   const figurasTorre = new Map<string, TorreMontada>();
-  for (const s of obra?.asedio ?? []) {
+  const carriles = (obra?.asedio ?? []).map((s) => {
     const largo = TORRE.carril, c = { x: s.x + s.nx * (s.cara + largo / 2), y: s.y + s.ny * (s.cara + largo / 2) };
     const g = new THREE.Mesh(new THREE.PlaneGeometry(TORRE.lado + 2, largo).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x8a40a0, transparent: true, opacity: 0.22, depthWrite: false }));
     g.position.set(c.x, alturaDelCampo(campo, c.x, c.y) + 0.08, c.y);
     g.rotation.y = Math.PI / 2 - Math.atan2(s.ny, s.nx);
     vista.escena.add(g);
-  }
+    return g.material;
+  });
   /** Lo que ha de subir una torre arrimada en el sitio `s`: el paso del muro (y su pretil) sobre el suelo donde se arrima. */
   const altoDeTorre = (s: SitioDeTorre): number => {
     const c = { x: s.x + s.nx * (s.cara + TORRE.lado / 2), y: s.y + s.ny * (s.cara + TORRE.lado / 2) }, pie = alturaDelCampo(campo, c.x, c.y);
     return (alturaArriba(s.x - s.nx * (s.cara - 1), s.y - s.ny * (s.cara - 1)) ?? pie + 10) - pie + 1.1;
   };
+  /** El ariete (docs/Batallas_Por_Individuos.md, «El ariete»): su tronco se balancea mientras golpea una puerta; roto, un montón de maderos. */
+  const figurasAriete = new Map<string, ArieteMontado>();
+  function pintarAriete(t: TorreVisto): void {
+    let f = figurasAriete.get(t.id);
+    if (!f) {
+      figurasAriete.set(t.id, (f = montarAriete()));
+      vista.escena.add(f.grupo);
+    }
+    f.grupo.position.set(t.x, alturaDelCampo(campo, t.x, t.y), t.y);
+    f.grupo.rotation.y = -t.rumbo;
+    [f.entera.visible, f.rota.visible] = [t.estado !== 'rota', t.estado === 'rota'];
+    // shortcut: se balancea al ritmo de los pasos que llegan (unos 10 por s); moverlo en cada cuadro si se ve a saltos
+    f.tronco.rotation.z = t.golpea ? Math.sin((performance.now() / 1000) * Math.PI * 2 * 0.7) * 0.35 : 0;
+  }
   function pintarTorres(ts: TorreVisto[]): void {
     ts.forEach((t) => {
+      if (t.ariete) return pintarAriete(t);
       let f = figurasTorre.get(t.id);
       if (!f) {
         // su alto, el del paso del muro (y su pretil) sobre el suelo donde se arrima, en el más alto de sus sitios (en cuesta, `plazaSobreRelieve`)
@@ -900,25 +919,34 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
       f.atar();
     });
   }
-  /** La torre parada bajo (x, y) de la pantalla, o null; y el sitio marcado en cuyo carril cae, o -1. */
-  const torreEn = (x: number, y: number) => {
+  /** La torre parada (con `todas`, en cualquier estado) bajo (x, y) de la pantalla, o null; y el sitio marcado en cuyo carril cae, o -1. */
+  const torreEn = (x: number, y: number, todas = false) => {
     const q = paso?.torres?.length ? sueloXY(x, y) : null;
-    return (q && paso!.torres!.find((t) => t.estado === 'parada' && Math.hypot(q.x - t.x, q.y - t.y) <= TORRE.lado * 0.75)) || null;
+    return (q && paso!.torres!.find((t) => (todas || t.estado === 'parada') && Math.hypot(q.x - t.x, q.y - t.y) <= TORRE.lado * 0.75)) || null;
   };
   const carrilEn = (x: number, y: number) => {
     const q = obra?.asedio.length ? sueloXY(x, y) : null;
     return q ? obra!.asedio.findIndex((s) => enCarril(s, q)) : -1;
   };
-  /** Las escuadras tuyas elegidas que empujan una torre. */
-  const conTorre = () => (paso?.torres ?? []).flatMap((t) => (t.lleva && t.estado === 'empujada' && elegidos.has(t.lleva) ? [t.lleva] : []));
+  /** Las escuadras tuyas elegidas que empujan una torre (o, con `ariete`, el ariete). */
+  const conTorre = (ariete = false) => (paso?.torres ?? []).flatMap((t) => (t.lleva && t.estado === 'empujada' && !!t.ariete === ariete && elegidos.has(t.lleva) ? [t.lleva] : []));
+  /** La puerta cerrada del otro bando junto a cuya hoja cae el clic en (x, y) de la pantalla, o null. */
+  const puertaAjenaEn = (x: number, y: number) => {
+    const q = paso?.puertas?.length && info ? sueloXY(x, y) : null;
+    return (q && paso!.puertas!.find((p) => p.dueno !== info!.lado && !p.abierta && Math.hypot(p.x - q.x, p.y - q.y) < 6)) || null;
+  };
   /** Las escuadras tuyas elegidas que llevan escala. */
   const conEscala = () => (paso?.escalas ?? []).flatMap((e) => (e.lleva && elegidos.has(e.lleva) && e.estado !== 'puesta' ? [e.lleva] : []));
-  /** El juego de escalas tirado bajo (x, y) de la pantalla, o null. */
-  const juegoEn = (x: number, y: number) => {
+  /** El juego de escalas tirado (con `todas`, también roto, a cuestas o puesto: este, por su caja) bajo (x, y) de la pantalla, o null. */
+  const juegoEn = (x: number, y: number, todas = false) => {
     const q = paso?.escalas?.length ? sueloXY(x, y) : null;
     return (q && paso!.escalas!.find((e) => {
+      if (todas && e.estado === 'puesta' && e.sitio) {
+        const s = e.sitio, u = (q.x - s.x) * Math.cos(s.giro) + (q.y - s.y) * Math.sin(s.giro), v = -(q.x - s.x) * Math.sin(s.giro) + (q.y - s.y) * Math.cos(s.giro);
+        return Math.abs(u) <= s.ancho / 2 && Math.abs(v) <= s.fondo / 2;
+      }
       const u = (q.x - e.x) * Math.cos(e.rumbo) + (q.y - e.y) * Math.sin(e.rumbo), v = -(q.x - e.x) * Math.sin(e.rumbo) + (q.y - e.y) * Math.cos(e.rumbo);
-      return e.estado === 'suelo' && Math.abs(u) <= LARGO_ESCALA / 2 && Math.abs(v) <= 4;
+      return (e.estado === 'suelo' || (todas && e.estado !== 'apoyando' && e.estado !== 'puesta')) && Math.abs(u) <= LARGO_ESCALA / 2 && Math.abs(v) <= 4;
     })) || null;
   };
   /** Dónde iría la escala si se pincha `p` en el muro, como lo mira el servidor (con su mismo suelo, que se calcula la primera vez). */
@@ -931,8 +959,8 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
   const fantasma = nuevaEscala(new THREE.MeshBasicMaterial({ color: 0x40c040, transparent: true, opacity: 0.45, depthWrite: false }));
   fantasma.visible = false;
   /** La escala que se va a apoyar donde está el ratón (x, y), con escuadras con escala elegidas: verde si vale, roja si no. */
-  function enseñarFantasma(x: number, y: number): void {
-    const m = conEscala().length ? muroXY(x, y) : null, s = m && sitioEn(m);
+  function enseñarFantasma(m: { x: number; y: number } | null): void {
+    const s = m && conEscala().length ? sitioEn(m) : null;
     fantasma.visible = !!s;
     if (!s) return;
     const a = apoyo(s.c);
@@ -944,6 +972,83 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     const q = paso?.puertas?.length && info ? sueloXY(x, y) : null;
     return (q && paso!.puertas!.find((p) => p.dueno === info!.lado && !p.rota && Math.hypot(p.x - q.x, p.y - q.y) < 4)) || null;
   };
+  /** Lo que haría el clic derecho con el asedio bajo (x, y) (`m`, lo alto del muro ahí), en su mismo orden: la pieza que coge, la puerta que
+   * rompe el ariete, el carril adonde va la torre o el muro donde se apoya la escala; con su rótulo y si vale. Solo el atacante, con elegidas. */
+  type Apuntado = { texto: string; vale: boolean; pieza?: TorreVisto | EscalaVisto; puerta?: PuertaVisto; carril?: number };
+  function asedioBajo(x: number, y: number, m: { x: number; y: number } | null): Apuntado | null {
+    if (info?.lado !== 'atacante' || !paso || !elegidos.size) return null;
+    const pieza = m ? null : juegoEn(x, y, true) ?? torreEn(x, y, true);
+    const conEscalas = pieza ? conEscala() : [], empujan = pieza ? [...conTorre(), ...conTorre(true)] : [];
+    const r = pieza && cogerPieza({ tipo: 'caidas' in pieza ? 'escalas' : pieza.ariete ? 'ariete' : 'torre', estado: pieza.estado, lleva: pieza.lleva }, paso.bloques.filter((b) => elegidos.has(b.id)).map((b) => ({ id: b.id, aPie: !(b.tropaId in CATEGORIA), arriba: alturaArriba(b.x, b.y) !== null, carga: conEscalas.includes(b.id) ? 'escalas' : empujan.includes(b.id) ? 'torre' : undefined })));
+    if (r) return { ...r, pieza: pieza! };
+    const puerta = conTorre(true).length ? puertaAjenaEn(x, y) : null;
+    if (puerta) return { texto: 'Clic derecho: romper la puerta', vale: true, puerta };
+    const carril = conTorre().length ? carrilEn(x, y) : -1;
+    if (carril >= 0) return carrilLibre(carril) ? { texto: 'Clic derecho: arrimar la torre', vale: true, carril } : { texto: 'Ese sitio ya lo tiene otra torre', vale: false, carril };
+    if (m && conEscala().length) return sitioEn(m)?.vale ? { texto: 'Clic derecho: apoyar la escala', vale: true } : { texto: RECHAZO.no_se_escala, vale: false };
+    if (m && subenDeAbajo() && viasDeSubida().length) return { texto: 'Clic derecho: subir al muro', vale: true };
+    return null;
+  }
+  /** Si alguna elegida de a pie está abajo; y por dónde se sube: el pie de cada escala puesta y la espalda de cada torre arrimada. */
+  const subenDeAbajo = () => !!paso?.bloques.some((b) => elegidos.has(b.id) && !(b.tropaId in CATEGORIA) && alturaArriba(b.x, b.y) === null);
+  const viasDeSubida = () => [
+    ...(paso?.escalas ?? []).flatMap((e) => (e.estado === 'puesta' && e.sitio ? [apoyo(e.sitio).pie] : [])),
+    ...(paso?.torres ?? []).flatMap((t) => {
+      const c = t.estado === 'arrimada' && t.sitio !== undefined && obra ? subidaDeTorre(obra.asedio[t.sitio]!) : null;
+      return c ? [{ x: c.x - Math.cos(c.giro) * (c.ancho / 2 + 2), y: c.y - Math.sin(c.giro) * (c.ancho / 2 + 2) }] : [];
+    }),
+  ];
+  const carrilLibre = (i: number) => !paso?.torres?.some((t) => t.sitio === i && t.estado !== 'rota' && !(t.lleva && elegidos.has(t.lleva)));
+  // los aros del asedio, sobre el relieve (rehechos solo si se movieron): el de la pieza que coge el clic, el de cada una que llevan o empujan
+  // (del bando que la lleva; amarillo si la llevan tus elegidas) y el de cada puerta que puede romper tu ariete; y los carriles, verdes con tu
+  // torre elegida
+  const aros = new Map<string, { malla: THREE.Mesh; donde: string }>();
+  const aro = (clave: string, x: number, y: number, radio: number, color: number, opacidad: number) => {
+    let a = aros.get(clave);
+    if (!a) {
+      a = { malla: new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ ...SOBRE_EL_SUELO, transparent: true, side: THREE.DoubleSide })), donde: '' };
+      a.malla.renderOrder = 9;
+      vista.escena.add(a.malla);
+      aros.set(clave, a);
+    }
+    const donde = `${Math.round(x * 2)} ${Math.round(y * 2)} ${radio}`;
+    if (donde !== a.donde) {
+      a.malla.geometry.dispose();
+      a.malla.geometry = aroSobreElCampo(campo, x, y, radio - 0.8, radio);
+      a.donde = donde;
+    }
+    const m = a.malla.material as THREE.MeshBasicMaterial;
+    m.color.setHex(color);
+    m.opacity = opacidad;
+    a.malla.visible = true;
+  };
+  let apuntado: Apuntado | null = null;
+  function pintarAsedio(): void {
+    for (const a of aros.values()) a.malla.visible = false;
+    const radio = (p: TorreVisto | EscalaVisto) => ('caidas' in p ? LARGO_ESCALA / 2 : TORRE.lado * 0.75);
+    if (apuntado?.pieza && apuntado.vale) aro('cursor', apuntado.pieza.x, apuntado.pieza.y, radio(apuntado.pieza) + 1, 0xfff4b0, 0.9);
+    for (const p of [...(paso?.torres ?? []).filter((t) => t.estado === 'empujada'), ...(paso?.escalas ?? []).filter((e) => e.estado === 'llevada')]) {
+      const b = p.lleva ? paso!.bloques.find((x) => x.id === p.lleva) : undefined;
+      if (!b) continue;
+      const en = 'caidas' in p ? b : p;
+      aro(p.id, en.x, en.y, radio(p), elegidos.has(b.id) ? 0xffd23f : colorDelBando(b.lado), 0.6);
+    }
+    // el de la puerta, delante de su hoja, del lado de tu base
+    if (conTorre(true).length) for (const q of paso!.puertas ?? []) {
+      const boca = bocas[Number(q.id.split('-')[1])], base = info!.spawns[info!.lado];
+      if (q.dueno === info!.lado || q.abierta || !boca) continue;
+      const l = Math.hypot(boca.b.x - boca.a.x, boca.b.y - boca.a.y) || 1, s = Math.sign((base.x - q.x) * (boca.a.y - boca.b.y) + (base.y - q.y) * (boca.b.x - boca.a.x)) || 1;
+      aro(`puerta ${q.id}`, q.x + (s * 3 * (boca.a.y - boca.b.y)) / l, q.y + (s * 3 * (boca.b.x - boca.a.x)) / l, 3.5, 0x40c040, apuntado?.puerta?.id === q.id ? 0.9 : 0.5);
+    }
+    if (info?.lado === 'atacante' && subenDeAbajo()) viasDeSubida().forEach((p, i) => aro(`subida ${i}`, p.x, p.y, 4, 0x40c040, 0.6));
+    const torre = conTorre().length > 0;
+    carriles.forEach((m, i) => {
+      const encima = apuntado?.carril === i, libre = carrilLibre(i);
+      m.color.setHex(encima && !libre ? 0xd03030 : torre && libre ? 0x40c040 : 0x8a40a0);
+      m.opacity = encima ? 0.5 : torre && libre ? 0.32 : 0.22;
+      m.visible = !!paso?.torres?.some((t) => !t.ariete);
+    });
+  }
   let carros: CarroVisto[] = [], rindo = false, pidiendo = false;
   const figurasCarro = new Map<string, { grupo: THREE.Group; lona: THREE.MeshLambertMaterial; aro: THREE.Mesh; donde: { x: number; y: number }; barra: { sprite: THREE.Sprite; lienzo: HTMLCanvasElement; dibujada: string } }>();
   function pintarCarros(): void {
@@ -1229,11 +1334,13 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
         const torre = torreEn(e.clientX, e.clientY), empujan = conTorre(), carril = empujan.length ? carrilEn(e.clientX, e.clientY) : -1;
         // las escalas: clic derecho en un juego tirado, a cogerlo; en el muro, las que llevan una, a apoyarla (si ahí no vale, ni se manda);
         // las torres: en una parada, a empujarla; en el carril de un sitio marcado, las que empujan una, a arrimarla
-        // (con el doble clic, a la carrera hasta ella; en la torre que ya empujan las elegidas, nada)
+        // (con el doble clic, a la carrera hasta ella; en la torre que ya empujan las elegidas, nada); y el ariete, en la puerta, a golpearla
+        const conAriete = conTorre(true), embiste = conAriete.length ? puertaAjenaEn(e.clientX, e.clientY) : null;
         if (juego && !m) ordenar({ coger: { escala: juego.id }, correr });
         else if (torre && !m) {
           if (!(torre.lleva && elegidos.has(torre.lleva))) ordenar({ coger: { torre: torre.id }, correr });
         }
+        else if (embiste) mandar({ orden: { id: ++ordenes, bloques: conAriete, accion: { arrimar: { puerta: embiste.id } } } });
         else if (carril >= 0) mandar({ orden: { id: ++ordenes, bloques: empujan, accion: { arrimar: { sitio: carril } } } });
         else if (m && cargadas.length) {
           if (sitioEn(m)?.vale) mandar({ orden: { id: ++ordenes, bloques: cargadas, accion: { escalar: m } } });
@@ -1255,7 +1362,10 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
       if (!abajo || Math.hypot(e.clientX - abajo.x, e.clientY - abajo.y) > TEMBLOR) centrar({ x: vista.mandos.target.x, y: vista.mandos.target.z });
       return;
     }
-    if (fuerte) enseñarFantasma(e.clientX, e.clientY);
+    const m = info?.lado === 'atacante' && elegidos.size ? muroXY(e.clientX, e.clientY) : null;
+    enseñarFantasma(m);
+    apuntado = asedioBajo(e.clientX, e.clientY, m);
+    pintarAsedio();
     if (llevar && !(e.buttons & 1)) (llevar = null), pintarHuellas(null); // soltado fuera del campo
     else if (llevar) {
       const sitios = sitiosLlevados(e.clientX, e.clientY);
@@ -1273,19 +1383,28 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     // mano sobre una tuya; en el suelo, el estandarte si hay a quién mandar; las cuatro
     // puntas al girar la cámara
     const tira = () => vaADisparar(paso!.bloques.filter((b) => elegidos.has(b.id)), e.altKey);
-    const cual = e.buttons & 4 ? 'agarrar' : enemigo ? (enemigo.lado !== info!.lado ? (tira() ? 'disparar' : 'atacar') : info!.tuyos.includes(enemigo.id) ? 'pulsar' : 'normal') : elegidos.size ? 'marchar' : 'normal';
+    const cual = e.buttons & 4 ? 'agarrar' : enemigo ? (enemigo.lado !== info!.lado ? (tira() ? 'disparar' : 'atacar') : info!.tuyos.includes(enemigo.id) ? 'pulsar' : 'normal') : apuntado?.vale ? 'pulsar' : elegidos.size ? 'marchar' : 'normal';
     lienzo.style.cursor = `var(--cursor-${cual})`;
     const tiradores = enemigo && enemigo.lado !== info!.lado ? paso!.bloques.filter((b) => elegidos.has(b.id) && deTiro(b.tropaId)) : [];
-    aTiro.hidden = !tiradores.length;
+    const rotulo = enemigo ? null : apuntado;
+    aTiro.hidden = !tiradores.length && !rotulo;
+    aTiro.style.left = `${e.clientX + 16}px`;
+    aTiro.style.top = `${e.clientY + 12}px`;
+    if (rotulo) {
+      aTiro.className = `bt-atiro ${rotulo.vale ? 'si' : 'no'}`;
+      aTiro.textContent = rotulo.texto;
+    }
     if (!tiradores.length) return;
     const [b, d] = tiradores.map((b) => [b, distanciaEntre(b, enemigo!)] as const).sort((x, y) => x[1] - y[1])[0]!;
     const delante = enAbanico(b, enemigo!), llega = delante && d <= deTiro(b.tropaId)!.alcance;
     aTiro.className = `bt-atiro ${llega ? 'si' : 'no'}`;
     aTiro.textContent = llega ? `A tiro · ${Math.round(d)} m` : delante ? `Fuera de alcance · ${Math.round(d)} m` : `Fuera de su abanico · ${Math.round(d)} m`;
-    aTiro.style.left = `${e.clientX + 16}px`;
-    aTiro.style.top = `${e.clientY + 12}px`;
   });
-  lienzo.addEventListener('pointerleave', () => { aTiro.hidden = true; });
+  lienzo.addEventListener('pointerleave', () => {
+    aTiro.hidden = true;
+    apuntado = null;
+    pintarAsedio();
+  });
 
   function bloqueEn(x: number, y: number): BloqueVisto | undefined {
     const r = lienzo.getBoundingClientRect(), ray = new THREE.Raycaster();

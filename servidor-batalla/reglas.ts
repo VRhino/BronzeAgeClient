@@ -14,7 +14,7 @@ import { pensarIa } from './ia';
 import { CATEGORIA, MODOS, TROPAS_DE_LANZA, type Reasigna, type Categoria, type EstadoBloque, type Hace, type Lado, type Modo, type Razon, type Rect } from './protocolo';
 import { blancoDe, blancosDe, cerca as cercanos, mismoPiso, taponar, vecinosDe, type Vecinos } from './pelea';
 import { CLASE, danarTorre, escalaDe, escalear, olvidarEscalas, olvidarTorres, puertear, torreDe, torrear, trepa, velocidadDeTorre, type Pisos, type Puerta } from './muro';
-import { subidaDeTorre, type Torre } from './torres';
+import { ARIETE, subidaDeTorre, type Torre } from './torres';
 import { ESCALA, type Escala } from './escalas';
 import { aCaja, celdasLibres, choca, despejado, libre, sacar, solidosDe, tope, type Solidos } from './solidos';
 
@@ -295,6 +295,8 @@ export interface Batalla {
   /** En una plaza: el centro de cada brecha de su muro y su normal hacia fuera; y si un punto está dentro de su muralla. */
   brechas?: { x: number; y: number; nx: number; ny: number }[];
   dentroDePlaza?: (p: P) => boolean;
+  /** En una plaza, ¿no se llega a pie a ninguna de sus puertas de fuera (`Plaza.porPuerta` falso)? El atacante entra solo por el muro. */
+  sinPuerta?: boolean;
   /** Los juegos de escalas del atacante (`escalas.ts`). */
   escalas?: Escala[];
   /** Las torres de asedio del atacante (`torres.ts`). */
@@ -785,8 +787,8 @@ function disparar(batalla: Batalla, a: Bloque, b: Bloque, k: number): void {
     // shortcut: el bosque no para nada; que pare por probabilidad cuando haya bosque en los campos de batalla. Del muro o al muro, nada lo para
     const paro = !alto && batalla.solidos && pisoDe(desde) === 1 && pisoDe(h) === 1 ? tope(batalla.solidos, desde, hasta) : null;
     if (paro) [hasta, hombre] = [paro, null];
-    // a los que empujan una torre, de frente, se lo come ella
-    const t = batalla.torres && torreDe(batalla, b.id), torre = t && (desde.x - t.x) * Math.cos(t.rumbo) + (desde.y - t.y) * Math.sin(t.rumbo) > TORRE_FRENTE ? t : undefined;
+    // a los que empujan una torre, de frente, se lo come ella; a los del ariete, también lo de arriba (del muro o en arco), que para su tejado
+    const t = batalla.torres && torreDe(batalla, b.id), torre = t && ((desde.x - t.x) * Math.cos(t.rumbo) + (desde.y - t.y) * Math.sin(t.rumbo) > TORRE_FRENTE || (t.ariete && (alto || pisoDe(desde) === 2))) ? t : undefined;
     if (torre) [hasta, hombre] = [{ x: torre.x, y: torre.y }, null];
     const vuela = (Math.hypot(hasta.x - desde.x, hasta.y - desde.y) / tiro.velocidad) * (alto ? ARCO_ALTO : 1);
     (batalla.vuelos ??= []).push({ de: a, a: b, hombre, j, dano, llega: batalla.t + vuela, desde: { ...desde }, hasta: { x: hasta.x, y: hasta.y }, alto, ...(jabalina && { jabalina: batalla.t }), ...(torre && { torre }) });
@@ -1778,7 +1780,7 @@ export function paso(batalla: Batalla, dt = REGLAS.paso): void {
     if (v.llega > batalla.t + dt) return true;
     const k = !v.hombre ? -1 : v.a.hombres ? v.a.hombres.indexOf(v.hombre as Hombre) : v.j < v.a.soldados ? v.j : -1;
     if (k >= 0 && enCampo(v.a)) dar(v.de, v.a, v.dano, k);
-    if (v.torre) danarTorre(batalla, v.torre, v.dano);
+    if (v.torre) danarTorre(batalla, v.torre, v.dano * (v.torre.ariete ? ARIETE.tiros : 1));
     // la andanada de jabalinas que le llega de frente, una vez por andanada: le rompe el escudo y le quita moral
     if (v.jabalina !== undefined && enCampo(v.a) && v.a.jabalinazo !== v.jabalina) {
       const j = REGLAS.jabalina;

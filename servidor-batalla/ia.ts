@@ -4,7 +4,7 @@
 import { activo, ALTURA, pisoDe, VELOCIDAD_CABALLERIA, blancoDeJabalinas, empujarSiPuede, bloqueada, distancia, escondido, esDeTiro, fondo, hombresDe, ponerFormacion, REGLAS, trabados, type Batalla, type Bloque, type OrdenDeBloque } from './reglas';
 import { enPoligono } from '../src/batalla/campo/bandidos';
 import type { Lado } from './protocolo';
-import { arrimarTorre, cogerEscala, empujarTorre, escalarMuro, mandarPuerta, PUERTA, type Puerta } from './muro';
+import { arrimarTorre, cogerEscala, dePuerta, embestir, empujarTorre, escalarMuro, mandarPuerta, PUERTA } from './muro';
 import { cabezaDe, pieDe, pisaEn, sitioDeEscala, type Escala } from './escalas';
 import { fueraDe } from './torres';
 
@@ -237,8 +237,10 @@ function repartir(batalla: Batalla, lado: Lado, cuerpos: Bloque[]): Map<Bloque, 
   // shortcut: en línea recta desde el medio de sus escuadras y con 150 m a mano, no por el camino; medirlo por el camino si escoge mal jugando
   const pie = lado === 'atacante' && (huecos.length || batalla.dentroDePlaza) ? aPie() : [], medio = pie.length ? { x: pie.reduce((t, x) => t + x.x, 0) / pie.length, y: pie.reduce((t, x) => t + x.y, 0) / pie.length } : null, aPuerta = medio && fuera.length ? Math.min(...fuera.map((p) => mide(medio, p.hoja))) : Infinity;
   // en una plaza, una puerta de fuera abierta o rota es un hueco más (en el fuerte, la toma `asaltar`)
-  const abiertas = batalla.dentroDePlaza ? fuera.filter((p) => p.abierta || p.rota).map((p) => { const q = dePuerta(p, 1); return { x: p.hoja.x, y: p.hoja.y, nx: q.x - p.hoja.x, ny: q.y - p.hoja.y }; }) : [];
+  // (ninguna si a ninguna se llega a pie: se sigue por el muro)
+  const abiertas = batalla.dentroDePlaza && !batalla.sinPuerta ? fuera.filter((p) => p.abierta || p.rota).map((p) => { const q = dePuerta(p, 1); return { x: p.hoja.x, y: p.hoja.y, nx: q.x - p.hoja.x, ny: q.y - p.hoja.y }; }) : [];
   const porHueco = medio ? [...huecos, ...abiertas].filter((h) => mide(medio, h) <= aPuerta + 150) : [];
+  if (lado === 'defensor') salirAlAriete(batalla, libres, tareas);
   // el defensor: una escuadra en Guardia por dentro de cada hueco y de cada trozo de empalizada que golpean, antes que las puertas
   if (lado === 'defensor') for (const h of [...huecos, ...golpeadas]) {
     const sitio = { x: h.x - h.nx * IA.puerta, y: h.y - h.ny * IA.puerta }, b = mejorPor(aPie(), (x) => mide(x, sitio));
@@ -270,6 +272,8 @@ function repartir(batalla: Batalla, lado: Lado, cuerpos: Bloque[]): Map<Bloque, 
   }
   // el atacante: por un hueco, si lo hay (sin escalas ni torres: va a por las banderas); si no, contra la empalizada, cada escuadra de a pie al
   // trozo más cercano, pegada a él por fuera; con muro de piedra, al asalto
+  // el ariete, a la puerta: contra la empalizada, antes que ella (dejándole una escuadra); con muro de piedra, con la que quede del asalto
+  if (lado === 'atacante' && !porHueco.length && batalla.estacas?.length) embestidas(batalla, libres, tareas, 1);
   if (lado === 'atacante' && !porHueco.length && batalla.estacas?.length) for (const b of aPie()) {
     const e = mejorPor(batalla.estacas.filter((x) => x.vida > 0), (x) => mide(b, x.cajas[0]!));
     if (!e) break;
@@ -277,7 +281,17 @@ function repartir(batalla: Batalla, lado: Lado, cuerpos: Bloque[]): Map<Bloque, 
     tareas.set(b, { meta: { x: h.x + h.nx * d, y: h.y + h.ny * d }, radio: IA.carga, pegada: true });
     libres.splice(libres.indexOf(b), 1);
   }
-  else if (lado === 'atacante' && batalla.pisos && !porHueco.length) asaltar(batalla, libres, tareas);
+  else if (lado === 'atacante' && batalla.pisos && !porHueco.length) {
+    // los que ya van con él no los coge el asalto; las demás, primero para él
+    embestidas(batalla, libres, tareas, Infinity);
+    asaltar(batalla, libres, tareas);
+    embestidas(batalla, libres, tareas, 0);
+  }
+  // con hueco ya no se coge más material, pero las que llevan escalas o empujan una torre acaban de ponerlas, y se sube por ellas
+  if (lado === 'atacante' && batalla.pisos && porHueco.length) {
+    embestidas(batalla, libres, tareas, Infinity, true);
+    asaltar(batalla, libres, tareas, false);
+  }
   // con hueco, los de fuera, primero a su boca, a 20 m (un camino por el campo); de allí, a por las banderas: así no buscan todos a la vez el
   // camino por las calles hasta ellas
   if (porHueco.length) for (const b of aPie()) {
@@ -287,7 +301,7 @@ function repartir(batalla: Batalla, lado: Lado, cuerpos: Bloque[]): Map<Bloque, 
     tareas.set(b, { meta: boca, radio: IA.carga });
     libres.splice(libres.indexOf(b), 1);
   }
-  if (romper && lado === 'atacante' && !porHueco.length) {
+  if (romper && lado === 'atacante' && !porHueco.length && !batalla.sinPuerta) {
     // solo los de a pie: la caballería no rompe puertas
     for (const b of libres.filter((x) => x.tropa.velocidad < VELOCIDAD_CABALLERIA)) {
       // pegada a su hoja, por el lado de la escuadra
@@ -341,19 +355,13 @@ function cuerpoACuerpo(b: Bloque, t: Tarea, enemigos: Bloque[], amenazas: Bloque
   else poner(b, sitio && (mide(b, sitio) > (t.pegada ? 0.5 : IA.tolerancia) || (t.piso && pisoDe(b) !== t.piso)) ? { mover: sitio, ...(t.piso && { piso: t.piso }) } : { quieto: true });
 }
 
-/** El punto a `d` m de la hoja de `p`, hacia fuera del fuerte (hacia dentro, si `d` < 0). */
-function dePuerta(p: Puerta, d: number): P {
-  const dx = p.hoja.x - p.torreon.x, dy = p.hoja.y - p.torreon.y, n = Math.hypot(dx, dy) || 1;
-  return { x: p.hoja.x + (dx / n) * d, y: p.hoja.y + (dy / n) * d };
-}
-
 /** Las puertas que manda la IA de `lado`: el defensor, las de fuera cerradas y las de dentro abiertas mientras tenga la X (en la ciudadela,
  * todas las suyas menos la base: caída una de la ciudad, cierra el fuerte); el atacante, la que gane, abierta. */
 function mandarPuertas(batalla: Batalla, lado: Lado): void {
   const conX = !batalla.banderas?.some((f) => f.de === 'defensor' && !f.base && f.dueno !== 'defensor');
   for (const p of batalla.puertas!) {
     if (p.dueno !== lado || p.rota) continue;
-    const abierta = lado === 'atacante' || (!p.fuera && conX);
+    const abierta = lado === 'atacante' || (!p.fuera && conX) || salidas.get(batalla) === p.id;
     if (abierta !== (p.abierta && !p.cerrar)) mandarPuerta(batalla, lado, p.id, abierta);
   }
 }
@@ -365,7 +373,7 @@ function amenazas(batalla: Batalla): P[] {
   return [
     // la que aún no tiene sitio (parada o empujada), al más cercano: la defensa la ve desde el principio y espera allí, que por el muro tarda
     // más en llegar que la torre
-    ...(batalla.torres ?? []).flatMap((t) => (t.estado !== 'rota' ? [t.sitio !== undefined ? asedio[t.sitio]! : mejorPor(asedio, (s) => mide(s, t))!] : [])),
+    ...(batalla.torres ?? []).flatMap((t) => (t.estado !== 'rota' && !t.ariete ? [t.sitio !== undefined ? asedio[t.sitio]! : mejorPor(asedio, (s) => mide(s, t))!] : [])),
     ...(batalla.escalas ?? []).flatMap((e) => ((e.estado === 'apoyando' || e.estado === 'puesta') && e.lado !== 'defensor' && e.sitio ? [cabezaDe(e.sitio)] : [])),
     ...(batalla.puertas ?? []).flatMap((p) => (p.fuera && !p.rota && p.vida < PUERTA.vida ? [p.hoja] : [])),
   ];
@@ -480,11 +488,52 @@ function elegirTramo(batalla: Batalla, b: Bloque, e: Escala, cerca?: P): P | und
   return mejorPor(valen.filter((m) => mide(b, m) <= d0 + ASALTO.lejos), (m) => defensores(batalla, m) * 30 + mide(b, m) * 0.3 + (otras.some((o) => mide(o, m) < ASALTO.aparte) ? 200 : 0));
 }
 
+/** La puerta que el defensor de la IA abre para salir a por el ariete (`salirAlAriete`). */
+const salidas = new WeakMap<Batalla, string>();
+/** Adónde mandó cada ariete el atacante de la IA (la puerta). */
+const embestidos = new WeakMap<object, string>();
+
+/** El defensor de la IA contra el ariete que golpea una de sus puertas (docs/Batallas_Por_Individuos.md, «El ariete»): sus tiradores le tiran
+ * (`blancoDeTiro`) y, si tiene otra puerta de fuera, la abre y sale por ella su escuadra de a pie más cercana, a por los que lo empujan. */
+function salirAlAriete(batalla: Batalla, libres: Bloque[], tareas: Map<Bloque, Tarea>): void {
+  salidas.delete(batalla);
+  const t = batalla.torres?.find((x) => x.ariete && x.golpea), g = t && batalla.puertas!.find((p) => p.id === t.golpea);
+  const salida = g && mejorPor(batalla.puertas!.filter((p) => p.fuera && p !== g && p.dueno === 'defensor' && !p.rota), (p) => mide(p.hoja, t));
+  const b = salida && mejorPor(libres.filter((x) => x.tropa.velocidad < VELOCIDAD_CABALLERIA), (x) => mide(x, t));
+  if (!b) return;
+  salidas.set(batalla, salida.id);
+  libres.splice(libres.indexOf(b), 1);
+  tareas.set(b, { meta: copia(t), radio: IA.carga });
+}
+
+/** El ariete del atacante de la IA: el que empuja, a la puerta de fuera cerrada más cercana a él; el parado, la escuadra de a pie más cercana,
+ * si le quedan otras `deja`; sin puertas de fuera cerradas (con una rota o suya), lo sueltan. Lo que no se toca: lo que coge o empuja una escuadra de un humano. */
+function embestidas(batalla: Batalla, libres: Bloque[], tareas: Map<Bloque, Tarea>, deja: number, hueco = false): void {
+  // con un hueco o una puerta de fuera ya rota o suya, ya hay por dónde entrar: el ariete no sirve (la que abre el defensor para salir, sí cuenta)
+  const fuera = (batalla.puertas ?? []).filter((p) => p.fuera), cerradas = hueco || fuera.some((p) => p.rota || p.dueno === 'atacante') ? [] : fuera.filter((p) => !p.abierta);
+  const aPie = () => libres.filter((x) => x.tropa.velocidad < VELOCIDAD_CABALLERIA && pisoDe(x) !== 2);
+  const tomar = (b: Bloque) => (libres.splice(libres.indexOf(b), 1), tareas.set(b, { radio: 0, asalto: true }));
+  for (const t of batalla.torres ?? []) {
+    if (!t.ariete || t.estado === 'rota') continue;
+    const b = libres.find((x) => x.id === (t.estado === 'empujada' ? t.lleva : t.cogiendo));
+    if (b && t.estado === 'empujada' && !cerradas.length) Object.assign(t, { estado: 'parada', lleva: undefined });
+    else if (b) {
+      tomar(b);
+      const p = t.estado === 'empujada' && !t.golpea ? mejorPor(cerradas, (q) => mide(q.hoja, t))! : undefined;
+      // a la puerta; y otra vez si ya llegó sin tocarla (se paró antes)
+      if (p && (embestidos.get(t) !== p.id || 'quieto' in b.orden) && !embestir(batalla, null, b.id, p.id)) embestidos.set(t, p.id);
+    } else if (t.estado === 'parada' && cerradas.length && !(t.cogiendo && !deIa(batalla, t.cogiendo)) && aPie().length > deja) {
+      const c = mejorPor(aPie(), (x) => mide(x, t))!;
+      if (!empujarTorre(batalla, null, c.id, t.id)) tomar(c);
+    }
+  }
+}
+
 /** El reparto del atacante de la IA en una batalla con muro (docs/Batallas_Por_Individuos.md, «La máquina que ataca»): una escuadra de a pie por
  * torre, una por juego de escalas mientras quede alguna más para la puerta; las que llegan arriba limpian la cabeza de su subida y toman el
  * torreón de la puerta más cercana (que entonces se abre, `mandarPuertas`); la caballería espera fuera a que haya una puerta abierta. Lo
  * que no se toca: lo que coge o lleva una escuadra de un humano. */
-function asaltar(batalla: Batalla, libres: Bloque[], tareas: Map<Bloque, Tarea>): void {
+function asaltar(batalla: Batalla, libres: Bloque[], tareas: Map<Bloque, Tarea>, coge = true): void {
   const q = batalla.pisos!, asedio = q.obra.asedio, aPie = () => libres.filter((x) => x.tropa.velocidad < VELOCIDAD_CABALLERIA);
   const tomar = (b: Bloque | undefined, t: Tarea = { radio: 0, asalto: true }) => b && (libres.splice(libres.indexOf(b), 1), tareas.set(b, t));
   const libre = (id: string | undefined) => libres.find((x) => x.id === id);
@@ -493,13 +542,15 @@ function asaltar(batalla: Batalla, libres: Bloque[], tareas: Map<Bloque, Tarea>)
   const aCarrera = (b: Bloque) => void ('mover' in b.orden && (b.orden.correr = tranquila(b)));
   // las torres: la que empuja, a su sitio; la parada, la escuadra de a pie más cercana
   for (const t of batalla.torres ?? []) {
-    if (t.estado === 'rota' || t.estado === 'arrimada') continue;
+    if (t.estado === 'rota' || t.estado === 'arrimada' || t.ariete) continue;
     const b = libre(t.estado === 'empujada' ? t.lleva : t.cogiendo);
     if (b) {
       tomar(b);
+      // (a por ella o a su sitio, otra vez si un choque la paró)
+      if (t.estado === 'parada' && 'quieto' in b.orden) empujarTorre(batalla, null, b.id, t.id, tranquila(b));
       if (t.estado === 'parada') aCarrera(b);
-      if (t.estado === 'empujada' && t.sitio === undefined) arrimarTorre(batalla, null, b.id, asedio.indexOf(mejorPor(asedio, (s) => mide(s, t))!));
-    } else if (t.estado === 'parada' && !(t.cogiendo && !deIa(batalla, t.cogiendo)) && aPie().length > 1) {
+      if (t.estado === 'empujada' && (t.sitio === undefined || 'quieto' in b.orden)) arrimarTorre(batalla, null, b.id, t.sitio ?? asedio.indexOf(mejorPor(asedio, (s) => mide(s, t))!));
+    } else if (coge && t.estado === 'parada' && !(t.cogiendo && !deIa(batalla, t.cogiendo)) && aPie().length > 1) {
       const c = mejorPor(aPie(), (x) => mide(x, t))!;
       if (!empujarTorre(batalla, null, c.id, t.id, tranquila(c))) tomar(c);
     }
@@ -512,9 +563,10 @@ function asaltar(batalla: Batalla, libres: Bloque[], tareas: Map<Bloque, Tarea>)
     const b = libre(e.estado === 'suelo' ? e.cogiendo : e.lleva);
     if (b) {
       tomar(b);
+      if (e.estado === 'suelo' && 'quieto' in b.orden) cogerEscala(batalla, null, b.id, e.id, tranquila(b));
       if (e.estado === 'suelo') aCarrera(b);
       const plan = planes.get(e);
-      if (e.estado === 'llevada' && !e.sitio) {
+      if (e.estado === 'llevada' && (!e.sitio || 'quieto' in b.orden)) {
         const p = elegirTramo(batalla, b, e);
         if (p && !escalarMuro(batalla, null, b.id, p)) planes.set(e, { p, cambio: false });
       } else if (e.estado === 'llevada' && plan && !plan.cambio && e.sitio && mide(b, pieDe(e.sitio)) < 40 && defensores(batalla, plan.p) >= ASALTO.defendido) {
@@ -522,7 +574,7 @@ function asaltar(batalla: Batalla, libres: Bloque[], tareas: Map<Bloque, Tarea>)
         plan.cambio = true;
         if (p && defensores(batalla, p) * 2 <= defensores(batalla, plan.p) && !escalarMuro(batalla, null, b.id, p)) plan.p = p;
       }
-    } else if (e.estado === 'suelo' && !(e.cogiendo && !deIa(batalla, e.cogiendo)) && aPie().length > 1) {
+    } else if (coge && e.estado === 'suelo' && !(e.cogiendo && !deIa(batalla, e.cogiendo)) && aPie().length > 1) {
       const c = mejorPor(aPie().filter((x) => pisoDe(x) !== 2), (x) => mide(x, e));
       if (c && !cogerEscala(batalla, null, c.id, e.id, tranquila(c))) tomar(c);
     }
@@ -548,7 +600,7 @@ function asaltar(batalla: Batalla, libres: Bloque[], tareas: Map<Bloque, Tarea>)
   }
   // la caballería, fuera, junto a su bandera, mientras no haya una puerta de fuera abierta o rota
   const base = batalla.banderas?.find((f) => f.de === 'atacante');
-  if (base && !(batalla.puertas ?? []).some((p) => p.fuera && (p.abierta || p.rota)))
+  if (coge && base && !(batalla.puertas ?? []).some((p) => p.fuera && (p.abierta || p.rota)))
     for (const b of libres.filter((x) => x.tropa.velocidad >= VELOCIDAD_CABALLERIA)) tomar(b, { puesto: copia(base), radio: REGLAS.guardia.radio });
 }
 

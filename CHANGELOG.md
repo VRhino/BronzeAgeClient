@@ -51,6 +51,39 @@ Novedades:
 
 Cliente: `terrenoDelCampo` (`batalla/vistaCampo.ts`) pinta la lámina con el material de `Agua` (`mundo3d/agua.ts`, que ahora acepta escala, fuerza de las olas y sin niebla de guerra) con los atributos `profundidad`, `corriente` (por la caída de la lámina), `rapido` y `oscurece`. `batalla/orillas.ts`: `distanciaAlAgua`, `mojarOrilla` (en `pintarSuelo`) y `piedrasYJuncos` (en la decoración); los juncos del generador tampoco salen en la playa del mar. Solo se ve: ni las alturas ni por dónde se pisa cambian. Prueba en `pruebas/batallaOrillas.test.ts`.
 
+## [0.271.154] — 2026-12-25 · Asaltas con lo que armaste
+
+Novedades:
+- En el asalto a una ciudad salen las escalas, los arietes y las torres que armasteis en el campamento del cerco. Si no armasteis nada, no hay nada: toca romper la puerta a golpes.
+- Con dos arietes, los dos pueden golpear la misma puerta a la vez.
+- Si una torre no tiene muro donde arrimarse, o a ninguna puerta se llega por tierra, en su lugar tenéis un juego de escalas más.
+- Las torres salen frente a los trozos de muralla más cercanos a tu campamento, no al otro lado de la ciudad.
+- La máquina ya no se olvida de las escalas y de las torres cuando cae la puerta: acaba de ponerlas y sube por ellas mientras otros entran.
+
+Contrato 0.89.0 (motor c70a2e18). `contextoDePlaza` lee `ContextoAsedio.armas` y `ponerMuroDePlaza` las pone; la retoma, el fuerte y la ciudadela siguen con su número fijo. En `ia.ts`, con un hueco abierto el reparto seguía de largo sin pasar por `asaltar`. En la mesa, `&armas=6,2,3` (escalas, arietes, torres).
+
+## [0.271.153] — 2026-12-25 · Las piezas de asedio se ven mejor
+
+Novedades:
+- Con una escuadra elegida, al pasar el ratón por las escalas, la torre o el ariete se ilumina un aro y aparece qué hace el clic derecho; si no se puede coger, te dice por qué (solo los de a pie, ya la lleva otra escuadra, la tuya ya lleva una o está rota).
+- Mientras alguien lleva las escalas o empuja la torre o el ariete, un halo bajo ellos lo enseña a los dos bandos: amarillo si lo llevan tus elegidas.
+- Con la torre elegida, los carriles libres se ponen verdes; con el ariete, las puertas que puede romper llevan un aro verde; y con las escalas, junto a la que se ve en el muro, aparece si se puede apoyar ahí.
+- Con la escala apoyada o la torre arrimada, un aro verde en el suelo marca por dónde se sube, y al pasar el ratón por lo alto del muro aparece «Clic derecho: subir al muro».
+
+Para pasar el ratón por una pieza, `asedioBajo` (src/batalla/vista.ts) mira, en el mismo orden que el clic derecho, lo que hay bajo el cursor y si vale: lo usan el cursor de mano, los aros y el rótulo de siempre (`.bt-atiro`). Lo que dice sobre una pieza sale de `cogerPieza` (src/batalla/apuntarAsedio.ts), con las reglas de coger del servidor; su prueba, `pruebas/batallaApuntarAsedio.test.ts`.
+
+## [0.271.152] — 2026-12-24 · El ariete
+
+Novedades:
+- Nuevo: el ariete. En cada asedio con puertas, el atacante tiene uno delante de la puerta principal: una escuadra lo empuja hasta ella y la rompe en un minuto.
+- Su tejado de pieles protege a los que lo empujan de las flechas de la muralla y de las de frente, y las flechas apenas le hacen daño: una escuadra de arqueros no lo para, dos sí. Roto, se queda en el campo hecho un montón de maderos.
+- El defensor le tira desde la muralla y, si tiene otra puerta, sale por ella a por los que lo empujan.
+- Si a ninguna puerta de la ciudad se llega por tierra, no hay ariete: el atacante lleva en su lugar un juego de escalas más.
+- En la ciudadela, el ariete también rompe las puertas de dentro.
+- Si a ninguna puerta se llega por tierra, el atacante sigue subiendo por el muro aunque abra una puerta desde dentro, sin quedarse esperando delante de ella.
+
+Servidor: el ariete es una torre más (`Torre.ariete`, cifras en `ARIETE`, `torres.ts`); sale en `alzarMuro` frente a la puerta principal; `embestir` (`muro.ts`, orden `{arrimar:{puerta}}`) lo lleva a una puerta y `torrear` la golpea con él; los tiros de arriba y de frente se los come él, al 30 % (`ARIETE.tiros`, `disparar`, `reglas.ts`); y la IA lo lleva a la puerta (`embestidas`) y sale a por él por otra puerta (`salirAlAriete`, `ia.ts`); sin puerta a la que se llegue (`Batalla.sinPuerta`), la IA atacante no va a una puerta abierta ni a romper una. Cliente: su figura (`src/batalla/ariete.ts`), su tronco que se balancea al golpear, y el clic derecho en la puerta. Docs §13. Pruebas en `pruebas/batallaAriete.test.ts`.
+
 ## [0.271.151] — 2026-12-24 · La ciudad en su sitio, también junto al mar
 
 Novedades:
