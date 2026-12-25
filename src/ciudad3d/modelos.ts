@@ -24,8 +24,9 @@
 // Y su estado: en obra, un armazón de postes y vigas que crece con el avance; en mejora, su modelo con andamios; en cola (solo la propia),
 // estacas y cuerda; dañado, ruina de muros bajos, escombro y vigas quemadas.
 import { CIUDAD3D, COLOR } from './config';
+import type { Linde } from './manzanas';
 import { hash3, type AdornosDeAldea, type CiudadEnVista, type EdificioEnVista } from './estado';
-import { mezclar, oscurecer, type Forma, type Piezas } from './piezas';
+import { mezclar, oscurecer, type Forma, type Piezas, type Pieza } from './piezas';
 
 /** El marco de una huella: `u` a lo largo de su lado largo y `v` a lo ancho, desde su centro. */
 class Marco {
@@ -334,6 +335,9 @@ function tapia(m: Marco, u0: number, v0: number, u1: number, v1: number, color: 
   m.viga(color, u0, v0, u1, v1, 0, grueso, alto);
 }
 
+/** Las cercas de una plaza (m): su alto y a qué distancia de una pared sobran. */
+const CERCA = { alto: 1.2, pared: 1.6 };
+
 /** Una valla de zarzo: postes y dos varas. */
 function valla(m: Pick<Marco, 'poste' | 'viga'>, u0: number, v0: number, u1: number, v1: number, alto = 0.45): void {
   const l = Math.hypot(u1 - u0, v1 - v0), n = Math.max(2, Math.round(l / 0.7) + 1);
@@ -404,6 +408,38 @@ export function montarAdornos(p: Piezas, a: AdornosDeAldea, c: CiudadEnVista): v
     const dy = c.relieve?.altura(u, v) ?? 0;
     if (dy) for (let k = n; k < p.lista.length; k++) p.lista[k]!.y += dy;
   });
+}
+
+/** Las cercas de las manzanas de una plaza y lo de sus espacios grandes (`manzanas.ts`), a `CERCA.alto` m; después de sus edificios: donde uno ya da
+ * pared a la calle, a menos de `CERCA.pared` m, no hay cerca. De zarzo en los niveles 1 y 2, y tapia desde el 3. */
+export function montarManzanas(p: Piezas, c: CiudadEnVista): void {
+  const m = c.manzanas, k = CIUDAD3D.metrosPorUl, alto = CERCA.alto / k;
+  if (!m) return;
+  const paredes = new Map<string, Pieza[]>();
+  for (const q of p.lista) {
+    if (!q.de || (q.y + q.alto) * k < 1 || q.y * k > 1.8 || Math.min(q.ancho, q.fondo) * k < 0.6) continue;
+    const suyas = paredes.get(q.de);
+    if (suyas) suyas.push(q);
+    else paredes.set(q.de, [q]);
+  }
+  const aPared = (id: string, u: number, v: number) => paredes.get(id)?.some((q) => {
+    const cg = Math.cos(q.giro), sg = Math.sin(q.giro), dx = u - q.x, dy = v - q.z;
+    return Math.hypot(Math.max(Math.abs(dx * cg + dy * sg) - q.ancho / 2, 0), Math.max(Math.abs(-dx * sg + dy * cg) - q.fondo / 2, 0)) * k < CERCA.pared;
+  });
+  const muro = (u0: number, v0: number, u1: number, v1: number, color: number) => p.viga(color, u0, v0, u1, v1, -0.1, 0.12, alto + 0.1);
+  const deManzana = c.nivel <= 2 ? (...l: Linde) => valla(p, ...l, alto) : (...l: Linde) => muro(...l, c.nivel === 3 ? COLOR.adobe : COLOR.enlucido);
+  for (const { linde: [u0, v0, u1, v1], edificio } of m.lindes) {
+    const n = Math.max(1, Math.round(Math.hypot(u1 - u0, v1 - v0) / 0.75)), en = (i: number): [number, number] => [u0 + ((u1 - u0) * i) / n, v0 + ((v1 - v0) * i) / n], id = edificio === undefined ? '' : c.edificios[edificio]!.id;
+    for (let i = 0; i < n; i++) if (!aPared(id, ...en(i + 0.5))) deManzana(...en(i), ...en(i + 1));
+  }
+  for (const e of m.espacios) {
+    for (const l of e.cercas) valla(p, ...l, alto);
+    e.cobertura.forEach((q, i) => {
+      if (q.que === 'olivo') arbol({ forma: (f, color, u, v, l, s, h, y = 0) => p.forma(f, color, u, v, l, s, h, 0, y) }, q.u, q.v, 0, 3);
+      else if (q.que === 'tapia') { const a = (Math.cos(q.giro) * q.ancho) / 2, b = (Math.sin(q.giro) * q.ancho) / 2; muro(q.u - a, q.v - b, q.u + a, q.v + b, COLOR.piedra); }
+      else atrezo(p, q.que, q.u, q.v, q.giro, i * 7919);
+    });
+  }
 }
 
 /** El fuerte de una avanzada (`CiudadEnVista.fuerte`, docs/Mundo_3D.md): sus edificios y cercas sobre el relieve, el muro con su paso de

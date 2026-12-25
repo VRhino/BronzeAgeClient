@@ -53,7 +53,7 @@ export interface Trazado {
   campamentos: Record<Lado, Campamento>;
   banderas: Record<Lado | 'centro', P> & { /** Las A y B de la ciudadela. */ otras?: P[] };
   suministros: Record<Lado, P>;
-  /** Los suministros de los complejos de los lados de la aldea: de nadie al empezar, a disputar. */
+  /** Los suministros de los complejos de los lados de la aldea o de los espacios grandes de una plaza: de nadie al empezar, a disputar. */
   afueras?: P[];
   /** Con la planta del juego (`aldea.ts`): lo que dibuja el navegador con los modelos de la vista de la aldea. */
   planta?: PlantaEnBatalla;

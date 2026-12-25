@@ -18,7 +18,7 @@ import { MallasDePiezas, Piezas, type Pieza } from '../ciudad3d/piezas';
 import { Suelo } from '../ciudad3d/suelo';
 import { Calzada, montarGuardacantones } from '../ciudad3d/calzada';
 import { ciudadDeAldea, esDeArbol, LLANO } from './campo/aldea';
-import { arbol, montarAdornos, montarEdificio, montarFuerte } from '../ciudad3d/modelos';
+import { arbol, montarAdornos, montarEdificio, montarFuerte, montarManzanas } from '../ciudad3d/modelos';
 import { ciudadDeFuerte } from '../ciudad3d/avanzada';
 import { enRampa, idDeCeldaDeMuro, ladoDe, montarMurallas, vecinasDeMuro } from '../ciudad3d/murallas';
 import { pintarBandidos } from './vistaBandidos';
@@ -471,6 +471,7 @@ function pintarPlaza(c: Campo, f: NonNullable<Trazado['plaza']>, base: number): 
   poner(llano);
   const p = new Piezas();
   for (const e of ciudad.edificios) montarEdificio(p, e);
+  montarManzanas(p, ciudad);
   // las subidas del muro: peldaños de lo bajo a lo alto, por su giro
   for (const s of f.subidas) {
     const q = deCampo(f, s), g = s.giro - f.giro, n = 10;

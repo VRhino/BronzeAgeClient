@@ -21,6 +21,7 @@ import { avanzadaEnVista } from '../../src/ciudad3d/avanzada';
 import { campamentoEnVista } from '../../src/ciudad3d/campamento';
 import { puebloEnVista } from '../../src/ciudad3d/pueblo';
 import { aldeaDeVisita } from '../../src/batalla/campo/aldea';
+import { plazaEnVista } from '../../src/ciudad3d/manzanas';
 import { ciudadEnVista, hash3, hashTexto, type CiudadEnVista, type EpocaDePlaza, type FuenteDeCiudad } from '../../src/ciudad3d/estado';
 import { encuadreDeSvg, Minimapa } from '../../src/ciudad3d/minimapa';
 import { VistaCiudad3D } from '../../src/ciudad3d/vista';
@@ -465,7 +466,7 @@ async function rehacer(): Promise<void> {
   };
   actual = { asentamiento: a, trazado: base.trazado };
   // las obras: la barra de «Obras» fija su avance (el banco no tiene el catálogo: toda obra dura una hora)
-  const c = ciudadEnVista(a, base.trazado, { instante, minutosDeObra: () => 60, epoca: epocaElegida(), sigilo: sigiloElegido() });
+  const c = plazaEnVista(a, base.trazado, { instante, minutosDeObra: () => 60, epoca: epocaElegida(), sigilo: sigiloElegido() });
   if (c) for (const e of c.edificios) if (e.avance !== null) e.avance = Math.max(0, Math.min(1, obras + (hash3(e.semilla, 1, 1) - 0.5) * 0.3));
   ultima = c;
   vista.fijar(c);

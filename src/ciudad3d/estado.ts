@@ -4,6 +4,7 @@
 // Coordenadas: unidades locales del trazado (ul), x a la derecha e y hacia abajo, como el 2D; la celda del trazado mide `celda` ul.
 import type { Asentamiento, Edificio, RectanguloLocal, Sigilo, TrazadoAsentamiento } from '../tiposDominio';
 import { redDeCalles, type CeldaDeCalle } from './calles';
+import type { Manzanas } from './manzanas';
 
 type Punto = { x: number; y: number };
 
@@ -104,6 +105,8 @@ export interface CiudadEnVista {
   nucleo: number;
   /** Las calles y los caminos celda a celda: con qué vecinas se une cada una y cuánto se usa (`calles.ts`). */
   red: CeldaDeCalle[];
+  /** En una plaza, sus manzanas cercadas y sus espacios abiertos (`manzanas.ts`). */
+  manzanas?: Manzanas;
   /** Lo suelto de la aldea de cultivo nueva (`batalla/campo/aldea.ts`, `ciudadDeAldea`), en ul. */
   adornos?: AdornosDeAldea;
   /** El relieve de la aldea de mina (`batalla/campo/mina.ts`): la roca y la explanada, sobre el suelo de la aldea. */

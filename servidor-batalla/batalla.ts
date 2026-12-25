@@ -320,13 +320,13 @@ export function crearBatalla(t: BattleTicket, datos: DatosDeBatalla, spawns: Spa
     return { x: placa.x + f.x * s.adelante - f.y * s.lateral, y: placa.y + f.y * s.adelante + f.x * s.lateral };
   };
   const plan = merodeadores ? undefined : BANDERAS_POR_TIPO[t.contextoEstrategico?.tipo.case ?? ''];
+  // los de los complejos de los lados de la aldea y los de los espacios grandes de una plaza, de nadie al empezar: se toman como los demás
+  const deNadie = (pueblo?.afueras ?? []).map((p, i) => ({ ...suministro(`afueras-${i + 1}`, i ? 'defensor' : 'atacante', p), dueno: null }));
   const suministros = merodeadores
     ? merodeadores.escena.suministros.map((q, i) => ({ ...suministro(`carro-${i + 1}`, 'atacante', merodeadores.en(q)), dueno: null }))
     : pueblo
-    ? plaza ? [suministro('atacante-A', 'atacante', plaza.suministros.atacante), suministro('defensor-A', 'defensor', plaza.suministros.a), suministro('defensor-B', 'defensor', plaza.suministros.b), suministro('defensor-C', 'defensor', plaza.suministros.base)]
-    : [suministro('atacante-A', 'atacante', pueblo.suministros.atacante), suministro('defensor-A', 'defensor', pueblo.suministros.defensor),
-      // los de los complejos de los lados de la aldea, de nadie al empezar: se toman como los demás
-      ...(pueblo.afueras ?? []).map((p, i) => ({ ...suministro(`afueras-${i + 1}`, i ? 'defensor' : 'atacante', p), dueno: null }))]
+    ? plaza ? [suministro('atacante-A', 'atacante', plaza.suministros.atacante), suministro('defensor-A', 'defensor', plaza.suministros.a), suministro('defensor-B', 'defensor', plaza.suministros.b), suministro('defensor-C', 'defensor', plaza.suministros.base), ...deNadie]
+    : [suministro('atacante-A', 'atacante', pueblo.suministros.atacante), suministro('defensor-A', 'defensor', pueblo.suministros.defensor), ...deNadie]
     : plan
       ? (['atacante', 'defensor'] as const).flatMap((lado) => plan[lado].map((p, i) => suministro(`${lado}-${String.fromCharCode(65 + i)}`, lado, sitio(lado, p.suministro))))
       : [suministro('atacante', 'atacante', spawns.atacante), suministro('defensor', 'defensor', spawns.defensor)];
