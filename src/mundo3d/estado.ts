@@ -76,6 +76,8 @@ export interface FundacionEnVista {
   tierra: Contornos;
   sitios: SitiosDeAldea | null;
   parcelas: { centro: Punto; estado: 'libre' | 'ocupada' | 'ajena' }[];
+  /** Las puntas de la calle mayor, si la eliges tú. */
+  calle: [Punto, Punto] | null;
   /** ¿Se puede fundar en el centro? El aro sale verde o rojo (`ui/sitioDeFundacion.ts`). */
   valido: boolean;
   /** Los círculos cercanos donde no se funda, en rojo. */

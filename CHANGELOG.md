@@ -3,6 +3,17 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.132] — 2026-12-25 · La calle mayor la eliges tú
+
+Novedades:
+- Al fundar eliges por dónde va la calle mayor de tu ciudad: de norte a sur o de este a oeste. Por sus dos puntas se entra: ahí irán las puertas de la muralla, y por ahí te atacarán. La ves pintada en el suelo antes de fundar.
+- Ya se puede fundar junto a un río o al mar. Allí la calle mayor la decide el agua.
+- En tu ciudad, la calle mayor se ve como una sola calle ancha.
+
+- Pide el motor con contrato 0.88.0 (`OrdenFundar.calle_mayor`), que pide partida nueva. El contrato regenerado trae también lo del trazado nuevo (0.87.0), que aún no se pinta aquí.
+- `calleAlFundar` (`ui/sitioDeFundacion.ts`) da las puntas de la calle, o nada si hay agua a menos de 956 m, con el relieve fino si se tiene; la elección, en `ui/ventanaFundar.ts`; el dibujo, en `dibujos/calleMayor.ts`; la calle en el suelo, en `mundo3d/marcas.ts` y `mapa/sitio.ts`. El respaldo de `ORILLA_RIO.radio.plaza` pasa de 8 a 1,35, el del motor.
+- `redDeCalles` (`ciudad3d/calles.ts`): un camino de dos celdas de ancho es explanada, no dos sendas con huecos. Es la misma línea que lleva el PR 159.
+
 ## [0.271.131] — 2026-12-24 · Bandidos de nivel 2 a 5
 
 Novedades:
