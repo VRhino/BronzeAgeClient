@@ -47,7 +47,8 @@ class Marco {
     this.cx = e.x + e.ancho / 2;
     this.cz = e.y + e.alto / 2;
     const largoEnX = e.ancho >= e.alto;
-    this.g = (e.giro ?? 0) + (largoEnX ? 0 : Math.PI / 2);
+    // la Sala del Consejo tiene la puerta en +u: como es cuadrada, un cuarto de vuelta más la pone en +v, como a los demás
+    this.g = (e.giro ?? 0) + (largoEnX ? 0 : Math.PI / 2) + (e.frente === -1 ? Math.PI : 0) + (e.tipo === 'salaConsejo' && e.ancho === e.alto ? Math.PI / 2 : 0);
     this.L = largoEnX ? e.ancho : e.alto;
     this.S = largoEnX ? e.alto : e.ancho;
     this.c = Math.cos(this.g);
@@ -76,6 +77,8 @@ class Marco {
   azar(k: number): number { return hash3(this.e.semilla, k, 3); }
   /** Entre `a` y `b`, fijo por edificio y `k`. */
   entre(k: number, a: number, b: number): number { return a + (b - a) * this.azar(k); }
+  /** Hacia dónde da la fachada, en v: a la calle (+v, `EdificioEnVista.frente`) o, si no se sabe, a su azar. */
+  get frente(): 1 | -1 { return this.e.frente || this.azar(1) < 0.5 ? 1 : -1; }
 }
 
 // ───────────────────────────── La época: lo que cambia de una Era a otra ─────────────────────────────
@@ -684,7 +687,7 @@ function bloque(m: Marco, estilo: number, u: number, v: number, l: number, s: nu
 // ───────────────────────────── Las viviendas ─────────────────────────────
 
 function vivienda(m: Marco, estilo: number): void {
-  const L = m.L - 0.45, S = m.S - 0.45, f = m.azar(1) < 0.5 ? 1 : -1;
+  const L = m.L - 0.45, S = m.S - 0.45, f = m.frente;
   if (estilo === 1) {
     const r = (Math.min(L, S) / 2) * m.entre(2, 0.78, 0.9);
     const u = (m.azar(3) - 0.5) * (L - 2 * r), v = (m.azar(4) - 0.5) * (S - 2 * r);
@@ -1189,7 +1192,7 @@ function maravilla(m: Marco, estilo: number): void {
 // ───────────────────────────── Almacenes, granjas y talleres ─────────────────────────────
 
 function almacen(m: Marco, estilo: number): void {
-  const L = m.L - 0.45, S = m.S - 0.45, f = m.azar(1) < 0.5 ? 1 : -1;
+  const L = m.L - 0.45, S = m.S - 0.45, f = m.frente;
   if (estilo <= 2) {
     casaLarga(m, 0, -f * S * 0.12, L * 0.94, S * 0.66, { muro: COLOR.madera, alto: 1.0 });
     lena(m, -L * 0.2, f * (S / 2 - 0.2), 0.8, 2, 0);
@@ -1294,7 +1297,7 @@ function caballerizas(m: Marco, estilo: number): void {
  * (0, contra la casa; 1, en la calle), y `f`, hacia dónde da (todo dentro de la huella).
  */
 function taller(m: Marco, estilo: number, patio: (u: number, pv: (k: number) => number, l: number, s: number, f: number) => void): void {
-  const L = m.L - 0.45, S = m.S - 0.45, f = m.azar(1) < 0.5 ? 1 : -1;
+  const L = m.L - 0.45, S = m.S - 0.45, f = m.frente;
   const s = S * (S > 4 ? 0.45 : 0.55), l = L * (L > 4 ? 0.7 : 0.85);
   bloque(m, estilo, (m.azar(2) - 0.5) * (L - l), -f * (S - s) / 2, l, s, { frente: f, plantas: estilo >= 4 ? 2 : 1 });
   const borde = f * (-S / 2 + s), fondo = S - s;
@@ -1793,7 +1796,7 @@ function puestoMercado(m: Marco, estilo: number): void {
     for (let i = 0; i < n; i++) puesto(m, -m.L / 2 + T * (i + 0.5), 0, Math.min(T - 0.6, 1.6), Math.min(m.S - 0.6, 1.1), m.e.semilla + i * 3);
     return;
   }
-  const f = m.e.frente ?? (m.azar(1) < 0.5 ? 1 : -1), S = m.S - 0.3;
+  const f = m.frente, S = m.S - 0.3;
   if (n >= 2 && m.azar(2) < 0.4) { tiendaDeMercado(m, estilo, 0, m.L - 0.3, S, f, 0, true); return; }
   for (let i = 0; i < n; i++) tiendaDeMercado(m, estilo, -m.L / 2 + T * (i + 0.5), T - 0.3, S, f, i, false);
 }
@@ -1987,7 +1990,7 @@ function portonDelAlbergue(m: Marco, estilo: number, puerta: number, altoTapia: 
  */
 function albergueCaravanas(m: Marco, estilo: number): void {
   const n = Math.max(1, Math.min(3, Math.round(m.e.nivel) || 1));
-  const f = m.e.frente ?? (m.azar(1) < 0.5 ? 1 : -1), V = (w: number): number => f * w;
+  const f = m.frente, V = (w: number): number => f * w;
   const L = m.L - 0.4, S = m.S - 0.4, ancho = L / 2, fondo = S / 2, lado = m.azar(3) < 0.5 ? -1 : 1;
   m.losa(estilo >= 4 ? COLOR.losa : estilo === 3 ? COLOR.adobeClaro : COLOR.tierra, 0, 0, L, S, 0.03);
 
@@ -2212,7 +2215,7 @@ function armero(m: Marco, u: number, v: number, l: number): void {
 
 /** El sitio de una tienda del campamento (una celda): una tienda grande, dos pequeñas o una redonda de pieles, su lumbre, su armero y sus fardos. */
 function tienda(m: Marco): void {
-  const L = m.L - 0.4, S = m.S - 0.4, f = m.azar(1) < 0.5 ? 1 : -1, k = m.azar(2);
+  const L = m.L - 0.4, S = m.S - 0.4, f = m.frente, k = m.azar(2);
   const color = (j: number): number => { const x = m.azar(j); return x < 0.45 ? COLOR.lona : x < 0.7 ? COLOR.lonaVieja : x < 0.88 ? COLOR.piel : COLOR.pielOscura; };
   if (k < 0.45) {
     // una tienda grande atrás y la lumbre delante
@@ -2250,7 +2253,7 @@ function pena(m: Marco, color: number, u: number, v: number, l: number, s: numbe
  * delante, la escombrera, el mineral apartado en un montón y en cestos, el yunque de piedra donde se machaca y los puntales de repuesto.
  */
 function bocamina(m: Marco, tipo: string, estilo: number): void {
-  const L = m.L - 0.4, S = m.S - 0.4, f = m.azar(1) < 0.5 ? 1 : -1, c = COLOR.mina[tipo] ?? COLOR.mina.minaCobre!;
+  const L = m.L - 0.4, S = m.S - 0.4, f = m.frente, c = COLOR.mina[tipo] ?? COLOR.mina.minaCobre!;
   const lado = m.azar(2) < 0.5 ? 1 : -1;
   // el cerrillo: tres peñas que se montan, de roca teñida por su metal, con matas encima
   const hv = -f * S * 0.22, roca = mezclar(COLOR.roca, c.escombrera, 0.3);
@@ -2290,7 +2293,7 @@ function bocamina(m: Marco, tipo: string, estilo: number): void {
  * de polvo de piedra, los bloques ya sacados (uno sobre su rastra de madera), los cascotes y la palanca apoyada.
  */
 function cantera(m: Marco, estilo: number): void {
-  const L = m.L - 0.4, S = m.S - 0.4, f = m.azar(1) < 0.5 ? 1 : -1;
+  const L = m.L - 0.4, S = m.S - 0.4, f = m.frente;
   const tono = (k: number): number => mezclar(COLOR.rocaClara, COLOR.roca, 0.15 + 0.35 * m.azar(10 + k));
   // el crestón: peñas que se montan, y encima alguna mata
   const hv = -f * S * 0.27;
@@ -2325,45 +2328,45 @@ function cantera(m: Marco, estilo: number): void {
  * el 3, mayor, con la puerta de bronce, medias columnas (las verdes de Atreo en la Era I, las del orden de su Era después) y braseros.
  */
 function tesoro(m: Marco, estilo: number): void {
-  const n = Math.max(1, Math.min(3, m.e.nivel)), f = m.e.frente ?? 1, k = [0.6, 0.8, 1][n - 1]!, L = m.L - 0.25, S = m.S - 0.25;
-  const R = L * k * 0.42, H = R * 0.95, vc = -f * (S / 2 - R - 0.02), vF = vc + f * R * 0.78;
+  const n = Math.max(1, Math.min(3, m.e.nivel)), k = [0.6, 0.8, 1][n - 1]!, L = m.L - 0.25, S = m.S - 0.25;
+  const R = L * k * 0.42, H = R * 0.95, vc = R + 0.02 - S / 2, vF = vc + R * 0.78;
   const hd = [0.5, 0.68, 0.85][n - 1]!, w = hd * 1.2, hF = hd * 2.1;
   const muro = n === 1 ? COLOR.piedra : m.era >= 3 ? piedraNoble(m) : COLOR.sillar, franja = franjaDe(m, estilo) ?? COLOR.rojo;
   m.forma('cilindro', n === 1 ? COLOR.talud : muro, 0, vc, 2 * R + 0.14, 2 * R + 0.14, 0.12 + n * 0.08);
   m.forma('cupula', COLOR.cesped, 0, vc, 2 * R, 2 * R, H, 0.1);
   // los cipreses en el lomo del túmulo, por detrás
   if (n >= 2) for (let i = 0; i < 2 * n; i++) {
-    const a = Math.PI * (0.65 + (0.7 * i) / (2 * n - 1)) * f + (f > 0 ? Math.PI : 0);
+    const a = Math.PI * (1.65 + (0.7 * i) / (2 * n - 1));
     m.forma('cono', COLOR.cipres, Math.cos(a) * R * 0.95, vc + Math.sin(a) * R * 0.95, 0.18, 0.18, 0.7, 0.1);
   }
   // el dromos, hasta la calle: el suelo y los muros en tres tramos, más bajos hacia fuera
-  const ld = S / 2 - vF * f, vm = vF + f * ld / 2;
+  const ld = S / 2 - vF, vm = vF + ld / 2;
   m.losa(n === 1 ? COLOR.tierra : COLOR.losa, 0, vm, w, ld, 0.04);
   for (const a of [-1, 1]) for (let t = 0; t < 3; t++) {
-    const lt = ld / 3, v = vF + f * lt * (t + 0.5), h = hF * (0.75 - t * 0.2);
+    const lt = ld / 3, v = vF + lt * (t + 0.5), h = hF * (0.75 - t * 0.2);
     m.caja(muro, a * (w / 2 + 0.08), v, 0.16, lt + 0.01, h);
     if (n >= 2) hiladas(m, a * (w / 2 + 0.08), v, 0.16, lt, 0, h, 0.2);
   }
   // la fachada alta: la puerta, el dintel, el triángulo de descarga (labrado desde el 2), la cornisa y su franja
-  const ancho = w + 0.5, vx = vF + f * 0.11;
+  const ancho = w + 0.5, vx = vF + 0.11;
   m.caja(muro, 0, vF, ancho, 0.22, hF);
   if (n >= 2) hiladas(m, 0, vF, ancho, 0.22, 0, hF, 0.2);
   m.caja(COLOR.hueco, 0, vx, hd * 0.5, 0.04, hd);
-  if (n === 3) m.caja(COLOR.bronce, 0, vx + f * 0.01, hd * 0.46, 0.03, hd * 0.96);
-  m.caja(COLOR.piedraClara, 0, vx + f * 0.02, hd * 0.8, 0.08, 0.14, hd);
+  if (n === 3) m.caja(COLOR.bronce, 0, vx + 0.01, hd * 0.46, 0.03, hd * 0.96);
+  m.caja(COLOR.piedraClara, 0, vx + 0.02, hd * 0.8, 0.08, 0.14, hd);
   m.forma('aguas', n === 1 ? COLOR.hueco : COLOR.rojo, 0, vx, 0.05, hd * 0.7, hd * 0.55, hd + 0.14, Math.PI / 2);
-  if (n >= 2) for (let i = 0; i < 2; i++) m.caja(COLOR.cipres, 0, vx + f * 0.02, hd * (0.5 - i * 0.2), 0.02, 0.05, hd + 0.22 + i * hd * 0.18);
+  if (n >= 2) for (let i = 0; i < 2; i++) m.caja(COLOR.cipres, 0, vx + 0.02, hd * (0.5 - i * 0.2), 0.02, 0.05, hd + 0.22 + i * hd * 0.18);
   m.caja(COLOR.piedraClara, 0, vF, ancho + 0.1, 0.3, 0.12, hF - 0.06);
   if (n >= 2) m.caja(franja, 0, vF, ancho + 0.11, 0.31, 0.06, hF - 0.16);
   if (n < 3) return;
   for (const a of [-1, 1]) {
-    const u = a * hd * 0.42, vb = f * (S / 2 - 0.12), ub = a * (w / 2 + 0.3);
+    const u = a * hd * 0.42, vb = S / 2 - 0.12, ub = a * (w / 2 + 0.3);
     if (m.era === 1) {
       // las medias columnas verdes de Atreo, con sus zigzags
-      m.forma('cilindro', COLOR.cipres, u, vx + f * 0.06, 0.14, 0.14, hd * 0.9);
-      m.caja(COLOR.piedraClara, u, vx + f * 0.06, 0.2, 0.2, 0.1, hd * 0.9);
-      for (let i = 0; i < 4; i++) m.caja(COLOR.ocre, u, vx + f * 0.1, 0.15, 0.02, 0.04, 0.1 + i * hd * 0.2);
-    } else columna(m, u, vx + f * 0.08, hd, 0, true);
+      m.forma('cilindro', COLOR.cipres, u, vx + 0.06, 0.14, 0.14, hd * 0.9);
+      m.caja(COLOR.piedraClara, u, vx + 0.06, 0.2, 0.2, 0.1, hd * 0.9);
+      for (let i = 0; i < 4; i++) m.caja(COLOR.ocre, u, vx + 0.1, 0.15, 0.02, 0.04, 0.1 + i * hd * 0.2);
+    } else columna(m, u, vx + 0.08, hd, 0, true);
     m.forma('cilindro', COLOR.bronce, ub, vb, 0.07, 0.07, 0.5);
     m.forma('copa', COLOR.bronce, ub, vb, 0.2, 0.2, 0.1, 0.5);
     m.forma('cono', COLOR.fuego, ub, vb, 0.13, 0.13, 0.18, 0.56);

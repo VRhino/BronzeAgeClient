@@ -569,13 +569,6 @@ describe('el nivel 5', () => {
   });
 });
 
-test('el saqueo de caravana sigue con su plantilla', () => {
-  const saqueo = ticketDe('saqueo-caravana'), c = saqueo.contextoEstrategico!.tipo;
-  if (c.case === 'saqueoCaravana') c.value.nivel = 1;
-  const de = (b: Batalla) => b.bloques.filter((x) => x.id.startsWith('bandidos-')).map((x) => [x.tropa.id, x.soldados, !!x.vigia]);
-  expect(de(crearBatalla(saqueo, datos, SPAWNS, 600))).toEqual([['milicia_lanceros', 10, false]]);
-});
-
 describe('los consejos', () => {
   const bloque = (id: string, lado: 'atacante' | 'defensor', x: number, y: number, extra: Partial<BloqueVisto> = {}) =>
     ({ id, lado, x, y, rumbo: 0, frente: 6, fondo: 3, soldados: 6, iniciales: 6, estado: 'firme', hace: 'quieto', ...extra }) as BloqueVisto;

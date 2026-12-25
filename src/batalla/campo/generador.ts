@@ -50,6 +50,10 @@ export const PARAMETROS = {
   ancho_rio_mundo: 1.5,
   altura_orilla: 2,
   ancho_vado_mundo: 0.8,
+  // hasta dónde (u) se busca el fondo del valle a cada lado del río (`alFondoDelValle`): la línea del motor va por los centros de las celdas
+  // de su cauce, simplificada, y se aparta de él hasta unos 30 m (2,5 u); con el zoom, casi 200 m. 0: donde lo pinta el mundo (una ciudad
+  // trazada junto a él)
+  fondo_del_valle: 3,
   ancho_playa: 60,
   ancho_somero: 25,
   max_arboles: 6000,
@@ -858,7 +862,7 @@ export function generarCampo(r: Recorte, procedencias: Procedencias, p: Parametr
     r.rios.forEach((rio, ri) => {
       // el medio ancho en cada punto: el del motor (crece aguas abajo con el caudal) o, si no lo trae, el fijo de `ancho_rio_mundo`
       const originales = rio.puntos.map(aCampo), medioFijo = ((rio.navegable ? 2 : 1) * p.ancho_rio_mundo * escala) / 2;
-      const puntos = alFondoDelValle(chaikin(originales, 4, 200), rejillaH, BUSCA_FONDO_U * escala);
+      const puntos = p.fondo_del_valle ? alFondoDelValle(chaikin(originales, 4, 200), rejillaH, p.fondo_del_valle * escala) : chaikin(originales, 4, 200);
       const medios = puntos.map((q) => (rio.anchos?.length ? (anchoJunto({ puntos: originales, anchos: rio.anchos, navegable: rio.navegable }, q.x, q.y) * escala) / 2 : medioFijo));
       // (lo que alcanza el cauce: su orilla, de medio ancho, o las rampas del vado)
       const medioMax = Math.max(...medios), alcance = medioMax + Math.max(RAMPA_VADO, medioMax * 0.5);
@@ -1374,9 +1378,6 @@ function hondonadaDelCauce(d: number, medio: number): number {
   return 1 - suave((d - medio) / Math.max(RAMPA_ORILLA, medio * 0.5));
 }
 
-/** Hasta dónde se busca el fondo del valle a cada lado del río (u del mundo): la línea del motor va por los centros de las celdas de su
- * cauce, simplificada, y se aparta de él hasta unos 30 m (2,5 u); con el zoom del campo eso son casi 200 m. */
-const BUSCA_FONDO_U = 3;
 /** Cuántos puntos de cada lado se promedian al suavizar lo que se mueve cada punto (para que el río no haga zigzag). */
 const SUAVE_FONDO = 12;
 /** Lo que tiene que subir el suelo a cada lado (m del campo) para que un mínimo cuente como fondo de valle. */

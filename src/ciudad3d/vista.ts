@@ -21,7 +21,7 @@ import { MallasDePiezas, mezclar, Piezas, type Pieza } from './piezas';
 import { borroso, Suelo, tierraDe } from './suelo';
 import { alturaDelCampo, PARAMETROS, type Campo, type Mundo, type P } from '../batalla/campo/generador';
 import type { FuenteDelMundo } from '../batalla/campo/mundo';
-import { alzarMalla, alzarPiezas, colorEn, fundirSuelo, rehacerFilasDelSuelo, terrenoDelCampo } from '../batalla/vistaCampo';
+import { alzarMalla, alzarPiezas, colorEn, enLaOrilla, fundirSuelo, pintarPuentes, rehacerFilasDelSuelo, terrenoDelCampo } from '../batalla/vistaCampo';
 import { enMetros, enSerie, gruposDeCiudad, huellasDe, MARGEN, TALUD, type PedidoDeCampo, type RespuestaDeCampo } from './aplanado';
 
 type Punto = { x: number; y: number };
@@ -98,9 +98,10 @@ export class VistaCiudad3D {
   private base: number;
   /** Dónde está en el mundo (u): su posición en el mapa y el tamaño del mundo; sin él, el suelo no acaba. */
   private mundo: { posicion: Punto; ancho: number; alto: number } | null = null;
-  /** El mundo de las batallas (`fijarTerreno`) y, con él, el terreno de alrededor: el campo, su malla (en ul), dónde acaba (ul) y su fondo. */
+  /** El mundo de las batallas (`fijarTerreno`) y, con él, el terreno de alrededor: el campo, su malla (en ul), dónde acaba (ul), su
+   * fondo, los puentes de la ciudad y dónde cae en el campo un punto de ella. */
   private mundoDeBatalla: MundoConFuente | null = null;
-  private terreno: { clave: string; campo: Campo; grupo: THREE.Group; suelo: THREE.Mesh; arboles: THREE.Group; colores: Float32Array; cota: number; borde: { x0: number; x1: number; y0: number; y1: number }; fondo: number; altura: (x: number, z: number) => number } | null = null;
+  private terreno: { clave: string; campo: Campo; grupo: THREE.Group; suelo: THREE.Mesh; arboles: THREE.Group; colores: Float32Array; cota: number; borde: { x0: number; x1: number; y0: number; y1: number }; fondo: number; altura: (x: number, z: number) => number; puentes: THREE.Group; enCampo: (x: number, z: number) => P } | null = null;
   /** El terreno de alrededor que se está rehaciendo o espera (su clave), y quien lo hace fuera del hilo principal: el campo natural del sitio
    * (el último que mandó), con el mundo que ya tiene. Al salir se va con él: volver lo genera otra vez, sin parar la interfaz. */
   private terrenoPedido = '';
@@ -212,7 +213,11 @@ export class VistaCiudad3D {
     this.suelo.actualizar(c, this.base);
     this.calzada.actualizar(c);
     this.ponerTerreno();
-    if (this.terreno) { this.alzar(this.suelo.malla); this.alzar(this.calzada.malla); if (this.relieve) this.alzar(this.relieve.malla); }
+    if (this.terreno) {
+      const { campo, enCampo } = this.terreno, suelo = this.alzar(this.suelo.malla), calzada = this.alzar(this.calzada.malla);
+      if (suelo || calzada) enLaOrilla(campo, this.suelo.malla, this.calzada.malla, enCampo);
+      if (this.relieve) this.alzar(this.relieve.malla);
+    }
     this.difuminarSuelo();
     this.cortarEnElBorde();
     this.claves.seleccion = '';
@@ -291,8 +296,8 @@ export class VistaCiudad3D {
     if (!m || !c || !w) return;
     // un rellano por grupo; sobre el relieve, el núcleo (el primero), en una terracita por huella (sin las calles, que siguen el relieve
     // suavizado), y los grupos sueltos de las afueras (una granja), enteros en su rellano como en el llano ceñido
-    // la clave, de lo construido sin agrupar: agruparlo (`rellanos`, n²) solo si cambió; main.ts llama a `fijar` en cada refresco
-    const relieve = this.o.sobreElRelieve ?? SOBRE_EL_RELIEVE, huellas = huellasDe(c);
+    // la clave, de lo construido y los caminos (el que cruza el agua es un puente), sin agrupar: agruparlo (`rellanos`, n²) solo si cambió; main.ts llama a `fijar` en cada refresco
+    const relieve = this.o.sobreElRelieve ?? SOBRE_EL_RELIEVE, huellas = [...huellasDe(c), ...c.caminos];
     const clave = `${m.posicion.x},${m.posicion.y},${huellas.map((q) => `${q.x},${q.y},${q.ancho},${q.alto}`).join(';')}`;
     if (clave === this.terreno?.clave || clave === this.terrenoPedido) return;
     const grupos = gruposDeCiudad(c, relieve);
@@ -312,7 +317,7 @@ export class VistaCiudad3D {
     for (const q of cajas.flat()) R = Math.max(R, Math.hypot(Math.max(-q.x0, q.x1), Math.max(-q.y0, q.y1)));
     const margen = MARGEN * c.celda * k, r = await this.terrenoFuera({
       mundo: e.w === this.mundoMandado ? undefined : e.w.fuente, punto: e.posicion, radio: R, grupos: cajas, margen,
-      talud: TALUD * c.celda * k, relieve: e.relieve, muro: muroParaAplanar(c, k),
+      talud: TALUD * c.celda * k, relieve: e.relieve, muro: muroParaAplanar(c, k), calles: [...c.calles, ...c.caminos],
     });
     this.mundoMandado = e.w;
     if (this.destruida) return;
@@ -355,8 +360,8 @@ export class VistaCiudad3D {
       grupo.scale.setScalar(1 / k);
       grupo.traverse((o) => { if (o instanceof THREE.Mesh) nieblaHaciaElBorde(o.material as THREE.Material, this.bordeNiebla); });
       this.escena.add(grupo);
-      const medio = campo.lado / 2, este = { clave: '', campo, grupo, suelo, arboles, colores, cota: 0, borde: { x0: (-medio - sitio.x) / k, x1: (medio - sitio.x) / k, y0: (-medio - sitio.y) / k, y1: (medio - sitio.y) / k }, fondo: 0,
-        altura: (x: number, z: number) => (alturaDelCampo(campo, sitio.x + x * k, sitio.y + z * k) - este.cota) / k };
+      const medio = campo.lado / 2, este = { clave: '', campo, grupo, suelo, arboles, colores, cota: 0, puentes: new THREE.Group(), borde: { x0: (-medio - sitio.x) / k, x1: (medio - sitio.x) / k, y0: (-medio - sitio.y) / k, y1: (medio - sitio.y) / k }, fondo: 0,
+        altura: (x: number, z: number) => (alturaDelCampo(campo, sitio.x + x * k, sitio.y + z * k) - este.cota) / k, enCampo: (x: number, z: number) => ({ x: sitio.x + x * k, y: sitio.y + z * k }) };
       this.terreno = este;
       this.lejano.visible = false;
       this.sueloDifuminado = null;
@@ -367,6 +372,10 @@ export class VistaCiudad3D {
     for (const h of campo.alturas) fondo = Math.min(fondo, h);
     Object.assign(este, { clave: e.clave, cota, fondo: (fondo - cota) / k - 1 });
     este.grupo.position.set(-sitio.x / k, -cota / k - 0.05, -sitio.y / k);
+    este.grupo.remove(este.puentes);
+    liberar(este.puentes);
+    este.puentes = pintarPuentes(campo, r.puentes);
+    este.grupo.add(este.puentes);
     this.claves.edificios = this.claves.murallas = this.claves.guardacantones = ''; // se rehacen a la altura del terreno
     this.medir('terreno', t0);
     this.fijar(this.ciudad);
@@ -416,8 +425,8 @@ export class VistaCiudad3D {
   }
 
   /** Lleva al terreno de alrededor una malla del suelo (la pintada, las calzadas), vértice a vértice: los caminos de fuera siguen sus cuestas. */
-  private alzar(m: THREE.Mesh): void {
-    alzarMalla(m, `${this.terreno?.clave}:${m.scale.x}`, (x, z) => this.alturaEn(x, z));
+  private alzar(m: THREE.Mesh): boolean {
+    return alzarMalla(m, `${this.terreno?.clave}:${m.scale.x}`, (x, z) => this.alturaEn(x, z));
   }
 
   /** Las piezas a la altura del terreno de alrededor: las de un edificio, todas a la de su centro (en su llano); las demás, a la de su sitio. */
@@ -766,7 +775,11 @@ const FILAS = 32;
  * hacia donde acaba lo que se ve (`borde`: x0, x1, y0, y1), y lo tapa en el borde: desde arriba, las cortinas de bruma no lo tapan. */
 const BRUMA = 96;
 function nieblaHaciaElBorde(m: THREE.Material, borde: THREE.Vector4): void {
-  m.onBeforeCompile = (s) => {
+  if (m.userData.nieblaHaciaElBorde) return;
+  m.userData.nieblaHaciaElBorde = true;
+  const antes = m.onBeforeCompile, clave = m.customProgramCacheKey();
+  m.onBeforeCompile = (s, r) => {
+    antes.call(m, s, r);
     s.uniforms.uBorde = { value: borde };
     s.vertexShader = 'uniform vec4 uBorde;\nuniform float fogNear;\nuniform float fogFar;\n' + s.vertexShader.replace('#include <fog_vertex>', `#include <fog_vertex>
       #ifdef USE_FOG
@@ -779,7 +792,7 @@ function nieblaHaciaElBorde(m: THREE.Material, borde: THREE.Vector4): void {
         vFogDepth = max(vFogDepth, mix(fogFar, fogNear, clamp(aBorde / ${BRUMA.toFixed(1)}, 0.0, 1.0)));
       #endif`);
   };
-  m.customProgramCacheKey = () => 'niebla-hacia-el-borde';
+  m.customProgramCacheKey = () => `${clave}|niebla-hacia-el-borde`;
 }
 
 /** Suelta las geometrías y los materiales de un grupo. */

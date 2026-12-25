@@ -568,7 +568,7 @@ Las decisiones:
   a su base y la del atacante entra por su borde.
 - **Las manzanas vacías** (restos diminutos del suavizado, sin ningún edificio) no se cercan.
 
-## La muralla (0.271.165)
+## La muralla (0.271.173)
 
 Una sola muralla para fuertes, ciudadelas y ciudades (Víctor, 2026-12-25): la forma del fuerte, por la que se lucha bien, y un acabado por Era. Los
 planos aprobados están en `/mnt/project-files/batallas-navegador/muralla-unica/` del proyecto. La llevan ya el fuerte y la ciudadela, con el

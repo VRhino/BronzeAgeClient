@@ -162,6 +162,7 @@ const FUNCION: Record<string, (d: Def) => string> = {
   taberna: () => 'Desde ella se ve el tablón de mercenarios de los campamentos de la región y se contrata sin ir. Compra Miradas e Informes.',
   mercado: () => 'Abre el comercio de la plaza y le da su flota: caravanas y carros para mover mercancía.',
   albergueCaravanas: () => 'Amplía la flota del Mercado con más caravanas y carros.',
+  puente: () => 'Lleva la calle mayor a la otra orilla del río: la ciudad crece también por ese lado.',
   tesoro: () => 'La cámara del oro de la plaza: guarda más y esconde una parte, que no se puede saquear.',
   maravilla: () => 'La obra mayor de la Facción: la levanta una plaza de nivel 5 con el prestigio suficiente.',
   estatua: () => 'Adorno de la capital: una por cada umbral de prestigio que alcanza la Facción.',
@@ -243,7 +244,7 @@ export function htmlTipEdificio(a: Asentamiento | null, tipo: string): string {
   const tope = maximoPorPlaza(tipo);
   const t = tamanoDe(tipo, def);
   const meta = [
-    `${t.ancho} × ${t.alto} casillas`,
+    tipo === 'puente' ? 'sobre el río' : `${t.ancho} × ${t.alto} casillas`,
     unicos.includes(tipo) ? 'uno por plaza' : tope ? `hasta ${tope} por plaza` : '',
   ].filter(Boolean).join(' · ');
   let h = `<div class="ta-tip-cab">${dibujoA(`e-${tipo}`, 44)}<div><h3>${esc(EN(tipo))}</h3><div class="ta-meta">${esc(meta)}</div></div></div>`;

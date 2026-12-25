@@ -6,7 +6,7 @@ import { create, fromBinary } from '@bufbuild/protobuf';
 import { BattleTicketSchema } from '../src/contrato/gen/bronzeage/v1/battle_pb';
 import { AsentamientoSchema } from '../src/contrato/gen/bronzeage/v1/entities_pb';
 import { campoDelTicket } from '../src/batalla/campo/ticket';
-import { aCajaDePlaza, plazaEnCampo, type Plaza } from '../src/batalla/campo/plaza';
+import { aCajaDePlaza, planoDePlaza, plazaEnCampo, type Plaza } from '../src/batalla/campo/plaza';
 import { sueloDe } from '../servidor-batalla/solidos';
 import { alSeco, crearBatalla, datosDe } from '../servidor-batalla/batalla';
 import { ponerMuroDePlaza } from '../servidor-batalla/muro';
@@ -53,6 +53,13 @@ test('en ciudad.bin, ninguna subida se mete en el muro, su rellano da a él, y l
     expect(muro(A + 1, 0) || [1, -1].some((l) => muro(A - 1, l * (F + 1)) && muro(A - f.tope + 1, l * (F + 1)))).toBe(true);
   }
   expect(f.dentro(f.banderas.base)).toBe(true);
+});
+
+test('el plano de una ciudad de nivel 5 sale en menos de 2 s: la página se para mientras tanto', () => {
+  const foto = fotoDeAsentamiento(fromBinary(AsentamientoSchema, readFileSync('pruebas/ciudad3d/ciudades/nueva-seco-redonda.bin')));
+  const t = create(BattleTicketSchema, { contextoEstrategico: { tipo: MESAS.asedio!.contexto as never }, mapa: { case: 'mapaAsentamiento', value: foto } }), t0 = performance.now();
+  expect(planoDePlaza(t)!.subidasPosibles.length).toBeGreaterThan(1000);
+  expect(performance.now() - t0).toBeLessThan(2000);
 });
 
 test('en ciudad.bin, una escuadra del defensor sube al muro por la subida más cercana a su base', { timeout: 600_000 }, () => {

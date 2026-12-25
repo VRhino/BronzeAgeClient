@@ -187,7 +187,7 @@ function saqueo() {
 test('el saqueo se juega con carros: los bandidos atacan, no hay empate y con el tiempo gana el defensor', () => {
   const b = crearBatalla(saqueo(), datos, SPAWNS, 600);
   // los dos bloques de bandidos del nivel 2, del lado atacante y de la IA; los tres carros, del defensor
-  expect(b.bloques.filter((x) => x.nombre === 'Bandidos').map((x) => [x.lado, x.soldados, x.mando])).toEqual([['atacante', 15, { ia: 'atacante' }], ['atacante', 15, { ia: 'atacante' }]]);
+  expect(b.bloques.filter((x) => x.nombre === 'Bandidos').map((x) => [x.lado, x.soldados, x.mando])).toEqual([['atacante', 25, { ia: 'atacante' }], ['atacante', 25, { ia: 'atacante' }]]);
   expect([b.saqueo, b.carros!.map((c) => [c.id, c.dueno])]).toEqual([true, [['car-7:0', 'defensor'], ['car-7:1', 'defensor'], ['car-9:0', 'defensor']]]);
   // todos asegurados no acaba la batalla; el tiempo, sí, y gana el defensor
   b.carros!.forEach((c) => (c.asegurado = 'defensor'));

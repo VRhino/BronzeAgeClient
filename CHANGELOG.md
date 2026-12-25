@@ -3,7 +3,7 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
-## [0.271.165] — 2026-12-25 · La muralla nueva del fuerte
+## [0.271.173] — 2026-12-25 · La muralla nueva del fuerte
 
 Novedades:
 - El fuerte y la ciudadela estrenan muralla: piedra con sus juntas, paso enlosado, almenas, esquinas labradas y torres con su puerta.
@@ -11,6 +11,85 @@ Novedades:
 - Las torres que guardan cada entrada llevan el pendón de tu Facción.
 
 `fabricas.ts` dibuja la piedra y `acabados.ts` dice qué lleva cada Era; `montarFuerte` los usa y `trazadoDeFuerte` recibe la época de la plaza madre, que el ticket trae en `ContextoAvanzada.estilo_epoca_madre` (motor 0.92.0; con uno de antes, la Era I). El contrato generado es el de ese motor.
+
+## [0.271.172] — 2026-12-25 · La batalla en las ciudades de río, bien plantada
+
+Novedades:
+- En algunas ciudades junto a un río, la base del defensor caía dentro de una casa y casi no había escaleras para subir a la muralla. Ya no pasa.
+
+Cliente: en `hacerPlano` (`batalla/campo/plaza.ts`), las celdas pegadas al agua del recorte también cierran el anillo, y luego son de dentro o de fuera según lo que tengan más cerca: el motor lo cierra contra su cuenta del agua, que se aparta de ella hasta una celda. Medido en las siete ciudades de prueba con agua: rio-3 pasa de 2 subidas a 17 y rio-meandro, de 3 a 16. Prueba: `batallaPuente.test.ts`.
+
+## [0.271.171] — 2026-12-25 · Ríos, puentes y una sola muralla, también al visitar la ciudad
+
+Novedades:
+- Al visitar una ciudad se ven su río o su mar, con sus orillas y su puente, y también salen en el plano pequeño de la ciudad.
+- Las ciudades junto a un río pueden pedir un puente en «Construir», desde el nivel 3: la calle mayor cruza a la otra orilla y la ciudad crece también por ese lado. Solo sale donde se puede hacer.
+- La muralla es una sola y se amplía: la ventana enseña la de ahora y la ampliada, dice cuántos edificios se han quedado fuera y solo ofrece ampliarla cuando ya hay bastantes. Junto a un río o al mar, el dibujo enseña el agua que la cierra.
+- La fachada de cada edificio da a la calle a la que se construyó, en la visita y en la batalla.
+
+Cliente: `Edificio.frente` y `TrazadoAsentamiento.agua` salen de la proyección (`motor/proyeccion.ts`); `ciudadEnVista` y el plano de la batalla usan esa fachada y, sin ella, la de antes. `batalla/campo/puente.ts` (`puentesDe`, `tableroDe`, antes en `plaza.ts`) y `asentarOrillas` (`ciudad3d/aplanado.ts`, antes en `ticket.ts`) valen para la batalla y la visita; la visita pinta los puentes con `pintarPuentes` y aparta su suelo del agua con `enLaOrilla`, y su campo lleva el río donde lo cuenta el motor (`fondo_del_valle: 0`). El agua (`batalla/agua.ts`) ya no depende de la escala de la escena. `ui/rejilla.ts`: `edificiosFuera` y `admitePuente`, iguales que en el motor (comparados en 9 y en 200 ciudades); el motor no dice si cabe un puente, así que el cliente lo saca del trazado. Las nueve ciudades de prueba, rehechas con el motor de hoy y también en el banco de la visita. Pruebas: `rejilla.test.ts`, `muralla.test.ts`, `ciudad3d.test.ts` y `batallaPuente.test.ts`.
+
+## [0.271.170] — 2026-12-24 · La ciudad junto al río, con su puente
+
+Novedades:
+- La batalla en una ciudad que cruza un río se juega con su puente: un tablero de madera sobre pilas de piedra, siempre por encima del agua, por el que pasan las tropas.
+- Junto a un río o al mar, el agua cierra la ciudad donde no hay muralla: lo de dentro queda dentro, y el suelo de la ciudad baja a la orilla sin escalón.
+- Ya no crecen árboles atravesando la muralla ni en medio de los caminos.
+- Los caminos anchos se ven empedrados y ya no como dos sendas cruzadas.
+- Las casas, los almacenes, los talleres y los demás edificios dan la fachada a la calle, y no a la espalda o a un lado.
+
+Cliente: el plano de la plaza lee el agua del recorte (`aguaDelPlano`, `batalla/campo/plaza.ts`): cierra el anillo abierto a un río o al mar y da los puentes de las calles que lo cruzan (`puentesDe`), con la altura de su tablero en `tableroDe` (1,2 m sobre el agua más alta de su huella y 10 m de rampa en cada punta), que dibuja `pintarPlaza` y pisa `Vista` (`alturaDePuente`). El campo se centra en la muralla y el atacante (`centroDeCampo`), con el río donde lo pinta el mundo (`fondo_del_valle: 0`), y `asentarPlaza` vuelve a la orilla de antes en 24 m y deja llana la calle en las puntas de cada puente. `enElPueblo` cuenta el muro y las calles. `redDeCalles`: el camino de dos celdas es calzada. En la mesa de batalla, `?tipo=asedio&ciudad=` (`pruebas/batalla/ciudadesNuevas.ts`), nueve ciudades de prueba salidas de las reglas nuevas del trazado, con campos de 1.000 y 1.300 m; el lado del campo lo pone el recorte del motor, que hoy manda el de 1.000. Pruebas: `batallaPuente.test.ts`, `batallaPlazaComoLaVisita.test.ts` y `ciudad3d.test.ts`. La maqueta de cada edificio se gira entera hacia su calle (`Marco`, `ciudad3d/modelos.ts`); los cuadrados pueden dar a cualquiera de los cuatro lados (`ciudad3d/estado.ts`).
+
+## [0.271.169] — 2026-12-24 · Las ciudades grandes ya no cuelgan la página
+
+Novedades:
+- La batalla en una ciudad grande carga mucho antes y el navegador ya no da la página por colgada.
+
+Cliente: `hacerPlano` (`batalla/campo/plaza.ts`) miraba cada sitio posible de escalera contra todas las casas y todos los tramos del muro, y el plano se hace varias veces por carga: ahora, solo contra las cajas que pueden tocarlo (`junto`). El plano sale igual. Prueba en `pruebas/batallaPlazaSubida.test.ts`.
+
+## [0.271.168] — 2026-12-24 · El agua y las orillas de las batallas, segunda vuelta
+
+Novedades:
+- El agua de las batallas tiene olas que no se repiten y el sol la hace destellar a trozos, sin manchas blancas.
+- Los ríos son algo más verdosos y terrosos que el mar, y el agua se ve clara en el borde y más cerrada donde cubre.
+- La orilla ya no sale recta ni a dientes: el agua se retira a trozos, con vetas claras en los ríos y olas que rompen en la playa del mar.
+- Junto al agua, la arena o el barro mojado tiene el borde roto, guijarros y, en la playa, una línea de algas, y el agua sube y baja por ella; también dentro de las ciudades.
+- La tierra oscura junto a los ríos es una franja estrecha y no un manchón.
+- Los juncos crecen en matas tupidas en ríos y lagos, nunca en el mar ni en su playa ni en medio del río; las piedras de la orilla, de varios tamaños hasta un metro.
+
+Cliente: el agua de la batalla, aparte (`batalla/agua.ts`: `laminaDeLaVista`, `materialDelAgua`, `mallaDelAgua` y `franjaDeOrilla`, esta solo en `Vista3D.pintar`); `mundo3d/agua.ts` vuelve a como estaba. La lámina sigue dos vértices en seco, sin verse: la orilla es una distancia con signo al agua del campo, suavizada, y donde el suelo corta antes la lámina, por donde la corta (junto a los ríos el suelo sigue bajo el nivel del agua de 8 a 14 m más allá del agua del campo: por eso salían los dientes). En `pintarPlaza` el suelo de la ciudad solo se quita donde el agua cubre más de 0,3 m, y junto al agua se desvanece sobre el terreno. `orillas.ts`: `distanciasDe` (al agua, a tierra y al mar, con el mar sembrado por el recorte y seguido por la lámina), `sinJunco` y `enElAgua`; `juntoAlMar` desaparece. La visita sigue mojando el suelo por vértice. Solo se ve: ni las alturas ni las zonas cambian. Pruebas nuevas en `pruebas/batallaOrillas.test.ts`.
+
+## [0.271.167] — 2026-12-24 · El agua y las orillas de las batallas
+
+Novedades:
+- En las batallas el agua ya no es una lámina azul: tiene olas que se mueven, brilla al sol, refleja el cielo y, en los ríos, las olas bajan con la corriente; en los rápidos hace espuma.
+- Las orillas de ríos, lagos y costas están acabadas: arena o tierra mojada junto al agua, a trozos de distinto ancho y con grava, piedras que asoman del agua y juncos en los ríos y los lagos (en el mar, no).
+
+Cliente: `terrenoDelCampo` (`batalla/vistaCampo.ts`) pinta la lámina con el material de `Agua` (`mundo3d/agua.ts`, que ahora acepta escala, fuerza de las olas y sin niebla de guerra) con los atributos `profundidad`, `corriente` (por la caída de la lámina), `rapido` y `oscurece`. `batalla/orillas.ts`: `distanciaAlAgua`, `mojarOrilla` (en `pintarSuelo`) y `piedrasYJuncos` (en la decoración); los juncos del generador tampoco salen en la playa del mar. Solo se ve: ni las alturas ni por dónde se pisa cambian. Prueba en `pruebas/batallaOrillas.test.ts`.
+
+## [0.271.166] — 2026-12-25 · Los que asaltan caravanas, completos
+
+Novedades:
+- Los bandidos que asaltan tu caravana también llevan las tropas completas: veinticinco en el nivel I, cincuenta en el II y setenta y cinco en el III.
+- En los niveles IV y V vienen más: ciento seis y ciento veinticuatro, con espadachines de bronce. Lo que te vale en el III ya no basta.
+- Cuando defiendes una caravana, el enemigo ya se llama «Bandidos», no «Escolta de la caravana».
+- Con dos héroes defendiéndola se les para bien. Si vas solo, en el nivel I basta una milicia; en el II, lleva dos y honderos; en el III, lanceros de mimbre y arqueros; en el IV, espadachines de bronce, lanceros pesados y arqueros. Al V no vayas solo.
+
+- Mismo motor y sin partida nueva. `PLANTILLA_BANDIDOS` (`servidor-batalla/batalla.ts`) solo dice qué tropas van; cuántos son sale de `unidadesPorDefecto`.
+- Las batallas de caravana sin ningún jugador se siguen resolviendo con el poder del motor por nivel.
+
+## [0.271.165] — 2026-12-25 · Lo que ha salido jugando la guía y la ciudad abandonada
+
+Novedades:
+- Al levantar tu primera aldea y tu primera cantera, la guía te dice qué le falta a la obra y te lleva hasta ella.
+- Si llevas a un mercenario contigo, el botón «Entrar en la ciudad» de la guía ya te mete dentro.
+- «Ver el tablón» abre el de tu ciudad también cuando estás fuera de ella.
+- Si tu Facción pierde su ciudad, el tablón del campamento ya no te ofrece entrar en la tuya.
+- Se lee bien el aviso de que el Rey lleva días fuera y puede perder el trono.
+- Los avisos llaman a cada caravana por su nombre, o por su número si ya no existe.
+
+- Los pasos de las obras, en `levantar` de `ui/capitulos.ts`; los otros dos de la guía, en `hacerPasoDeGuia` de `main.ts`; las caravanas, en `laCaravana` de `ui/avisos.ts`.
+- El motivo de un fallo que da el servidor empieza en mayúscula (`detalleLegible` de `apiCliente.ts`).
 
 ## [0.271.164] — 2026-12-25 · Escaleras con rellano
 
