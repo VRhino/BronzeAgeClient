@@ -51,7 +51,7 @@ if (plaza >= 1 && plaza <= 5 && enPueblo && 'nivelPlaza' in enPueblo) enPueblo.n
 // `&armas=6,2,3`, los juegos de escalas, los arietes y las torres que se armaron en el cerco
 const asedio = ticket.contextoEstrategico?.tipo.case === 'asedio' ? ticket.contextoEstrategico.tipo.value : null;
 const enPlaza = ['asedio', 'retoma', 'levantamiento'].includes(ticket.contextoEstrategico?.tipo.case ?? '');
-// `&era=1..5`: en una avanzada, la Era de su plaza madre
+// `&era=1..5`: la Era de la plaza (en una avanzada, la de su plaza madre)
 const avanzada = ticket.contextoEstrategico?.tipo.case === 'avanzada' ? ticket.contextoEstrategico.tipo.value : null;
 if (tipo && avanzada && q.has('era')) avanzada.estiloEpocaMadre = create(EstiloEpocaSchema, { era: Number(q.get('era')), grado: 3 });
 const REAL: Record<number, string> = { 1: 'aldea', 3: 'pueblo', 5: 'ciudad' };
@@ -64,6 +64,7 @@ if (tipo && enPlaza && nueva) {
   const real = q.get('muestra') === '1' ? undefined : REAL[plaza];
   ticket.mapa = { case: 'mapaAsentamiento', value: real ? await plazaEnElMundo(real, (q.get('mundo') ?? '657.188,1920.751').split(',').map(Number) as [number, number]) : fotoDePlaza(plaza, Number(q.get('brechas') ?? 0)) };
 }
+if (ticket.mapa.case === 'mapaAsentamiento' && tipo && q.has('era')) ticket.mapa.value.estiloEpoca = create(EstiloEpocaSchema, { era: Number(q.get('era')), grado: 3 });
 if (tipo && asedio) {
   asedio.fase = { murallas: FaseDeAsalto.MURALLAS, interior: FaseDeAsalto.INTERIOR }[q.get('fase') ?? ''] ?? FaseDeAsalto.UNICA;
   asedio.puertaAbierta = q.get('abierta') === '1';

@@ -587,7 +587,8 @@ acabado de la Era de su plaza madre (`estiloEpocaMadre`, en la visita y en el ti
 - **Las esquinas** van a ras: solo se rellena lo que falta entre los dos muros, en tiras. Donde se pisan dos trozos de distinta altura,
   `arribaDelFuerte` da el más alto, que es el que se ve.
 - **Los pendones** de las dos torres de cada boca llevan el blasón de la Facción, en la visita y en la batalla (`blasones.ts`); sin Facción, rojos.
-- `?avanzada=2&era=1..5` en el banco de la plaza y `?tipo=fuerte&era=1..5` en la mesa de batallas la enseñan en cada Era.
+- La enseñan en cada Era, en el banco de la plaza, `?avanzada=2&era=1..5` y `?plaza=ciudad&muralla=2|3&era=1..5`; en la mesa de batallas, `?tipo=fuerte&era=1..5` y
+  `?tipo=asedio&plaza=5&era=1..5`.
 
 ## La atalaya y la ciudadela (0.271.106)
 
