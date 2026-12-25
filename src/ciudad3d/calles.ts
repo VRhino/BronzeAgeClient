@@ -126,7 +126,7 @@ export function redDeCalles(
     for (const [dc, df, l] of VECINOS) if (es(c + dc, f + df)) lados |= l;
     const { forma, giro } = formaDe(lados);
     const u = Math.sqrt((uso.get(clave(c, f)) ?? 0) / mayor);
-    const clase: ClaseDeCalle = tipo.get(clave(c, f)) === 'camino' ? 'senda' : explanada(c, f) ? 'explanada' : u >= 0.3 ? 'principal' : 'callejon';
+    const clase: ClaseDeCalle = explanada(c, f) ? 'explanada' : tipo.get(clave(c, f)) === 'camino' ? 'senda' : u >= 0.3 ? 'principal' : 'callejon';
     return { c, f, lados, forma, giro, clase, uso: u, semilla: Math.floor(hash3(c, f, 53) * 1e9) };
   });
 }

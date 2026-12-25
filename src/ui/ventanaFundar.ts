@@ -1,6 +1,7 @@
 // «FUNDAR» en el mundo: qué pide el suelo que pisa tu columna, qué tendría la plaza y cómo nace. Lo que se enseña u oculta sobre el terreno son las cuatro capas de aquí;
 // lo pintan `mundo3d/marcas.ts` y las etiquetas. Quien decide si se funda es el motor.
 import { bloqueDeDatos, costoCompletoDeCaravanaDeFundacion, costoDeRefundacion, techosDeZona, type ProyeccionJugador } from '../apiCliente';
+import { calleMayor } from '../dibujos/calleMayor';
 import { dibujo, dibujoDeNodo } from '../dibujos/dibujos';
 import type { SitiosDeAldea } from '../mundo/fertilidad';
 import { areaDe, dentroDe, zonasConocidas, type Contornos } from '../mundo/fronteras';
@@ -14,13 +15,16 @@ import { nombreDeHeroe } from './nombres';
 import type { ParcelaAlFundar } from './pestanaAsentamientos';
 import { acto, banda, cabecera, cinta, cuantos, escapar, heroe, lacre, lenguetas, letrero, nota, recursos } from './piezas';
 import { minutosDeProteccion } from './proteccionPlaza';
-import type { SitioDeFundacion } from './sitioDeFundacion';
+import type { EjeDeCalle, SitioDeFundacion } from './sitioDeFundacion';
 
+type Punto = { x: number; y: number };
 export type CapaDeFundar = 'trigo' | 'bosque' | 'nodos' | 'vale';
 export const capasDeFundar: Record<CapaDeFundar, boolean> = { trigo: true, bosque: true, nodos: true, vale: true };
+/** Por dónde irá la calle mayor de la plaza nueva. */
+export const calleElegida: { eje: EjeDeCalle } = { eje: 'norte_sur' };
 
-/** `tierra`: la que tendría la ciudad. */
-export interface SueloDeFundar { centro: { x: number; y: number }; tierra: Contornos; sitio: SitioDeFundacion; sitios: SitiosDeAldea | null; parcelas: ParcelaAlFundar[] }
+/** `tierra`: la que tendría la ciudad; `calle`, las puntas de su calle mayor, o `null` si no la eliges tú (la fija el agua o funda otro). */
+export interface SueloDeFundar { centro: { x: number; y: number }; tierra: Contornos; calle: [Punto, Punto] | null; sitio: SitioDeFundacion; sitios: SitiosDeAldea | null; parcelas: ParcelaAlFundar[] }
 
 /** Quién lleva la Caravana de Fundación: tú (`lleva`), el ejército de otro (`manda`), nadie aún (`espera`) o no hay (`sin`). */
 type Caso = 'lleva' | 'manda' | 'espera' | 'sin';
@@ -31,6 +35,16 @@ function casoDe(p: ProyeccionJugador, col: Ejercito): Caso {
   const mia = caravanaMia(p);
   if (col.caravanaFundacionId || (mia && col.caravanasAdjuntasIds?.includes(mia.id))) return !col.liderId || col.liderId === p.heroeId ? 'lleva' : 'manda';
   return mia ? 'espera' : 'sin';
+}
+
+/** ¿Fundas tú con tu columna? Entonces eliges la calle mayor. */
+export const fundasTu = (p: ProyeccionJugador, col: Ejercito): boolean => casoDe(p, col) === 'lleva';
+
+function htmlCalle(calle: SueloDeFundar['calle']): string {
+  const opcion = (eje: EjeDeCalle, nombre: string): string => `<button type="button" role="radio" data-calle="${eje}" aria-checked="${calleElegida.eje === eje}">${calleMayor(eje)}<b>${nombre}</b></button>`;
+  return `${cinta('La calle mayor')}${calle ? `<p class="mu-pista">Por sus dos puntas se entra en la ciudad: ahí irán las puertas de la muralla, y por ahí la atacarán. Luego no se cambia.</p>
+    <div class="mu-elige" role="radiogroup" aria-label="La calle mayor">${opcion('norte_sur', 'De norte a sur')}${opcion('este_oeste', 'De este a oeste')}</div>`
+    : nota(dibujo('rio'), 'La decide el agua', 'Con el agua tan cerca, irá hacia ella por un lado y tierra adentro por el otro.')}`;
 }
 
 const capa = (id: CapaDeFundar, imagen: string, titulo: string, texto: string, grave = false): string =>
@@ -54,6 +68,7 @@ function htmlSitio(p: ProyeccionJugador, col: Ejercito, caso: Caso, suelo: Suelo
       : caso === 'sin' ? nota(dibujo('caravana'), 'No llevas la caravana', 'Sin una Caravana de Fundación no se funda. Mientras, puedes ir buscando sitio.', '', 'grave') : '';
   const espigas = Math.round((sitios?.mejor ?? 0) * 5 + 0.3);
   return `${quien}<div class="mu-fallo${sitio.motivo ? ' no' : ''}">${lacre(sitio.motivo ? 'Aquí no' : 'Aquí sí', sitio.motivo ? 'r' : 'v')}<div>${sitio.motivo ? `<b>${escapar(sitio.motivo)}</b>${faltan.filter((r) => r.falta !== sitio.motivo).map((r) => `<p>${escapar(r.falta!)}</p>`).join('')}` : '<b>Buen suelo para fundar</b><p>El sitio cumple todo lo que se pide.</p>'}</div></div>
+    ${caso === 'lleva' ? htmlCalle(suelo.calle) : ''}
     ${cinta('Qué pide el suelo')}<div class="mu-pide">${sitio.requisitos.map((r) => `<div${r.falta ? ' class="mal"' : ''} tabindex="0"${letrero(r.nombre, [r.detalle])}>${dibujo(`suelo-${r.id}`)}<i>${r.falta ? '✕' : '✓'}</i><span>${r.nombre}</span></div>`).join('')}</div>
     ${cinta('Qué tendría la plaza')}
     ${notaDeTierra(p, suelo)}
@@ -104,9 +119,10 @@ export function htmlFundar(p: ProyeccionJugador, col: Ejercito, lengua: number, 
     <p class="losa-fallo" data-campo="error-fundar" role="alert"></p><div class="losa-pie">${boton}</div><p class="losa-motivo">${escapar(motivo)}</p>${banda}`;
 }
 
-/** Las órdenes de la ventana. `fundar` y `repintar` (al poner o quitar una capa) son cosa de quien la monta. */
+/** Las órdenes de la ventana. `fundar` y `repintar` (al poner o quitar una capa, o elegir la calle) son cosa de quien la monta. */
 export function cablearFundar(raiz: HTMLElement, p: ProyeccionJugador, col: Ejercito, ejecutar: (tipo: string, params: object) => Promise<string | null>, fundar: () => Promise<string | null>, repintar: () => void): void {
   raiz.querySelectorAll<HTMLButtonElement>('[data-capa-fundar]').forEach((b) => b.addEventListener('click', () => { const c = b.dataset.capaFundar as CapaDeFundar; capasDeFundar[c] = !capasDeFundar[c]; repintar(); }));
+  raiz.querySelectorAll<HTMLButtonElement>('[data-calle]').forEach((b) => b.addEventListener('click', () => { calleElegida.eje = b.dataset.calle as EjeDeCalle; repintar(); }));
   raiz.querySelectorAll<HTMLButtonElement>('[data-fundar]').forEach((b) => b.addEventListener('click', async () => {
     b.disabled = true;
     const mensaje = await (b.dataset.fundar === 'aqui' ? fundar() : b.dataset.fundar === 'cancelar' ? ejecutar('cancelarFundacionPendiente', { heroeId: p.heroeId })
