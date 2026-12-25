@@ -3,6 +3,14 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.157] — 2026-12-25 · Escaleras con rellano
+
+Novedades:
+- En el fuerte y en la ciudadela, las escaleras del muro acaban en un rellano con su murete, abierto hacia el paso: ya no terminan en el vacío.
+- Las que suben a un tramo de muro en cuesta llegan ahora a su altura.
+
+`avanzadas2.py` corta los pretiles en los 6 m de arriba de cada subida, le pone los suyos y toma la altura del paso en su rellano; de su salida se han llevado `piezas` y `pretiles` a los dos JSON. `montarFuerte` y `arribaDelFuerte` hacen llanos esos 6 m (`TOPE_SUBIDA`, ahora en `ciudad3d/config.ts`), que las reglas ya trataban como rellano.
+
 ## [0.271.156] — 2026-12-25 · Los arqueros entran con los suyos
 
 Novedades:
