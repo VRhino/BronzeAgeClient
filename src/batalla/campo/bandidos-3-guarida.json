@@ -38,10 +38,10 @@
   "suministros": [],
   "bandera": [24, -26],
   "grupos": [
-    {"tropa": "milicia_lanceros", "hombres": 20, "en": [15, 7], "rumbo": 1.57, "frente": 36, "espalda": 12, "guarda": 16},
-    {"tropa": "honderos", "hombres": 14, "en": [20, -10], "rumbo": 1.57, "frente": 44, "espalda": 14},
-    {"tropa": "milicia_lanceros", "hombres": 14, "en": [26, -40], "rumbo": 1.57, "frente": 24, "espalda": 14, "oye": 6},
-    {"tropa": "milicia_lanceros", "hombres": 20, "en": [66, 28], "rumbo": -1.2, "frente": 36, "espalda": 12, "oye": 6, "patrulla": [[34, 40], [66, 28], [77, -6], [77, -44], [60, -72]]}
+    {"tropa": "milicia_lanceros", "en": [15, 7], "rumbo": 1.57, "frente": 36, "espalda": 12, "guarda": 16},
+    {"tropa": "honderos", "en": [20, -10], "rumbo": 1.57, "frente": 44, "espalda": 14},
+    {"tropa": "milicia_lanceros", "en": [26, -40], "rumbo": 1.57, "frente": 24, "espalda": 14, "oye": 6},
+    {"tropa": "milicia_lanceros", "en": [66, 28], "rumbo": -1.2, "frente": 36, "espalda": 12, "oye": 6, "patrulla": [[34, 40], [66, 28], [77, -6], [77, -44], [60, -72]]}
   ],
   "huida": [200, -130]
 }

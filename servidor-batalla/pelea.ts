@@ -1,7 +1,11 @@
 // Los hombres de todas las escuadras en cubos de 2 m (docs/Batallas_Por_Individuos.md §6): para buscar los enemigos al alcance de cada uno y
-// apartar a los enemigos que se pisan. Puro: no sabe de reglas ni de bloques, solo de grupos de hombres con un bando y un radio.
+// apartar a los enemigos que se pisan. Puro: no sabe de reglas ni de bloques, solo de grupos de hombres con un bando y un radio. Dos hombres
+// solo se tocan si comparten piso (`piso`, bits: 1 el suelo, 2 el muro; sin él, el suelo).
 
-export interface P { x: number; y: number }
+export interface P { x: number; y: number; piso?: number }
+
+/** ¿Están `a` y `b` en el mismo piso? (En una subida se está en los dos.) */
+export const mismoPiso = (a: P, b: P) => ((a.piso ?? 1) & (b.piso ?? 1)) !== 0;
 
 /** Un grupo de hombres (los de una escuadra): sus posiciones, su bando y su radio; `peso`, lo que empuja al apartarse (`taponar`; 1 si no). */
 export interface Grupo { hombres: P[]; lado: number; radio: number; peso?: number }
@@ -43,7 +47,7 @@ export function blancoDe(v: Vecinos, g: number, i: number, alcance: number, rumb
     const o = v.grupos[k]!;
     if (o.lado === yo.lado) return;
     const e = o.hombres[j]!, dx = e.x - h.x, dy = e.y - h.y, d = Math.hypot(dx, dy);
-    if (d - yo.radio - o.radio > alcance) return;
+    if (d - yo.radio - o.radio > alcance || !mismoPiso(h, e)) return;
     // el de detrás cuenta como si estuviera a la mitad más de lejos
     const nota = dx * fx + dy * fy >= 0 ? d : d * 1.5;
     if (nota < dm && ve(h, e)) [mejor, dm] = [{ g: k, i: j }, nota];
@@ -59,7 +63,7 @@ export function blancosDe(v: Vecinos, g: number, i: number, alcance: number, rum
     const o = v.grupos[k]!;
     if (o.lado === yo.lado) return;
     const e = o.hombres[j]!, dx = e.x - h.x, dy = e.y - h.y, d = Math.hypot(dx, dy);
-    if (d - yo.radio - o.radio > alcance || dx * fx + dy * fy < d * cosArco || !ve(h, e)) return;
+    if (d - yo.radio - o.radio > alcance || dx * fx + dy * fy < d * cosArco || !mismoPiso(h, e) || !ve(h, e)) return;
     hallados.push({ g: k, i: j, nota: d });
   });
   return hallados.sort((p, q) => p.nota - q.nota).slice(0, max);
@@ -79,7 +83,7 @@ export function taponar(v: Vecinos, vueltas = 2): Set<number> {
         const o = v.grupos[k]!;
         if (o.lado === yo.lado || k < g) return; // cada par una vez
         const e = o.hombres[j]!, dx = e.x - h.x, dy = e.y - h.y, d = Math.hypot(dx, dy), min = yo.radio + o.radio;
-        if (d >= min) return;
+        if (d >= min || !mismoPiso(h, e)) return;
         // encima del todo: se apartan de lado; el de más peso (la caballería que carga) aparta al otro más de lo que se aparta él
         const [ux, uy] = d > 1e-6 ? [dx / d, dy / d] : [Math.cos(g + i), Math.sin(g + i)], py = yo.peso ?? 1, po = o.peso ?? 1;
         const my = ((min - d) * po) / (py + po), mo = ((min - d) * py) / (py + po);

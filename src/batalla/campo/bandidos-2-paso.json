@@ -25,9 +25,9 @@
   "suministros": [],
   "bandera": [86, -20],
   "grupos": [
-    { "tropa": "milicia_lanceros", "hombres": 14, "en": [43, -10.5], "rumbo": 3.14, "frente": 34, "espalda": 14, "guarda": 16 },
-    { "tropa": "honderos", "hombres": 8, "en": [72, -14], "rumbo": 3.14, "frente": 44, "espalda": 16 },
-    { "tropa": "milicia_lanceros", "hombres": 8, "en": [92, -22], "rumbo": 3.14, "frente": 40, "espalda": 20 }
+    { "tropa": "milicia_lanceros", "en": [43, -10.5], "rumbo": 3.14, "frente": 34, "espalda": 14, "guarda": 16 },
+    { "tropa": "honderos", "en": [72, -14], "rumbo": 3.14, "frente": 44, "espalda": 16 },
+    { "tropa": "milicia_lanceros", "en": [85, -25], "rumbo": 3.14, "frente": 40, "espalda": 20 }
   ],
   "huida": [190, -90]
 }

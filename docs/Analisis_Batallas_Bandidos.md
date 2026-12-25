@@ -76,7 +76,7 @@ Fuentes revisadas:
 | 5 | Dónde corre | «levantarlo en render»: un servicio nuevo en Render con el lanzador, el relé y el servidor de batallas | §4.2 |
 | 6 | Orden de los tipos | «me parece bien» | §3.10 y §5 |
 | 7 | El héroe | El aura de general en su primera escuadra | §3.7 |
-| 8 | El asedio | Como se propuso: puertas que rompe la infantería, bonus en la muralla y la plaza central como objetivo | §3.10 |
+| 8 | El asedio | Como se propuso: puertas que rompe la infantería y la plaza central como objetivo. En la muralla de piedra, en vez del bonus, se pelea arriba (docs/Batallas_Por_Individuos.md §8, Víctor 2026-12-23) | §3.10 |
 | 9 | Cuántos héroes entran | «mismas reglas que conquest»: 5 por bando, y 15 en un asedio o una avanzada. Comprobado | §2.1 y §3.8 |
 | 10 | Premio al buen mando | Como mucho +15 puntos de victorias frente a los números con la misma IA | §5 y §6 |
 | 11 | Bandidos | Milicia primero | §3.8 |
@@ -599,7 +599,7 @@ Por el encuadre (es provisional y más simple que Conquest), cada tipo añade **
 | 3 | **Saqueo de caravana** (`saqueo_caravana`, motor del 2026-12-13) | La misma batalla de carros, con los bandidos de la plantilla de su nivel en el bando **atacante** (el ticket lo trae vacío). Los carros que se quedan los bandidos, el motor los destruye | Aniquilación; el tiempo, para el defensor. **Sin empate ni rendición**: los carros asegurados se quedan con su bando, pero no acaban la batalla |
 | 3 | **Saqueo de pueblo**, **intento de ocupación** y **contra rebeldes** (cliente 0.268.5; banderas y rebeldes, 0.268.6; cerca sólida y columna, 0.268.7) | El pueblo en el campo llano (el ticket trae su tipo, nivel, recurso y cultivo desde el contrato 0.73.0; `src/batalla/campo/pueblo.ts`, el mismo trazado en el servidor y en el navegador, con el azar del `pueblo_id`): casas que no se pisan, una cerca con cuatro entradas que no se cruza (§3.1), los campos de la aldea según su cultivo o la extracción del extractor, y a las afueras, detrás de la placa de cada bando, su campamento con empalizada, con su bandera delante y otra en el centro del pueblo (§3.12). Defiende el saqueo la guarnición de serie de 30 mineros, como en el motor; los rebeldes de la ocupación y la recuperación los pone el servidor (§3.12) | La base enemiga con el centro (§3.12) o aniquilación; el tiempo, para el defensor |
 | 3 | **Avanzada** | Solo la guarnición de serie como defensora, en el campo llano y pequeño (el motor no manda recorte para ella). **No hay trazado por etapa** | Aniquilación; el tiempo, para el defensor |
-| 4 | **Asedio** | La muralla del `SettlementBattleSnapshot`: las celdas en pie no se cruzan. Las puertas son tramos con vida que solo daña la infantería pegada a ellos. Un bloque cuyo camino corta la muralla va por la puerta abierta más cercana (un solo punto de paso, sin buscar caminos). Los defensores sobre la muralla tienen +25 % de defensa y no pierden moral por flanco. Los edificios son obstáculos rectangulares. El defensor tiene las banderas A y B y su base C (§3.12), que sustituyen a la plaza central | La bandera base del otro bando (§3.12), aniquilación o el tiempo, para el defensor |
+| 4 | **Asedio** | La muralla del `SettlementBattleSnapshot`: las celdas en pie no se cruzan. Las puertas son tramos con vida que solo daña la infantería pegada a ellos. Un bloque cuyo camino corta la muralla va por la puerta abierta más cercana (un solo punto de paso, sin buscar caminos). En la muralla de piedra se sube y se pelea arriba, con la ventaja de la altura en el tiro (docs/Batallas_Por_Individuos.md §8: ya en el fuerte); la empalizada no se pisa. Los edificios son obstáculos rectangulares. El defensor tiene las banderas A y B y su base C (§3.12), que sustituyen a la plaza central | La bandera base del otro bando (§3.12), aniquilación o el tiempo, para el defensor |
 
 **La aldea de trigo de nivel 1, con la planta del juego** (cliente 0.268.9, Víctor 2026-12-14/15). El pueblo se rehace caso a caso sobre la
 planta que se ve al entrar en él (`src/batalla/campo/aldea.ts`); el resto sigue con el trazado de arriba.
@@ -1033,18 +1033,22 @@ están en datos, en metros, en `src/batalla/campo/bandidos-*.json`.
 
 | Nivel | Escena | Bandidos | También se gana |
 |---|---|---|---|
-| 1 | Los merodeadores (con consejos para aprender) | 20 | |
-| 2 | La emboscada del bosque | 26, 16 escondidos | Su bandera, 30 s |
-| 2 | El paso estrecho | 30 | Su bandera, 30 s |
-| 2 | Los carros que huyen | 30 | Dos de sus tres carros; si escapan dos, se pierde |
-| 3 | La guarida | 68, 20 de patrulla | Su bandera, 30 s |
-| 3 | El rescate del carro | 68, 44 de refuerzo | El carro robado llega a tu lado del río |
-| 4 | El caudillo te busca | 48 | La escuadra del caudillo huye |
-| 4 | El campamento del caudillo | 46 | La escuadra del caudillo huye |
-| 5 | La fortaleza | 122 y hasta 4 grupos de 20 | Las banderas A y B (60 s) y después la C |
-| 5 | Las tres hogueras | 138 y hasta 9 grupos de 12 | Las tres hogueras apagadas (15 s cada una) |
+| 1 | Los merodeadores (con consejos para aprender) | 90 | |
+| 2 | La emboscada del bosque | 75, 50 escondidos | Su bandera, 30 s |
+| 2 | El paso estrecho | 70 | Su bandera, 30 s |
+| 2 | Los carros que huyen | 95 | Dos de sus tres carros; si escapan dos, se pierde |
+| 3 | La guarida | 95, 25 de patrulla | Su bandera, 30 s |
+| 3 | El rescate del carro | 95, 50 de refuerzo | El carro robado llega a tu lado del río |
+| 4 | El caudillo te busca | 103 | La escuadra del caudillo huye |
+| 4 | El campamento del caudillo | 83 | La escuadra del caudillo huye |
+| 5 | La fortaleza | 124 y hasta 4 grupos de 25 | Las banderas A y B (60 s) y después la C |
+| 5 | Las tres hogueras | 149 y hasta 9 grupos de 25 | Las tres hogueras apagadas (15 s cada una) |
 
-- **El nivel 5** va al doble de poder del que cuenta el motor: pide dos héroes (Víctor, 2026-12-23).
+- **Cada grupo es una escuadra completa** (Víctor, 2026-12-25): los hombres no están en los datos de la escena, salen de `unidadesPorDefecto` de su
+  tropa, y los refuerzos igual. Su poder real pasa del que el motor cuenta por nivel (el de la ficha y el botín), que no cambia.
+- **Quién los gana**, simulado con el servidor de batallas: el nivel 1, un héroe nuevo con dos levas (con una sola pierde); el 2, dos héroes nuevos o
+  uno con dos milicias y honderos; el 3, uno así; el 4, uno de nivel 12; el 5 pide dos (Víctor, 2026-12-23). Cargar de frente contra el caudillo se
+  pierde 2 de cada 8 veces.
 - **La alarma** (`Batalla.alarma`) la da el primero que ve a alguien, o su bandera pisada 3 s. Cada grupo ve hasta su `frente` y su `espalda`; con la
   alarma, unos guardan su sitio, otros salen a los segundos que diga su escena y los escondidos saltan.
 - **Los refuerzos** del nivel 5 llegan cada minuto: en la fortaleza mientras conserven A o B; en las hogueras, uno por cada hoguera encendida.

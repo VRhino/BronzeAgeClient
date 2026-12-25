@@ -25,6 +25,8 @@ export interface Pieza {
   color: number;
   /** El edificio al que pertenece (para el clic). */
   de?: string;
+  /** Si es parte de algo que no sube en rampa (una torre), el punto de cuyo terreno toma la altura (`alzarPiezas`). */
+  pie?: { x: number; z: number };
 }
 
 const GEO: Record<Forma, THREE.BufferGeometry> = (() => {
@@ -59,12 +61,14 @@ export class Piezas {
   readonly lista: Pieza[] = [];
   /** El edificio al que se asignan las piezas que se añaden ahora. */
   de: string | undefined;
+  /** El `pie` de las piezas que se añaden ahora. */
+  pie: { x: number; z: number } | undefined;
   /** Un tinte que se aplica a todo lo que se añade ahora (1 = sin tinte; menos, más oscuro): lo dañado. */
   tinte = 1;
 
-  add(p: Omit<Pieza, 'de'>): void {
+  add(p: Omit<Pieza, 'de' | 'pie'>): void {
     const color = this.tinte === 1 ? p.color : oscurecer(p.color, this.tinte);
-    this.lista.push({ ...p, color, de: this.de });
+    this.lista.push({ ...p, color, de: this.de, ...(this.pie && { pie: this.pie }) });
   }
 
   /** Una forma de `ancho` × `fondo` × `alto` en (x, z), girada `giro` y subida `y`. */

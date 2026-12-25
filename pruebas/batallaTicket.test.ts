@@ -5,6 +5,7 @@ import { describe, expect, test } from 'vitest';
 import { BattleTicketSchema } from '../src/contrato/gen/bronzeage/v1/battle_pb';
 import { crearTicket, leerTicket, ZONA, zonaDelCampo, type Mundo, type P, type TicketDelLugar } from '../src/batalla/campo/generador';
 import { campoDelTicket, recorteDelTicket } from '../src/batalla/campo/ticket';
+import { recorteDelLugar } from './batalla/tickets';
 import { colocarBandidos, enPoligono, ESCENA_BANDIDOS_1, escenaDeBandidos } from '../src/batalla/campo/bandidos';
 
 /** Un mundo llano a 480 m (clase llano por la altura) con un río norte-sur en x = 100, con un vado. */
@@ -21,12 +22,6 @@ const punto = (q: P) => ({ x: mil(q.x), y: mil(q.y) });
 
 /** Lo que mandaría el motor: el JSON de la mesa empaquetado en el protobuf del ticket. */
 function aProtobuf(t: TicketDelLugar) {
-  const r = t.recorte, a = r.alturas;
-  const alturas = new Uint8Array(a.valores.length * 2);
-  a.valores.forEach((v, k) => alturas.set([v & 0xff, v >> 8], 2 * k));
-  const agua = new Uint8Array(Math.ceil(r.agua.length / 4));
-  [...r.agua].forEach((c, k) => (agua[k >> 2]! |= Number(c) << (2 * (k & 3))));
-  const rejilla = (g: TicketDelLugar['recorte']['bosque']) => ({ origen: punto(g.origen), paso: Math.round(g.paso * 1000), columnas: g.columnas, filas: g.filas, valores: Uint8Array.from(g.valores) });
   return create(BattleTicketSchema, {
     battleId: 'b-1',
     contextoEstrategico: { tipo: { case: 'campamentoBandidos', value: { campamentoId: 'c-1', punto: punto(t.punto), nivel: 5 } } },
@@ -35,15 +30,7 @@ function aProtobuf(t: TicketDelLugar) {
       value: {
         mapaId: t.mapa_id,
         centro: punto(t.centro),
-        recorte: {
-          lado: Math.round(r.lado_recorte * 1000),
-          relieve: { origen: punto(a.origen), paso: Math.round(a.paso * 1000), columnas: a.columnas, filas: a.filas, alturas, agua },
-          bosque: rejilla(r.bosque),
-          fertilidad: rejilla(r.fertilidad),
-          rios: r.rios.map((rio) => ({ puntos: rio.puntos.map(punto), vados: rio.vados.map(punto), navegable: rio.navegable, anchos: [] })),
-          procedenciaAtacante: { punto: punto(r.procedencia_atacante.punto), quieto: r.procedencia_atacante.quieto },
-          procedenciaDefensor: { punto: punto(r.procedencia_defensor.punto), quieto: r.procedencia_defensor.quieto },
-        },
+        recorte: recorteDelLugar(t),
       },
     },
   });

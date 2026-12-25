@@ -29,6 +29,10 @@ export const CIUDAD3D = {
   pasoObra: 0.05,
 } as const;
 
+/** De una subida al muro del fuerte y de la ciudadela (20 m), los metros de arriba, su rellano: ni se pisan desde el suelo ni, los mismos de abajo,
+ * desde el muro; en los del medio (8 m) se está en los dos pisos. */
+export const TOPE_SUBIDA = 6;
+
 /** Los colores de los materiales (sRGB). Los de cada nivel de plaza salen de aquí. */
 export const COLOR = {
   paja: 0xb8955a, pajaVieja: 0x9a7a49, zarzo: 0xb09574, barro: 0x9d8160, madera: 0x7a5636, maderaOscura: 0x54402c,

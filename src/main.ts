@@ -37,6 +37,7 @@ import {
   obtenerMapa,
   edificiosMilitaresDeCampamento,
   tropasReclutables,
+  unidadesDeTropa,
   catalogoDeTecnologia,
   grafoDeNavegacion,
   obtenerRelieve,
@@ -851,7 +852,7 @@ const FICHA_BANDIDOS: FichaMapaExtra = {
     return htmlFicha(p, {
       titulo: nombreDeBandidos(x.nivel), escena: dibujo(`guarida${dibujoDeBandidos(x.nivel)}`),
       dice: [guarida && `${guarida.nombre}.`, acosa && `Acosan a ${escaparHtml(acosa)}.`, lejania(p, x.posicion)],
-      cuerpo: `${datos(nivel ? dato(guarida?.grupos.reduce((n, g) => n + g.hombres, 0) ?? nivel.unidades, 'bandidos') : '', dato(x.poder, 'poder'))}
+      cuerpo: `${datos(nivel ? dato(guarida?.grupos.reduce((n, g) => n + (unidadesDeTropa(g.tropa) ?? 0), 0) ?? nivel.unidades, 'bandidos') : '', dato(x.poder, 'poder'))}
         ${botin || monedas ? `<div class="mu-botin" tabindex="0"${letrero('Botín para cada héroe', ['Va al carro de tu columna: lo que no quepa se pierde. Sin plaza en tu Facción, llena el fondo de la Caravana de Fundación.', 'Si aguantan, quedas herido y pierdes la mitad del carro.'])}><b>Botín para cada héroe</b>${recursos(soloMonedas || !botin ? [] : [['madera', botin], ['piedra', botin], ['trigo', botin]])}${monedas ? `<span class="recursos"><span>${dibujo('moneda')}<b>${miles(monedas)}</b></span></span>` : ''}</div>` : ''}
         ${htmlCupoBandidos(p.heroe.bandidosDestruidos ?? [], p.instante, soloMonedas)}`,
       lugar: x.posicion, acciones: [{ id: 'atacar', etiqueta: 'Atacar', icono: 'batalla', principal: true, motivo: impide || undefined }],

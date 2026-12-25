@@ -60,7 +60,7 @@ export interface EscenaDeBandidos {
   hogueras?: { en: XY; sale: XY }[];
   /** Los refuerzos: a los 30 s de la alarma y luego cada `cada` s, hasta `max` grupos; con banderas, uno desde `sale` mientras tengan alguna
    * de las de fuera; con hogueras, uno por cada encendida. */
-  oleada?: { tropa: string; hombres: number; cada: number; max: number; sale?: XY };
+  oleada?: { tropa: string; cada: number; max: number; sale?: XY };
   /** [x0, y0, x1, y1]: si el atacante la pisa, saltan los escondidos. */
   trampa?: number[];
   /** Donde dan vueltas los pájaros: la pista de los escondidos. */
@@ -78,7 +78,7 @@ export interface EscenaDeBandidos {
    * alertado, corre por esos puntos hasta tener a alguien cerca; `sale`, se alerta a tantos s de empezar y va andando hasta tener a alguien a 40 m;
    * `sigue`, ya alertado, va detrás de ese grupo mientras no tenga a nadie cerca; `puesto`, guarda esa bandera (u hoguera) mientras sea suya;
    * `forma`, la formación en que empieza y se queda. */
-  grupos: { tropa: string; hombres: number; en: XY; rumbo: number; frente: number; espalda: number; guarda?: number; oculto?: boolean; carro?: number; oye?: number; patrulla?: XY[]; ruta?: XY[]; sale?: number; sigue?: number; puesto?: number; forma?: string }[];
+  grupos: { tropa: string; en: XY; rumbo: number; frente: number; espalda: number; guarda?: number; oculto?: boolean; carro?: number; oye?: number; patrulla?: XY[]; ruta?: XY[]; sale?: number; sigue?: number; puesto?: number; forma?: string }[];
   /** Hacia dónde huyen. */
   huida: XY;
 }

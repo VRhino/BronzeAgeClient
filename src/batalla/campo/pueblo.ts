@@ -6,7 +6,10 @@ import { TipoEstructuraOcupable, type BattleTicket, type PuebloEnBatalla } from 
 import { azar } from '../../mundo3d/ruido';
 import type { P, Spawns } from './generador';
 import { trazadoDeAldea, type PlantaEnBatalla } from './aldea';
+import type { RelieveDeAldea } from '../../ciudad3d/estado';
+import { etapaDePlano, trazadoDeFuerte, type Etapa } from './fuerte';
 import { enPoligono, escenaDeBandidos, trazadoDeBandidos, type CampamentoDeBandidos } from './bandidos';
+import { plazaEnCampo, trazadoDePlaza, type Plaza } from './plaza';
 
 type Lado = 'atacante' | 'defensor';
 
@@ -42,18 +45,24 @@ export interface Trazado {
   cerca: Tramo[];
   /** Los campos de la aldea: se pisan. */
   campos: Caja[];
+  /** Las calles y los caminos de la plaza: se pisan siempre, aunque caigan en cuesta (`abrirCalles`). */
+  calles?: Caja[];
   /** La extracción del extractor (mina o cantera, según el recurso): no se pisa. */
   extraccion: Caja | null;
   /** Los campamentos de cada bando, con su empalizada: como la cerca, se entra por su puerta. */
   campamentos: Record<Lado, Campamento>;
-  banderas: Record<Lado | 'centro', P>;
+  banderas: Record<Lado | 'centro', P> & { /** Las A y B de la ciudadela. */ otras?: P[] };
   suministros: Record<Lado, P>;
   /** Los suministros de los complejos de los lados de la aldea: de nadie al empezar, a disputar. */
   afueras?: P[];
   /** Con la planta del juego (`aldea.ts`): lo que dibuja el navegador con los modelos de la vista de la aldea. */
   planta?: PlantaEnBatalla;
+  /** En una avanzada (`fuerte.ts`): dónde va su plano (el origen, en `centro`, girado `giro`) y su relieve, en ul. */
+  fuerte?: { etapa: Etapa; centro: P; giro: number; metrosPorUl: number; relieve: RelieveDeAldea };
   /** En un campamento de bandidos con escena (`bandidos.ts`): su plano en el campo. */
   bandidos?: CampamentoDeBandidos;
+  /** En el asalto a una plaza (`plaza.ts`): la plaza en el campo. */
+  plaza?: Plaza & { centro: P; giro: number };
 }
 
 /** Las medidas del trazado (m), por ajustar jugando. */
@@ -73,8 +82,12 @@ const sumar = (a: P, b: P, k = 1): P => ({ x: a.x + b.x * k, y: a.y + b.y * k })
 /** El trazado del pueblo de un ticket; null si la batalla no es de un pueblo (o el ticket no dice cómo es). */
 export function trazadoDelTicket(t: BattleTicket, spawns: Spawns): Trazado | null {
   const c = t.contextoEstrategico?.tipo;
+  const etapa = etapaDePlano(t);
+  if (etapa) return trazadoDeFuerte(spawns, etapa);
   const escena = escenaDeBandidos(t);
   if (escena) return trazadoDeBandidos(spawns, escena);
+  const plaza = plazaEnCampo(t, spawns);
+  if (plaza) return trazadoDePlaza(plaza);
   if ((c?.case !== 'saqueoPueblo' && c?.case !== 'intentoOcupacion' && c?.case !== 'contraRebeldes') || !c.value.pueblo) return null;
   // shortcut: solo las aldeas de trigo de nivel 1 a 3 tienen ya su planta del juego (Víctor, 2026-12-14: caso a caso); las demás, el trazado de antes
   return trazadoDeAldea(c.value.pueblo, spawns, c.value.puebloId ?? '') ?? trazadoDelPueblo(c.value.puebloId ?? '', c.value.pueblo, spawns);
@@ -159,6 +172,20 @@ export function refinar(r: Rejilla, celda: number): Rejilla {
   return { lado: r.lado, celda, n, celdas };
 }
 
+/** Abre en `r` (la deja pisable) cada celda que toca una calle o un camino de `t` (su centro a menos de `holgura` m de la caja): en la cuesta de
+ * una plaza, el acantilado que cae en sus calles no las corta. Antes de `estampar`, que vuelve a cerrar las casas. */
+export function abrirCalles(t: Trazado | null, r: Rejilla, holgura = 0): void {
+  for (const c of t?.calles ?? []) {
+    const cg = Math.cos(c.giro), sg = Math.sin(c.giro), radio = Math.hypot(c.ancho, c.fondo) / 2 + r.celda;
+    for (let y = c.y - radio; y <= c.y + radio; y += r.celda) for (let x = c.x - radio; x <= c.x + radio; x += r.celda) {
+      const i = Math.floor((x + r.lado / 2) / r.celda), j = Math.floor((y + r.lado / 2) / r.celda);
+      if (i < 0 || j < 0 || i >= r.n || j >= r.n) continue;
+      const cx = i * r.celda + r.celda / 2 - r.lado / 2 - c.x, cy = j * r.celda + r.celda / 2 - r.lado / 2 - c.y;
+      if (Math.abs(cx * cg + cy * sg) <= c.ancho / 2 + holgura && Math.abs(-cx * sg + cy * cg) <= c.fondo / 2 + holgura) r.celdas[j * r.n + i] = SUELO.libre;
+    }
+  }
+}
+
 /** Marca el pueblo en la rejilla: casas y extracción, que no se pisan (la celda cuyo centro cae en la caja, con medio metro de margen, y la
  * de su centro), y la cerca y las empalizadas, que tampoco (las celdas que cruzan). */
 export function estampar(t: Trazado, r: Rejilla): void {
@@ -181,8 +208,9 @@ export function estampar(t: Trazado, r: Rejilla): void {
     const k0 = celda(c);
     if (k0 >= 0) r.celdas[k0] = SUELO.noSePisa;
   }
-  // en la de mina, lo alto de la roca tampoco: dentro de sus muros, nadie llega, y nadie se despliega ahí (la zona de despliegue la toca)
-  const pl = t.planta, re = pl?.relieve;
+  // en la de mina, lo alto de la roca tampoco: dentro de sus muros, nadie llega, y nadie se despliega ahí (la zona de despliegue la toca); en
+  // el fuerte, su cortado
+  const pl = t.planta ?? t.fuerte, re = pl?.relieve;
   if (pl && re) {
     const cos = Math.cos(pl.giro), sin = Math.sin(pl.giro), k = pl.metrosPorUl, [u0, v0, u1, v1] = re.caja, R = Math.hypot(Math.max(-u0, u1), Math.max(-v0, v1)) * k;
     for (let y = pl.centro.y - R; y <= pl.centro.y + R; y += r.celda) for (let x = pl.centro.x - R; x <= pl.centro.x + R; x += r.celda) {

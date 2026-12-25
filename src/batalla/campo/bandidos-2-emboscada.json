@@ -27,9 +27,9 @@
   "trampa": [-20, -40, 32, 14],
   "pajaros": [[-46, 4], [58, 12]],
   "grupos": [
-    { "tropa": "milicia_lanceros", "hombres": 10, "en": [8, -34], "rumbo": 1.5, "frente": 40, "espalda": 40 },
-    { "tropa": "milicia_lanceros", "hombres": 8, "en": [-38, 6], "rumbo": 0, "frente": 22, "espalda": 12, "oculto": true },
-    { "tropa": "milicia_lanceros", "hombres": 8, "en": [50, 10], "rumbo": 3.14, "frente": 22, "espalda": 12, "oculto": true }
+    { "tropa": "milicia_lanceros", "en": [8, -34], "rumbo": 1.5, "frente": 40, "espalda": 40 },
+    { "tropa": "milicia_lanceros", "en": [-38, 6], "rumbo": 0, "frente": 22, "espalda": 12, "oculto": true },
+    { "tropa": "milicia_lanceros", "en": [50, 10], "rumbo": 3.14, "frente": 22, "espalda": 12, "oculto": true }
   ],
   "huida": [90, -190]
 }

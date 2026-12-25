@@ -75,14 +75,14 @@ function enTuCiudad(p: ProyeccionJugador, texto: string, accion: AccionDeGuia): 
   if (cerca && yo && aLaPuerta(p, yo, cerca.posicion)) return ['Entrar en la ciudad', { tipo: 'entrar', en: { asentamientoId: cerca.id } }];
   return cerca && ['Ver el camino', { tipo: 'mapa', posicion: cerca.posicion }];
 }
-/** Los bandidos a por los que ir: los del campamento de mercenarios antes que otros más cercanos; con `flojos`, los de menos nivel. */
-export function bandidosParaIr(p: ProyeccionJugador, flojos: boolean): CampamentoBandido | undefined {
+/** Los bandidos a por los que ir: los de menos nivel y, entre ellos, los del campamento de mercenarios antes que otros más cercanos. */
+export function bandidosParaIr(p: ProyeccionJugador): CampamentoBandido | undefined {
   const c = tuCampamento(p), yo = enElMundo(p) ?? c?.posicion ?? { x: 0, y: 0 }, orden = (x: CampamentoBandido): number => Number(x.campamentoMercenariosId !== c?.id);
-  return [...(p.campamentosBandidos ?? [])].sort((a, b) => (flojos ? a.nivel - b.nivel : 0) || orden(a) - orden(b) || distancia(a.posicion, yo) - distancia(b.posicion, yo))[0];
+  return [...(p.campamentosBandidos ?? [])].sort((a, b) => a.nivel - b.nivel || orden(a) - orden(b) || distancia(a.posicion, yo) - distancia(b.posicion, yo))[0];
 }
-function aPorBandidos(p: ProyeccionJugador, texto: string, hecho: boolean, flojos = false): PasoDeGuia {
+function aPorBandidos(p: ProyeccionJugador, texto: string, hecho: boolean): PasoDeGuia {
   if (!enElMundo(p)) return { texto, hecho, boton: ['Salir a por ellos', { tipo: 'salir' }] };
-  const x = bandidosParaIr(p, flojos);
+  const x = bandidosParaIr(p);
   return x ? { texto, hecho, boton: ['Ir a por ellos', { tipo: 'bandidos', id: x.id, posicion: x.posicion }] } : { texto, hecho, nota: 'Búscalos alrededor de tu campamento.' };
 }
 
@@ -139,7 +139,7 @@ function levantar(p: ProyeccionJugador, texto: string, hecho: boolean, esEsa: (o
 }
 
 const PASOS: Record<string, (p: ProyeccionJugador, ya: (contador: string) => boolean, precio: Precio) => PasoDeGuia[]> = {
-  C1: (p, ya) => [aPorBandidos(p, 'Gana a unos bandidos de nivel I', ya('bandidos'), true)],
+  C1: (p, ya) => [aPorBandidos(p, 'Gana a unos bandidos de nivel I', ya('bandidos'))],
   C2: (p, ya) => [
     { texto: 'Contrata a un mercenario', hecho: Boolean(p.heroe.sequito?.length), boton: enTuCampamento(p, 'Ver quién se ofrece', 'mercenarios') },
     aPorBandidos(p, 'Gana a otros bandidos con él', ya('bandidos_acompanado')),

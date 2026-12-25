@@ -59,6 +59,7 @@ describe('adónde lleva el botón', () => {
     ] } });
     expect(toca(p)?.boton?.[1]).toMatchObject({ tipo: 'bandidos', id: 'suyo' });
     expect(bandidosDeLaGuia(p)).toBe('suyo');
+    expect(toca(proy({ capitulo: 3, rama: 'fundar', p: { ...F1, ejercitos: p.ejercitos, campamentosBandidos: p.campamentosBandidos } }))?.boton?.[1]).toMatchObject({ tipo: 'bandidos', id: 'suyo' });
   });
   test('con botín: lejos, vuelve; a la puerta, entra; dentro, abre el Fondo', () => {
     const con = (x: number) => proy({ capitulo: 3, rama: 'fundar', p: { ...F1, ejercitos: [columna(x, { suministro: { madera: 15 } })] } });

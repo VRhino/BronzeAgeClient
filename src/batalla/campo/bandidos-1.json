@@ -24,9 +24,9 @@
   "botin": [[116, -76], [-28, 66]],
   "suministros": [[-34, 58]],
   "grupos": [
-    { "tropa": "granjeros", "hombres": 6, "en": [-24, 50], "rumbo": -0.6, "frente": 30, "espalda": 14 },
-    { "tropa": "lenadores", "hombres": 6, "en": [52, -2], "rumbo": 1.7, "frente": 34, "espalda": 6, "guarda": 14 },
-    { "tropa": "mineros", "hombres": 8, "en": [96, -54], "rumbo": 2.5, "frente": 34, "espalda": 34 }
+    { "tropa": "granjeros", "en": [-24, 50], "rumbo": -0.6, "frente": 30, "espalda": 14 },
+    { "tropa": "lenadores", "en": [52, -2], "rumbo": 1.7, "frente": 34, "espalda": 6, "guarda": 14 },
+    { "tropa": "mineros", "en": [96, -54], "rumbo": 2.5, "frente": 34, "espalda": 34 }
   ],
   "huida": [190, -84]
 }
