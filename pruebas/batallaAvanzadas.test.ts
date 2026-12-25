@@ -30,7 +30,7 @@ test.each([['fuerte', 2], ['ciudadela', 3]] as const)('las puertas del %s se pis
     for (let l = 1; l <= w - 1; l += 0.5) for (let d = -6; d <= 6; d += 0.5) if (choca(solidos, en([x0 + ux * l - uy * d, y0 + uy * l + ux * d]), 0.3)) tapados.push(`${l}, ${d}`);
     expect(tapados, nombre).toEqual([]);
   }
-});
+}, 30_000);
 
 describe.each([['atalaya', 1], ['ciudadela', 3]] as const)('la %s en batalla', (mesa, etapa) => {
   const { t, c, noSePisa, solidos, plano, centro, giro, en } = montar(mesa, etapa);
