@@ -7,7 +7,7 @@ commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend
 
 Novedades:
 - Las ciudades estrenan la muralla del fuerte: piedra con sus juntas, paso enlosado, almenas y torres. Cambia con la Era de la ciudad y con el nivel de su muralla.
-- Las puertas son anchas de lado a lado, sin una columna en medio.
+- Las puertas son anchas de lado a lado, sin una columna en medio, y más altas: en las ciudades, dos tercios de su muro.
 - Donde la muralla sube por una cuesta, lo hace con peldaños por los que tu tropa pasa de un tramo a otro.
 - Las escaleras de dentro llegan justo a la altura del muro, con un descansillo arriba para cruzar.
 - El estandarte de la Facción ondea en las torres de las puertas también en la batalla: en las ciudades, en el fuerte y en la ciudadela.

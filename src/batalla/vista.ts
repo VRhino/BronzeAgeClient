@@ -18,6 +18,7 @@ import { trazadoDelTicket } from './campo/pueblo';
 import { arribaDelFuerte, obraDeFuerte } from './campo/fuerte';
 import { alturaDePuente, arribaDePlaza, plazaSobreRelieve } from './campo/plaza';
 import { COLOR } from '../ciudad3d/config';
+import { altoDeBoca } from '../ciudad3d/acabados';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { ESCALA, pisaEn, sitioDeEscala } from '../../servidor-batalla/escalas';
 import { enCarril, reservados, subidaDeTorre, TORRE, type SitioDeTorre } from '../../servidor-batalla/torres';
@@ -773,8 +774,8 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
       if (!boca) continue;
       let h = hojas.get(p.id);
       if (!h) {
-        // dos hojas de tablones (con sus juntas) y dos travesaños cada una, de 5 m de alto desde su pie, cada una colgada de
-        // su gozne
+        // dos hojas de tablones (con sus juntas) y dos travesaños cada una, de lo alto de la boca, cada una colgada de su gozne
+        const suelo = alturaDelCampo(campo, p.x, p.y), alto = altoDeBoca((alturaArriba(p.x, p.y) ?? suelo) - suelo);
         const ancho = Math.hypot(boca.b.x - boca.a.x, boca.b.y - boca.a.y) + 0.6, l = ancho / 2 - 0.05;
         const tabla = new THREE.MeshLambertMaterial({ color: COLOR.madera }), oscura = new THREE.MeshLambertMaterial({ color: COLOR.maderaOscura });
         h = new THREE.Group();
@@ -787,9 +788,9 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
             t.position.set(-lado * (l / 2 + 0.05) + x, y, 0);
             gozne.add(t);
           };
-          caja(tabla, 0, 2.5, l, 5, 0.3);
-          for (let i = 1; i < 4; i++) caja(oscura, -l / 2 + (i * l) / 4, 2.5, 0.06, 5, 0.34);
-          for (const y of [1.25, 3.5]) caja(oscura, 0, y, l * 0.96, 0.35, 0.45);
+          caja(tabla, 0, alto / 2, l, alto, 0.3);
+          for (let i = 1; i < 4; i++) caja(oscura, -l / 2 + (i * l) / 4, alto / 2, 0.06, alto, 0.34);
+          for (const y of [0.25, 0.7]) caja(oscura, 0, alto * y, l * 0.96, 0.35, 0.45);
           h.add(gozne);
         }
         h.rotation.order = 'YXZ';

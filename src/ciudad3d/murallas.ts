@@ -10,7 +10,7 @@
 // Las torres de la puerta de la empalizada van en las celdas de muro de cada lado del paso; las de la de piedra, por fuera de ellas.
 // Lo comprometido y aún no levantado: la zanja marcada con estacas. Con una mejora en obra, las celdas ya mejoradas van con el nivel nuevo.
 import { CIUDAD3D, COLOR } from './config';
-import { acabadoDe, base, BOCA, cajasEn, murete, panio, PILAR, tirasDeEsquina, torre, torreon } from './acabados';
+import { acabadoDe, altoDeBoca, base, cajasEn, murete, panio, PILAR, tirasDeEsquina, torre, torreon } from './acabados';
 import { hash3, type CeldaDeMuro, type RecintoEnVista } from './estado';
 import { mezclar, oscurecer, type Piezas } from './piezas';
 import { colorHex } from '../sigilo/sigilo';
@@ -544,7 +544,7 @@ function muroDePiedra(p: Piezas, r: RecintoEnVista, ts: readonly Tramo[], altura
     if (t.deLaPuerta) pendon(p, { x: u + (n.x * d) / k, y: v + (n.y * d) / k }, t.giro, 2.4 / k, alto - 7.4 / k, alto - 1.4 / k, n);
   }
   torreones.forEach((t, w) => {
-    const { nivel, c, H } = de(t.de[0]), q = cajasEn(p, t.x / k, t.y / k, t.giro), F = t.fondo / 2, L = t.ancho / 2, paso = 2 * (L - PILAR), en = (a: number, b: number): V => ({ x: (t.x + Math.cos(t.giro) * a - Math.sin(t.giro) * b) / k, y: (t.y + Math.sin(t.giro) * a + Math.cos(t.giro) * b) / k });
+    const { nivel, c, H } = de(t.de[0]), q = cajasEn(p, t.x / k, t.y / k, t.giro), F = t.fondo / 2, L = t.ancho / 2, paso = 2 * (L - PILAR), boca = altoDeBoca(H), en = (a: number, b: number): V => ({ x: (t.x + Math.cos(t.giro) * a - Math.sin(t.giro) * b) / k, y: (t.y + Math.sin(t.giro) * a + Math.cos(t.giro) * b) / k });
     torreon(q, c, t.ancho, t.fondo, 0, H);
     q(c.losa, 0, 0, paso, t.fondo + 1, 0.23, 0, 'losas');
     pretil(t, F, -L, L, w);
@@ -558,16 +558,16 @@ function muroDePiedra(p: Piezas, r: RecintoEnVista, ts: readonly Tramo[], altura
       brasero(p, x, y);
       // las hojas, abiertas hacia dentro contra su pilar
       if (rellanos) continue;
-      q(COLOR.madera, s * (paso / 2 - 0.2), F - 2 - paso / 4, 0.3, paso / 2 - 0.1, BOCA - 0.2, 0.1);
-      for (const h of [0.25, 0.7]) q(COLOR.bronce, s * (paso / 2 - 0.2), F - 2 - paso / 4, 0.45, paso / 2 - 0.3, 0.35, BOCA * h);
+      q(COLOR.madera, s * (paso / 2 - 0.2), F - 2 - paso / 4, 0.3, paso / 2 - 0.1, boca - 0.2, 0.1);
+      for (const h of [0.25, 0.7]) q(COLOR.bronce, s * (paso / 2 - 0.2), F - 2 - paso / 4, 0.45, paso / 2 - 0.3, 0.35, boca * h);
     }
     if (nivel < 3 || enEra(r.epoca) > 1) return;
     // el relieve de los leones, sobre el dintel: la columna entre los dos
-    const m = en(0, F), y = BOCA + 0.9;
-    p.forma('aguas', COLOR.rocaClara, m.x, m.y, 0.6 / k, 8 / k, 4.6 / k, t.giro + Math.PI / 2, y / k);
-    q(COLOR.rojo, 0, F + 0.4, 0.5, 0.4, 2.6, y);
-    q(COLOR.negro, 0, F + 0.4, 0.9, 0.5, 0.3, y + 2.6);
-    for (const s of [-1, 1]) q(COLOR.piedraOscura, s * 1.3, F + 0.4, 1.2, 0.35, 1.8, y);
+    const m = en(0, F), y = boca + 0.9, e = H - y;
+    p.forma('aguas', COLOR.rocaClara, m.x, m.y, 0.6 / k, (1.7 * e) / k, e / k, t.giro + Math.PI / 2, y / k);
+    q(COLOR.rojo, 0, F + 0.4, 0.5, 0.4, 0.55 * e, y);
+    q(COLOR.negro, 0, F + 0.4, 0.9, 0.5, 0.3, y + 0.55 * e);
+    for (const s of [-1, 1]) q(COLOR.piedraOscura, s * 0.28 * e, F + 0.4, 0.26 * e, 0.35, 0.4 * e, y);
   });
 }
 

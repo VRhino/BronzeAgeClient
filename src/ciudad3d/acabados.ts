@@ -94,16 +94,19 @@ export function tirasDeEsquina(d: V, o: V, ancho: number): { giro: number; lado:
   });
 }
 
-/** El torreón sobre la boca de una puerta, de `l` × `s` m, de `y` a `arriba`: un pilar de `PILAR` m a cada lado con su jamba, el dintel a
- * `BOCA` m y, encima, el paso del muro. */
-export const PILAR = 3, BOCA = 5;
-export function torreon(caja: Caja, c: Acabado, l: number, s: number, y: number, arriba: number): void {
+export const PILAR = 3;
+/** Lo alto de la boca de una puerta en un muro de `alto` m: dos tercios, y 5 m como poco. */
+export const altoDeBoca = (alto: number): number => Math.max(5, alto * 0.65);
+/** El torreón sobre la boca de una puerta, de `l` × `s` m, de `y` a `arriba`: un pilar de `PILAR` m a cada lado con su jamba, el dintel sobre la
+ * boca (`altoDeBoca`, desde su `piso`) y, encima, el paso del muro. */
+export function torreon(caja: Caja, c: Acabado, l: number, s: number, y: number, arriba: number, piso = y): void {
+  const dintel = piso + altoDeBoca(arriba - piso);
   for (const a of [-1, 1]) {
     panio(caja, c, a * (l / 2 - PILAR / 2), 0, PILAR, s, y - 1, arriba);
-    caja(c.labrada, a * (l / 2 - PILAR + 0.3), 0, 0.9, s + 0.4, BOCA + 1, y - 1);
+    caja(c.labrada, a * (l / 2 - PILAR + 0.3), 0, 0.9, s + 0.4, dintel - y + 1, y - 1);
   }
-  caja(c.color, 0, 0, l, s, arriba - y - BOCA, y + BOCA, c.fabrica);
-  caja(c.pie ? COLOR.maderaOscura : c.labrada, 0, 0, l - PILAR - 0.4, s + 0.5, 0.9, y + BOCA);
+  caja(c.color, 0, 0, l, s, arriba - dintel, dintel, c.fabrica);
+  caja(c.pie ? COLOR.maderaOscura : c.labrada, 0, 0, l - PILAR - 0.4, s + 0.5, 0.9, dintel);
   caja(c.losa, 0, 0, l, s - 0.1, 0.09, arriba, 'losas');
 }
 

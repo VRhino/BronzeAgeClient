@@ -379,7 +379,7 @@ fuerte) y lo usan igual el servidor y el cliente. Las medidas, en `PLAZA`, por a
   (`plazaSobreRelieve`): se busca otro tramo, de hasta 12 sitios.
 - **Lo que se pisa, como en la visita** (0.271.123). La puerta de piedra tiene el eje de la de la visita (`ejeDePuerta`, de frente a su calle
   aunque el muro doble a su lado), con un pilar de 3 m en cada punta y todo lo demás libre: 10,65 m la de una celda y 24,3 la de dos, sin nada en
-  medio (Víctor, 2026-12-25; `puertasDeMuro`). Sus hojas, de 5 m, como las del fuerte. Al torreón de cada puerta se sube por la
+  medio (Víctor, 2026-12-25; `puertasDeMuro`). Sus hojas llenan la boca (`altoDeBoca`). Al torreón de cada puerta se sube por la
   boca de dentro de su paso, a todo su ancho (`Plaza.escaleras`, subida en la rejilla del muro): bajo el torreón, quien sale de ella va al piso
   del destino de su escuadra (`pisoEn`). Lo señala un vano al pie de cada pilar y otro arriba.
   Las calles y caminos de la visita se abren siempre en el suelo (`abrirCalles`, aunque el relieve los marque de

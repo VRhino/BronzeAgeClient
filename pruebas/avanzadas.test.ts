@@ -51,12 +51,13 @@ describe('avanzada por dentro', () => {
     expect(new Set(fabricas).size).toBe(5);
   }, 30_000);
 
-  it.each([2, 3] as Etapa[])('etapa %i: en la boca de sus puertas no asoma ninguna piedra de los muros de al lado', (etapa) => {
+  it.each([2, 3] as Etapa[])('etapa %i: en la boca de sus puertas no asoma ninguna piedra, hasta casi 5 m sobre su piso', (etapa) => {
     const c = avanzadaEnVista({ id: 'av-1', etapa, enRuinas: false }, { instante: 0 })!, p = new Piezas(), K = 4.55;
     montarFuerte(p, c);
-    for (const [, u, v, l, s, g, suelo] of c.fuerte!.piezas.filter(([t]) => t === 'torreon')) for (let a = -l / 2 + (PILAR + 0.3) / K; a < l / 2 - (PILAR + 0.3) / K; a += 0.05) for (let b = -s / 2 + 0.05; b < s / 2; b += 0.2) {
+    for (const [, u, v, l, s, g] of c.fuerte!.piezas.filter(([t]) => t === 'torreon')) for (let a = -l / 2 + (PILAR + 0.3) / K; a < l / 2 - (PILAR + 0.3) / K; a += 0.05) for (let b = -s / 2 + 0.05; b < s / 2; b += 0.2) {
       const x = u + a * Math.cos(g) - b * Math.sin(g), y = v + a * Math.sin(g) + b * Math.cos(g);
-      const piedra = p.lista.find((q) => q.fabrica && q.y < suelo + 3 / K && q.y + q.alto > suelo + 0.2 / K && Math.abs((x - q.x) * Math.cos(q.giro) + (y - q.z) * Math.sin(q.giro)) < q.ancho / 2 && Math.abs((y - q.z) * Math.cos(q.giro) - (x - q.x) * Math.sin(q.giro)) < q.fondo / 2);
+      const piso = Math.max(...c.fuerte!.piezas.filter(([t, hu, hv]) => t === 'hoja' && Math.hypot(hu - u, hv - v) < l).map((h) => h[7]));
+      const piedra = p.lista.find((q) => q.fabrica && q.y < piso + 4.9 / K && q.y + q.alto > piso + 0.2 / K && Math.abs((x - q.x) * Math.cos(q.giro) + (y - q.z) * Math.sin(q.giro)) < q.ancho / 2 && Math.abs((y - q.z) * Math.cos(q.giro) - (x - q.x) * Math.sin(q.giro)) < q.fondo / 2);
       expect(piedra, `(${x * K}, ${y * K})`).toBeUndefined();
     }
   });

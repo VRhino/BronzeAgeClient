@@ -584,6 +584,8 @@ acabado de la Era de su plaza madre (`estiloEpocaMadre`, en la visita y en el ti
   tejado a dos aguas y ventanas con contraventana (como las de Mesene; Víctor vio medieval la de torre redonda y almenas en punta).
 - **La piedra** (`fabricas.ts`) es un dibujo de 16 × 16 m que se hace una vez, multiplica el color de la pieza (`Pieza.fabrica`) y se coloca por el
   sitio de la caja: las hiladas siguen de un trozo a otro. Cada fábrica es una malla instanciada más.
+- **La boca de una puerta** mide dos tercios de lo alto de su muro, y 5 m como poco, desde su piso (`altoDeBoca`; Víctor, 2026-12-25: «hazla más
+  alta con respecto a sus muros»). En los muros más bajos del fuerte se queda en los 5 m.
 - **Las esquinas** van a ras: solo se rellena lo que falta entre los dos muros, en tiras. Donde se pisan dos trozos de distinta altura,
   `arribaDelFuerte` da el más alto, que es el que se ve.
 - **Los pendones** de las dos torres de cada boca llevan el blasón de la Facción, en la visita y en la batalla (`blasones.ts`); sin Facción, rojos.
