@@ -1117,7 +1117,8 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     siguiendo = [];
     llevarA(p);
   };
-  const minimapa = new Minimapa(campo, centrar);
+  const lugar = trazado && { trazado, obra };
+  const minimapa = new Minimapa(campo, centrar, undefined, lugar);
   minimapa.lienzo.className = 'bt-minimapa';
   caja.append(minimapa.lienzo);
   /** Los suministros del último paso y, por cada uno, su casita en el campo (el aro de su zona, las paredes y el tejado). Casitas y no
@@ -1796,7 +1797,7 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
   function pintarTab(bloques: BloqueVisto[], quedan: number): void {
     if (!paso || !info) return;
     if (!grande) {
-      grande = new Minimapa(campo, (p) => [centrar(p), abrirTab(false)], 240);
+      grande = new Minimapa(campo, (p) => [centrar(p), abrirTab(false)], 240, lugar);
       grande.orientar(info.spawns[info.lado], info.spawns[info.lado === 'atacante' ? 'defensor' : 'atacante']);
       grande.miLado = info.lado;
     }

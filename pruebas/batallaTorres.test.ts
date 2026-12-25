@@ -3,10 +3,13 @@
 // puente, por el que se pasa de 5 en fondo; los tiros y los golpes la rompen (con una escuadra de arqueros tirándole llega, con dos cae casi
 // al llegar) y, si cae con gente dentro, muere la mitad; si la escuadra huye, la torre se queda y otra la coge; y el defensor de la IA le tira
 // y manda gente a donde se arrima.
+import { readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
-import { create } from '@bufbuild/protobuf';
+import { create, fromBinary } from '@bufbuild/protobuf';
 import { BattleTicketSchema } from '../src/contrato/gen/bronzeage/v1/battle_pb';
-import { heroe, MESAS } from './batalla/tickets';
+import { AsentamientoSchema } from '../src/contrato/gen/bronzeage/v1/entities_pb';
+import { fotoDeAsentamiento, heroe, MESAS } from './batalla/tickets';
+import { planoDePlaza } from '../src/batalla/campo/plaza';
 import { campoDelTicket } from '../src/batalla/campo/ticket';
 import { sueloDe } from '../servidor-batalla/solidos';
 import { alSeco, crearBatalla, datosDe } from '../servidor-batalla/batalla';
@@ -226,4 +229,14 @@ describe('las torres de asedio', { timeout: 300_000 }, () => {
     expect(va).toBe(true);
     expect(tira).toBe(true);
   });
+});
+
+test('si los tramos más largos del muro quedan donde el atacante no llega, la torre va a otro al que sí llega (la ciudad del río estrecho)', () => {
+  const foto = fotoDeAsentamiento(fromBinary(AsentamientoSchema, readFileSync('pruebas/ciudad3d/ciudades/nueva-rio-estrecho.bin')));
+  const t = create(BattleTicketSchema, { contextoEstrategico: { tipo: MESAS.asedio!.contexto as never }, mapa: { case: 'mapaAsentamiento', value: foto } });
+  const todos = planoDePlaza(t)!, sitios = [...todos.asedio, ...todos.masAsedio], lejosDe = (q: P) => sitios.every((s) => lejos(s, q) > 30);
+  const fuera = todos.celdas.flatMap((q, i) => (lejosDe(q) ? [i] : [])), f = planoDePlaza(t, { puerta: 0, fuera })!;
+  expect(sitios).toHaveLength(12);
+  expect(f.asedio.length).toBeGreaterThan(0);
+  expect([...f.asedio, ...f.masAsedio].every(lejosDe)).toBe(true);
 });

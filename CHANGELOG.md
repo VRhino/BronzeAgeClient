@@ -3,6 +3,14 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.179] — 2026-12-25 · El minimapa enseña el campo de batalla
+
+Novedades:
+- El minimapa de la batalla ya no es una mancha verde: se ven las cuestas, las calles, las casas, los campos, los puentes, la muralla con sus torres y dónde están las puertas. También en el mapa grande que sale con la tecla Tab.
+- En las ciudades partidas por un río, la torre de asedio ya encuentra un trozo de muralla al que arrimarse. Antes, en algunas, no tenía ninguno.
+
+`Minimapa` (`batalla/minimapa.ts`) recibe el trazado y la obra del sitio. Los sitios de las torres (`campo/plaza.ts`) se buscan solo en los tramos a los que llega el atacante. `docs/Batallas_Por_Individuos.md`.
+
 ## [0.271.178] — 2026-12-25 · Las puertas en cuesta, sin techo bajo
 
 Novedades:
