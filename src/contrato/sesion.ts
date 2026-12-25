@@ -16,6 +16,7 @@ import {
   type Cronica,
   type ErrorSesion,
   type FichaDeHeroe,
+  type FronteraPrevista,
   type MensajeDeCliente,
   type Reloj,
   type ResultadoOrden,
@@ -97,6 +98,7 @@ export class Sesion {
   private oyentesBienvenida = new Set<(b: Bienvenida) => void>();
   private oyentesChat = new Set<(e: EventoChat) => void>();
   private fichas = new Map<string, Pendiente<FichaDeHeroe>[]>();
+  private frontera: { asentamientoId: string; x: bigint; y: bigint; etapa: number; resolver: (f: FronteraPrevista) => void } | null = null;
 
   constructor(private readonly op: OpcionesSesion) {
     this.almacen = op.almacen ?? new Almacen();
@@ -151,6 +153,14 @@ export class Sesion {
         rechazar(new Error('sin ficha'));
       }, 4000);
       this.enviar(create(MensajeDeClienteSchema, { cuerpo: { case: 'pedirFicha', value: { heroeId } } }));
+    });
+  }
+
+  /** Cómo quedaría la tierra de `asentamientoId` (vacío: de una ciudad nueva) con lo que se levante en `punto` (milésimas). El servidor solo contesta a la última pregunta: la promesa de las anteriores no se resuelve. */
+  pedirFrontera(asentamientoId: string, punto: { x: bigint; y: bigint }, etapa: number): Promise<FronteraPrevista> {
+    return new Promise((resolver) => {
+      this.frontera = { asentamientoId, ...punto, etapa, resolver };
+      this.enviar(create(MensajeDeClienteSchema, { cuerpo: { case: 'pedirFrontera', value: { asentamientoId, punto, etapa } } }));
     });
   }
 
@@ -327,6 +337,11 @@ export class Sesion {
         const cola = this.fichas.get(c.value.heroeId) ?? [];
         this.fichas.delete(c.value.heroeId);
         for (const p of cola) p.resolver(c.value);
+        break;
+      }
+      case 'fronteraPrevista': {
+        const { asentamientoId, punto, etapa } = c.value, f = this.frontera;
+        if (f && f.asentamientoId === asentamientoId && f.etapa === etapa && f.x === punto?.x && f.y === punto.y) f.resolver(c.value);
         break;
       }
       case 'amigosConectados':

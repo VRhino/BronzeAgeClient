@@ -1,4 +1,4 @@
-// Gobierno: los cargos se dan tocando una silla y luego a quién. Solo salen los que acepta el servidor: ciudadanos que residen aquí y sin marca. Y lo que cada política le hace al Orden.
+// Gobierno: los cargos se dan tocando una silla y luego a quién. Solo salen los que acepta el servidor: ciudadanos que residen aquí y sin marca. Y a quién se le va a ir la suya por llevar días fuera.
 import { describe, expect, test, vi } from 'vitest';
 import { botones, contextoDe, texto } from './plaza/contexto';
 import datos from './plaza/datos.json';
@@ -9,7 +9,7 @@ vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => datos })
 vi.mock('../src/ui/dialogo', async (de) => ({ ...(await de<object>()), confirmar: async () => true }));
 
 const { bloqueDeDatos } = await import('../src/apiCliente');
-const { cablearCargos, htmlCargos, htmlPoliticas } = await import('../src/ui/panelGobierno');
+const { cablearCargos, htmlCargos } = await import('../src/ui/panelGobierno');
 await new Promise<void>((listo) => { if (bloqueDeDatos('ORDEN_PUBLICO', listo)) listo(); });
 
 // h-1 Gobernador (y Rey), h-2 y h-3 residen, h-4 es ciudadano de otra plaza, h-5 mercenario con marca, h-6 visita con puntos
@@ -68,7 +68,8 @@ describe('Gobierno: dar un cargo', () => {
   });
 });
 
-test('cada política dice lo que le hace al Orden', () => {
-  const t = texto(htmlPoliticas(contextoDe(plaza(), { ...proy(), heroe: { displayName: 'Yo', residenciaId: 'as-1' } } as never)).html);
-  expect(t).toMatch(/Orden [+−]\d/);
+test('de quien lleva la mitad del plazo fuera, la silla dice cuánto le queda', () => {
+  const dice = (horas: number): string => { const { tocar, leer } = abrir(proy(), { ...plaza(), relevos: { gobernador: horas * 3_600_000 } }); tocar('data-silla', 'gobernador'); return leer(); };
+  expect(dice(20)).toContain('Si no vuelve en 20 h, la silla pasa a otro.');
+  expect(dice(100)).not.toContain('la silla pasa a otro');
 });

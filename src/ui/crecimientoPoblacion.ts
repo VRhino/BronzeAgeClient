@@ -1,10 +1,11 @@
 // Cómo se está moviendo la población de la plaza y por qué (Víctor, 2026-12-13: «qué la está afectando… sin tocar al motor»). El motor no manda el ritmo:
 // se rehace aquí su cuenta de cada minuto (`Poblacion::crecer` y `Poblacion::nutrir`, crates/asentamiento/src/poblacion.rs) con lo que ya llega de la plaza
-// (población, sitio en las casas, nutrición, comida, raciones, orden, políticas y lo que come) y con los bloques del balance (`POBLACION`, `BIENES_DE_CONSUMO`,
-// `POLITICA_CATALOGO`). Lo usan el sello de la población del blasón y la pestaña Población de la ventana de la plaza.
-import { bloqueDeDatos, catalogoDePoliticas } from '../apiCliente';
+// (población, sitio en las casas, nutrición, comida, raciones, orden, decisiones y lo que come) y con los bloques del balance (`POBLACION`, `BIENES_DE_CONSUMO`,
+// `DECISIONES_DE_CIUDAD`). Lo usan el sello de la población del blasón y la pestaña Población de la ventana de la plaza.
+import { bloqueDeDatos } from '../apiCliente';
 import { RECURSO_NOMBRE } from '../paletas';
 import type { Asentamiento } from '../tiposDominio';
+import { decisionesVigentes, factorDeDecisiones } from './decisiones';
 import type { VentanaPlaza } from './ganchos';
 import { ahora, miles } from './juegoVisual';
 import { nombreDeTramo } from './ordenPublico';
@@ -69,14 +70,9 @@ export function movimientoDePoblacion(a: Asentamiento, alCargar?: () => void): M
   // el estado alimentario por el bonus de Bonanza: lo manda el motor (`multiplicador_crecimiento`)
   const fEstado = comida?.crecimiento ?? 1;
   const fOrden = a.ordenPublico?.factorDemografico ?? 1;
-  const politicas = (catalogoDePoliticas(alCargar)?.catalogo ?? []).flatMap((x) => {
-    const f = x.factorCrecimientoPoblacion;
-    return typeof f === 'number' && f !== 1 && a.politicasActivas?.some((y) => y.politicaId === x.id) ? [{ id: x.id, nombre: x.nombre, f }] : [];
-  });
-  const fPoliticas = politicas.reduce((m, x) => m * x.f, 1);
   // shortcut: la ocupación tras una conquista va a ×0,5 (`combate.ocupacion.factorCrecimiento` no llega al cliente) y los Aedas residentes no se cuentan; mejorar si llegan.
   const ocupada = (a.ocupacionHasta ?? 0) > ahora();
-  const felicidad = fPoliticas * (ocupada ? 0.5 : 1);
+  const felicidad = factorDeDecisiones(a, 'factorCrecimientoPoblacion', alCargar) * (ocupada ? 0.5 : 1);
   const bienes = bloqueDeDatos<{ bienes?: Record<string, BienDeConsumo> }>('BIENES_DE_CONSUMO', alCargar)?.bienes ?? {};
   // shortcut: un bien que se come cuenta entero (cobertura 1); el motor no manda la cobertura de cada bien. Mejorar si la manda.
   const comidos = Object.keys(a.comidaPoblacion ?? {}).filter((b) => (a.comidaPoblacion?.[b] ?? 0) > 0 && (bienes[b]?.modificador ?? 1) !== 1);
@@ -127,7 +123,10 @@ export function movimientoDePoblacion(a: Asentamiento, alCargar?: () => void): M
     else if (fOrden < 1) frena.push({ id: 'orden', titulo, valor: veces(fOrden), nota: 'El descontento frena a la gente.', m: fOrden, ir: ['orden'] });
     if (a.ordenPublico.estado !== 'prosperidad') podria.push({ id: 'orden', titulo: `Orden: ${nombreDeTramo('prosperidad')}`, valor: 'más', nota: 'Con más Orden crece más.', m: null, ir: ['orden'] });
   }
-  for (const x of politicas) (x.f > 1 ? ayuda : frena).push({ id: `p-${x.id}`, titulo: x.nombre, valor: veces(x.f), nota: 'Una política sellada.', m: x.f, ir: ['gobierno', 'politicas'] });
+  for (const x of decisionesVigentes(a)) {
+    const f = x.factorCrecimientoPoblacion;
+    if (typeof f === 'number') (f > 1 ? ayuda : frena).push({ id: `decision-${x.id}`, titulo: x.nombre, valor: veces(f), nota: 'Una decisión de la ciudad.', m: f, ir: ['gobierno', 'decisiones'] });
+  }
   if (empuje !== undefined && reglas.pesants?.tasaCrecimientoBase) ayuda.push({ id: 'brote', titulo: 'Plaza recién fundada: campesinos', valor: veces(empuje / reglas.pesants.tasaCrecimientoBase), nota: 'El empuje de las primeras horas.', m: empuje / reglas.pesants.tasaCrecimientoBase });
   if (ocupada) frena.push({ id: 'batalla', titulo: 'Ocupada tras la conquista', valor: veces(0.5), nota: 'Crece a la mitad hasta que acabe la ocupación.', m: 0.5 });
   CLASES_POB.forEach(([, quien], i) => {

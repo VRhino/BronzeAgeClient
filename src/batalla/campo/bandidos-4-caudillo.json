@@ -1,0 +1,33 @@
+{
+  "nombre": "El caudillo te busca",
+  "objetivo": "Vienen a por ti. Haz huir a la escuadra del caudillo o acaba con todos.",
+  "centro": [0, -10],
+  "lado": 360,
+  "placa": [6, 82],
+  "despliegue": {"ancho": 200, "fondo": 100, "mira": [0, -1]},
+  "caminos": [
+    {"ancho": 6, "fuerza": 1, "puntos": [[20, 200], [6, 82], [4, 20], [-4, -50], [0, -120], [10, -200]]}
+  ],
+  "rocas": [
+    [[-116, 26], [-102, -8], [-82, -24], [-63, -10], [-60, 10], [-67, 26], [-64, 46], [-50, 55], [-37, 53], [-29, 42], [-31, 24], [-38, 8], [-38, -8], [-27, -17], [-14, -8], [-8, 12], [-15, 28], [-7, 46], [-20, 68], [-46, 84], [-62, 73], [-86, 82], [-108, 60]]
+  ],
+  "bosques": [[-140, -40, 22, 40], [132, -30, 20, 36], [60, 128, 40, 14], [-60, -100, 28, 18], [76, -96, 26, 18]],
+  "barricadas": [],
+  "piezas": [
+    ["granja", 56, 38, 9, 6, 0.2],
+    ["granja", 84, 30, 7, 6, 1.4],
+    ["granja", 70, 62, 8, 6, -0.3],
+    ["carreta", 44, 58, 5, 2.4, 1.1]
+  ],
+  "botin": [],
+  "suministros": [[-47, 34]],
+  "caudillo": 2,
+  "grupos": [
+    {"tropa": "lanceros_mimbre", "hombres": 18, "en": [0, -118], "rumbo": 1.57, "frente": 36, "espalda": 20, "sale": 15},
+    {"tropa": "honderos", "hombres": 6, "en": [0, -130], "rumbo": 1.57, "frente": 44, "espalda": 20, "sale": 15},
+    {"tropa": "espadachines_bronce", "hombres": 8, "en": [0, -160], "rumbo": 1.57, "frente": 36, "espalda": 20, "sale": 15, "sigue": 0},
+    {"tropa": "jinetes_asirios", "hombres": 8, "en": [-112, -122], "rumbo": 1.57, "frente": 36, "espalda": 20, "sale": 10, "ruta": [[-168, -40], [-150, 60], [-100, 110]]},
+    {"tropa": "jinetes_asirios", "hombres": 8, "en": [112, -122], "rumbo": 1.57, "frente": 36, "espalda": 20, "sale": 10, "ruta": [[160, -40], [140, 60], [110, 100]]}
+  ],
+  "huida": [10, -200]
+}

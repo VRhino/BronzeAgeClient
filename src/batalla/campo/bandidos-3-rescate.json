@@ -1,0 +1,37 @@
+{
+  "nombre": "El rescate del carro",
+  "objetivo": "Trae el carro robado a tu lado del río o acaba con todos. Les llegan refuerzos.",
+  "centro": [6, 6],
+  "lado": 340,
+  "placa": [-36, 126],
+  "despliegue": {"ancho": 200, "fondo": 100, "mira": [0.05, -1]},
+  "caminos": [
+    {"ancho": 6, "fuerza": 1, "puntos": [[-60, 200], [-36, 126], [-36, 70], [-30, 12], [-12, -26], [8, -58], [16, -78], [30, -112], [60, -200]]},
+    {"ancho": 3.5, "fuerza": 0.55, "puntos": [[20, 104], [68, 68], [96, 26], [96, -10], [86, -44], [52, -68], [24, -76]]}
+  ],
+  "rocas": [
+    [[-72, -36], [-44, -50], [-28, -76], [-36, -108], [-66, -118], [-94, -92], [-92, -58]],
+    [[14, -24], [34, -30], [56, -24], [66, -38], [44, -54], [22, -46]]
+  ],
+  "bosques": [[-90, 62, 26, 24], [24, 52, 24, 16], [140, 60, 20, 30], [72, -112, 26, 20], [-6, -132, 26, 12], [134, -60, 22, 22]],
+  "barricadas": [],
+  "piezas": [
+    ["tienda", 0, -94, 6, 5, 0.3],
+    ["tienda", 26, -98, 6, 5, -0.3],
+    ["tienda", 40, -84, 6, 5, 1.2],
+    ["tienda", -10, -80, 6, 5, -0.8],
+    ["hoguera", 8, -86, 2, 2, 0]
+  ],
+  "botin": [[34, -74], [-4, -72]],
+  "suministros": [],
+  "rio": {"eje": [[-1500, -160], [-300, -20], [-180, -8], [-120, 8], [-60, 16], [0, 8], [60, -4], [120, -2], [180, -24], [300, -40], [1500, -200]], "ancho": 16, "vados": [[-30, 20], [96, 16]]},
+  "carros": [[16, -72]],
+  "casa": [-34, 44],
+  "grupos": [
+    {"tropa": "milicia_lanceros", "hombres": 14, "en": [9, -60], "rumbo": 2.1, "frente": 36, "espalda": 16},
+    {"tropa": "honderos", "hombres": 10, "en": [-12, -28], "rumbo": 2.0, "frente": 44, "espalda": 14},
+    {"tropa": "milicia_lanceros", "hombres": 30, "en": [44, -190], "rumbo": 1.57, "frente": 24, "espalda": 14, "oye": 45, "oculto": true},
+    {"tropa": "milicia_lanceros", "hombres": 14, "en": [186, 26], "rumbo": 3.14, "frente": 24, "espalda": 14, "oye": 60, "oculto": true, "ruta": [[96, 24], [40, 34], [-20, 40]]}
+  ],
+  "huida": [60, -200]
+}

@@ -1,33 +1,45 @@
-import { radioZonaInicial, type ProyeccionJugador } from '../apiCliente';
+import { fronteraPrevista, techosDeZona, type ProyeccionJugador } from '../apiCliente';
 import { sitiosDeAldea, type SitiosDeAldea } from '../mundo/fertilidad';
-import { dentro } from '../mundo/fronteras';
+import { dentroDe, type Contornos } from '../mundo/fronteras';
 import { fuentesOcupadas, ocupadosParaAldea, reglasDeAldea } from './pueblos';
 import { estadoCliente } from './estadoCliente';
 
-/** Dónde cabría la aldea agrícola si se funda en `posicion`: dentro de la zona con la que nace la plaza. */
-export function sitiosDeAldeaAlFundar(posicion: { x: number; y: number }): SitiosDeAldea | null {
+type Punto = { x: number; y: number };
+
+/** Lo que hay que moverse para que la tierra de antes ya no valga mientras llega la nueva. */
+const DE_AL_LADO = 1.5;
+let vista: { centro: Punto; tierra: Contornos } | null = null;
+/** La tierra con la que nacería una ciudad en `centro`. Hasta que contesta el servidor (y entonces llama a `alLlegar`), la última si es de al lado o, si no, el círculo de lo que mide. */
+export function tierraAlFundar(centro: Punto, alLlegar: () => void): Contornos {
+  const q = { x: Math.round(centro.x * 2) / 2, y: Math.round(centro.y * 2) / 2 }, tierra = fronteraPrevista('', q, 1, alLlegar);
+  if (tierra?.length) { if (vista?.tierra !== tierra) vista = { centro: q, tierra }; }
+  else if (!vista || Math.hypot(vista.centro.x - q.x, vista.centro.y - q.y) > DE_AL_LADO) vista = { centro: q, tierra: [Array.from({ length: 64 }, (_, k) => ({ x: q.x + techosDeZona()[0]! * Math.cos((k * Math.PI) / 32), y: q.y + techosDeZona()[0]! * Math.sin((k * Math.PI) / 32) }))] };
+  return vista!.tierra;
+}
+
+/** Dónde cabría la aldea agrícola si se funda en `posicion` y la ciudad nace con esa `tierra`. */
+export function sitiosDeAldeaAlFundar(posicion: Punto, tierra: Contornos): SitiosDeAldea | null {
   const mapa = estadoCliente.mapaCache?.mapa;
   const p = estadoCliente.proyeccionUltima;
   if (!mapa || !p) return null;
-  const { fertilidadMinima, separacionAPlaza, separacionAPueblo } = reglasDeAldea();
+  const { fertilidadMinima, separacionAPlaza } = reglasDeAldea();
   // La plaza nueva también ocupa: la aldea va a `separacionAPlaza` de ella.
-  return sitiosDeAldea(mapa, { centro: posicion, radio: radioZonaInicial() }, { ...ocupadosParaAldea(p), plazas: [...ocupadosParaAldea(p).plazas, posicion] }, fertilidadMinima, { plaza: separacionAPlaza, pueblo: separacionAPueblo });
+  return sitiosDeAldea(mapa, { zona: tierra }, [...ocupadosParaAldea(p), { tipo: 'plaza', centro: posicion, radio: separacionAPlaza }], fertilidadMinima);
 }
 
 export type EstadoParcela = 'libre' | 'ocupada' | 'ajena';
 export interface ParcelaAlFundar { centro: { x: number; y: number }; estado: EstadoParcela }
 
-/** Las parcelas de bosque dentro del círculo de fundar: `libre` (cabría una Leñera de la plaza nueva), `ocupada` (ya tiene una Leñera que el cliente
+/** Las parcelas de bosque dentro de la tierra con la que nacería la ciudad: `libre` (cabría una Leñera de la plaza nueva), `ocupada` (ya tiene una Leñera que el cliente
  * conoce) o `ajena` (cae en la zona de otra plaza conocida, que no la cede). De las plazas ajenas no se ven sus Leñeras: las de dentro de su zona
  * cuentan como ajenas y las que no se conocen cuentan como libres. */
-export function parcelasAlFundar(posicion: { x: number; y: number }): ParcelaAlFundar[] {
+export function parcelasAlFundar(tierra: Contornos): ParcelaAlFundar[] {
   const mapa = estadoCliente.mapaCache?.mapa;
   const p = estadoCliente.proyeccionUltima;
   if (!mapa || !p) return [];
-  const radio = radioZonaInicial();
-  const estado = clasificadorDeParcelas(p, true);
+  const estado = clasificadorDeParcelas(p, true), dentro = dentroDe(tierra);
   return (mapa.parcelas ?? [])
-    .filter((x) => Math.hypot(x.centro.x - posicion.x, x.centro.y - posicion.y) <= radio)
+    .filter((x) => dentro(x.centro))
     .map((x) => ({ centro: x.centro, estado: estado(x) }));
 }
 
@@ -36,11 +48,8 @@ export function parcelasAlFundar(posicion: { x: number; y: number }): ParcelaAlF
  * nueva no puede tomar; en la capa del modo mapa una de la zona de tu Facción sin Leñera es libre: cabe una vuestra. Se guarda por parcela. */
 export function clasificadorDeParcelas(p: ProyeccionJugador, fundando = false): (x: { id: string; centro: { x: number; y: number } }) => EstadoParcela {
   const ocupadas = fuentesOcupadas(p);
-  const zonas: ((q: { x: number; y: number }) => boolean)[] = [
-    ...p.asentamientos.filter((a) => a.zonaReal && (fundando || a.faccionId !== p.faccionId)).map((a) => (q: { x: number; y: number }) => dentro(a.zonaReal!, q)),
-    ...(p.asentamientosAvistados ?? []).filter((a) => (fundando || a.faccionId !== p.faccionId)).map((a) => (q: { x: number; y: number }) => dentro(a.zona, q)),
-    ...(p.asentamientosConocidos ?? []).filter((a) => a.radioPotencial && (fundando || a.faccionId !== p.faccionId)).map((a) => (q: { x: number; y: number }) => Math.hypot(q.x - a.posicion.x, q.y - a.posicion.y) <= a.radioPotencial!),
-  ];
+  const zonas = [...p.asentamientos.map((a) => ({ faccionId: a.faccionId, zona: a.zonaReal })), ...(p.asentamientosAvistados ?? []), ...(p.asentamientosConocidos ?? [])]
+    .filter((a) => a.zona && (fundando || a.faccionId !== p.faccionId)).map((a) => dentroDe(a.zona!));
   const memo = new Map<string, EstadoParcela>();
   return (x) => {
     let e = memo.get(x.id);

@@ -12,7 +12,7 @@ import { MESAS, ticketDe } from './batalla/tickets';
 import datosJson from './plaza/datos.json';
 
 vi.stubGlobal('location', { protocol: 'http:', hostname: 'localhost' });
-const { htmlCima } = await import('../src/batalla/hud');
+const { htmlMetas } = await import('../src/batalla/hud');
 
 const datos = datosDe(datosJson as unknown as Parameters<typeof datosDe>[0]);
 // el defensor abajo (y = 100), el atacante arriba (y = −100) y el eje del defensor al atacante, hacia y negativas
@@ -21,8 +21,8 @@ const redondo = (p: { x: number; y: number }) => [Math.round(p.x), Math.round(p.
 
 describe('las banderas por tipo de batalla', () => {
   // las de un pueblo, con las banderas de su trazado: en batallaPuebloBanderas.test.ts; las de las avanzadas, en batallaFuerte.test.ts y
-  // batallaAvanzadas.test.ts; la de bandidos de nivel 1, en batallaBandidos.test.ts
-  test.each(Object.entries(MESAS).filter(([tipo, m]) => !['atalaya', 'fuerte', 'ciudadela', 'bandidos-1'].includes(tipo) && !(m.contexto.value && 'pueblo' in m.contexto.value && m.contexto.value.pueblo)))('la mesa «%s»', (tipo, mesa) => {
+  // batallaAvanzadas.test.ts; las de bandidos con escena, en batallaBandidos.test.ts
+  test.each(Object.entries(MESAS).filter(([k, m]) => !['atalaya', 'fuerte', 'ciudadela'].includes(k) && !k.startsWith('bandidos-') && !(m.contexto.value && 'pueblo' in m.contexto.value && m.contexto.value.pueblo)))('la mesa «%s»', (tipo, mesa) => {
     const b = crearBatalla(ticketDe(tipo), datos, SPAWNS, 600), plan = BANDERAS_POR_TIPO[mesa.contexto.case!];
     // el del centro ya no existe
     expect(b.suministros!.some((s) => s.id === 'centro')).toBe(false);
@@ -83,25 +83,24 @@ describe('las banderas en el cliente', () => {
 
   test('el fin por bandera base, para quien la toma y para quien la pierde', () => {
     const fin = { ganador: 'atacante' as const, razon: 'bandera_base' as const, carros: [], escuadras: [] };
-    expect(textoDelFin(fin, 'atacante', 2).detalle).toBe('Has tomado la bandera base del enemigo. Caídos: 2.');
-    expect(textoDelFin(fin, 'defensor', 0)).toEqual({ titulo: 'Derrota', detalle: 'El enemigo ha tomado tu bandera base. Caídos: 0.' });
+    expect(textoDelFin(fin, 'atacante').detalle).toBe('Has tomado la bandera base del enemigo.');
+    expect(textoDelFin(fin, 'defensor')).toEqual({ titulo: 'Derrota', detalle: 'El enemigo ha tomado tu bandera base.' });
   });
 
-  test('la cima enseña las banderas con su dueño, la base bloqueada con candado y las tomas en marcha', () => {
+  test('bajo la cima, las banderas de tu lado al del enemigo, con su dueño, el candado de la base bloqueada y las tomas en marcha', () => {
     const paso: Paso = {
       fase: 'en_curso', plazo: null, bloques: [], suministros: [], carros: [], rendicion: null,
-      banderas: [bandera({ dueno: 'atacante', tomando: 'atacante', progreso: 40 }), bandera({ id: 'defensor-C', base: true, bloqueada: true }), bandera({ id: 'atacante-A', de: 'atacante', dueno: 'atacante', base: true })],
+      banderas: [bandera({ x: 50, dueno: 'atacante', tomando: 'atacante', progreso: 40 }), bandera({ id: 'defensor-C', x: 100, base: true, bloqueada: true }), bandera({ id: 'atacante-A', x: 0, de: 'atacante', dueno: 'atacante', base: true })],
     };
-    const html = htmlCima(paso, 'atacante', 100, 0.5, null);
-    expect(html).toContain('Tus banderas');
-    expect(html).toContain('<b class="a">2</b>'); // tienes 2 de 3
-    expect(html).toContain('d bloqueada');
-    expect(html).toContain('🔒');
-    expect(html).toContain('Tomas la bandera A');
-    expect(htmlCima({ ...paso, banderas: [] }, 'atacante', 100, 0.5, null)).not.toContain('banderas');
-    // acabada la batalla, las banderas se siguen viendo, pero sin barras de toma
-    const acabada = htmlCima({ ...paso, fase: 'acabada' }, 'atacante', 0, 0, null);
-    expect(acabada).toContain('Tus banderas');
+    const metas = (p: Paso) => htmlMetas(p, 'atacante', { x: 1, y: 0 }, new Set(), false, ''), html = metas(paso);
+    expect([...html.matchAll(/class="bt-meta (\w+)/g)].map((m) => m[1])).toEqual(['mio', 'mio', 'suyo']);
+    expect(html.match(/d-candado/g)).toHaveLength(1);
+    expect(html).toContain('Aún no se puede tomar.');
+    expect(html).toContain('Tomáis la bandera A <b>40 %</b>');
+    expect(metas({ ...paso, banderas: [] })).not.toContain('bt-meta');
+    // acabada la batalla, las banderas se siguen viendo, pero sin tomas
+    const acabada = metas({ ...paso, fase: 'acabada' });
+    expect(acabada).toContain('bt-meta');
     expect(acabada).not.toContain('bt-tomas');
   });
 });

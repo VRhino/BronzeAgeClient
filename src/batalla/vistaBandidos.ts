@@ -1,62 +1,92 @@
-// Lo del campamento de bandidos de nivel 1 en la vista de la batalla (`campo/bandidos.ts`): las tiendas de la vista de la aldea (`ciudad3d`) y, por
-// código y sencillos, la hoguera, el carro volcado, la barricada y el botín. Las rocas y los caminos ya van en el suelo del campo.
+// Lo de un campamento de bandidos con escena en la vista de la batalla (`campo/bandidos.ts`): las casas de la vista de la aldea (`ciudad3d`), los
+// decorados de `decorados.ts` (empalizadas, muros, corral, rocas, tiendas, carros, hogueras, barricadas y botín) y los pájaros. Los caminos ya van
+// en el suelo del campo.
 import * as THREE from 'three';
-import { CIUDAD3D, COLOR } from '../ciudad3d/config';
+import { CIUDAD3D } from '../ciudad3d/config';
 import { montarEdificio } from '../ciudad3d/modelos';
 import { MallasDePiezas, Piezas } from '../ciudad3d/piezas';
 import type { CampamentoDeBandidos } from './campo/bandidos';
+import { aSegmento, barricada, botin, carroEn, corral, empalizada, hoguera, muro, roca, sueltos, Taller, tienda, type P, type Tramo } from './decorados';
 import { alturaDelCampo, type Campo } from './campo/generador';
+import { manchas } from '../mundo3d/ruido';
+import { pajaro } from '../mundo3d/vida';
 
-export function pintarBandidos(c: Campo, b: CampamentoDeBandidos): THREE.Group {
-  const grupo = new THREE.Group(), material = new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true }), p = new Piezas(), k = CIUDAD3D.metrosPorUl;
-  const h = (x: number, y: number) => alturaDelCampo(c, x, y);
+/** El campamento, con sus `empalizadas` (los tramos de los campamentos del trazado); en `suelo`, la tierra pisada. */
+export function pintarBandidos(c: Campo, b: CampamentoDeBandidos, empalizadas: Tramo[], suelo: THREE.Mesh): THREE.Group {
+  const grupo = new THREE.Group(), material = new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true }), k = CIUDAD3D.metrosPorUl;
+  const h = (x: number, y: number) => alturaDelCampo(c, x, y), t = new Taller(h);
+  // en la guarida, una calavera de buey en los dos postes de la puerta por la que entra el camino
+  const camino = b.escena.caminos[0]!.puntos.map((q) => b.en(q)), alCamino = (q: P) => Math.min(...camino.slice(1).map((z, i) => aSegmento(q, camino[i]!, z)));
+  const puerta = b.escena.nombre === 'La guarida' ? sueltos(empalizadas).sort((u, v) => alCamino(u) - alCamino(v)).slice(0, 2) : undefined;
+  empalizada(t, empalizadas, b.centro, puerta);
+  muro(t, b.muros);
+  corral(t, b.corral);
+  b.rocas.forEach((r) => roca(t, r));
+  pisado(c, b, suelo);
+  // la tercera tienda, el único cobertizo; las demás, a dos aguas y redondas por turnos
+  let tiendas = 0;
   for (const [que, x0, y0, largo, fondo, g] of b.escena.piezas) {
-    const q = b.en([x0, y0]), giro = g + b.giro, cos = Math.cos(giro), sin = Math.sin(giro), y = h(q.x, q.y);
-    const en = (u: number, v: number) => ({ x: q.x + u * cos - v * sin, z: q.y + u * sin + v * cos });
-    if (que === 'tienda') {
-      // la del campamento de la vista de la aldea, en ul
-      const t = new Piezas(), ancho = largo / k + 0.4, alto = fondo / k + 0.4;
-      montarEdificio(t, { id: `tienda-${x0}`, tipo: 'tienda', x: -ancho / 2, y: -alto / 2, ancho, alto, estado: 'activo', avance: null, mejora: false, danado: false, nivel: 1, estilo: 1, semilla: Math.abs(x0 * 31 + y0) });
-      const o = new MallasDePiezas(t.lista, material).grupo;
+    const q = b.en([x0, y0]), giro = g + b.giro, y = h(q.x, q.y);
+    if (que === 'tienda') tienda(t, q, largo, fondo, giro, tiendas === 2 ? 2 : tiendas % 2, Math.abs(x0 * 31 + y0)), tiendas++;
+    else if (que === 'granja') {
+      // la casa de la vista de la aldea, en ul
+      const casa = new Piezas(), ancho = largo / k + 0.4, alto = fondo / k + 0.4;
+      montarEdificio(casa, { id: `${que}-${x0}`, tipo: 'vivienda', x: -ancho / 2, y: -alto / 2, ancho, alto, estado: 'activo', avance: null, mejora: false, danado: false, nivel: 1, estilo: 1, semilla: Math.abs(x0 * 31 + y0) });
+      const o = new MallasDePiezas(casa.lista, material).grupo;
       o.scale.setScalar(k);
       o.rotation.y = -giro;
       o.position.set(q.x, y, q.y);
       grupo.add(o);
-    } else if (que === 'hoguera') {
-      for (let i = 0; i < 9; i++) { const a = (i / 9) * Math.PI * 2, s = en(Math.cos(a) * 0.8, Math.sin(a) * 0.8); p.caja(COLOR.piedraOscura, s.x, s.z, 0.4, 0.3, 0.25, a, y); }
-      p.forma('cilindro', COLOR.carbon, q.x, q.y, 1.2, 1.2, 0.1, 0, y);
-      p.forma('cono', COLOR.fuego, q.x, q.y, 0.7, 0.7, 1, 0, y + 0.1);
-      for (const a of [0.4, 2.5, 4.4]) { const s = en(Math.cos(a) * 1.9, Math.sin(a) * 1.9); p.caja(COLOR.tronco, s.x, s.z, 1.6, 0.4, 0.4, a + Math.PI / 2, y); }
-    } else {
-      // el carro volcado, de lado: el suelo de tablas en pie, el lateral en tierra, una rueda debajo y otra arriba, y lo que llevaba, por el suelo
-      const tabla = en(0, fondo / 2 - 0.15), lateral = en(0, -0.2), arriba = en(-0.4, fondo / 2 - 0.4);
-      p.caja(COLOR.madera, tabla.x, tabla.z, largo * 0.8, 0.2, 1.5, giro, y);
-      p.caja(COLOR.maderaOscura, lateral.x, lateral.z, largo * 0.8, fondo * 0.6, 0.15, giro, y);
-      p.forma('cilindro', COLOR.madera, arriba.x, arriba.z, 1.3, 1.3, 0.15, 0, y + 1.5);
-      p.forma('cilindro', COLOR.maderaOscura, arriba.x, arriba.z, 0.3, 0.3, 1.5, 0, y);
-      const lanza = [en(largo * 0.4, fondo / 2 - 0.2), en(largo * 0.75, fondo / 2 + 0.6)] as const;
-      p.viga(COLOR.madera, lanza[0].x, lanza[0].z, lanza[1].x, lanza[1].z, y, 0.15);
-      for (let i = 0; i < 3; i++) { const s = en(-1.5 + i * 1.2, -fondo / 2 - 0.4 - (i % 2) * 0.5); sacos(p, s.x, s.z, y, giro + i); }
-    }
+    } else if (que === 'carreta') carroEn(t, q, giro, largo / 7.2, false);
+    else if (que === 'hoguera') hoguera(t, q);
+    else carroEn(t, q, giro, Math.min(largo / 4.4, fondo / 2.4), true);
   }
-  // la barricada: troncos atravesados y estacas
-  for (const [a, z] of b.escena.barricadas) {
-    const A = b.en(a!), B = b.en(z!), y = h((A.x + B.x) / 2, (A.y + B.y) / 2), l = Math.hypot(B.x - A.x, B.y - A.y), giro = Math.atan2(B.y - A.y, B.x - A.x);
-    for (const alto of [0.22, 0.64, 1.06]) p.forma('cilindro', COLOR.tronco, A.x, A.y, 0.45, 0.45, l, giro - Math.PI / 2, y + alto, Math.PI / 2);
-    for (let t = 0.5; t < l; t += 1.2) p.forma('cilindro', COLOR.estaca, A.x + ((B.x - A.x) * t) / l, A.y + ((B.y - A.y) * t) / l, 0.15, 0.15, 1.8, 0, y, ((t / 1.2) % 2 < 1 ? 1 : -1) * 0.4);
-  }
-  // el botín: sacos y cestas
-  b.escena.botin.forEach((q0, i) => {
-    const q = b.en(q0), y = h(q.x, q.y);
-    for (let j = 0; j < 4; j++) sacos(p, q.x + Math.cos(j * 1.7 + i) * 0.9, q.y + Math.sin(j * 1.7 + i) * 0.9, y, j);
-    for (let j = 0; j < 2; j++) p.forma('cilindro', COLOR.zarzo, q.x + Math.cos(j * 3 + i) * 1.8, q.y + Math.sin(j * 3 + i) * 1.8, 0.7, 0.7, 0.55, 0, y);
-  });
-  grupo.add(new MallasDePiezas(p.lista, material).grupo);
+  for (const [a, z] of b.escena.barricadas) barricada(t, b.en(a!), b.en(z!));
+  b.escena.botin.forEach((q, i) => botin(t, b.en(q), i));
+  grupo.add(...t.mallas());
+  for (const q0 of b.escena.pajaros ?? []) { const q = b.en(q0); grupo.add(bandada(q, h(q.x, q.y))); }
   return grupo;
 }
 
-/** Un saco de lona tumbado de cualquier manera. */
-function sacos(p: Piezas, x: number, z: number, y: number, giro: number): void {
-  p.forma('cilindro', COLOR.lona, x, z, 0.6, 0.55, 0.65, giro, y);
-  p.forma('cupula', COLOR.lona, x, z, 0.55, 0.5, 0.18, giro, y + 0.65);
+/** La tierra pisada, solo en el color del suelo: bajo las piezas, las banderas, las hogueras y el corral, y en sendas de cada una a la más
+ * cercana, de bordes desiguales. */
+function pisado(c: Campo, b: CampamentoDeBandidos, suelo: THREE.Mesh): void {
+  const E = b.escena, sitios: [P, number][] = [
+    ...E.piezas.map((q): [P, number] => [b.en([q[1], q[2]]), Math.max(q[3], q[4]) / 2 + 3]),
+    ...[E.bandera, ...(E.banderas ?? []).map((q) => [q[1], q[2]]), ...(E.hogueras ?? []).map((q) => q.en), ...E.botin].filter((q) => q).map((q): [P, number] => [b.en(q as [number, number]), 5]),
+  ];
+  if (E.corral) sitios.push([b.en([E.corral[0]!, E.corral[1]!]), E.corral[2]! + 1]);
+  if (!sitios.length) return;
+  const sendas = sitios.map(([q]) => sitios.map(([z]) => z).filter((z) => z !== q).sort((u, v) => Math.hypot(u.x - q.x, u.y - q.y) - Math.hypot(v.x - q.x, v.y - q.y))[0]).map((z, i) => [sitios[i]![0], z] as const).filter(([q, z]) => z && Math.hypot(z.x - q.x, z.y - q.y) < 40);
+  const tierra = new THREE.Color().setHex(0x9a845a, THREE.SRGBColorSpace), attr = suelo.geometry.getAttribute('color') as THREE.BufferAttribute, col = attr.array as Float32Array;
+  const n = c.nAlturas, p = c.pasoAlturas, x0 = Math.min(...sitios.map(([q, r]) => q.x - r)) - 4, x1 = Math.max(...sitios.map(([q, r]) => q.x + r)) + 4, y0 = Math.min(...sitios.map(([q, r]) => q.y - r)) - 4, y1 = Math.max(...sitios.map(([q, r]) => q.y + r)) + 4;
+  for (let j = Math.max(0, Math.floor((y0 + c.lado / 2) / p)); j < Math.min(n, Math.ceil((y1 + c.lado / 2) / p)); j++) for (let i = Math.max(0, Math.floor((x0 + c.lado / 2) / p)); i < Math.min(n, Math.ceil((x1 + c.lado / 2) / p)); i++) {
+    const q = { x: -c.lado / 2 + i * p, y: -c.lado / 2 + j * p }, borde = 0.7 + 0.6 * manchas(q.x, q.y, 5, 71);
+    let f = 0;
+    for (const [z, r] of sitios) f = Math.max(f, 1 - Math.hypot(q.x - z.x, q.y - z.y) / (r * borde));
+    for (const [a, z] of sendas) f = Math.max(f, 1 - aSegmento(q, a, z!) / (2.2 * borde));
+    if (f <= 0) continue;
+    const k = (j * n + i) * 3, m = Math.min(0.85, f * 2);
+    for (let e = 0; e < 3; e++) col[k + e] = col[k + e]! * (1 - m) + (e ? (e === 1 ? tierra.g : tierra.b) : tierra.r) * m;
+  }
+  attr.needsUpdate = true;
+}
+
+/** Diez pájaros claros dando vueltas a unos 20 m sobre `q`, por encima de los árboles: siempre, el cliente no sabe si los de debajo siguen escondidos. */
+function bandada(q: { x: number; y: number }, suelo: number): THREE.InstancedMesh {
+  const n = 10, m = new THREE.InstancedMesh(pajaro(), new THREE.MeshBasicMaterial({ color: 0xf4f0e4, side: THREE.DoubleSide }), n), o = new THREE.Object3D();
+  m.frustumCulled = false;
+  m.onBeforeRender = () => {
+    const t = performance.now() / 1000;
+    for (let i = 0; i < n; i++) {
+      const a = t * 0.5 + i * 0.7, r = 9 + (i % 3) * 3;
+      o.position.set(q.x + Math.cos(a) * r, suelo + 20 + (i % 4) + Math.sin(t + i) * 0.6, q.y + Math.sin(a) * r);
+      o.rotation.set(0, -a, Math.sin(t * 9 + i) * 0.3);
+      o.scale.setScalar(12);
+      o.updateMatrix();
+      m.setMatrixAt(i, o.matrix);
+    }
+    m.instanceMatrix.needsUpdate = true;
+  };
+  return m;
 }

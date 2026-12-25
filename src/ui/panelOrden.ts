@@ -1,9 +1,9 @@
 // La ventana «El Orden»: hacia dónde va y por qué, las fiestas y qué está pasando. Su CSS, en `estilos/ventanas.css`.
-import { catalogoDePoliticas } from '../apiCliente';
 import { dibujoA } from '../dibujos/dibujos';
 import { soga } from '../dibujos/soga';
 import { RECURSO_NOMBRE } from '../paletas';
 import type { Asentamiento, OrdenPublico } from '../tiposDominio';
+import { decisionDe } from './decisiones';
 import { confirmar } from './dialogo';
 import type { ContextoPlaza } from './ganchos';
 import { claseDe, motivoSinRecuperar, ocupada, poderDeRebeldes, type Estructura } from './incidentes';
@@ -26,9 +26,9 @@ const PASANDO = 'orden:pasando';
 interface Factor { dibujo: string; nombre: string; puntos: number; ir?: string }
 
 function deFactor(a: Asentamiento, id: string, puntos: number): Omit<Factor, 'puntos'> {
-  if (id.startsWith('politica:')) {
-    const politica = id.slice('politica:'.length);
-    return { dibujo: `p-${politica}`, nombre: catalogoDePoliticas()?.catalogo.find((d) => d.id === politica)?.nombre ?? politica, ir: 'gobierno:politicas' };
+  if (id.startsWith('decision:')) {
+    const decision = id.slice('decision:'.length);
+    return { dibujo: `decision-${decision}`, nombre: decisionDe(decision)?.nombre ?? decision, ir: 'gobierno:decisiones' };
   }
   const veces = (cada?: number): number => Math.max(1, Math.round(puntos / (cada || puntos))), r = reglas();
   switch (id) {

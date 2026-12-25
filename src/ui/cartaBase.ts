@@ -14,11 +14,11 @@ import { alTocar, mandar, persona, requisito } from './ventanaPlaza';
 
 const DIA_MS = 86_400_000;
 /** Lo que hay que esperar para volver a mudarse. */
-const esperaParaMudarse = (alCargar?: () => void): string => {
+export const esperaParaMudarse = (alCargar?: () => void): string => {
   const minutos = bloqueDeDatos<{ cooldownCambioResidenciaMinutos?: number }>('CIUDADANIA', alCargar)?.cooldownCambioResidenciaMinutos;
   return minutos ? ` Después hay que esperar ${duracion(minutos)} para volver a mudarte.` : '';
 };
-const dondeVives = (p: ProyeccionJugador): string => {
+export const dondeVives = (p: ProyeccionJugador): string => {
   const id = p.heroe.residenciaId;
   return !id ? 'otra parte' : id.startsWith('camp-') ? `el campamento ${nombreDeCampamento(estadoCliente.mapaCache?.mapa, p.campamentosMercenarios, id)}` : nombrePlaza(p, id);
 };
