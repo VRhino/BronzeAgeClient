@@ -3,7 +3,8 @@ import { expect, test, vi } from 'vitest';
 import { ACCIONES, accionDe, asignar, cargarTeclas, nombreDeTecla, POR_DEFECTO, type Tabla } from '../src/batalla/teclas';
 
 vi.stubGlobal('location', { protocol: 'http:', hostname: 'localhost' });
-const { htmlRiel, htmlTeclas } = await import('../src/batalla/hud');
+const { htmlRiel } = await import('../src/batalla/hud');
+const { htmlTeclas } = await import('../src/batalla/panelTeclas');
 
 const e = (code: string, o: { ctrlKey?: boolean; metaKey?: boolean; altKey?: boolean } = {}) => ({ code, ctrlKey: false, metaKey: false, altKey: false, ...o });
 const ok = (r: ReturnType<typeof asignar>): Tabla => ('tabla' in r ? r.tabla : (() => { throw new Error(r.error); })());
@@ -61,23 +62,27 @@ test('las teclas guardadas: se leen sobre las de fábrica; si no se leen o repit
 
 test('el panel enseña cada acción con su tecla, marca la que espera tecla y dice por qué no valió la última; el riel enseña las teclas cambiadas', () => {
   const t = ok(asignar(POR_DEFECTO(), 'alto', 'KeyJ'));
-  const html = htmlTeclas(t, 'retirada', 'J ya es «Alto».');
+  const html = htmlTeclas(t, 'retirada', 'J ya es «Alto».', false, 'alta', false);
   for (const a of ACCIONES) if (a.id !== 'gizmos') expect(html).toContain(`data-tecla="${a.id}"`);
   // los gizmos, solo en la mesa
   expect(html).not.toContain('data-tecla="gizmos"');
-  expect(htmlTeclas(t, null, '', true)).toContain('data-tecla="gizmos"');
+  expect(htmlTeclas(t, null, '', true, 'alta', false)).toContain('data-tecla="gizmos"');
   expect(html).toContain('bk-tecla esperando" data-tecla="retirada"');
   expect(html).toContain('J ya es «Alto».');
-  expect(html).toContain('Ctrl+A');
-  expect(htmlTeclas(t, null, '')).not.toContain('bk-error');
-  expect(htmlRiel('en_curso', [], null, false, false, null, false, [{ modo: 'guardia', activo: false }], t)).toContain('<kbd>J</kbd>');
-  expect(htmlRiel('en_curso', [], null, false, false, null, false, [{ modo: 'guardia', activo: false }])).toContain('<kbd>G</kbd>');
+  expect(html).toContain('Ctrl y A');
+  // con el dedo, los gestos en vez de las teclas
+  const dedo = htmlTeclas(t, null, '', false, 'alta', true);
+  expect(dedo).toContain('Con el dedo');
+  expect(dedo).not.toMatch(/data-tecla|Clic derecho/);
+  expect(htmlTeclas(t, null, '', false, 'alta', false)).not.toContain('bk-error');
+  expect(htmlRiel({ fase: 'en_curso', modos: [{ modo: 'guardia', activo: false }], teclas: t })).toContain('<kbd>J</kbd>');
+  expect(htmlRiel({ fase: 'en_curso', modos: [{ modo: 'guardia', activo: false }] })).toContain('<kbd>G</kbd>');
   expect(nombreDeTecla('Space')).toBe('Espacio');
   expect(nombreDeTecla('Digit4')).toBe('4');
 });
 
 test('el panel de teclas lleva la calidad de la imagen, con la elegida marcada', () => {
-  const html = htmlTeclas(POR_DEFECTO(), null, '', false, 'media');
-  expect(html).toMatch(/class="bk-tecla esperando" data-calidad="media"/);
-  expect(html).toMatch(/class="bk-tecla" data-calidad="alta"/);
+  const html = htmlTeclas(POR_DEFECTO(), null, '', false, 'media', false);
+  expect(html).toContain('data-calidad="media" aria-pressed="true"');
+  expect(html).toContain('data-calidad="alta" aria-pressed="false"');
 });

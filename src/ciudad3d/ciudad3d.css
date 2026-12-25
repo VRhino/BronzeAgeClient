@@ -6,11 +6,10 @@
   height: 100%;
   outline: none;
   touch-action: none;
-  cursor: grab;
 }
 
 .ciudad3d-lienzo:active {
-  cursor: grabbing;
+  cursor: var(--cursor-agarrar);
 }
 
 .ciudad3d-rotulos {

@@ -6,7 +6,7 @@
 // Lo que el contrato no trae, o aún no está traducido, sale vacío (listas) o ausente (opcionales): los paneles ya lo toleran porque el
 // backend viejo tampoco lo mandaba siempre.
 import type { Almacen, Cuerpo, CuerpoDe } from '../contrato/almacen';
-import type { Punto, Ritmo, Cantidades, ParadaEncargo, ObjetivoMercenario } from '../contrato/gen/bronzeage/v1/common_pb';
+import type { Punto, Ritmo, Cantidades, ObjetivoDeEncargo, ParadaEncargo, ObjetivoMercenario } from '../contrato/gen/bronzeage/v1/common_pb';
 import { TipoEntidad } from '../contrato/gen/bronzeage/v1/common_pb';
 import * as pb from '../contrato/gen/bronzeage/v1/entities_pb';
 import { EstadoBatalla, LadoId, TipoEstructuraOcupable, type Batalla, type ContextoContraRebeldes, type ContextoIntentoOcupacion, type ContextoLevantamiento, type ContextoRetoma } from '../contrato/gen/bronzeage/v1/battle_pb';
@@ -41,6 +41,9 @@ function valorDeRitmo(r: Ritmo | undefined, ahora: number): number {
   if (r.minimo !== undefined) v = Math.max(v, Number(r.minimo));
   return v / 1000;
 }
+
+/** Cuándo llega a cero lo que va bajando. */
+const seAgotaEn = (r: Ritmo | undefined): number | undefined => (r && r.porMinuto < 0n ? instante(r.t0Ms + (r.valorEnT0 * 60_000n) / -r.porMinuto) : undefined);
 
 /** Dónde está quien sigue un plan en `ahora` (ms del contrato), y lo que le queda de ruta: empieza en la posición de ahora (como la `ruta` del
  * backend TypeScript), así que en marcha tiene siempre dos puntos o más, también en el último tramo. */
@@ -139,7 +142,6 @@ export const TIPO_CARAVANA: Record<number, NonNullable<d.Caravana['tipo']>> = {
 };
 const CAUSA_PERDIDA: Record<number, d.CausaPerdida> = { 1: 'batalla', 3: 'sin_camino', 4: 'sin_plaza', 5: 'sin_pueblo', 6: 'ruina' };
 const ORIGEN_CAMPAMENTO: Record<number, d.CampamentoBandido['origen']> = { [pb.OrigenCampamento.ORIGEN_FUNDACIONAL]: 'fundacional', [pb.OrigenCampamento.ORIGEN_DESCONTENTO]: 'descontento' };
-const ESTADO_TRUEQUE: Record<number, d.AcuerdoTrueque['estado']> = { 1: 'propuesto', 2: 'activo', 3: 'rechazado', 4: 'cumplido', 5: 'expirado', 6: 'retirado' };
 const ESTADO_ORDEN: Record<number, d.OrdenMercado['estado']> = { 1: 'activa', 2: 'cumplida', 3: 'expirada', 4: 'cancelada' };
 
 export function sigilo(s: pb.Faccion['sigilo']): d.Sigilo {
@@ -149,47 +151,39 @@ export function sigilo(s: pb.Faccion['sigilo']): d.Sigilo {
   };
 }
 
+const objetivoDeEncargo = (o: ObjetivoDeEncargo | undefined): d.ObjetivoEncargo => ({ tipo: (o?.tipo ?? 'material') as d.TipoEncargo, objetivoId: o?.objetivoId ?? '', recurso: o?.recurso, origenId: o?.origenId });
+/** Milésimas en lo que se carga; minutos o veces en lo demás. */
+const cantidadDeEncargo = (o: ObjetivoDeEncargo | undefined, n: bigint): number => (o?.tipo === 'porte' || o?.tipo === 'material' ? mil(n) : Number(n));
+
+function tablonDeEncargos(t: pb.TablonDeEncargos): d.TablonDeEncargos {
+  return {
+    abiertosMaximo: t.abiertosMaximo, fondo: Number(t.fondo),
+    encargos: t.encargos.map((e) => ({
+      id: e.id, objetivo: objetivoDeEncargo(e.objetivo), cantidad: cantidadDeEncargo(e.objetivo, e.cantidad), puestos: e.puestos, hasta: instante(e.hastaMs)!, texto: e.texto, autorId: e.autorId, cargo: e.cargo, cerrado: e.cerrado,
+      paga: { monedas: Number(e.paga?.monedas ?? 0), medallasHeroe: e.paga?.medallasHeroe ?? 0, medallasUnidad: e.paga?.medallasUnidad ?? 0, planos2: e.paga?.planos2 ?? 0, planos3: e.paga?.planos3 ?? 0 },
+      aceptaciones: e.aceptaciones.map((a) => ({ heroeId: a.heroeId, avance: cantidadDeEncargo(e.objetivo, a.avance), cumplida: a.cumplida, cobrada: a.cobrada, sacado: mil(a.sacado), desde: instante(a.desdeMs) })),
+    })),
+    borradores: t.borradores.map((b) => ({ objetivo: objetivoDeEncargo(b.objetivo), cantidad: cantidadDeEncargo(b.objetivo, b.cantidad), puestos: b.puestos })),
+    cupo: t.cupo ? { medallasHeroe: t.cupo.medallasHeroe, medallasUnidad: t.cupo.medallasUnidad, planos2: t.cupo.planos2, planos3: t.cupo.planos3 } : undefined,
+  };
+}
+
 function faccion(f: pb.Faccion, ahora: number): d.Faccion {
   return {
     id: f.id, nombre: f.nombre, sigilo: sigilo(f.sigilo), reyId: f.reyId ?? null, embajadorId: f.embajadorId ?? null, nivel: f.nivel,
-    experiencia: mil(f.experiencia), ciudadanosIds: f.ciudadanosIds, solicitudesIds: f.solicitudesIds, reputacion: valorDeRitmo(f.reputacion, ahora),
+    experiencia: mil(f.experiencia), ciudadanosIds: f.ciudadanosIds, solicitudes: f.solicitudes.map((s) => ({ heroeId: s.heroeId, nivel: s.nivel, clase: s.clase })), puerta: f.puerta as d.PuertaDeFaccion, busca: f.busca || undefined, relevoReyEn: instante(f.relevoReyEnMs), tratosDeHoy: f.tratosDeHoy.map((t) => ({ faccionId: t.faccionId, hasta: instante(t.hastaMs)! })), reputacion: valorDeRitmo(f.reputacion, ahora),
     admiteOtrasEnAtaques: f.admiteOtrasEnAtaques, capitalDesignadaEn: instante(f.capitalDesignadaEnMs),
     capitalId: f.capitalId, derrotadaPor: f.derrotadaPor, esBot: f.esBot, horaDeAsalto: horaDeAsalto(f),
     liga: f.liga ? { miembrosIds: f.liga.miembrosIds, tieneVasallaje: f.liga.tieneVasallaje, granReyId: f.liga.granReyId } : undefined,
-    miembros: f.miembros.length ? f.miembros.map((m) => ({ heroeId: m.heroeId, residenciaId: m.residenciaId, cargos: m.cargos, participacion: Number(m.participacion), marca: m.marca })) : undefined,
+    miembros: f.miembros.length ? f.miembros.map((m) => ({ heroeId: m.heroeId, residenciaId: m.residenciaId, cargos: m.cargos, participacion: Number(m.participacion), marca: m.marca, rango: m.rango as d.RangoDeFaccion | undefined })) : undefined,
     capacidad: f.capacidad ? { miembros: f.capacidad.miembros, miembrosMaximo: f.capacidad.miembrosMaximo, permanentes: f.capacidad.permanentes, permanentesMaximo: f.capacidad.permanentesMaximo } : undefined,
-    tablon: f.tablon ? tablon(f.tablon) : undefined,
     capFundacion: f.capFundacion ? { cap: f.capFundacion.cap, plazas: f.capFundacion.plazas, caravanas: f.capFundacion.caravanas } : undefined,
     cuposDeNivel: f.cuposDeNivel.length ? f.cuposDeNivel.map((c) => ({ nivel: c.nivel, cupo: c.cupo, ocupadas: c.ocupadas })) : undefined,
-    prestigio: Number(f.prestigio), topeAlianzas: f.topeAlianzas,
+    encargos: f.encargos && tablonDeEncargos(f.encargos), prestigio: Number(f.prestigio), topeAlianzas: f.topeAlianzas,
     acuerdosComerciales: f.acuerdosComerciales.length ? f.acuerdosComerciales.map((x) => ({ faccionId: x.faccionId, desde: instante(x.desdeMs)! })) : undefined,
     informesRegion: f.informesRegion.length
       ? f.informesRegion.map((x) => ({ region: x.region, tipo: x.tipo === 'ordenes' ? 'ordenes' : 'plazas', compradoEn: instante(x.compradoEnMs)!, caducaEn: instante(x.caducaEnMs), libreEn: instante(x.libreEnMs)! }))
       : undefined,
-  };
-}
-
-const ESTADO_RECURRENTE: Record<number, d.EstadoRecurrente> = { 1: 'en_curso', 2: 'cumplida', 3: 'reclamada', 4: 'caducada' };
-const condicionesRecurrentes = (cs: pb.CondicionMision[]): d.CondicionRecurrente[] => cs.map((c) => ({ contador: c.contador, avance: Number(c.avance), umbral: Number(c.umbral) }));
-
-function definicionRecurrente(x: pb.DefinicionMisionRecurrente): d.DefinicionRecurrente {
-  return {
-    id: x.id, duracion: x.duracion === pb.DuracionMision.MISION_SEMANAL ? 'semanal' : 'diaria', tipo: x.tipo === pb.TipoMision.MISION_GRUPAL ? 'grupal' : 'individual',
-    limiteSemanal: x.limiteSemanal, cargo: x.cargo, condiciones: condicionesRecurrentes(x.condiciones), experiencia: mil(x.experiencia),
-    participacion: Number(x.participacion), recompensas: recompensasMision(x.recompensas), titulo: x.titulo, texto: x.texto, explicacion: x.explicacion,
-  };
-}
-
-function tablon(t: pb.Tablon): d.Tablon {
-  return {
-    misiones: t.misiones.filter((m) => m.definicion).map((m) => ({
-      definicion: definicionRecurrente(m.definicion!), desde: instante(m.desdeMs)!, hasta: instante(m.hastaMs)!,
-      aceptaciones: m.aceptaciones.map((a) => ({ heroeId: a.heroeId, estado: ESTADO_RECURRENTE[a.estado] ?? 'en_curso', condiciones: condicionesRecurrentes(a.condiciones) })),
-      aceptadasSemana: m.aceptadasSemana, estado: ESTADO_RECURRENTE[m.estado], condiciones: condicionesRecurrentes(m.condiciones),
-      aportes: Object.fromEntries(Object.entries(m.aportes).map(([k, v]) => [k, Number(v)])),
-    })),
-    diariasIds: t.diariasIds, semanalesIds: t.semanalesIds, conEleccion: t.conEleccion, elegidasDiariasIds: t.elegidasDiariasIds, elegidasSemanalesIds: t.elegidasSemanalesIds,
-    renovacionDiaria: instante(t.renovacionDiariaMs)!, renovacionSemanal: instante(t.renovacionSemanalMs)!, catalogo: t.catalogo.map(definicionRecurrente),
   };
 }
 
@@ -198,7 +192,7 @@ function edificio(e: pb.Edificio): d.Edificio {
     id: e.id, tipo: e.tipo, estado: ESTADO_EDIFICIO[e.estado] ?? 'activo', ambito: e.ambito === pb.AmbitoEdificio.MAPA ? 'mapa' : 'asentamiento',
     // El sitio viaja en milésimas de unidad LOCAL de la plaza.
     posicion: punto(e.posicion), nivelInterno: e.nivelInterno, completaEn: instante(e.completaEnMs), prioridad: e.prioridad, fuenteId: e.fuenteId,
-    pausadoPorAlmacenLleno: e.pausadoPorAlmacenLleno || undefined, danado: e.danado || undefined,
+    pausadoPorAlmacenLleno: e.pausadoPorAlmacenLleno || undefined, danado: e.danado || undefined, arrasado: e.arrasado || undefined,
     mejora: e.mejora ? { nivelObjetivo: e.mejora.nivelObjetivo, completaEn: instante(e.mejora.completaEnMs)! } : undefined,
     mejoraEnCola: e.mejoraEnCola,
     buey: e.buey || undefined,
@@ -206,30 +200,40 @@ function edificio(e: pb.Edificio): d.Edificio {
   };
 }
 
+const celdasDeMuro = (l: pb.CeldaMuro[]): d.CeldaMuro[] => l.map((c) => ({ col: c.col, row: c.fila, clase: CLASE_CELDA[c.clase] ?? 'muro' }));
 function recinto(r: pb.Recinto): d.Recinto {
   return {
     id: r.id, nivel: r.nivel, avance: r.avance, mejorandoA: r.mejorandoA, mejoradas: r.mejoradas, siguienteCeldaEn: instante(r.siguienteCeldaEnMs),
-    celdas: r.celdas.map((c) => ({ col: c.col, row: c.fila, clase: CLASE_CELDA[c.clase] ?? 'muro' })),
+    celdas: celdasDeMuro(r.celdas), arrasado: r.arrasado || undefined,
   };
 }
 
 /** La plaza tomada y el levantamiento convocado de una plaza (`PlazaTomada`, `LevantamientoConvocado`); `poblacionMinima` 0 = no llega. */
-function estadoDeRebeldes(a: pb.Asentamiento): Pick<d.Asentamiento, 'tomada' | 'levantamiento'> {
+function estadoDeRebeldes(a: pb.Asentamiento): Pick<d.Asentamiento, 'tomada' | 'levantamiento' | 'abandonada'> {
   return {
-    ...(a.tomada ? { tomada: { desde: instante(a.tomada.desdeMs)!, nivel: a.tomada.nivel, poblacionMinima: a.tomada.poblacionMinima > 0n ? Number(a.tomada.poblacionMinima) : undefined, proximoDeterioro: instante(a.tomada.proximoDeterioroMs) } } : {}),
+    ...(a.abandonadaDesdeMs !== undefined ? { abandonada: { desde: instante(a.abandonadaDesdeMs)!, pierdeNivelEn: instante(a.pierdeNivelEnMs) } } : {}),
+    ...(a.tomada ? { tomada: { desde: instante(a.tomada.desdeMs)!, nivel: a.tomada.nivel, ruinaEn: instante(a.ruinaEnMs), poblacionMinima: a.tomada.poblacionMinima > 0n ? Number(a.tomada.poblacionMinima) : undefined, proximoDeterioro: instante(a.tomada.proximoDeterioroMs) } } : {}),
     ...(a.levantamiento ? { levantamiento: { batallaEn: instante(a.levantamiento.batallaEnMs) } } : {}),
   };
 }
 
-function heridasDelCerco(a: pb.Asentamiento): Pick<d.Asentamiento, 'brechas' | 'descansoDeAsalto'> {
+function heridasDelCerco(a: pb.Asentamiento): Pick<d.Asentamiento, 'brechas' | 'descansoDeAsalto' | 'arrasadaHasta' | 'reconquista'> {
   return {
     ...(a.brechas.length ? { brechas: a.brechas.map((b) => ({ id: b.id, recintoId: b.recintoId, desde: b.desde, celdas: b.celdas, abiertaEn: instante(b.abiertaEnMs)!, cierraEn: instante(b.cierraEnMs) })) } : {}),
     ...(a.descansoDeAsalto ? { descansoDeAsalto: { hasta: instante(a.descansoDeAsalto.hastaMs)!, peso: mil(a.descansoDeAsalto.peso) } } : {}),
+    ...(a.arrasadaHastaMs !== undefined ? { arrasadaHasta: instante(a.arrasadaHastaMs) } : {}),
+    ...(a.reconquistaFaccionId ? { reconquista: { faccionId: a.reconquistaFaccionId, hasta: instante(a.reconquistaHastaMs)! } } : {}),
   };
 }
 
 const horaDeAsalto = (f: { horaDeAsalto: number; horaDeAsaltoNueva?: number; horaNuevaEnMs?: bigint }): d.HoraDeAsalto | undefined =>
   (f.horaDeAsalto ? { hora: f.horaDeAsalto, nueva: f.horaDeAsaltoNueva ? { hora: f.horaDeAsaltoNueva, en: instante(f.horaNuevaEnMs)! } : undefined } : undefined);
+
+const puestoDeCerco = (x: pb.PuestoDeCerco): d.PuestoDeCerco => ({
+  heroeId: x.heroeId, puntos: Number(x.puntos), escoltadoHoy: x.escoltadoHoy,
+  veces: { abastecer: x.abastecer, materiales: x.materiales, escolta: x.escoltas, convoy: x.convoyes, salida: x.salidas, asalto: x.asaltos },
+  resto: { abastecer: mil(x.restoTrigo), materiales: mil(x.restoMateriales) },
+});
 
 function cerco(c: pb.Cerco): d.CercoDeMapa {
   const o = c.opcionesDeFin;
@@ -237,11 +241,13 @@ function cerco(c: pb.Cerco): d.CercoDeMapa {
     id: c.id, asentamientoId: c.asentamientoId, atacanteId: c.faccionAtacanteId, defensoraId: c.faccionDefensoraId, liderId: c.liderId, posicion: punto(c.posicion),
     plantadoEn: instante(c.plantadoEnMs)!, hora: c.hora, primeraHora: instante(c.primeraHoraMs)!,
     cita: c.cita && { en: instante(c.cita.enMs)!, fase: c.cita.fase, fases: c.cita.fases },
-    peso: mil(c.peso), pesoDeTurno: mil(c.pesoDeTurno), lazoRoto: c.lazoRoto,
+    peso: mil(c.peso), pesoDeTurno: mil(c.pesoDeTurno), lazoRoto: c.lazoRoto, reconquista: c.reconquista,
     eleccionHasta: instante(c.eleccionHastaMs), sinSalidasHasta: instante(c.sinSalidasHastaMs), batallaId: opcional(c.batallaId),
+    clasificacion: c.clasificacion.map(puestoDeCerco), clasificacionDefensora: c.clasificacionDefensora.map(puestoDeCerco), encargos: c.encargos && tablonDeEncargos(c.encargos),
+    faltanEnElCampamento: cantidades(c.faltanEnElCampamento), faltanEnLaCiudad: cantidades(c.faltanEnLaCiudad),
     campamento: c.almacen && {
       almacen: cantidades(c.almacen), ampliaciones: c.ampliacionesDeAlmacen, trigoPorMinuto: mil(c.consumoPorMinuto), sinViveresDesde: instante(c.sinViveresDesdeMs), guarnicionIds: c.guarnicionIds,
-      finales: o && { oro: mil(o.oro), saqueo: cantidades(o.saqueo), sinVasallaje: opcional(o.sinVasallaje), tributoMaximo: cantidades(o.tributoMaximoPorMinuto) },
+      finales: o && { oro: mil(o.oro), sinVasallaje: opcional(o.sinVasallaje), tributoMaximo: cantidades(o.tributoMaximoPorMinuto) },
     },
   };
 }
@@ -250,6 +256,7 @@ function asentamiento(a: pb.Asentamiento, ahora: number): d.Asentamiento {
   return {
     id: a.id, nombre: a.nombre, faccionId: a.faccionId, posicion: punto(a.posicion), nivel: a.nivel, nivelActual: a.nivelActual,
     zonaReal: a.zona.length ? contornos(a.zona) : undefined,
+    basePorNivel: a.basePorNivel.length ? a.basePorNivel.map((b) => contornos(b.zona)) : undefined,
     medidorMantenimiento: a.medidorMantenimiento ? valorDeRitmo(a.medidorMantenimiento, ahora) : undefined,
     ocupacionHasta: instante(a.ocupacionHastaMs),
     protegidaHasta: instante(a.protegidaHastaMs), fundadoEn: instante(a.fundadoEnMs),
@@ -276,7 +283,6 @@ function asentamiento(a: pb.Asentamiento, ahora: number): d.Asentamiento {
     autoConstruccionPausada: a.autoConstruccionPausada || undefined,
     recetasPausadas: a.recetasPausadas.length ? a.recetasPausadas : undefined,
     reservaManual: a.reservaManual ? cantidades(a.reservaManual) : undefined,
-    politicasActivas: a.politicasActivas.map((p) => ({ id: p.id, politicaId: p.politicaId, cargo: p.cargo, activadaEn: instante(p.activadaEnMs)!, expiraEn: instante(p.expiraEnMs)! })),
     ultimaCaravanaCreadaEn: instante(a.ultimaCaravanaCreadaEnMs),
     espacioComercioUsado: mil(a.espacioComercioUsado), espacioComercioOroUsado: mil(a.espacioComercioOroUsado), espacioComercioTotal: mil(a.espacioComercioTotal),
     carrosLibres: a.carrosLibres.map((x) => ({ tipoCarro: x.tipoCarro as 'basico' | 'reforzado', animal: x.animal as 'buey' | 'caballo' | 'camello' | undefined })),
@@ -324,8 +330,13 @@ function asentamiento(a: pb.Asentamiento, ahora: number): d.Asentamiento {
     puertaCerradaA: a.puertaCerradaA.length ? a.puertaCerradaA.map((g) => GRUPO_PUERTA[g]!).filter(Boolean) : undefined,
     vetadosIds: a.vetadosIds.length ? a.vetadosIds : undefined,
     capitalDeFaccionId: a.capitalDeFaccionId,
+    decisiones: a.decisiones.length ? a.decisiones.map((x) => x.id) : undefined,
+    decisionesElegibles: a.decisionesElegibles.length ? a.decisionesElegibles.map((x) => x.id) : undefined,
+    viaRapida: a.viaRapida || undefined,
+    relevos: a.relevos.length ? Object.fromEntries(a.relevos.map((x) => [x.cargo, instante(x.enMs)!])) : undefined,
     participacion: Object.keys(a.participacion).length ? Object.fromEntries(Object.entries(a.participacion).map(([k, v]) => [k, Number(v)])) : undefined,
-    tablon: a.tablon ? tablon(a.tablon) : undefined,
+    encargos: a.encargos && tablonDeEncargos(a.encargos),
+    destacadosDeLaSemana: a.destacadosDeLaSemana.length ? a.destacadosDeLaSemana.map((x) => ({ heroeId: x.heroeId, puntos: Number(x.puntos) })) : undefined,
     guarnicionIds: a.guarnicionIds.length ? a.guarnicionIds : undefined,
     cupoGuarnicion: a.cupoGuarnicion,
     guarnicion: a.guarnicion.length ? a.guarnicion.map((g) => ({ tropaId: g.tropaId, cantidad: g.cantidad, heroeId: g.heroeId })) : undefined,
@@ -397,8 +408,8 @@ function caravana(c: pb.Caravana, ahora: number): d.Caravana {
     estado: ESTADO_CARAVANA[c.estado], tipo: TIPO_CARAVANA[c.tipo], origenCampamentoId: c.origenCampamentoId, faccionId: c.faccionId, titularId: c.titularId,
     escoltaIds: c.escoltaIds, escolta: c.escolta.length ? c.escolta.map((g) => ({ tropaId: g.tropaId, cantidad: g.cantidad, heroeId: g.heroeId })) : undefined,
     escoltaMercenarios: c.escoltaMercenarios.length ? c.escoltaMercenarios.map((m) => ({ heroeId: m.heroeId, escuadras: m.escuadras.map((g) => ({ tropaId: g.tropaId, cantidad: g.cantidad, heroeId: g.heroeId })) })) : undefined, carros: c.carros.map((x) => ({ tipoCarro: x.tipoCarro as 'basico' | 'reforzado', animal: x.animal as 'buey' | 'caballo' | 'camello' | undefined })),
-    reservadaManual: c.reservadaManual, contenido: cantidades(c.contenido), capacidad: c.capacidad !== undefined ? mil(c.capacidad) : undefined, caducaEn: instante(c.caducaEnMs), preparaHasta: instante(c.preparaHastaMs), protegidaHasta: instante(c.protegidaHastaMs),
-    encargo: c.encargo ? encargo(c.encargo) : undefined,
+    contenido: cantidades(c.contenido), capacidad: c.capacidad !== undefined ? mil(c.capacidad) : undefined, caducaEn: instante(c.caducaEnMs), preparaHasta: instante(c.preparaHastaMs), protegidaHasta: instante(c.protegidaHastaMs),
+    llegaEn: ruta.length ? instante(c.plan!.vertices.at(-1)!.enMs) : undefined, encargo: c.encargo ? encargo(c.encargo) : undefined,
   }, c.plan, ahora);
 }
 
@@ -457,7 +468,7 @@ function pueblo(x: pb.Pueblo, propio: boolean, ahora: number): d.PuebloDeMapa {
   return {
     id: x.id, madreId: x.asentamientoMadreId, propio, tipo: x.tipoExtractor, nombre: opcional(x.nombre), nodoId: opcional(x.nodoId), posicion: punto(x.posicion),
     almacen, capacidad: mil(x.almacenLocal?.capacidad), carroId: opcional(x.carroAcarreoId), guarnicionId: opcional(x.guarnicionEscuadronId), guarnicionReponeEn: instante(x.guarnicionReponeEnMs),
-    batallaId: opcional(x.batallaId), nivelAldea: x.nivelAldea, fertilidad: x.fertilidad === undefined ? undefined : mil(x.fertilidad),
+    batallaId: opcional(x.batallaId), sinSujetarHasta: instante(x.sinSujetarHastaMs), nivelAldea: x.nivelAldea, fertilidad: x.fertilidad === undefined ? undefined : mil(x.fertilidad),
     rebano: x.rebanoEspecie ? { especie: x.rebanoEspecie, cabezas: mil(x.rebanoCabezas) } : undefined,
     produccion: rinde.length ? Object.fromEntries(rinde) : undefined,
     cultivo: opcional(x.cultivo),
@@ -485,14 +496,14 @@ function mision(m: pb.Mision): d.Mision {
   };
 }
 
-const TIPOS_RECOMPENSA = new Set(['recurso', 'oro', 'xp', 'tropa', 'objeto']);
-/** La lista libre de una recompensa de misión: recurso, oro y xp vienen en milésimas; una tropa, en soldados; un objeto, en piezas. Un tipo que este cliente no
+const TIPOS_RECOMPENSA = new Set(['recurso', 'oro', 'xp', 'tropa', 'objeto', 'monedas']);
+/** La lista libre de una recompensa de misión: recurso, oro y xp vienen en milésimas; una tropa, en soldados; un objeto, en piezas; las monedas, enteras. Un tipo que este cliente no
  * conoce no se enseña. */
 export function recompensasMision(rs: pb.RecompensaMision[]): d.RecompensaMision[] {
   return rs.filter((r) => TIPOS_RECOMPENSA.has(r.tipo)).map((r) => ({
     tipo: r.tipo as d.RecompensaMision['tipo'],
     ...(r.clave ? { clave: r.clave } : {}),
-    cantidad: r.tipo === 'tropa' || r.tipo === 'objeto' ? Number(r.cantidad) : mil(r.cantidad),
+    cantidad: r.tipo === 'tropa' || r.tipo === 'objeto' || r.tipo === 'monedas' ? Number(r.cantidad) : mil(r.cantidad),
   }));
 }
 
@@ -551,7 +562,7 @@ function escuadron(e: pb.Escuadron, ahora: number): d.Escuadron {
     c?.case === 'ejercitoId' ? { tipo: 'ejercito', ejercitoId: c.value } : c?.case === 'caravanaId' ? { tipo: 'escolta', caravanaId: c.value } : c?.case === 'puebloId' ? { tipo: 'pueblo', puebloId: c.value } : c?.case === 'asentamientoId' ? { tipo: 'plaza', asentamientoId: c.value } : c?.case === 'avanzadaId' ? { tipo: 'avanzada', avanzadaId: c.value } : c?.case === 'cercoId' ? { tipo: 'cerco', cercoId: c.value } : c?.case === 'fuera' ? { tipo: 'fuera' } : { tipo: 'campamento' };
   return {
     id: e.id, nombre: e.nombre, heroeId: e.heroeId, tropaId: e.tropaId, origen: e.origen as d.Escuadron['origen'], cantidad: e.cantidad, nivel: e.nivel,
-    experiencia: mil(e.experiencia), moral: valorDeRitmo(e.moral, ahora), contenedor,
+    experiencia: mil(e.experiencia), moral: valorDeRitmo(e.moral, ahora), desertaEn: seAgotaEn(e.moral), contenedor,
     enGuarnicion: e.enGuarnicion, habilidadesDesbloqueadas: e.habilidadesDesbloqueadas, formacionesDesbloqueadas: e.formacionesDesbloqueadas,
     formacionSeleccionada: e.formacionSeleccionada, formacion: e.formacion, precioReponer: e.precioReponer ? cantidades(e.precioReponer) : undefined, enBatalla: e.reservaBatalla !== undefined, costeLiderazgo: 0, // lo pone apiCliente con el escalón de la tropa (LIDERAZGO de /v1/datos)
   };
@@ -600,7 +611,10 @@ function heroe(h: pb.Heroe, escuadrones: pb.Escuadron[], ahora: number): d.Heroe
     monedas: Number(h.monedas),
     cupoGuarnicion: h.cupoGuarnicion,
     guarnicionOcupada: propias.filter((e) => e.enGuarnicion).reduce((s, e) => s + e.cantidad, 0),
-    heridoHasta: instante(h.heridoHastaMs), desconectaEn: instante(h.desconectaEnMs),
+    heridoHasta: instante(h.heridoHastaMs),
+    medallasDeEncargosHoy: h.medallasDeEncargosHoy, encargosConParticipacionHoy: h.encargosConParticipacionHoy,
+    semana: h.semana && { encargos: Number(h.semana.encargos), batallas: Number(h.semana.batallas), guarnicion: Number(h.semana.guarnicion), sinHeroe: Number(h.semana.sinHeroe), sinHeroeHoy: Number(h.semana.sinHeroeHoy), guarnicionAlDia: mil(h.semana.guarnicionAlDia) },
+    medalla: h.medallaExperienciaPct && h.medallaVenceEnMs !== undefined ? { pct: h.medallaExperienciaPct, hasta: instante(h.medallaVenceEnMs)! } : undefined,
     contratado: h.contratado,
     sequito: h.sequito.length ? h.sequito.map(contrato) : undefined,
     consigna: h.consigna.length ? h.consigna.map(item) : undefined,
@@ -608,10 +622,11 @@ function heroe(h: pb.Heroe, escuadrones: pb.Escuadron[], ahora: number): d.Heroe
     mando: h.mando ? { xp: h.mando.xp, nivel: h.mando.nivel, plazas: h.mando.plazas } : undefined,
     lealtades: h.lealtades.length ? h.lealtades.map((l) => ({ mercenarioId: l.mercenarioId, valor: l.valor, descuentoPct: l.descuentoPct })) : undefined,
     cesiones: h.cesiones.length ? h.cesiones.map(propuestaCesion) : undefined,
-    residenciaId: h.residenciaId,
+    residenciaId: h.residenciaId, solicitudesFaccionIds: h.solicitudesFaccionIds,
     bandidosDestruidos: h.bandidosDestruidosEnMs.map((t) => instante(t)!),
     alijosAbiertos: h.alijosAbiertos,
     volverABaseDesde: instante(h.volverABaseDesdeMs),
+    capitulo: h.capitulo, rama: h.rama as d.RamaDeLaGuia | undefined, ramaFija: h.ramaFija, capitulosSaltados: h.capitulosSaltados, faccionLibreEn: instante(h.faccionLibreEnMs),
     llamadasCaravana: h.llamadasCaravana.length ? h.llamadasCaravana.map((x) => ({ caravanaId: x.caravanaId, llamadaPor: x.llamadaPorHeroeId, venceEn: instante(x.venceEnMs)! })) : undefined,
     mudanzaAlFundar: h.mudanzaAlFundar ? { ejercitoId: h.mudanzaAlFundar.ejercitoId, punto: punto(h.mudanzaAlFundar.punto), venceEn: instante(h.mudanzaAlFundar.venceEnMs)!, yaContestado: h.mudanzaAlFundar.yaContestado } : undefined,
     plazasRecordadas: Object.entries(h.plazasRecordadas).map(([asentamientoId, x]) => ({
@@ -705,11 +720,15 @@ function ofertaMercenario(o: pb.OfertaMercenario): d.OfertaMercenario {
   };
 }
 
+const deDirectorio = (f: pb.FaccionDelDirectorio): d.FaccionDelDirectorio => ({ id: f.id, nombre: f.nombre, sigilo: sigilo(f.sigilo), nivel: f.nivel, ciudadanos: f.ciudadanos, ciudadanosMaximo: f.ciudadanosMaximo || undefined, derrotada: f.derrotada, esBot: f.esBot, puerta: f.puerta as d.PuertaDeFaccion, busca: f.busca || undefined, horaDeAsalto: horaDeAsalto(f) });
+
 function campamentoMercenarios(c: pb.CampamentoMercenarios): d.CampamentoMercenarios {
   return {
     id: c.id, posicion: punto(c.posicion), origen: c.origen, edificios: c.edificios, residentesIds: c.residentesIds, eligieronComoInicial: c.eligieronComoInicial,
     mercado: cantidades(c.mercado), fondos: Object.fromEntries(Object.entries(c.fondos).map(([k, v]) => [k, cantidades(v)])),
     tablon: c.tablon.length ? c.tablon.map(ofertaMercenario) : undefined,
+    faccionesQueBuscan: c.faccionesQueBuscan.map((f) => ({ ...deDirectorio(f), conectadosHoy: f.conectadosHoy, ciudad: f.ciudad && punto(f.ciudad) })),
+    encargos: c.encargos.map(mision),
   };
 }
 
@@ -841,7 +860,7 @@ export function proyectar(c: Contexto): ProyeccionJugador | PartidaSinHeroe {
   const heroePb = ambitoHeroe.entidades.get(`${TipoEntidad.HEROE}:${heroeId}`);
   if (heroePb?.case !== 'heroe') return sinHeroe(c);
   const h = heroePb.value;
-  const faccionId = h.faccionId ?? c.bienvenida.faccionId ?? null;
+  const faccionId = h.faccionId ?? null;
 
   // Lo propio: HEROE, FACCION, ASENTAMIENTO y CAMPAMENTO. Lo de fuera: VISTA.
   const propiasFacciones = deAmbito('FACCION:', 'faccion');
@@ -914,7 +933,7 @@ export function proyectar(c: Contexto): ProyeccionJugador | PartidaSinHeroe {
     faccionId,
     mapaId: c.mapaId,
     facciones: [...todasFacciones.values()].map((f) => faccion(f, ahora)),
-    directorioFacciones: directorio.length ? directorio.map((f) => ({ id: f.id, nombre: f.nombre, sigilo: sigilo(f.sigilo), nivel: f.nivel, ciudadanos: f.ciudadanos, ciudadanosMaximo: f.ciudadanosMaximo || undefined, derrotada: f.derrotada, esBot: f.esBot, horaDeAsalto: horaDeAsalto(f) })) : undefined,
+    directorioFacciones: directorio.length ? directorio.map(deDirectorio) : undefined,
     // Lo de siempre: SOLO la plaza donde el jugador está (cero o un elemento), con todo su interior.
     asentamientos: interior ? [asentamiento(interior, ahora)] : [],
     // Las de tu Facción con su interior (motor 5776ab69): almacén, población, obras, ascenso y guarnición en FACCION, refrescados en cada paso de
@@ -927,12 +946,12 @@ export function proyectar(c: Contexto): ProyeccionJugador | PartidaSinHeroe {
       // la protección: su fin si llega (las de tu Facción) y la fundación, de la que sale la del primer día de una ajena
       protegidaHasta: instante(p.protegidaHastaMs), fundadoEn: instante(p.fundadoEnMs),
       ...estadoDeRebeldes(p),
-      ...heridasDelCerco(p),
+      ...heridasDelCerco(p), decisiones: p.decisiones.length ? p.decisiones.map((x) => x.id) : undefined,
       almacen: Object.keys(p.almacen).length ? Object.fromEntries(Object.entries(p.almacen).map(([k, x]) => [k, { cantidad: valorDeRitmo(x.cantidad, ahora), capacidad: mil(x.capacidad) }])) : undefined,
     })),
     asentamientosConocidos: fichas.map((f) => ({
       asentamientoId: f.asentamientoId, nombre: f.nombre, faccionId: f.faccionId, posicion: punto(f.posicion), nivel: f.nivel,
-      conocidoEn: instante(f.conocidoEnMs)!, radioPotencial: f.radioPotencial !== undefined ? mil(f.radioPotencial) : undefined,
+      conocidoEn: instante(f.conocidoEnMs)!, zona: contornos(f.zona),
     })),
     exploracion: niebla
       ? { tamanoCelda: niebla.tamanoCelda / 1000, columnas: niebla.columnas, filas: niebla.filas, celdas: hex(niebla.celdas), visibles: hex(niebla.visibles) }
@@ -975,7 +994,7 @@ export function proyectar(c: Contexto): ProyeccionJugador | PartidaSinHeroe {
       const tropa = (g: { tropaId: string; cantidad: number; heroeId: string }[]) => g.map((x) => ({ tropaId: x.tropaId, cantidad: x.cantidad, heroeId: x.heroeId }));
       const c = i.contenido;
       const contenido: d.ContenidoInforme = c.case === 'plaza'
-        ? { asentamientoId: i.objetivoId, faccionId: c.value.faccionId, heroesIds: c.value.heroesIds, guarnicion: tropa(c.value.guarnicion) }
+        ? { asentamientoId: i.objetivoId, faccionId: c.value.faccionId, heroesIds: c.value.heroesIds, guarnicion: tropa(c.value.guarnicion), decisiones: c.value.decisiones.map((x) => x.id) }
         : c.case === 'caravana'
           ? { caravanaId: i.objetivoId, escoltada: c.value.escoltada, recursos: c.value.recursos }
           : { ejercitoId: i.objetivoId, faccionId: c.value?.faccionId ?? '', heroesIds: c.value?.heroesIds ?? [], escuadrones: tropa(c.value?.escuadras ?? []),
@@ -996,6 +1015,7 @@ export function proyectar(c: Contexto): ProyeccionJugador | PartidaSinHeroe {
     })(),
     heroesVisibles: heroesAjenos.map(heroePublico),
     nombresDeCompaneros: nombres,
+    clasesDeCompaneros: Object.fromEntries([...deAmbito('HEROE:', 'grupo').flatMap((g) => g.miembros), ...deAmbito('FACCION:', 'faccion').flatMap((f) => [...f.miembros, ...f.solicitudes])].filter((m) => m.clase).map((m) => [m.heroeId, m.clase])),
     nombresDeDirigentes: {},
     misiones: {
       heroe: h.misiones.map(mision),
@@ -1014,7 +1034,7 @@ export function proyectar(c: Contexto): ProyeccionJugador | PartidaSinHeroe {
         era: est.era, eraDesde: instante(est.eraDesdeMs) ?? 0,
         logros: est.logrosCumplidos.map((l) => ({ contador: l.contador, umbral: Number(l.umbral), en: instante(l.enMs) ?? 0 })),
         contadores: Object.fromEntries(Object.entries(est.contadores ?? {}).map(([c, v]) => [c, Number(v)])),
-        plazas: est.plazas || undefined,
+        ciudadesActivas: est.ciudadesActivas,
         logrosPendientes: (est.logrosPendientes ?? []).map((l) => ({ contador: l.contador, umbral: Number(l.umbral) })),
         propias: faccionId ? { aparecidas: tf?.aparecidas ?? [], adoptadas: tf?.adoptadas ?? [], reveladas: tf?.reveladas ?? [] } : null,
         reveladas: (tf?.detalleReveladas ?? []).map((r) => ({ tecnologiaId: r.tecnologiaId, descubridorFaccionId: r.descubridoraFaccionId, hito: [], cumplidas: r.cumplidas })),
@@ -1042,12 +1062,7 @@ export function proyectar(c: Contexto): ProyeccionJugador | PartidaSinHeroe {
     ordenes: deAmbito('', 'ordenMercado').map((o) => ({
       id: o.id, asentamientoId: o.asentamientoId, tipo: o.esCompra ? 'compra' : 'venta', recurso: o.recurso, cantidad: mil(o.cantidad), cantidadCumplida: mil(o.cantidadCumplida),
       precioUnitario: ppm(o.precioUnitario), creadoEn: instante(o.creadoEnMs)!, expiraEn: instante(o.expiraEnMs)!, estado: ESTADO_ORDEN[o.estado] ?? 'activa', apartado: mil(o.apartado),
-    })),
-    acuerdos: deAmbito('FACCION:', 'acuerdoTrueque').map((t) => ({
-      id: t.id, asentamientoAId: t.asentamientoAId, asentamientoBId: t.asentamientoBId,
-      lineasA: t.lineasA.map((l) => ({ recurso: l.recurso, cantidadTotal: mil(l.cantidadTotal), cantidadEntregada: mil(l.cantidadEntregada) })),
-      lineasB: t.lineasB.map((l) => ({ recurso: l.recurso, cantidadTotal: mil(l.cantidadTotal), cantidadEntregada: mil(l.cantidadEntregada) })),
-      creadoEn: instante(t.creadoEnMs)!, expiraEn: instante(t.expiraEnMs)!, estado: ESTADO_TRUEQUE[t.estado] ?? 'propuesto', propuestoPor: opcional(t.propuestoPorHeroeId),
+      comisionPropia: mil(o.comisionPropia), comisionAjena: mil(o.comisionAjena), aCambio: o.aCambio || undefined,
     })),
     campamentosBandidos: deAmbito('VISTA:', 'campamentoBandidos').map((b) => ({
       id: b.id, posicion: punto(b.posicion), poder: b.poder, nivel: Math.min(3, Math.max(1, b.nivel)) as 1 | 2 | 3, bosqueId: opcional(b.bosqueId),
@@ -1102,7 +1117,12 @@ export function proyectar(c: Contexto): ProyeccionJugador | PartidaSinHeroe {
       id: m.id, faccionId: m.faccionId, origenId: m.origenId, centro: punto(m.centro), radio: mil(m.radio),
       compradaEn: instante(m.compradaEnMs)!, expiraEn: instante(m.expiraEnMs)!, libreEn: instante(m.libreEnMs)!,
     })),
-    informesPlaza: [],
+    informesPlaza: deAmbito('VISTA:', 'informe').map((i) => ({
+      asentamientoId: i.asentamientoId, faccionId: i.faccionId, nombre: i.nombre || undefined, nivel: i.nivel, conocidoEn: instante(i.conocidoEnMs)!, heroesIds: i.heroesIds,
+      edificios: i.edificios.map((e) => ({ tipo: e.tipo, posicion: punto(e.posicion), estado: ESTADO_EDIFICIO[e.estado] ?? 'activo', nivelInterno: e.nivelInterno, ambito: e.ambito === pb.AmbitoEdificio.MAPA ? 'mapa' as const : 'asentamiento' as const })),
+      recintos: i.recintos.map((r) => ({ nivel: r.nivel, avance: r.avance, celdas: celdasDeMuro(r.celdas) })),
+      guarnicion: i.guarnicion.map((g) => ({ tropaId: g.tropaId, cantidad: g.cantidad, heroeId: g.heroeId })),
+    })),
     tarifasIntel: { mirada: { radio: 0, duracionMinutos: 0, oroBase: 0, oroPorUnidad: 0, cooldownMinutos: 0 }, informe: { oroPorNivel: 0, cooldownMinutos: 0 }, cupoMiradas: { porNivelDeTaberna: [], campamento: 0 }, region: { oro: 0, cooldownMinutos: 0, caducidadMinutos: 0 } },
     zonasFusionadas: deAmbito('VISTA:', 'zonaFaccion').map((z) => ({ faccionId: z.faccionId, contornos: contornos(z.contornos) })),
     relaciones: [...deAmbito('FACCION:', 'relacion'), ...deAmbito('VISTA:', 'relacion')].filter((r, i, l) => l.findIndex((x) => x.id === r.id) === i).map(relacion),

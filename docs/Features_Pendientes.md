@@ -27,11 +27,11 @@ Lo que le falta al cliente‑jugador, **contrastado con el backend** (`BronzeAge
 - **Mapa:** fichas de plaza (con **mercado de la plaza: tomar una orden ajena**), campamentos, alijos, ejércitos propios y **columnas y caravanas ajenas** (inspeccionar, perseguir, atacar/interceptar, dejar de perseguir, plantar cara a quien te persigue, fichas públicas de héroes ajenos).
 - **Plaza por edificio:**
   - **Centro urbano:** Resumen, Edificios, Producción, Cola, Cargos, **Muralla, Puerta (puerta y veto), Residencia (dejar residencia, capital), Tesorería (reserva y políticas), Fundación (caravana de fundación de plaza), Recetas, Aliados (reabastecer aliados), Información**.
-  - **Reclutamiento**, **Taberna** (intel) y **Mercado:** Órdenes, Caravanas, Escolta, **Trueques, Aparcadas**.
+  - **Reclutamiento**, **Taberna** (intel) y **Mercado:** Órdenes, Caravanas (taller, escolta y carga), Rutas y Región.
   - **Vista de la ciudad:** clic en un edificio (ficha con mejora y cola), resaltado cruzado con la lista, tooltip con producción, escala derivada del contenido.
 - **Caravanas con ejército:** enganchar, soltar, cargar y entregar (panel «Lo que llevas»). **Tope de la flota del Mercado** (caravanas y carros) en Mercado › Caravanas.
 - **Campamentos de mercenarios:** planta, residir, préstamo de leva, **reclutar y reponer pagando oro**, mercado, fondo de refundación, taberna, salir.
-- **Facción:** crear, unirse, solicitar ingreso, cargos locales, anexión, fusión, admisión de otras Facciones, **traspaso del trono, Embajador, dejar la Facción y toda la diplomacia** (alianza, vasallaje con tributo, guerra, paz, romper, rebelión).
+- **Facción:** crear, unirse, solicitar ingreso, puerta y a quién buscáis, Reclutas (ascender y echar), cargos locales, anexión, fusión, admisión de otras Facciones, **traspaso del trono, Embajador, dejar la Facción y toda la diplomacia** (alianza, vasallaje con tributo, guerra, paz, romper, rebelión).
 - **Interfaz limpia (0.27.0):** texto explicativo tras un botón «ⓘ» en plaza, mapa, ejércitos, campamento y paneles del jugador; paneles laterales más anchos con tres columnas en plaza y campamento; Mercado con una sola pestaña Caravanas (escolta y aparcadas dentro de cada caravana); emblema de la ciudad en los trueques; sigilo completo de la Facción en el mapa.
 - **Tecnología y Aedas:** era y logros, adoptar, comprar a un Aeda, épicas.
 - **Grupos, amigos y chat (0.270.0, contrato 0.76.0):** las 12 órdenes de grupo y amistad, la ventana «Compañía» (Grupo, Amigos, Bloqueados) con su insignia en la barra, la tira del grupo, los avisos de invitación y el chat por canales con menú de nombre y tarjeta (`Diseno_Interfaz.md` §5, `COMANDOS.md`).
@@ -60,7 +60,7 @@ Todo lo de 0.26.0 se probó con **proyección fabricada** (el servidor rechaza l
 - **Mapa:** resultado real de inspeccionar, atacar y perseguir (e informe de combate), «Dejar de perseguir» con un `persiguiendo` real, tomar una orden ajena (cantidad servida), restaurar la selección de plaza o alijo, cambio de partida con la vista guardada, `localStorage` bloqueado.
 - **Caravanas con ejército:** enganchar, soltar, cargar y entregar aceptados por el servidor; la regla «solo el Líder» no se aplica porque el servidor deja a cualquiera de la columna.
 - **Campamento:** pagar con el carro, reponer con bajas, que la escuadra nueva se una a la columna, precio con reputación o sin asentamientos. *(Verificado en vivo: reclutar honderos y escaramuzadores, rechazos por tecnología y por falta de oro.)*
-- **Facción:** rebelión con trueques reales, guerra arrastrada por vasallaje con terceros, sucesión del trono con más de dos ciudadanos, un rechazo de dominio en estos paneles. *(Verificado en vivo con dos cuentas: alianza, guerra, paz, vasallaje, rebelión, Embajador, trono, dejar la Facción.)*
+- **Facción:** rebelión, guerra arrastrada por vasallaje con terceros, sucesión del trono con más de dos ciudadanos, un rechazo de dominio en estos paneles. *(Verificado en vivo con dos cuentas: alianza, guerra, paz, vasallaje, rebelión, Embajador, trono, dejar la Facción.)*
 - **Tecnología:** adoptar, comprar, empezar y abandonar con éxito; botones apagados por cargo.
 - **Compañía y chat (0.270.0):** la lógica va con pruebas (`pruebas/chatLogica.test.ts`, `pruebas/compania.test.ts`, `pruebas/social.test.ts`); falta verlo contra el motor con dos cuentas reales: invitar y aceptar, expulsar y pasar el mando, un privado, un bloqueo y los amigos conectados.
 

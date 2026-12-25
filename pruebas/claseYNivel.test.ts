@@ -10,11 +10,11 @@ vi.stubGlobal('location', { protocol: 'http:', host: 'localhost' });
 vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => datos })));
 
 const { bloqueDeDatos } = await import('../src/apiCliente');
-const { clasesDeHeroe, catalogoDeObjetos, equipoInicial, htmlSelectorDeClase, nombreDeClase, textoDeArmaduras } = await import('../src/ui/clasesHeroe');
+const { clasesDeHeroe, catalogoDeObjetos, equipoInicial, nombreDeClase, textoDeArmaduras } = await import('../src/ui/clasesHeroe');
 const { experienciaParaSubir, progresoDeNivel, textoDeNivelSubido } = await import('../src/ui/progresionHeroe');
 const { htmlSubir } = await import('../src/ui/panelCentro');
 const { htmlTalleres } = await import('../src/ui/panelAlmacen');
-const { puntosDeEscolta, puntosDeEscoltaDelCarro } = await import('../src/ui/panelMercado');
+const { puntosDeEscoltaDelCarro } = await import('../src/ui/flotaLogica');
 const { procesar, historialDeAvisos } = await import('../src/ui/avisos');
 const { bienesDeConsumo } = await import('../src/ui/consumoPausado');
 
@@ -24,8 +24,6 @@ beforeAll(async () => {
   }
 });
 
-const esc = (s: string): string => s;
-const sinEtiquetas = (h: string): string => h.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
 const edificio = (id: string, tipo: string, nivelInterno = 1): Edificio => ({ id, tipo, estado: 'activo', nivelInterno, posicion: { x: 0, y: 0 } }) as unknown as Edificio;
 
 describe('la clase al crear el héroe', () => {
@@ -38,19 +36,6 @@ describe('la clase al crear el héroe', () => {
     expect(equipoInicial(espada, objetos).map((o) => o.id)).toEqual(['espada_escudo_mediano_inicio', 'torso_media_inicio', 'guantes_media_inicio', 'pantalones_media_inicio', 'botas_media_inicio', 'montura_tiro']);
     expect(equipoInicial(clases.find((c) => c.id === 'dagas')!, objetos)[1]!.id).toBe('torso_ligera_inicio');
     expect(textoDeArmaduras(espada)).toBe('media y pesada');
-  });
-
-  test('sin elegir no hay ficha; elegida, su armadura, sus atributos y con qué nace', () => {
-    const clases = clasesDeHeroe()!;
-    const objetos = catalogoDeObjetos()!.objetos;
-    const sin = htmlSelectorDeClase(clases, objetos, null, esc);
-    expect([...sin.matchAll(/data-clase="(\w+)"/g)]).toHaveLength(5);
-    expect(sin).not.toContain('Nace con');
-    const con = sinEtiquetas(htmlSelectorDeClase(clases, objetos, 'arco_lanza', esc));
-    expect(con).toContain('Armadura ligera y media; empieza con la ligera.');
-    expect(con).toContain('Nace con Arco compuesto y lanza de pacotilla, Torso de inicio (ligera)');
-    expect(con).toContain('Caballo de tiro');
-    expect(htmlSelectorDeClase(clases, objetos, 'arco_lanza', esc)).toContain('class="clase-boton elegida" data-clase="arco_lanza"');
   });
 
   test('el nombre de la clase por su id; un id que ya no está, legible', () => {
@@ -95,7 +80,6 @@ describe('el aceite de sésamo y el nivel 5', () => {
 describe('lo pequeño', () => {
   test('el carro de acarreo de una madre sin Mercado admite 100 de escolta', () => {
     const sinMercado = { id: 'as-1', edificios: [] } as unknown as Asentamiento;
-    expect(puntosDeEscolta(sinMercado)).toBeUndefined();
     expect(puntosDeEscoltaDelCarro(sinMercado)).toBe(100);
     expect(puntosDeEscoltaDelCarro({ id: 'as-1', edificios: [edificio('m', 'mercado', 2)] } as unknown as Asentamiento)).toBe(200);
   });

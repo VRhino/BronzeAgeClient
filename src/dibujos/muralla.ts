@@ -25,7 +25,7 @@ const andamio = (x: number, y: number, m: Tonos): string => {
 
 /** `alza`: cuánto se exagera el alto de los muros, para que se vean en las ciudades grandes. */
 function tramo(r: Recinto, i: number, x: number, y: number, alza: number): string {
-  const sube = r.mejorandoA !== undefined, listo = sube ? i < (r.mejoradas ?? 0) : i <= r.avance, enCurso = i === (sube ? r.mejoradas ?? 0 : r.avance + 1);
+  const sube = r.mejorandoA !== undefined, listo = sube ? i < (r.mejoradas ?? 0) : i < r.avance, enCurso = i === (sube ? r.mejoradas ?? 0 : r.avance);
   const nivel = sube && listo ? r.mejorandoA! : r.nivel, m = TONOS[nivel] ?? TONOS[1]!, h = (ALTO[nivel] ?? 5) * alza, clase = r.celdas[i]!.clase;
   if (enCurso) return andamio(x, y, m);
   if (!listo && !sube) return cara([iso(x, y), iso(x + L, y), iso(x + L, y + L), iso(x, y + L)], '#fff3d433', ' stroke="#fff0c0" stroke-width=".7" stroke-dasharray="1.6 1.2"');

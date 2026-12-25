@@ -50,7 +50,7 @@ export function htmlFundar(c: ContextoPlaza): { html: string; pie?: string } {
   }
   const libreEn = descansaHasta(a), descansa = a.ultimaCaravanaCreadaEn !== undefined && libreEn > ahora();
   return {
-    html: `${viaje}<p class="vp-pista">Una caravana lleva todo lo que hace falta para levantar una plaza nueva. La puede lanzar cualquiera que viva aquí.</p>
+    html: `${viaje}<p class="vp-pista">Una caravana lleva todo lo que hace falta para levantar una plaza nueva. La puede lanzar cualquiera que viva aquí y no sea Recluta.</p>
       ${cinta('Qué pide')}<div class="vp-pides vp-cua">${pide(estaDentro(c), dibujoA('hogar', 48), 'Dentro', 'y vives aquí')}${pide(nivel >= 2, dibujoA('ciudad2', 52), 'Nivel II', 'o más')}${sitio ? pide(sitio.plazas + sitio.caravanas < sitio.cap, dibujoA('territorio', 48), `${sitio.plazas + sitio.caravanas} de ${sitio.cap}`, 'plazas de tu Facción', ['Cuentan también las caravanas que ya van de camino. Caben más al subir el nivel de la Facción.']) : ''}${pide(!descansa, `<span class="vp-reloj">${reloj('')}</span>`, descansa ? cuentaAtras(libreEn) : 'Listo', descansa ? 'para la siguiente' : 'nadie lanzó otra hace poco', ['Entre una caravana y otra hay que esperar un poco, también con las de comercio.'])}</div>
       ${coste ? `${cinta('Qué cuesta')}${casillasDeCoste(a, coste)}` : ''}${demas}`,
     pie: falta && `<div class="losa-pie">${falta.length ? `<p class="vp-mandan">${candado(26)}Falta ${enumerar(falta)}.</p>` : acto('Lanzar la caravana', 'data-lanzar-fundacion', { id: 'caravana', clase: 'fuerte' })}</div>` || undefined,

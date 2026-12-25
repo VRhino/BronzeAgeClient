@@ -47,7 +47,7 @@ export function nombreDeFormacion(id: string | undefined): string {
 
 /** Cómo se ven los soldados en cada formación: una fila por línea; `o` un hombre, `=` un escudo al frente y `#` hombro con hombro. */
 const FILAS: Record<string, string> = {
-  reposo: '.ooo./.ooo./.ooo.', linea: 'ooooooo/ooooooo', columna: 'oo/oo/oo/oo', dispersa: 'o.o.o.o/.o.o.o./o.o.o.o', muro_escudos: '=======/ooooooo', testudo: '#####/#####/#####', cuadro: 'ooooo/o...o/o...o/ooooo', cuna: '...o.../..ooo../.ooooo./ooooooo',
+  reposo: '.ooo./.ooo./.ooo.', linea: 'ooooooo/ooooooo', columna: 'oo/oo/oo/oo', dispersa: 'o.o.o.o/.o.o.o./o.o.o.o', muro_escudos: '=======/ooooooo', testudo: '#####/#####/#####', cuadro: 'ooooo/o...o/o...o/ooooo', cuna: '...o.../..ooo../.ooooo./ooooooo', compacta: 'ooooo/ooooo/ooooo',
 };
 /** El dibujo de una formación, de `alto` píxeles; una que no se conoce, la de reposo. */
 export function dibujoDeFormacion(id: string, alto: number): string {
@@ -57,14 +57,3 @@ export function dibujoDeFormacion(id: string, alto: number): string {
     return q === 'o' ? `<circle cx="${x}" cy="${y}" r="2.4"/>` : q === '=' ? `<path d="M${x - 2.6} ${y - 2.5}h5.2v5h-5.2Z" fill="#8f3a26"/>` : q === '#' ? `<path d="M${x - 2.7} ${y - 3.1}h5.4v6.2h-5.4Z"/>` : '';
   })).join('')}</svg>`;
 }
-
-/** Cómo se ven los soldados en cada formación, en puntos (x, y en 0-18); una que no se conoce, la de reposo. */
-const PUNTOS_FORMACION: Record<string, string> = {
-  reposo: '4,6 9,5 14,7 6,12 12,13', linea: '2,9 5.5,9 9,9 12.5,9 16,9', columna: '7,3 11,3 7,7 11,7 7,11 11,11 7,15 11,15',
-  dispersa: '3,4 12,3 8,9 15,11 4,14 11,16', muro_escudos: '2,7 5.5,7 9,7 12.5,7 16,7 3.5,11 7,11 10.5,11 14,11',
-  testudo: '5,5 9,5 13,5 5,9 9,9 13,9 5,13 9,13 13,13', cuadro: '4,4 9,4 14,4 4,9 14,9 4,14 9,14 14,14', cuna: '9,3 6.5,7.5 11.5,7.5 4,12 9,12 14,12',
-  compacta: '5,5 9,5 13,5 5,9 9,9 13,9',
-};
-/** El icono de una formación: sus soldados en puntos. */
-export const iconoDeFormacion = (id: string): string =>
-  `<svg viewBox="0 0 18 18" aria-hidden="true">${(PUNTOS_FORMACION[id] ?? PUNTOS_FORMACION.reposo!).split(' ').map((q) => { const [x, y] = q.split(','); return `<circle cx="${x}" cy="${y}" r="1.6" fill="currentColor"/>`; }).join('')}</svg>`;

@@ -5,7 +5,7 @@ import type { BattleTicket, RejillaDelLugar } from '../../contrato/gen/bronzeage
 import type { Punto } from '../../contrato/gen/bronzeage/v1/common_pb';
 import { aplanar, distanciaDeArranque } from './aldea';
 import { alzarFuerte, distanciaDePlano, etapaDePlano } from './fuerte';
-import { alzarBandidos, DISTANCIA_BANDIDOS, esBandidos1, sirveParaBandidos } from './bandidos';
+import { aguaBajoElPlano, alzarBandidos, distanciaDeBandidos, escenaDeBandidos } from './bandidos';
 import { ciudadDePlaza, distanciaDePlaza, PLAZA, planoDePlaza, plazaEnCampo, repartirSubidas, sitiosDePlaza, trazadoDePlaza, type Frente, type Plaza } from './plaza';
 import { abrirCalles, estampar, refinar, SUELO, type Caja } from './pueblo';
 import { aplanarGrupos, enMetros, gruposDeCiudad, MARGEN, TALUD } from '../../ciudad3d/aplanado';
@@ -275,22 +275,21 @@ export function campoDelTicket(t: BattleTicket): Campo {
   let r = real ? (enSuSitio ? alSitioDeLaPlaza(real, plaza!) : real) : recorteLlano(puntoDelContexto(t) ?? { x: 0, y: 0 }, CAMPO_GRANDE.has(c?.case ?? ''));
   const pueblo = c?.value && 'pueblo' in c.value ? c.value.pueblo : undefined, id = c?.value && 'puebloId' in c.value ? (c.value.puebloId ?? '') : '';
   // en una aldea con su planta, las placas fuera de ella, con holgura, y el campo llano debajo (`aldea.ts`)
-  // en una avanzada y en el campamento de bandidos de nivel 1, las placas, las de su plano, y el campo, el suyo (`fuerte.ts`, con su cerro;
-  // `bandidos.ts`, con agua honda o acantilado bajo el plano, sobre el llano)
+  // en una avanzada, las placas, las de su plano, y el campo, el suyo, con su cerro (`fuerte.ts`); en un campamento de bandidos con escena, las
+  // placas, las de su plano, y el campo, el suyo (`bandidos.ts`): sin acantilados, que pone `alzarBandidos` tras suavizarlo, y con agua bajo el
+  // plano o un río propio, el mismo sitio sin agua
   // en el asalto a una plaza, las placas, las de su plano (`plaza.ts`), sobre su terreno (`asentarPlaza`) o, sin él, el llano
-  const etapa = etapaDePlano(t), bandidos = esBandidos1(t);
-  const d = etapa ? distanciaDePlano(etapa) : bandidos ? DISTANCIA_BANDIDOS : plaza ? distanciaDePlaza(plaza) : pueblo ? distanciaDeArranque(pueblo, id) : null;
-  const parametros = c?.case === 'caravana' ? PARAMETROS_CARAVANA : d ? { ...PARAMETROS_BATALLA, distancia_pequena: d, distancia_grande: d } : PARAMETROS_BATALLA;
+  const etapa = etapaDePlano(t), bandidos = etapa ? null : escenaDeBandidos(t);
+  const d = etapa ? distanciaDePlano(etapa) : bandidos ? distanciaDeBandidos(bandidos) : plaza ? distanciaDePlaza(plaza) : pueblo ? distanciaDeArranque(pueblo, id) : null;
+  const parametros = c?.case === 'caravana' ? PARAMETROS_CARAVANA : d ? { ...PARAMETROS_BATALLA, distancia_pequena: d, distancia_grande: d, ...(bandidos && { pendiente_max_transitable: 90 }) } : PARAMETROS_BATALLA;
   // en la plaza, sus placas, las del plano (con el atacante delante de la principal), puestas
   const fijasDe = (f: Plaza, frente?: Frente) => {
     const { atacante: A, defensor: D } = f.placas, m = { x: (A.x + D.x) / 2, y: (A.y + D.y) / 2 };
     return { atacante: { x: A.x - m.x, y: A.y - m.y }, defensor: { x: D.x - m.x, y: D.y - m.y }, ...(frente && { frente }) };
   };
-  let campo = generarCampo(r.recorte, r.procedencias, parametros, false, enSuSitio ? fijasDe(plaza!) : undefined);
-  if (bandidos && !sirveParaBandidos(campo)) {
-    const llano = recorteLlano(puntoDelContexto(t) ?? { x: 0, y: 0 });
-    campo = generarCampo(llano.recorte, llano.procedencias, parametros);
-  }
+  const sinAgua = () => { const seco = { ...r.recorte.agua, datos: new Float32Array(r.recorte.agua.datos.length) }; return generarCampo({ ...r.recorte, agua: seco, mar: seco, rios: [] }, r.procedencias, parametros); };
+  let campo = bandidos?.rio ? sinAgua() : generarCampo(r.recorte, r.procedencias, parametros, false, enSuSitio ? fijasDe(plaza!) : undefined);
+  if (bandidos && aguaBajoElPlano(campo, bandidos)) campo = sinAgua();
   // la plaza, en su sitio y sin girar, asentada; y, sobre ese terreno, el
   // atacante delante de la puerta que caiga en tierra (`frenteDePlaza`): si no es la principal, el campo otra vez, centrado entre sus placas
   if (enSuSitio) {
@@ -312,7 +311,7 @@ export function campoDelTicket(t: BattleTicket): Campo {
     }
   }
   if (etapa) alzarFuerte(campo, etapa);
-  else if (bandidos) alzarBandidos(campo);
+  else if (bandidos) alzarBandidos(campo, bandidos);
   else if (d && pueblo) aplanar(campo, pueblo, id);
   return campo;
 }

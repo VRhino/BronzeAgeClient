@@ -2,9 +2,11 @@
    con la plaza (`.hud-barro`) está en `plaza.css`; las marcas del mapa, en `mundo3d.css`. */
 .mundo-screen { --minimapa: 172px; }
 .mundo-screen > .jugador-barra { position: static; z-index: auto; min-height: 0; padding: 0; background: none; border: 0; box-shadow: none; }
-.mundo-screen .jugador-quien { display: none; }
 
-.mundo-screen .pz-blason { position: absolute; z-index: 3; top: 14px; left: 14px; width: 316px; box-sizing: border-box; }
+.mu-izq { position: absolute; z-index: 3; top: 14px; left: 14px; width: 316px; display: flex; flex-direction: column; gap: 16px; max-height: calc(100% - 110px); pointer-events: none; }
+.mu-izq > * { flex-shrink: 0; pointer-events: auto; }
+.mu-izq > .cp-tira { flex-shrink: 1; }
+body:has(.chat-raiz.abierto) .mu-izq { max-height: calc(100% - 386px); }
 .mu-tropa { display: flex; align-items: flex-end; gap: 12px; width: calc(100% + 94px); margin: 8px 0 0 -94px; padding-top: 8px; border-top: 2px solid #5a241233; }
 .mu-esq { flex: 0 1 52px; display: flex; flex-direction: column; align-items: center; min-width: 0; font: 700 13px/16px var(--fuente-titulo); color: #4a1c0e; }
 .mu-esq > b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
@@ -26,11 +28,11 @@ button.mu-saco:hover { filter: brightness(1.15); }
 .mu-llenar .acto { min-height: 36px; padding: 3px 11px; font-size: 13px; }
 .mundo-screen .pz-barra .mu-paso { flex-direction: column; justify-content: center; gap: 3px; }
 .mu-forzada { gap: 9px; line-height: 1.2; }
-.palanca { flex: none; position: relative; width: 62px; height: 32px; padding: 0; border: 0; border-radius: 16px; background: #120a05; box-shadow: inset 0 0 0 1px #a9793f, inset 0 3px 6px #000; cursor: pointer; }
+.palanca { flex: none; position: relative; width: 62px; height: 32px; padding: 0; border: 0; border-radius: 16px; background: #120a05; box-shadow: inset 0 0 0 1px #a9793f, inset 0 3px 6px #000; cursor: var(--cursor-pulsar); }
 .palanca::after { content: ""; position: absolute; left: 3px; top: 3px; width: 26px; height: 26px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #d9d2c0, #7d7360); box-shadow: 0 1px 3px #000; transition: left 0.15s; }
 .palanca[aria-checked="true"] { background: #7a3b12; }
 .palanca[aria-checked="true"]::after { left: 33px; background: radial-gradient(circle at 35% 30%, #fff0b8, #d9a63e 55%, #8a5f2e); }
-.palanca:disabled { opacity: 0.5; cursor: default; }
+.palanca:disabled { opacity: 0.5; }
 
 /* la cinta de «sin víveres» y el aviso de a quién sigues */
 .mundo-screen .asent-ocupacion { position: absolute; z-index: 3; top: 100px; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; width: max-content; max-width: calc(100% - 440px); padding: 0; background: none; border: 0; box-shadow: none; }
@@ -38,24 +40,23 @@ button.mu-saco:hover { filter: brightness(1.15); }
 .mundo-screen .asent-ocupacion > span { display: flex; align-items: center; gap: 12px; padding: 7px 28px; font-size: 14px; color: #fff3dc; background: linear-gradient(#a32c17, #701a0b); clip-path: polygon(0 0, 100% 0, calc(100% - 14px) 50%, 100% 100%, 0 100%, 14px 50%); }
 .mundo-screen .asent-ocupacion strong { display: block; font: 700 17px var(--fuente-titulo); color: #fff3dc; }
 .mundo-screen .asent-ocupacion .acto { flex: none; min-height: 36px; }
-.mundo-screen .jugador-alerta { position: absolute; z-index: 3; top: 100px; left: 50%; transform: translateX(-50%); max-width: min(560px, calc(100% - 440px)); padding: 9px 30px; font: 600 14px/1.3 Inter, sans-serif; color: #fff3dc; background: linear-gradient(#a32c17, #701a0b); border: 0; border-radius: 0; clip-path: polygon(0 0, 100% 0, calc(100% - 14px) 50%, 100% 100%, 0 100%, 14px 50%); }
-.mundo-screen:has(> .asent-ocupacion:not([hidden])) .jugador-alerta { top: 158px; }
 .mapa-siguiendo, .mundo-screen .mapa-aviso { position: absolute; z-index: 4; left: 50%; bottom: 116px; transform: translateX(-50%); display: flex; align-items: center; gap: 12px; max-width: min(520px, calc(100% - 40px)); margin: 0; padding: 9px 16px; color: #fff0cc; background: var(--bronce-placa); border: 0; border-radius: 3px; box-shadow: var(--marco); font-size: 14px; }
 .mundo-screen .mapa-aviso { z-index: 9; }
 .mundo-screen .mapa-aviso[hidden] { display: none; }
-.mapa-siguiendo button { padding: 5px 11px; border: 0; border-radius: 4px; color: #fff0cc; background: linear-gradient(#7a5227, #4c3014); box-shadow: inset 0 0 0 1px #d8b87888; font: 600 13px Inter, sans-serif; cursor: pointer; }
+.mapa-siguiendo button { padding: 5px 11px; border: 0; border-radius: 4px; color: #fff0cc; background: linear-gradient(#7a5227, #4c3014); box-shadow: inset 0 0 0 1px #d8b87888; font: 600 13px Inter, sans-serif; cursor: var(--cursor-pulsar); }
 
 /* abajo: la repisa y el minimapa */
 .mundo-screen .pz-riel { left: 50%; max-width: calc(100% - 420px); padding: 5px 8px 4px; }
 .mundo-screen .pz-riel button { flex-basis: 98px; width: 98px; }
-.mundo-screen .asent-minimapa { position: absolute; z-index: 3; right: 22px; bottom: 22px; width: var(--minimapa); height: var(--minimapa); padding: 0; border: 0; border-radius: 50%; overflow: visible; background: #0d0704; box-shadow: 0 0 0 2px #1a1008, 0 0 0 9px #8a5f2e, 0 0 0 11px #d8b878, 0 0 0 13px #1a1008, 0 8px 20px #000b; cursor: pointer; }
-.mundo-screen .asent-minimapa canvas { display: block; width: 100%; height: 100%; border-radius: 50%; filter: saturate(0.6) sepia(0.2); }
-.mundo-screen .asent-minimapa::after { content: ""; position: absolute; left: 50%; top: 50%; width: 9px; height: 9px; transform: translate(-50%, -50%) rotate(45deg); background: #ffd23f; box-shadow: 0 0 0 1.5px #1a1008; }
+.mundo-screen .asent-minimapa { position: absolute; z-index: 3; right: 22px; bottom: 22px; width: var(--minimapa); height: var(--minimapa); padding: 0; border: 0; border-radius: 50%; overflow: visible; background: #0d0704; box-shadow: 0 0 0 2px #1a1008, 0 0 0 9px #8a5f2e, 0 0 0 11px #d8b878, 0 0 0 13px #1a1008, 0 8px 20px #000b; cursor: var(--cursor-pulsar); }
+.mundo-screen .asent-minimapa canvas { display: block; width: 100%; height: 100%; border-radius: 50%; }
 .mundo-screen .asent-minimapa:hover { filter: brightness(1.15); }
 .mapa-zoom-movil { display: none; }
-.mundo-screen .guias-mundo { top: 98px; right: 88px; }
 body:has(.mundo-screen) .chat-raiz { --chat-izq: 16px; --chat-abajo: 24px; }
-.mundo-screen .puerta-ventana { z-index: 6; }
+@media (max-width: 1560px) { /* abierto, encima del riel */
+  body:has(.mundo-screen) .chat-raiz.abierto { --chat-abajo: 120px; }
+  body:has(.chat-raiz.abierto) .mu-izq { max-height: calc(100% - 482px); }
+}
 
 /* ---- las ventanas: Lo que llevas, Ejército, Fundar y Vista ---- */
 .mu-ventana { position: absolute; z-index: 5; top: 14px; bottom: 146px; left: 14px; width: min(560px, calc(100% - 40px)); }
@@ -74,7 +75,7 @@ body:has(.mundo-screen.con-ventana) .chat-raiz { display: none; }
 .mu-hombres i.ll { background: #8c4a24; }
 .mu-sube { display: flex; flex-direction: column; gap: 4px; }
 .losa .mu-sube button { width: 32px; height: 28px; padding: 0; text-align: center; border-radius: 4px; color: #fff0cc; background: linear-gradient(#7a5227, #4c3014); box-shadow: 0 0 0 1px #1a1008; font-size: 13px; }
-.losa .mu-sube button:disabled { opacity: 0.3; cursor: default; }
+.losa .mu-sube button:disabled { opacity: 0.3; }
 .mu-bodega { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 12px; padding: 14px; }
 .mu-bodega > div { display: flex; flex-direction: column; align-items: center; gap: 4px; min-height: 92px; box-sizing: border-box; padding: 10px 4px 7px; text-align: center; font-size: 13px; background: var(--barro-claro); box-shadow: 0 0 0 1px #8a5a34; }
 .mu-bodega .dibujo { width: 42px; height: 38px; }
@@ -110,7 +111,7 @@ body:has(.mundo-screen.con-ventana) .chat-raiz { display: none; }
 .fichas-carga { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
 .losa .fichas-carga button { display: flex; align-items: center; gap: 5px; min-height: 36px; padding: 4px 9px; background: var(--barro-claro); border-radius: 4px; box-shadow: 0 0 0 1px #8a5a34; font-weight: 600; }
 .losa .fichas-carga button:hover:not(:disabled) { box-shadow: 0 0 0 2px #c99a35; background: #fff3d0; }
-.losa .fichas-carga button:disabled { opacity: 0.45; cursor: default; }
+.losa .fichas-carga button:disabled { opacity: 0.45; }
 .fichas-carga .dibujo { width: 24px; height: 23px; }
 .mu-escolta { display: flex; flex-wrap: wrap; gap: 8px; padding: 6px 14px; }
 
@@ -202,6 +203,8 @@ body:has(.mundo-screen.con-ventana) .chat-raiz { display: none; }
 .mu-guardia > span { display: flex; align-items: flex-end; gap: 5px; }
 .mu-guardia small { font-size: 12.5px; line-height: 1.25; }
 .mu-guardia small b { display: block; font: 700 15px/1.2 var(--fuente-titulo); }
+.mu-decisiones { display: grid; grid-template-columns: repeat(auto-fit, minmax(74px, 1fr)); gap: 4px; text-align: center; }
+.mu-decisiones small { display: block; font-size: 12px; line-height: 1.2; }
 .mu-botin { padding: 9px 8px; text-align: center; background: var(--barro-claro); box-shadow: inset 0 0 0 1px #8a5a3466; }
 .mu-botin > b { display: block; margin-bottom: 5px; font: 700 13px var(--fuente-titulo); }
 .mu-botin .recursos + .recursos { margin-left: 12px; }
@@ -244,13 +247,18 @@ body:has(.eleccion-clic) .aviso-global { visibility: hidden; }
 @media (min-width: 960px) and (max-width: 1330px) and (min-height: 521px) {
   .mundo-screen .pz-barra { left: 346px; transform: none; max-width: calc(100% - 440px); }
 }
+@media (max-width: 1239px) and (min-height: 521px) {
+  .mundo-screen:has(.mapa-efecto) .mu-llenar { display: none; }
+}
+@media (min-width: 761px) and (max-width: 1190px) and (min-height: 521px) {
+  .mundo-screen .mapa-efectos { top: 92px; }
+}
 @media (max-width: 1190px) and (min-height: 521px) {
   .mundo-screen .pz-riel button { flex-basis: 88px; width: 88px; }
   .mundo-screen .pz-barra .mu-llenar, .mundo-screen.con-ventana .pz-barra .mu-paso { display: none; }
 }
 @media (min-width: 761px) and (max-width: 1190px) and (min-height: 521px) {
   .mundo-screen .asent-ocupacion { left: 346px; transform: none; }
-  .mundo-screen:has(> .asent-ocupacion:not([hidden])) .guias-mundo { top: 164px; }
 }
 @media (min-width: 761px) and (max-width: 959px) and (min-height: 521px) {
   .mundo-screen { --minimapa: 120px; }
@@ -260,7 +268,7 @@ body:has(.eleccion-clic) .aviso-global { visibility: hidden; }
 /* un móvil o una ventana de pie: la barra baja junto a la repisa y las ventanas ocupan la pantalla */
 @media (max-width: 760px) and (min-height: 521px) {
   .mundo-screen { --minimapa: 76px; }
-  .mundo-screen .pz-blason { top: 10px; left: 10px; width: min(316px, calc(100% - 84px)); }
+  .mu-izq { top: 10px; left: 10px; width: min(316px, calc(100% - 84px)); }
   .mundo-screen .pz-riel { left: 10px; right: 10px; bottom: 10px; max-width: none; grid-template-columns: repeat(auto-fit, minmax(60px, 1fr)); }
   .mundo-screen .pz-riel button { width: auto; padding-left: 0; padding-right: 0; font-size: 11px; letter-spacing: -0.3px; white-space: nowrap; }
   .mundo-screen .pz-barra { top: auto; bottom: 108px; left: 10px; right: 10px; max-width: none; flex-wrap: wrap; justify-content: center; row-gap: 2px; }
@@ -270,9 +278,8 @@ body:has(.eleccion-clic) .aviso-global { visibility: hidden; }
   .mu-saco .pz-hueco { width: 48px; height: 40px; }
   .mundo-screen .asent-minimapa { right: 20px; bottom: 246px; box-shadow: 0 0 0 2px #1a1008, 0 0 0 5px #8a5f2e, 0 0 0 6px #d8b878, 0 0 0 7px #1a1008; }
   .mapa-zoom-movil { left: 14px; bottom: 294px; }
-  .mundo-screen .misiones-rastreador { display: none; }
-  .mundo-screen :is(.asent-ocupacion, .jugador-alerta) { top: 200px; left: 10px; transform: none; max-width: calc(100% - 84px); }
-  .mundo-screen:has(> .asent-ocupacion:not([hidden])) .jugador-alerta { top: 268px; }
+  .mundo-screen .asent-ocupacion { top: 250px; left: 10px; transform: none; max-width: calc(100% - 72px); }
+  .mundo-screen:has([data-efecto="hambre"]) .asent-ocupacion:not(:has(button)) { display: none; }
   .mundo-screen .asent-ocupacion > span { gap: 8px; padding: 6px 18px; font-size: 12.5px; line-height: 1.25; white-space: normal; }
   .mundo-screen .asent-ocupacion strong { font-size: 14px; }
   .mundo-screen .asent-ocupacion .dibujo { display: none; }
@@ -284,9 +291,6 @@ body:has(.eleccion-clic) .aviso-global { visibility: hidden; }
   .mu-ventana .mu-heroe { display: grid; grid-template-columns: 62px 1fr auto; gap: 0 8px; }
   .mu-ventana .mu-heroe > .mu-quien { grid-row: 1 / 3; }
   .mu-ventana .mu-heroe > .tropitas { grid-area: 2 / 2 / 3 / 4; justify-content: flex-start; }
-  .mundo-screen .guias-mundo { top: auto; bottom: 336px; left: 10px; right: 78px; width: auto; }
-  .mundo-screen:has(> .mu-fundar) .guias-mundo { bottom: calc(50vh + 20px); }
-  .mundo-screen :is(.camino-paso p, .camino-marcas) { display: none; }
   .mu-carta, .mu-carta[style*="--x"] { left: 10px; right: 10px; top: auto; bottom: 10px; width: auto; max-height: calc(100% - 84px); z-index: 8; }
   .marca-placa small { display: none; }
   body:has(.mundo-screen) .chat-raiz { --chat-izq: 14px; --chat-abajo: 246px; }
