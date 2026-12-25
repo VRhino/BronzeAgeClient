@@ -1,0 +1,38 @@
+{
+  "nombre": "El campamento del caudillo",
+  "objetivo": "Haz huir a la escuadra del caudillo o acaba con todos. Cuidado con el corral.",
+  "centro": [-10, 0],
+  "lado": 370,
+  "placa": [0, 142],
+  "despliegue": {"ancho": 200, "fondo": 100, "mira": [0, -1]},
+  "caminos": [
+    {"ancho": 6, "fuerza": 1, "puntos": [[10, 200], [0, 142], [4, 80], [-2, 20], [0, -30], [2, -92], [20, -130], [60, -200]]},
+    {"ancho": 3.5, "fuerza": 0.55, "puntos": [[-50, 124], [-98, 88], [-115, 42], [-115, -20], [-102, -60], [-78, -88], [-44, -96], [-14, -94]]}
+  ],
+  "rocas": [
+    [[-108, 28], [-80, 44], [-50, 24], [-40, -16], [-44, -60], [-62, -78], [-90, -64], [-108, -24]],
+    [[-124, 46], [-122, -28], [-109, -76], [-82, -104], [-58, -116], [-90, -142], [-150, -132], [-178, -60], [-162, 30]],
+    [[48, 4], [70, -12], [76, -48], [62, -82], [44, -74], [40, -30]]
+  ],
+  "bosques": [[66, 56, 26, 16], [-36, 74, 20, 12], [150, 60, 20, 34], [110, -110, 30, 22], [-20, -140, 26, 12]],
+  "barricadas": [],
+  "piezas": [
+    ["tienda", -14, -104, 6, 5, 0.4],
+    ["tienda", 16, -106, 6, 5, -0.4],
+    ["tienda", -26, -70, 6, 5, 0.9],
+    ["tienda", 28, -64, 6, 5, -0.8],
+    ["carreta", 26, -44, 5, 2.4, 0.7],
+    ["hoguera", 2, -82, 2, 2, 0]
+  ],
+  "corral": [112, -22, 15],
+  "botin": [[10, -98], [-6, -100]],
+  "suministros": [],
+  "caudillo": 2,
+  "grupos": [
+    {"tropa": "lanceros_mimbre", "hombres": 16, "en": [0, -14], "rumbo": 1.57, "frente": 40, "espalda": 14, "guarda": 24},
+    {"tropa": "honderos", "hombres": 8, "en": [0, -32], "rumbo": 1.57, "frente": 44, "espalda": 14},
+    {"tropa": "espadachines_bronce", "hombres": 12, "en": [0, -90], "rumbo": 1.57, "frente": 50, "espalda": 36, "guarda": 24},
+    {"tropa": "jinetes_asirios", "hombres": 10, "en": [112, -2], "rumbo": 1.57, "frente": 36, "espalda": 30, "oye": 10, "ruta": [[112, 44], [84, 88], [30, 92]]}
+  ],
+  "huida": [60, -200]
+}

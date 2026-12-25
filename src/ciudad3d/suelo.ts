@@ -100,9 +100,9 @@ function pintar(g: CanvasRenderingContext2D, c: CiudadEnVista, base: number, X: 
   }
   // lo poblado, pisado: la tierra de las calles y de alrededor de cada casa se desborda un poco (más cuanto más nivel)
   const tierra = tierraDe(c.nivel), pisado = (0.22 + 0.06 * Math.min(5, c.nivel)) * tierra.alfa;
-  borroso(g, () => {
-    g.fillStyle = rgb(tierra.color, pisado);
-    for (const r of c.calles) g.fillRect(X(r.x - T), X(r.y - T), (r.ancho + 2 * T) * px, (r.alto + 2 * T) * px);
+  borroso(g, (h) => {
+    h.fillStyle = rgb(tierra.color, pisado);
+    for (const r of c.calles) h.fillRect(X(r.x - T), X(r.y - T), (r.ancho + 2 * T) * px, (r.alto + 2 * T) * px);
   }, 6);
   // tierra apisonada bajo cada edificio (y su terreno propio: campos, césped, losas)
   for (const e of c.edificios) {
@@ -118,11 +118,11 @@ function pintar(g: CanvasRenderingContext2D, c: CiudadEnVista, base: number, X: 
     }
   }
   // bajo las calles y los caminos, tierra pisada (la calzada, con su forma, sus rodadas y sus losas, va encima: `calzada.ts`)
-  borroso(g, () => {
-    g.fillStyle = rgb(tierra.color, 0.4 * tierra.alfa);
-    for (const r of c.calles) g.fillRect(X(r.x), X(r.y), r.ancho * px, r.alto * px);
-    g.fillStyle = rgb(tierra.color, 0.22 * tierra.alfa);
-    for (const r of c.caminos) g.fillRect(X(r.x), X(r.y), r.ancho * px, r.alto * px);
+  borroso(g, (h) => {
+    h.fillStyle = rgb(tierra.color, 0.4 * tierra.alfa);
+    for (const r of c.calles) h.fillRect(X(r.x), X(r.y), r.ancho * px, r.alto * px);
+    h.fillStyle = rgb(tierra.color, 0.22 * tierra.alfa);
+    for (const r of c.caminos) h.fillRect(X(r.x), X(r.y), r.ancho * px, r.alto * px);
   }, 3);
   // el foso de las empalizadas va en 3D; aquí, la tierra removida al pie de la muralla
   for (const r of c.recintos) for (const k of r.celdas) {
@@ -131,11 +131,16 @@ function pintar(g: CanvasRenderingContext2D, c: CiudadEnVista, base: number, X: 
   }
 }
 
-/** Pinta con los bordes suavizados (los caminos de tierra no tienen arista). */
-function borroso(g: CanvasRenderingContext2D, f: () => void, px = 1.5): void {
+/** Pinta con los bordes suavizados: lo de `f`, sin filtro en un lienzo aparte, y un solo blur; con uno por calle, la tarjeta guardaba una
+ * capa de cada uno. */
+export function borroso(g: CanvasRenderingContext2D, f: (h: CanvasRenderingContext2D) => void, px = 1.5): void {
+  const aparte = document.createElement('canvas');
+  aparte.width = g.canvas.width;
+  aparte.height = g.canvas.height;
+  f(aparte.getContext('2d')!);
   g.save();
   g.filter = `blur(${px}px)`;
-  f();
+  g.drawImage(aparte, 0, 0);
   g.restore();
 }
 

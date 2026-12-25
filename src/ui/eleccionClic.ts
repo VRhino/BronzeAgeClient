@@ -9,7 +9,8 @@ import { esAldea, nombreDeAvanzada, nombreDeObra, nombreDePueblo } from './puebl
 import { dibujo } from '../dibujos/dibujos';
 import { dibujoDeBandidos } from './fichaMundo';
 import { cabecera, escapar } from './piezas';
-import { nombreDeCaravana } from './panelMercado';
+import { nombreDeCaravana } from './flotaLogica';
+import { escenaDelCampamento } from '../batalla/campo/bandidos';
 
 /** Lo que hay bajo el clic: qué se selecciona y adónde se marcha (opcional). */
 export interface ObjetoDelClic<O = unknown> { seleccion: { tipo: string; id: string }; ir?: O }
@@ -85,7 +86,9 @@ export function rotuloDe(p: ProyeccionJugador, sel: { tipo: string; id: string }
       const c = (p.campamentosBandidos ?? []).find((x) => x.id === sel.id);
       // varios del mismo nivel salen iguales: la distancia a tu héroe los distingue (Víctor, 2026-12-14)
       const lejos = c && desde ? Math.round(Math.hypot(c.posicion.x - desde.x, c.posicion.y - desde.y)) : null;
-      return { icono: `bandidos${dibujoDeBandidos(c?.nivel ?? 1)}`, titulo: 'Campamento de bandidos', detalle: c ? junta(`Nivel ${c.nivel}`, lejos !== null && `a ${lejos} de ti`) : '' };
+      // y su escena, si la tiene (`campo/bandidos.ts`): «Nivel 2 · La emboscada del bosque · a 12 de ti»
+      const escena = c && escenaDelCampamento(c.id, c.nivel);
+      return { icono: `bandidos${dibujoDeBandidos(c?.nivel ?? 1)}`, titulo: 'Campamento de bandidos', detalle: c ? [`Nivel ${c.nivel}`, escena?.nombre, lejos !== null && `a ${lejos} de ti`].filter(Boolean).join(' · ') : '' };
     }
     case 'asentamiento': {
       const a = p.asentamientos.find((x) => x.id === sel.id), v = p.asentamientosAvistados?.find((x) => x.id === sel.id), c = p.asentamientosConocidos?.find((x) => x.asentamientoId === sel.id);

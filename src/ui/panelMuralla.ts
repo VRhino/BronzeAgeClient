@@ -3,11 +3,12 @@ import { bloqueDeDatos } from '../apiCliente';
 import { dibujoA } from '../dibujos/dibujos';
 import { dibujoDeMuralla } from '../dibujos/muralla';
 import type { Asentamiento, Recinto } from '../tiposDominio';
+import { fraccionArrasado } from './arrasada';
+import { factorDeDecisiones, factorDeObra } from './decisiones';
 import { confirmar } from './dialogo';
 import type { ContextoPlaza } from './ganchos';
 import { cuentaAtras, duracion } from './juegoVisual';
 import { adobes, cinta, cuantos, dato, escapar, lacre, letrero } from './piezas';
-import { factorDePoliticas } from './tipsPlaza';
 import { alTocar, efecto, faltan, fila, mandar, nada, precio, reloj } from './ventanaPlaza';
 
 interface ReglasMuralla { nivelAsentamientoPorNivelDeRecinto: Record<string, number>; tarifaPorCelda: Record<string, Record<string, number>>; bonoDefensaPorNivel: Record<string, number>; minutosPorCelda: Record<string, number>; factorPuerta: number; factorTorre: number }
@@ -18,12 +19,12 @@ export const MURO = ['', 'Empalizada', 'Muro de piedra', 'Muralla con adarve'];
 /** El anillo que se mira, de qué plaza. */
 let mirado: { plaza: string; id: string } | null = null;
 
-const enPie = (r: Recinto): number => (r.avance + 1) / Math.max(1, r.celdas.length);
+const enPie = (r: Recinto): number => r.avance / Math.max(1, r.celdas.length);
 export const cerrado = (r: Recinto): boolean => enPie(r) >= 1;
 /** La muralla que se puede levantar por primera vez en una plaza de ese nivel. */
 export const nivelDeMurallaCon = (nivelDePlaza: number): number => Number(Object.entries(reglas()?.nivelAsentamientoPorNivelDeRecinto ?? {}).find(([, n]) => n === nivelDePlaza)?.[0] ?? 0);
 const nivelDe = (a: Asentamiento): number => a.nivelActual ?? a.nivel;
-const minutosPorTramo = (a: Asentamiento, x: ReglasMuralla, nivel: number): number => x.minutosPorCelda[nivel]! * factorDePoliticas(a, 'factorTiempoMuralla') * factorDePoliticas(a, 'factorTiempoConstruccion');
+const minutosPorTramo = (a: Asentamiento, x: ReglasMuralla, nivel: number): number => x.minutosPorCelda[nivel]! * factorDeDecisiones(a, 'factorTiempoMuralla') * factorDeObra(a);
 
 /** Las puertas de un anillo: varias celdas seguidas son una sola. */
 export function puertasDe(r: Recinto): number {
@@ -40,17 +41,17 @@ export function puertasDe(r: Recinto): number {
 }
 
 /** Lo que cuesta un tramo: levantarlo, la tarifa de su nivel; cambiarlo, lo que va de una a otra. */
-function costeDeTramo(x: ReglasMuralla, nivel: number, cambio: boolean): Record<string, number> {
-  const antes = cambio ? x.tarifaPorCelda[nivel - 1] : undefined;
-  return Object.fromEntries(Object.entries(x.tarifaPorCelda[nivel] ?? {}).map(([r, n]) => [r, n - (antes?.[r] ?? 0)]).filter(([, n]) => (n as number) > 0));
+function costeDeTramo(a: Asentamiento, x: ReglasMuralla, nivel: number, cambio = false): Record<string, number> {
+  const antes = cambio ? x.tarifaPorCelda[nivel - 1] : undefined, factor = factorDeDecisiones(a, 'factorCosteMuralla');
+  return Object.fromEntries(Object.entries(x.tarifaPorCelda[nivel] ?? {}).map(([r, n]) => [r, (n - (antes?.[r] ?? 0)) * factor]).filter(([, n]) => (n as number) > 0));
 }
 
 const porCiento = (bono: number): string => `+${Math.round((bono - 1) * 100)} %`;
 
 /** La obra de un anillo: lo que va, el tramo de ahora o por qué está parada, y lo que cuesta cada tramo. */
 function obra(c: ContextoPlaza, x: ReglasMuralla, r: Recinto, parada: boolean): string {
-  const { asentamiento: a } = c, sube = r.mejorandoA !== undefined, nivel = r.mejorandoA ?? r.nivel, hechos = sube ? r.mejoradas ?? 0 : r.avance + 1, quedan = r.celdas.length - hechos;
-  const coste = costeDeTramo(x, nivel, sube), tramo = minutosPorTramo(a, x, nivel), clase = r.celdas[hechos]?.clase, veces = clase === 'puerta' ? x.factorPuerta : clase === 'torre' ? x.factorTorre : 1;
+  const { asentamiento: a } = c, sube = r.mejorandoA !== undefined, nivel = r.mejorandoA ?? r.nivel, hechos = sube ? r.mejoradas ?? 0 : r.avance, quedan = r.celdas.length - hechos;
+  const parte = r.arrasado ? fraccionArrasado() : 1, coste = Object.fromEntries(Object.entries(costeDeTramo(a, x, nivel, sube)).map(([k, n]) => [k, n * parte])), tramo = minutosPorTramo(a, x, nivel) * parte, clase = r.celdas[hechos]?.clase, veces = clase === 'puerta' ? x.factorPuerta : clase === 'torre' ? x.factorTorre : 1;
   const falta = faltan(a, Object.fromEntries(Object.entries(coste).map(([k, n]) => [k, n * veces])));
   const como = parada ? `<em>${falta.length ? `Falta ${falta.join(' y ')}.` : 'Lo que hay está en la reserva.'} Sigue sola en cuanto ${falta.length === 1 ? 'llegue' : 'lleguen'}.</em>` : `El próximo tramo, en ${cuentaAtras(r.siguienteCeldaEn)}. ${quedan > 1 ? `Quedan ${quedan}, ${duracion(quedan * tramo)} en total.` : 'Es el último.'}`;
   return `<div class="vp-mejo vp-obra2">${adobes(hechos / r.celdas.length)}<p>${como}</p><span class="vp-cada"${letrero('Cada tramo', [`Una torre cuesta como ${x.factorTorre} tramos y una puerta, como ${x.factorPuerta}.`])}>Cada tramo${precio(a, coste)}${reloj(duracion(tramo))}</span></div>`;
@@ -65,8 +66,8 @@ export function htmlMuralla(c: ContextoPlaza): { html: string } {
   if (r) {
     const sube = r.mejorandoA !== undefined, enObra = sube || !cerrado(r), parada = enObra && !(r.siguienteCeldaEn !== undefined && r.siguienteCeldaEn > p.instante);
     const defiende = anillos.filter((y) => cerrado(y) || y.mejorandoA !== undefined).at(-1) === r, orden = a.ordenPublico?.factores.find((f) => f.id === 'muralla')?.puntos ?? 0, puertas = puertasDe(r), bono = x.bonoDefensaPorNivel[r.nivel] ?? 1;
-    const que = sube ? `Se cambia por ${MURO[r.mejorandoA!]!.toLowerCase()}. Mientras, defiende la de antes` : enObra ? 'Se está levantando' : defiende ? `Defiende la plaza${orden > 0 ? ` y suma ${orden} al Orden` : ''}` : 'Cerrada, pero defiende la de fuera';
-    html += `${fila(dibujoA(`muro${r.nivel}`, 54), MURO[r.nivel] ?? '', que, parada ? lacre('Parada', 'r') : enObra ? lacre('En obra', 'a') : lacre('Cerrada', 'v'))}
+    const que = sube ? `Se cambia por ${MURO[r.mejorandoA!]!.toLowerCase()}. Mientras, defiende la de antes` : r.arrasado ? 'La arrasaron. Se levanta sola, a mitad de precio' : enObra ? 'Se está levantando' : defiende ? `Defiende la plaza${orden > 0 ? ` y suma ${orden} al Orden` : ''}` : 'Cerrada, pero defiende la de fuera';
+    html += `${fila(dibujoA(`muro${r.nivel}`, 54), MURO[r.nivel] ?? '', que, parada ? lacre('Parada', 'r') : r.arrasado ? lacre('Caída', 'r') : enObra ? lacre('En obra', 'a') : lacre('Cerrada', 'v'))}
       <div class="datos cuatro"${letrero('La defensa', [`Da ${porCiento(bono)} entre sus puertas: cuantas más, más floja.`])}>${dato(porCiento(1 + (bono - 1) / Math.max(1, puertas)), cerrado(r) || sube ? 'de defensa' : 'al cerrarse')}${dato(puertas, puertas === 1 ? 'puerta' : 'puertas')}${dato(r.celdas.filter((y) => y.clase === 'torre').length, 'torres')}${dato(r.celdas.length, 'tramos')}</div>
       ${enObra ? obra(c, x, r, parada) : ''}`;
     const otro = r.nivel + 1, cabe = x.tarifaPorCelda[otro] && nivelDe(a) >= (x.nivelAsentamientoPorNivelDeRecinto[otro] ?? Infinity);
@@ -75,7 +76,7 @@ export function htmlMuralla(c: ContextoPlaza): { html: string } {
   } else if (!manda) html += nada('defensa', 'Sin muralla', 'La levantan el Gobernador o el Maestro de Obras.');
   if (manda) {
     const espera = anillos.some((y) => !cerrado(y)), caben = Object.keys(x.tarifaPorCelda).map(Number).filter((n) => nivelDe(a) >= (x.nivelAsentamientoPorNivelDeRecinto[n] ?? Infinity));
-    html += `${cinta(espera ? 'Otro anillo, cuando acabe este' : anillos.length ? 'Levantar otro anillo' : 'Levantar la muralla')}<div class="vp-solar tres${espera ? ' espera' : ''}">${caben.map((n) => `<button type="button" class="vp-edif" data-trazar="${n}"${espera ? ' disabled' : ''}${letrero(MURO[n]!, ['Trazarla es gratis: se paga tramo a tramo.', `Una torre cuesta como ${x.factorTorre} tramos y una puerta, como ${x.factorPuerta}.`, 'Su defensa se reparte entre las puertas.'])}>${dibujoA(`muro${n}`, 56)}<b>${MURO[n]}</b>${efecto(true, `Defensa ${porCiento(x.bonoDefensaPorNivel[n] ?? 1)}`)}<span class="vp-cada">Cada tramo</span>${precio(a, x.tarifaPorCelda[n]!)}${reloj(duracion(minutosPorTramo(a, x, n)))}</button>`).join('')}</div>`;
+    html += `${cinta(espera ? `Otro anillo, cuando ${anillos.filter((y) => !cerrado(y)).length > 1 ? 'acaben estos' : 'acabe este'}` : anillos.length ? 'Levantar otro anillo' : 'Levantar la muralla')}<div class="vp-solar tres${espera ? ' espera' : ''}">${caben.map((n) => `<button type="button" class="vp-edif" data-trazar="${n}"${espera ? ' disabled' : ''}${letrero(MURO[n]!, ['Trazarla es gratis: se paga tramo a tramo.', `Una torre cuesta como ${x.factorTorre} tramos y una puerta, como ${x.factorPuerta}.`, 'Su defensa se reparte entre las puertas.'])}>${dibujoA(`muro${n}`, 56)}<b>${MURO[n]}</b>${efecto(true, `Defensa ${porCiento(x.bonoDefensaPorNivel[n] ?? 1)}`)}<span class="vp-cada">Cada tramo</span>${precio(a, costeDeTramo(a, x, n))}${reloj(duracion(minutosPorTramo(a, x, n)))}</button>`).join('')}</div>`;
   }
   return { html };
 }
@@ -90,7 +91,7 @@ export function cablearMuralla(c: ContextoPlaza): void {
   });
   alTocar(cuerpo, 'data-dejar-muro', async (recintoId, b) => {
     const r = a.recintos?.find((y) => y.id === recintoId);
-    if (await confirmar(`Se pierde todo lo levantado de este anillo${r ? `, ${cuantos(r.avance + 1, 'tramo')},` : ''} y no se devuelve nada.`, { titulo: '¿Abandonar la obra?', aceptar: 'Abandonarla', peligro: true })) await mandar(c, b, 'abandonarRecinto', { asentamientoId: a.id, recintoId });
+    if (await confirmar(`Se pierde todo lo levantado de este anillo${r ? `, ${cuantos(r.avance, 'tramo')},` : ''} y no se devuelve nada.`, { titulo: '¿Abandonar la obra?', aceptar: 'Abandonarla', peligro: true })) await mandar(c, b, 'abandonarRecinto', { asentamientoId: a.id, recintoId });
   });
 }
 

@@ -17,16 +17,21 @@ import { alTocar, contador, mandar } from './ventanaPlaza';
 let trigo: number | null = null;
 const PASO = 10;
 
-function balda(bienes: Record<string, number>): string {
+export function balda(bienes: Record<string, number>): string {
   const hay = Object.entries(bienes).filter(([, n]) => n >= 1);
   return hay.length ? `<div class="bp-balda">${hay.map(([r, n]) => `<span${letrero(RECURSO_NOMBRE[r] ?? r, [`Tienes ${miles(n)}`])} tabindex="0">${dibujoA(`r-${r}`, 42)}<b>${miles(n)}</b></span>`).join('')}</div>` : '<p class="vp-pista">Vacío.</p>';
 }
 
+/** Tu carro solo para mirarlo. */
+export function carroALaVista(p: ProyeccionJugador): string {
+  const carro = carroDe(p), uso = Object.values(carro.bienes).reduce((t, n) => t + Math.floor(n), 0), cabe = Math.floor(carro.capacidad);
+  return `${cinta('Tu carro')}<div class="bp-carro">${dibujoA('caravana', 78)}<span><b>${miles(uso)} de ${miles(cabe)}</b>${barra(cabe ? uso / cabe : 0, 'o')}</span></div>${balda(carro.bienes)}`;
+}
+
 /** Tu almacén solo para mirarlo: no lo tienes a mano. */
 function deLejos(p: ProyeccionJugador): string {
-  const r = residencia(p), carro = carroDe(p), uso = Object.values(carro.bienes).reduce((t, n) => t + Math.floor(n), 0), cabe = Math.floor(carro.capacidad);
-  return `${cinta(r ? `Tu almacén en ${r.nombre}` : 'Tu almacén')}${balda(p.heroe.almacenPersonal ?? {})}<p class="vp-pista">Solo lo tocas tú. Con esto repones a la tropa que está lejos.</p>
-    ${cinta('Tu carro')}<div class="bp-carro">${dibujoA('caravana', 78)}<span><b>${miles(uso)} de ${miles(cabe)}</b>${barra(cabe ? uso / cabe : 0, 'o')}</span></div>${balda(carro.bienes)}`;
+  const r = residencia(p);
+  return `${cinta(r ? `Tu almacén en ${r.nombre}` : 'Tu almacén')}${balda(p.heroe.almacenPersonal ?? {})}<p class="vp-pista">Solo lo tocas tú. Con esto repones a la tropa que está lejos.</p>${carroALaVista(p)}`;
 }
 
 const cuanto = (caben: number): number => Math.min(caben, trigo ?? caben);
@@ -40,7 +45,7 @@ function viveres(p: ProyeccionJugador): string {
 
 export const PESTANA_BIENES: PestanaDeBase = {
   pintar: ({ proyeccion: p }) => {
-    const { html, pie } = almacenPersonalAMano(p) ? htmlTrasvase(p, [sitioPersonal(p)], () => 0.4) : { html: deLejos(p), pie: undefined };
+    const { html, pie } = almacenPersonalAMano(p) ? htmlTrasvase(p, [sitioPersonal(p)]) : { html: deLejos(p), pie: undefined };
     return { html: `${html}${viveres(p)}`, pie };
   },
   cablear: (c) => {

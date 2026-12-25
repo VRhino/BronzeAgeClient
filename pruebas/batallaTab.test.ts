@@ -1,4 +1,4 @@
-// La pantalla del Tab de la batalla (`src/batalla/tab.ts`).
+// Los dos bandos frente a frente, la tecla Tab (`src/batalla/tab.ts`).
 import { describe, expect, test, vi } from 'vitest';
 import type { DatosDelTab } from '../src/batalla/tab';
 import type { BloqueVisto, CarroVisto, HeroeVisto, Lado } from '../servidor-batalla/protocolo';
@@ -20,58 +20,62 @@ const bloques = [
 ];
 const datos = (extra: Partial<DatosDelTab> = {}): DatosDelTab => ({
   fase: 'en_curso', lado: 'atacante', yo: 'a1', titulo: 'Asalto a una caravana', reloj: '8:42', heroes, bloques, carros: [], suministros: [], rendicion: null,
-  sinHeroe: { atacante: 'Bandidos', defensor: 'Escolta de la caravana' }, nombreFaccion: (id) => id ?? 'sin Facción', nombreClase: (id) => id, ...extra,
+  sinHeroe: 'Escolta de la caravana', bandos: { mio: '', suyo: '', enemigo: 'Los hititas' }, nombreFaccion: (id) => id ?? '', nombreClase: (id) => id,
+  relacionDe: (h) => (h.lado === 'defensor' ? 'enemigo' : h.id === 'a1' ? 'tuyo' : h.id === 'a2' ? 'mercenario' : 'aliado'), ...extra,
 });
-const filas = (html: string): string[] => html.split('<div class="tf').slice(1);
+const filas = (html: string): string[] => html.split('<div class="bn-fila').slice(1);
+/** De una fila: los que le quedan, de cuántos, y los que ha abatido. */
+const cifras = (fila: string): string[] => [fila.match(/data-nombre="En pie" data-detalle="([^"]*)"/)![1]!, fila.match(/bn-abat"[^>]*>.*?<\/svg>(\d+)/)?.[1] ?? '-'];
+const cuenta = (html: string, nombre: string): string[] => [...html.match(new RegExp(`data-nombre="${nombre}".*?</div>`))![0].matchAll(/<b[^>]*>(.*?)<\/b>/g)].map((m) => m[1]!);
 
-describe('el Tab de la batalla', () => {
-  test('en combate: dos columnas con una fila por héroe, sus cifras y la fila sin héroe del enemigo', () => {
+describe('los dos bandos', () => {
+  test('en combate: una fila por héroe, tú el primero, con lo que le queda y lo que ha abatido, y la de las tropas sin héroe', () => {
     const html = htmlTab(datos());
-    expect(html).toContain('class="tl mio"');
-    expect(html).toContain('class="tl suyo"');
-    expect(html).toContain('batalla-tab-minimapa');
-    const a1 = filas(html).find((f) => f.includes('Heroe a1'))!;
-    expect(a1).toContain('(tú)');
-    expect(a1).toContain('<span class="tf-n">20<small>/35</small></span><span class="tf-n">15</span><span class="tf-n abat">9</span>'); // en pie, caídos, abatidos
-    expect(filas(html).find((f) => f.includes('Heroe d1'))).toContain('14<small>/25</small></span><span class="tf-n">11</span><span class="tf-n abat">5</span>');
-    const escolta = filas(html).find((f) => f.includes('Escolta de la caravana'))!;
-    expect(escolta).toContain('Sin héroe');
-    expect(filas(html).filter((f) => f.includes('Sin héroe'))).toHaveLength(1); // los atacantes no tienen bloques sin héroe
-    expect(html).toContain('⚔ 3/3');
+    expect(html).toContain('bn-lado mio');
+    expect(html).toContain('bn-lado suyo');
+    expect(html).toContain('bn-mapa');
+    const [yo, merc, aliado, d1] = filas(html);
+    expect(yo).toMatch(/^ bt-tuyo.*>Tú</s);
+    expect(cifras(yo!)).toEqual(['20 de 35', '9']);
+    expect(merc).toMatch(/^ bt-mercenario.*Tu mercenario/s);
+    expect(aliado).toContain('Heroe a3');
+    expect(cifras(d1!)).toEqual(['14 de 25', '5']);
+    expect(filas(html).filter((f) => f.includes('Escolta de la caravana'))).toHaveLength(1); // los atacantes no tienen tropas sin héroe
+    expect(html).toContain('3 héroes');
   });
 
   test('un héroe que salió va apagado; un bloque sin fuerza no hace fila sin héroe', () => {
     const html = htmlTab(datos({ heroes: heroes.map((h) => (h.id === 'a2' ? { ...h, estado: 'salio' as const } : h)), bloques: [...bloques, bloque('s', 'atacante', null, 0, 0, 0, { sinFuerza: true })] }));
-    expect(filas(html).find((f) => f.includes('Heroe a2'))).toContain(' fuera');
-    expect(html).toContain('⚔ 2/3');
-    expect(html).not.toContain('Bandidos');
+    expect(filas(html).find((f) => f.includes('Heroe a2'))).toMatch(/^ bt-mercenario ido.*Se fue/s);
+    expect(html).toContain('2 de 3 héroes');
+    expect(filas(html).filter((f) => f.includes('Escolta de la caravana'))).toHaveLength(1);
   });
 
-  test('en la preparación: solo tu bando, sin Caídos ni Abatidos y sin nada del enemigo', () => {
+  test('en la preparación: el otro bando tapado, sin abatidos ni nada suyo', () => {
     const html = htmlTab(datos({ fase: 'preparacion', heroes: heroes.filter((h) => h.lado === 'atacante'), bloques: bloques.filter((b) => b.lado === 'atacante') }));
-    expect(html).toContain('Heroe a1');
-    expect(html).not.toContain('Heroe d1');
-    expect(html).not.toContain('class="tl suyo"');
-    expect(html).not.toMatch(/Caídos|Abatidos|Defienden|El enemigo|Rendición|Carros/);
+    expect(filas(html)).toHaveLength(3);
+    expect(html).toContain('bn-lado suyo tapado');
+    expect(html).toContain('No se ve hasta empezar');
+    expect(html).not.toMatch(/bn-abat|Votos|Carros/);
     expect(html).toContain('para empezar');
   });
 
-  test('los carros robados: `de` distinto de `dueno`', () => {
+  test('los carros de cada bando, con los robados: `de` distinto de `dueno`', () => {
     const html = htmlTab(datos({ carros: [carro('1', 'defensor', 'atacante'), carro('2', 'defensor', 'atacante'), carro('3', 'atacante', 'atacante'), carro('4', 'atacante', 'defensor')] }));
-    expect(html).toContain('tuyos 3 · suyos 1');
-    expect(html).toContain('has robado 2');
-    expect(html).toContain('te han robado 1');
+    expect(cuenta(html, 'Carros')).toEqual(['3', '1']);
+    expect(html).toContain('Habéis robado 2.');
+    expect(html).toContain('Os han robado 1.');
   });
 
   test('los suministros y la rendición', () => {
     const s = { id: 's', x: 0, y: 0, radio: 20, de: 'defensor' as const, dueno: null, progreso: 38.4, tomando: 'atacante' as const, disputado: false };
     const html = htmlTab(datos({ suministros: [s, { ...s, id: 't', dueno: 'atacante', tomando: null }], rendicion: { atacante: { votos: 0, conectados: 3 }, defensor: { votos: 2, conectados: 3 } } }));
-    expect(html).toContain('lo estás tomando: 38 %');
-    expect(html).toContain('tu bando 0 de 3 · el suyo 2 de 3');
+    expect(cuenta(html, 'Suministros')).toEqual(['1', '1', '0']);
+    expect(cuenta(html, 'Votos para rendirse')).toEqual(['0/3', '2/3']);
   });
 
   test('los nombres que vienen de fuera se escapan', () => {
-    const html = htmlTab(datos({ titulo: '<b>x</b>', heroes: heroes.map((h) => (h.id === 'a2' ? { ...h, nombre: '<img src=x onerror=alert(1)>' } : h)), sinHeroe: { atacante: '', defensor: '<i>"escolta"</i>' } }));
+    const html = htmlTab(datos({ titulo: '<b>x</b>', heroes: heroes.map((h) => (h.id === 'a2' ? { ...h, nombre: '<img src=x onerror=alert(1)>' } : h)), sinHeroe: '<i>"escolta"</i>' }));
     expect(html).not.toContain('<img');
     expect(html).not.toContain('<i>"escolta"');
     expect(html).toContain('&#60;img src=x onerror=alert(1)&#62;');

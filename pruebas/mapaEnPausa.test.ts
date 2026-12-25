@@ -85,3 +85,13 @@ describe('lo que se pide del mapa', () => {
     expect(cubre(pedida, { minX: 130, minY: 100, maxX: 230, maxY: 140 })).toBe(false);
   });
 });
+
+test('la frontera que saldría: solo se entrega la respuesta a la última pregunta', async () => {
+  const { s, ws } = await abierta(), punto = { x: 1000n, y: 2000n };
+  const vieja = s.pedirFrontera('as-1', punto, 1), nueva = s.pedirFrontera('as-1', punto, 2);
+  const contesta = (etapa: number): void => ws.servir({ case: 'fronteraPrevista', value: { asentamientoId: 'as-1', punto, etapa, zona: [{ puntos: [punto] }] } } as never);
+  contesta(1);
+  expect(await llego(vieja.then(() => undefined))).toBe(false);
+  contesta(2);
+  expect((await nueva).zona).toHaveLength(1);
+});

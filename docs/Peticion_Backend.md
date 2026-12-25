@@ -22,7 +22,7 @@ El cliente copia a mano o no puede mostrar precios y topes que el canon define.
 | `CARRO_CATALOGO`, `ANIMAL_CATALOGO` (coste, capacidad base, factor de carga, velocidad) | `constants.ts` (Doc 3.13.2) | precio de carros y animales antes de pagar; capacidad y velocidad de cada caravana, derivadas (`capacidadCaravana`) |
 | `RECLUTAMIENTO_ORO_POR_ESCALON`, `ORO_POR_CABALLO` | `constants.ts` (Doc 5.8) | precio de reclutar en plaza |
 | Reclutar en campamento (Doc 5, 2026-10-02): precio por soldado, tropas desbloqueadas por la tecnología del campamento y población | `MERCENARIOS.*` (parcial: sí están `recargo`, `valorEquipoEnOro`, `descuentoSinAsentamientos`) | **mejor en la proyección del campamento donde estás**, como `mercadoCampamento`: `reclutamiento: { tropas: [{ tropaId, precioPorSoldado, desbloqueada }], poblacion }` |
-| `MOVIMIENTO.radioInspeccion` (40) y `radioPuerta` (10) | `constants.ts` | hoy van copiados en `ui/interaccionAjena.ts`, `panelIntel.ts`, `panelFundacionDePlaza.ts`, `mercadoDePlaza.ts` |
+| `MOVIMIENTO.radioInspeccion` (40) y `radioPuerta` (10) | `constants.ts` | hoy van copiados en `ui/interaccionAjena.ts`, `panelIntel.ts`, `panelFundacionDePlaza.ts` |
 | `CAPITAL.cooldownDias` (14) y `PUERTA.cerradaAPorDefecto` | `constants.ts` | copiados en `panelResidencia.ts` y `panelPuerta.ts` |
 
 ### A2. Catálogo de tecnología y Aedas (Doc 6) · prioridad alta

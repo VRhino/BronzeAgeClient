@@ -7,7 +7,7 @@ import { cabezaDeCosa, cifrasDeCosa, cosa, cuantasDe, GOLPES } from './casillaOb
 import { catalogoDeObjetos, fichaDeObjeto, nombreDeClase, type FichaObjeto, type PorTipoDeGolpe } from './clasesHeroe';
 import { confirmar } from './dialogo';
 import { miles } from './juegoVisual';
-import { accionesDe, casillasDe, cifrasDe, dentroDeSuResidencia, HUECOS, libresEn, motivoDeLugar, nombreDeObjeto, noSePuedePoner, piezasDe, vuelvenAlEquipar, type AccionDeObjeto, type DondeObjeto } from './objetosHeroe';
+import { accionesDe, casillasDe, cifrasDe, dentroDeSuResidencia, HUECOS, libresEn, motivoDeLugar, nombreDeObjeto, noSePuedePoner, piezasDe, textoDeEfecto, vuelvenAlEquipar, type AccionDeObjeto, type DondeObjeto } from './objetosHeroe';
 import { acto, cuantos, escapar, heroe, letrero, tropa } from './piezas';
 import { alTocar, cifra, mandar } from './ventanaPlaza';
 
@@ -56,7 +56,7 @@ export function ponerla(p: ProyeccionJugador, x: ItemInstancia, f: FichaObjeto):
     : con(acto(f.efecto?.monturaDe ? 'Abrir el cofre' : 'Usarla', 'data-usar=""', { clase: 'fuerte' }));
   if (!seLleva(f) && f.tipo !== 'consumible') return con('');
   return con('', '', motivoDeLugar(p) ?? (noSePuedePoner(p.heroe, f.id) ? `Con ${nombreDeClase(p.heroe.classDefinitionId).toLowerCase()} no se lleva armadura ${f.tipoArmadura}.`
-    : seLleva(f) ? 'No cabe en la mochila lo que te quitarías.' : 'No tienes ninguna tropa por debajo del nivel 10.'));
+    : seLleva(f) ? 'No cabe en la mochila lo que te quitarías.' : f.efecto?.experienciaHeroePct ? 'Ya llevas una medalla: espera a que se acabe.' : 'No tienes ninguna tropa por debajo del nivel 10.'));
 }
 /** Cablea los botones de `ponerla`; `puesta`, tras equiparla. */
 export function cablearPonerla(c: Pick<ContextoBase, 'cuerpo' | 'proyeccion' | 'ejecutar'>, pieza: () => ItemInstancia, puesta: () => void): void {
@@ -67,7 +67,13 @@ export function cablearPonerla(c: Pick<ContextoBase, 'cuerpo' | 'proyeccion' | '
     if (await mandar(c, b, 'equiparObjeto', { casilla })) puesta();
   });
   // con más de una en la pila, sigue elegida
-  alTocar(c.cuerpo, 'data-usar', (escuadronId, b) => void mandar(c, b, 'usarObjeto', { casilla: pieza().casillaInventario, ...(escuadronId ? { escuadronId } : {}) }));
+  alTocar(c.cuerpo, 'data-usar', (escuadronId, b) => void usar(c, b, pieza(), escuadronId));
+}
+/** Usa un consumible de la mochila; la medalla del héroe, tras preguntarlo: solo se lleva una y no se quita. */
+export async function usar(c: Pick<ContextoBase, 'ejecutar'>, b: HTMLElement, { itemDefinitionId, casillaInventario: casilla }: ItemInstancia, escuadronId = ''): Promise<void> {
+  const f = fichaDeObjeto(itemDefinitionId);
+  if (f?.efecto?.experienciaHeroePct && !(await confirmar(textoDeEfecto(f), { titulo: '¿Usar la medalla?', aceptar: 'Usarla' }))) return;
+  await mandar(c, b, 'usarObjeto', { casilla, ...(escuadronId ? { escuadronId } : {}) });
 }
 
 /** La ficha de la pieza elegida: sus cifras frente a la que llevas y lo que se puede hacer con ella. */

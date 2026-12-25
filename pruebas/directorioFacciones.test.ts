@@ -10,7 +10,8 @@ import { proyectar } from '../src/motor/proyeccion';
 const m = (x: unknown): MensajeDeServidor['cuerpo'] => create(MensajeDeServidorSchema, x as never).cuerpo;
 const vista = { tipo: AmbitoTipo.AMBITO_VISTA, id: 'f-1' };
 const faccion = (id: string, nombre: string, ciudadanos: number) => ({ cuerpo: { case: 'faccionDelDirectorio', value: { id, nombre, ciudadanos } } });
-const directorio = (a: Almacen) => (proyectar({ almacen: a, bienvenida: { heroeId: 'heroe-1', faccionId: 'f-1' } as never, ahora: 0, gameId: 'x', mapaId: 'm' }) as ProyeccionJugador).directorioFacciones;
+const proyeccion = (a: Almacen) => proyectar({ almacen: a, bienvenida: { heroeId: 'heroe-1', faccionId: 'f-1' } as never, ahora: 0, gameId: 'x', mapaId: 'm' }) as ProyeccionJugador;
+const directorio = (a: Almacen) => proyeccion(a).directorioFacciones;
 
 describe('el directorio de Facciones, una entidad por Facción', () => {
   test('junta las que llegan, por número, y sigue los cambios de una sola', () => {
@@ -27,5 +28,13 @@ describe('el directorio de Facciones, una entidad por Facción', () => {
       { tipo: TipoCambio.CAMBIO_QUITA, entidad: TipoEntidad.FACCION_DEL_DIRECTORIO, id: 'f-10' },
     ] } } }));
     expect(directorio(a)?.map((f) => [f.id, f.ciudadanos])).toEqual([['f-1', 2], ['f-2', 6]]);
+  });
+
+  test('a quien echan de su Facción se queda sin ella, aunque entrara al juego con una', () => {
+    const a = new Almacen(), heroe = (value: object) => ({ cuerpo: { case: 'foto', value: { ambito: { tipo: AmbitoTipo.AMBITO_HEROE, id: 'heroe-1' }, version: 1n, entidades: [{ cuerpo: { case: 'heroe', value: { id: 'heroe-1', ...value } } }] } } });
+    a.aplicar(m(heroe({ faccionId: 'f-1' })));
+    expect(proyeccion(a).faccionId).toBe('f-1');
+    a.aplicar(m(heroe({})));
+    expect(proyeccion(a).faccionId).toBeNull();
   });
 });
