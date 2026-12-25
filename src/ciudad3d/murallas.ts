@@ -243,6 +243,15 @@ function pendon(p: Piezas, q: V, g: number, ancho: number, y0: number, y1: numbe
   p.caja(COLOR.maderaOscura, q.x, q.y, ancho + 0.18, 0.07, 0.07, g, y1);
 }
 
+/** Cuelga unos pendones como los de las puertas de la muralla, con el `sigilo` de la Facción dueña si lo hay; devuelve sus blasones. */
+export function colgarPendones(p: Piezas, sitios: { q: V; g: number; ancho: number; y0: number; y1: number; n: V }[], sigilo?: Sigilo): Blason[] {
+  estandarte = sigilo ? { panio: colorDePanio(sigilo), blasones: [] } : null;
+  for (const { q, g, ancho, y0, y1, n } of sitios) pendon(p, q, g, ancho, y0, y1, n);
+  const blasones = estandarte?.blasones ?? [];
+  estandarte = null;
+  return blasones;
+}
+
 /** Un brasero de bronce encendido, de pie a un lado del paso. */
 function brasero(p: Piezas, x: number, z: number, alto = 0.75): void {
   p.poste(COLOR.bronce, x, z, alto, 0.07);

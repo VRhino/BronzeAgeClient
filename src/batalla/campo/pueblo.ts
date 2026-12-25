@@ -6,7 +6,8 @@ import { TipoEstructuraOcupable, type BattleTicket, type PuebloEnBatalla } from 
 import { azar } from '../../mundo3d/ruido';
 import type { P, Spawns } from './generador';
 import { trazadoDeAldea, type PlantaEnBatalla } from './aldea';
-import type { RelieveDeAldea } from '../../ciudad3d/estado';
+import type { EpocaDePlaza, RelieveDeAldea } from '../../ciudad3d/estado';
+import { estiloEpoca } from '../../motor/proyeccion';
 import { etapaDePlano, trazadoDeFuerte, type Etapa } from './fuerte';
 import { enPoligono, escenaDeBandidos, trazadoDeBandidos, type CampamentoDeBandidos } from './bandidos';
 import { plazaEnCampo, trazadoDePlaza, type Plaza } from './plaza';
@@ -57,8 +58,8 @@ export interface Trazado {
   afueras?: P[];
   /** Con la planta del juego (`aldea.ts`): lo que dibuja el navegador con los modelos de la vista de la aldea. */
   planta?: PlantaEnBatalla;
-  /** En una avanzada (`fuerte.ts`): dónde va su plano (el origen, en `centro`, girado `giro`) y su relieve, en ul. */
-  fuerte?: { etapa: Etapa; centro: P; giro: number; metrosPorUl: number; relieve: RelieveDeAldea };
+  /** En una avanzada (`fuerte.ts`): dónde va su plano (el origen, en `centro`, girado `giro`), su relieve, en ul, y la época de su plaza madre. */
+  fuerte?: { etapa: Etapa; centro: P; giro: number; metrosPorUl: number; relieve: RelieveDeAldea; epoca?: EpocaDePlaza };
   /** En un campamento de bandidos con escena (`bandidos.ts`): su plano en el campo. */
   bandidos?: CampamentoDeBandidos;
   /** En el asalto a una plaza (`plaza.ts`): la plaza en el campo. */
@@ -83,7 +84,7 @@ const sumar = (a: P, b: P, k = 1): P => ({ x: a.x + b.x * k, y: a.y + b.y * k })
 export function trazadoDelTicket(t: BattleTicket, spawns: Spawns): Trazado | null {
   const c = t.contextoEstrategico?.tipo;
   const etapa = etapaDePlano(t);
-  if (etapa) return trazadoDeFuerte(spawns, etapa);
+  if (etapa) return trazadoDeFuerte(spawns, etapa, c?.case === 'avanzada' ? estiloEpoca(c.value.estiloEpocaMadre) : undefined);
   const escena = escenaDeBandidos(t);
   if (escena) return trazadoDeBandidos(spawns, escena);
   const plaza = plazaEnCampo(t, spawns);

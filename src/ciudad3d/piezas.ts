@@ -1,9 +1,10 @@
 // Las piezas con que se montan los modelos de la ciudad: unas pocas formas de lado 1 (caja, cilindro, cono, tejado a dos aguas, tejado a cuatro
-// aguas, cúpula, media torre, copa de árbol) que se escalan, giran y tiñen una a una. Todas las de una forma van en una sola malla instanciada
+// aguas, cúpula, media torre, copa de árbol) que se escalan, giran y tiñen una a una. Las de una misma forma y fábrica van en una malla instanciada
 // (un material blanco teñido por instancia): miles de piezas en una docena de llamadas de dibujo. Cada pieza puede llevar el id del edificio al
 // que pertenece, para saber qué hay bajo el ratón.
 // Coordenadas: x y z de la escena = x e y locales del trazado; y = altura. Cada forma apoya su base en y = 0.
 import * as THREE from 'three';
+import { materialDeFabrica, type Fabrica } from './fabricas';
 
 export type Forma = 'caja' | 'cilindro' | 'cono' | 'aguas' | 'cuatroAguas' | 'cupula' | 'media' | 'copa' | 'losa';
 
@@ -27,6 +28,8 @@ export interface Pieza {
   de?: string;
   /** Si es parte de algo que no sube en rampa (una torre), el punto de cuyo terreno toma la altura (`alzarPiezas`). */
   pie?: { x: number; z: number };
+  /** El dibujo de sus piedras (`fabricas.ts`); sin él, lisa. Solo en cajas. */
+  fabrica?: Fabrica;
 }
 
 const GEO: Record<Forma, THREE.BufferGeometry> = (() => {
@@ -65,10 +68,12 @@ export class Piezas {
   pie: { x: number; z: number } | undefined;
   /** Un tinte que se aplica a todo lo que se añade ahora (1 = sin tinte; menos, más oscuro): lo dañado. */
   tinte = 1;
+  /** La `fabrica` de las piezas que se añaden ahora. */
+  fabrica: Fabrica | undefined;
 
-  add(p: Omit<Pieza, 'de' | 'pie'>): void {
+  add(p: Omit<Pieza, 'de' | 'pie' | 'fabrica'>): void {
     const color = this.tinte === 1 ? p.color : oscurecer(p.color, this.tinte);
-    this.lista.push({ ...p, color, de: this.de, ...(this.pie && { pie: this.pie }) });
+    this.lista.push({ ...p, color, de: this.de, ...(this.pie && { pie: this.pie }), ...(this.fabrica && { fabrica: this.fabrica }) });
   }
 
   /** Una forma de `ancho` × `fondo` × `alto` en (x, z), girada `giro` y subida `y`. */
@@ -118,15 +123,17 @@ export class MallasDePiezas {
   private readonly ids = new Map<THREE.InstancedMesh, (string | undefined)[]>();
 
   constructor(piezas: readonly Pieza[], material: THREE.Material, sombras = true) {
-    const porForma = new Map<Forma, Pieza[]>();
+    const porMalla = new Map<string, Pieza[]>();
     for (const p of piezas) {
-      let l = porForma.get(p.forma);
-      if (!l) porForma.set(p.forma, (l = []));
+      const clave = `${p.forma} ${p.fabrica ?? ''}`;
+      let l = porMalla.get(clave);
+      if (!l) porMalla.set(clave, (l = []));
       l.push(p);
     }
     const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(0, 0, 0, 'YXZ'), s = new THREE.Vector3(), v = new THREE.Vector3(), c = new THREE.Color();
-    for (const [forma, lista] of porForma) {
-      const im = new THREE.InstancedMesh(GEO[forma], material, lista.length);
+    for (const lista of porMalla.values()) {
+      const { forma, fabrica } = lista[0]!;
+      const im = new THREE.InstancedMesh(GEO[forma], fabrica ? materialDeFabrica(material, fabrica) : material, lista.length);
       const ids: (string | undefined)[] = [];
       lista.forEach((p, k) => {
         e.set(p.inclina ?? 0, -p.giro, 0);

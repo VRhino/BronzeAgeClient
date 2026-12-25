@@ -10,7 +10,7 @@ import { montarPanelRendimiento } from '../../src/ui/panelRendimiento';
 import { datosDeMuestra } from './datosDeMuestra';
 import { montarPanel } from './panel';
 import { fotoDeAsentamiento, fotoDePlaza, heroe, idConTrazado, recorteDelLugar, ticketDe, YO } from './tickets';
-import { AsentamientoSchema } from '../../src/contrato/gen/bronzeage/v1/entities_pb';
+import { AsentamientoSchema, EstiloEpocaSchema } from '../../src/contrato/gen/bronzeage/v1/entities_pb';
 import { PuntoSchema } from '../../src/contrato/gen/bronzeage/v1/common_pb';
 import { ArtefactoDeMundoSchema, PaqueteRelieveSchema } from '../../src/contrato/gen/bronzeage/v1/world_pb';
 import { mapaDesdeArtefacto } from '../../src/mundo/artefacto';
@@ -50,6 +50,9 @@ if (plaza >= 1 && plaza <= 5 && enPueblo && 'nivelPlaza' in enPueblo) enPueblo.n
 // `&armas=6,2,3`, los juegos de escalas, los arietes y las torres que se armaron en el cerco
 const asedio = ticket.contextoEstrategico?.tipo.case === 'asedio' ? ticket.contextoEstrategico.tipo.value : null;
 const enPlaza = ['asedio', 'retoma', 'levantamiento'].includes(ticket.contextoEstrategico?.tipo.case ?? '');
+// `&era=1..5`: en una avanzada, la Era de su plaza madre
+const avanzada = ticket.contextoEstrategico?.tipo.case === 'avanzada' ? ticket.contextoEstrategico.tipo.value : null;
+if (tipo && avanzada && q.has('era')) avanzada.estiloEpocaMadre = create(EstiloEpocaSchema, { era: Number(q.get('era')), grado: 3 });
 const REAL: Record<number, string> = { 1: 'aldea', 3: 'pueblo', 5: 'ciudad' };
 if (tipo && enPlaza && plaza >= 1 && plaza <= 5) {
   const real = q.get('muestra') === '1' ? undefined : REAL[plaza];

@@ -16,6 +16,7 @@ import { montarAdornos, montarEdificio, montarFuerte } from './modelos';
 import { idDeCeldaDeMuro, montarMurallas, muroParaAplanar, type Blason } from './murallas';
 import { svgSigilo } from '../sigilo/sigilo';
 import type { Sigilo } from '../tiposDominio';
+import { fabricasDe } from './fabricas';
 import { MallasDePiezas, mezclar, Piezas, type Pieza } from './piezas';
 import { borroso, Suelo, tierraDe } from './suelo';
 import { alturaDelCampo, PARAMETROS, type Campo, type Mundo, type P } from '../batalla/campo/generador';
@@ -179,22 +180,22 @@ export class VistaCiudad3D {
     if (this.primera) { this.camara.ajustar(c.radio, c.extension, true, c.nucleo); this.primera = false; }
     else this.camara.ajustar(c.radio, c.extension, false);
     const paso = (a: number | null): number => (a === null ? -1 : Math.floor(a / CIUDAD3D.pasoObra));
-    const ce = c.edificios.map((e) => `${e.id}:${e.tipo}:${e.estado}:${e.x},${e.y},${e.ancho},${e.alto}:${e.estilo}:${e.epoca ?? 1}:${e.danado}:${e.mejora}:${paso(e.estado === 'en_construccion' ? e.avance : null)}:${e.buey ? 'b' : ''}${e.cultivo ?? ''}:${e.receta ?? ''}`).join('|');
+    const ce = (c.fuerte ? JSON.stringify([c.sigilo, c.fuerte.epoca]) : '') + c.edificios.map((e) => `${e.id}:${e.tipo}:${e.estado}:${e.x},${e.y},${e.ancho},${e.alto}:${e.estilo}:${e.epoca ?? 1}:${e.danado}:${e.mejora}:${paso(e.estado === 'en_construccion' ? e.avance : null)}:${e.buey ? 'b' : ''}${e.cultivo ?? ''}:${e.receta ?? ''}`).join('|');
     if (ce !== this.claves.edificios) {
       this.claves.edificios = ce;
       const p = new Piezas();
-      if (c.fuerte) montarFuerte(p, c);
+      if (c.fuerte) this.ponerBlasones(montarFuerte(p, c), c.sigilo);
       else for (const e of c.edificios) montarEdificio(p, e);
       if (c.adornos) montarAdornos(p, c.adornos, c);
       this.edificios = this.cambiar(this.edificios, p);
     }
-    const cm = `${c.sigilo ? JSON.stringify(c.sigilo) : '-'}#` + c.recintos.map((r) => `${r.id}:${r.cerrado}:${r.mejorandoA}:${r.epoca ?? 1}:${r.celdas.map((k) => `${k.x},${k.y},${k.clase[0]}${k.enPie ? k.nivel : 0}`).join(';')}`).join('|');
+    const cm = `${c.fuerte ? 'fuerte' : ''}${c.sigilo ? JSON.stringify(c.sigilo) : '-'}#` + c.recintos.map((r) => `${r.id}:${r.cerrado}:${r.mejorandoA}:${r.epoca ?? 1}:${r.celdas.map((k) => `${k.x},${k.y},${k.clase[0]}${k.enPie ? k.nivel : 0}`).join(';')}`).join('|');
     if (cm !== this.claves.murallas) {
       this.claves.murallas = cm;
       const p = new Piezas();
       const blasones = montarMurallas(p, c.recintos, c.sigilo);
       this.murallas = this.cambiar(this.murallas, p);
-      this.ponerBlasones(blasones, c.sigilo);
+      if (!c.fuerte) this.ponerBlasones(blasones, c.sigilo);
     }
     const cg = `${c.id}:${c.nivel}:${cm.length}:${ce.length}:${c.red.length}:${this.terreno ? 't' : ''}`;
     if (cg !== this.claves.guardacantones) {
@@ -442,7 +443,7 @@ export class VistaCiudad3D {
     const planos = [new THREE.Plane(new THREE.Vector3(1, 0, 0), -x0), new THREE.Plane(new THREE.Vector3(-1, 0, 0), x1), new THREE.Plane(new THREE.Vector3(0, 0, 1), -y0), new THREE.Plane(new THREE.Vector3(0, 0, -1), y1)];
     const delTerreno: THREE.Material[] = [];
     t?.grupo.traverse((o) => { if (o instanceof THREE.Mesh) delTerreno.push(o.material as THREE.Material); });
-    for (const mat of [this.lejano.material as THREE.Material, this.suelo.malla.material as THREE.Material, this.calzada.malla.material as THREE.Material, this.material, ...(this.relieve ? [this.relieve.malla.material as THREE.Material] : []), ...delTerreno]) {
+    for (const mat of [this.lejano.material as THREE.Material, this.suelo.malla.material as THREE.Material, this.calzada.malla.material as THREE.Material, this.material, ...fabricasDe(this.material), ...(this.relieve ? [this.relieve.malla.material as THREE.Material] : []), ...delTerreno]) {
       if (!mat.clippingPlanes) mat.needsUpdate = true; // el sombreador cambia al llevar planos
       mat.clippingPlanes = planos;
     }
@@ -714,7 +715,7 @@ export class VistaCiudad3D {
     (this.lejano.material as THREE.Material).dispose();
     if (this.terreno) liberar(this.terreno.grupo);
     for (const o of this.orilla.children as THREE.Mesh[]) { o.geometry.dispose(); (o.material as THREE.Material).dispose(); }
-    this.material.dispose();
+    for (const m of [this.material, ...fabricasDe(this.material)]) m.dispose();
     this.matResalte.dispose();
     this.matResalteTenue.dispose();
     this.cielo.destruir();
