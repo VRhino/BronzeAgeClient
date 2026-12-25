@@ -95,12 +95,13 @@ test('la ruta de Espacio, una banda que acaba en flecha: la punta toca el destin
   expect(bandaConFlecha({ x: 3, y: 3 }, { x: 3, y: 3 }, true)).toEqual([]);
 });
 
-test('las pestañas: una por grupo con su número y cuántas, y el botón de ociosas solo si las hay', () => {
+test('las pestañas: todo el ejército, una por grupo con su número y cuántas, hacer un grupo con las elegidas y las ociosas, solo si las hay', () => {
   const html = htmlPestanas([{ n: 2, cuantas: 3, elegido: true }], 0);
-  expect(html).toContain('data-grupo="2"');
-  expect(html).toContain('elegida');
-  expect(html).not.toContain('bc-ociosas');
-  expect(htmlPestanas([], 4)).toContain('bc-ociosas');
+  expect(html).toContain('data-ejercito');
+  expect(html).toMatch(/data-grupo="2" class="elegida"/);
+  expect(html).not.toMatch(/data-ociosas|data-agrupar/);
+  expect(htmlPestanas([], 4)).toContain('data-ociosas');
+  expect(htmlPestanas([], 0, undefined, 3)).toContain('data-agrupar="3"');
 });
 
 test('la flecha acaba antes de la huella de destino, sin pisar a sus hombres, y nada si ya está al borde', () => {

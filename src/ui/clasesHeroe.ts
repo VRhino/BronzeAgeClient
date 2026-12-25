@@ -4,9 +4,6 @@
 // casco) y el caballo de tiro (`montura_tiro`). La clase real del héroe es la del arma que lleva puesta (`Heroe.class_definition_id`).
 // Las fichas de los objetos salen de `OBJETOS` (`GET /v1/datos`): aquí no se copia ninguna cifra.
 import { bloqueDeDatos } from '../apiCliente';
-import { iconoTropa } from './iconosTropa';
-
-type Escapar = (valor: string) => string;
 
 export type AtributoDeClase = 'fuerza' | 'destreza' | 'armadura' | 'vitalidad';
 type PesoDeArmadura = 'ligera' | 'media' | 'pesada';
@@ -70,7 +67,6 @@ export interface CatalogoDeObjetos {
 }
 
 export const NOMBRE_DE_ATRIBUTO: Record<AtributoDeClase, string> = { fuerza: 'Fuerza', destreza: 'Destreza', armadura: 'Armadura', vitalidad: 'Vitalidad' };
-const ORDEN_DE_ATRIBUTOS: readonly AtributoDeClase[] = ['fuerza', 'destreza', 'armadura', 'vitalidad'];
 const ORDEN_DE_PESOS: readonly PesoDeArmadura[] = ['ligera', 'media', 'pesada'];
 /** Los huecos que llena la armadura inicial: sin casco. */
 const HUECOS_INICIALES = ['torso', 'guantes', 'pantalones', 'botas'];
@@ -106,34 +102,4 @@ export function equipoInicial(c: ClaseHeroe, objetos: readonly FichaObjeto[]): F
   const armadura = HUECOS_INICIALES.map((h) => objetos.find((o) => o.tipo === 'armadura' && o.hueco === h && o.tipoArmadura === c.armaduraInicial && o.tier === 1 && (o.metal ?? 'inicio') === 'inicio'));
   const montura = objetos.find((o) => o.id === 'montura_tiro');
   return [arma, ...armadura, montura].filter((o): o is FichaObjeto => Boolean(o));
-}
-
-/** Qué dibujo de `iconosTropa` lleva cada clase (el arma que la define); una clase nueva, la lanza y el escudo de serie. */
-const ICONO_DE_CLASE: Record<string, string> = {
-  lanza_escudo_redondo: 'hoplitas_ciudadanos', espada_escudo_mediano: 'espadachines_bronce', arco_lanza: 'arqueros_compuesto', hacha_dos_manos: 'hacheros_armados', dagas: 'dagas_cruzadas',
-};
-/** El icono de una clase, para ir a la izquierda de su nombre. */
-const iconoDeClase = (id: string, lado = 28): string => `<span class="clase-icono" aria-hidden="true">${iconoTropa(ICONO_DE_CLASE[id] ?? '', lado)}</span>`;
-
-/** Los atributos como puntos (●●●○○), sobre el más alto de todas las clases. */
-function puntos(valor: number, tope: number): string {
-  return `<span class="clase-puntos" aria-label="${valor}">${'●'.repeat(valor)}<span class="tenue">${'○'.repeat(Math.max(0, tope - valor))}</span></span>`;
-}
-
-/**
- * El selector de clase de la pantalla de crear héroe: una fila de botones, uno por clase, y debajo la ficha de la elegida (su armadura, sus
- * atributos de base y su equipo inicial). Sin clase elegida no se puede nacer (`elegida` `null`).
- */
-export function htmlSelectorDeClase(clases: readonly ClaseHeroe[], objetos: readonly FichaObjeto[] | null, elegida: string | null, e: Escapar): string {
-  const tope = Math.max(1, ...clases.flatMap((c) => ORDEN_DE_ATRIBUTOS.map((a) => c.atributosBase[a] ?? 0)));
-  const c = clases.find((x) => x.id === elegida);
-  const botones = clases.map((x) => `<button type="button" class="clase-boton${x.id === elegida ? ' elegida' : ''}" data-clase="${e(x.id)}" aria-pressed="${x.id === elegida}">${iconoDeClase(x.id)}<span class="clase-nombre">${e(x.nombre)}</span></button>`).join('');
-  const ficha = c
-    ? `<div class="clase-ficha">
-        <p class="clase-armadura">Armadura ${e(textoDeArmaduras(c))}; empieza con la ${e(c.armaduraInicial)}.</p>
-        <div class="clase-atributos">${ORDEN_DE_ATRIBUTOS.map((a) => `<span class="clase-atributo"><span>${NOMBRE_DE_ATRIBUTO[a]}</span>${puntos(c.atributosBase[a] ?? 0, tope)}</span>`).join('')}</div>
-        ${objetos ? `<p class="clase-equipo"><span class="tenue">Nace con</span> ${equipoInicial(c, objetos).map((o) => e(o.nombre)).join(', ')}.</p>` : ''}
-      </div>`
-    : '<p class="clase-ficha tenue">Elige la clase de tu héroe: su arma, la armadura que admite y sus atributos de base.</p>';
-  return `<span class="form-label">Clase de tu héroe</span><div class="clase-botones" role="group" aria-label="Clase de tu héroe">${botones}</div>${ficha}`;
 }

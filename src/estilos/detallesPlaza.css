@@ -1,6 +1,0 @@
-/* Detalles del cliente (19-12): Plaza. */
-
-/* 10) Si la ficha del edificio no cabe, la columna se desplaza con una barra fina visible. */
-.asent-der { scrollbar-width: thin; scrollbar-color: var(--bronce) transparent; }
-.asent-der::-webkit-scrollbar { width: 6px; }
-.asent-der::-webkit-scrollbar-thumb { background: var(--bronce); border-radius: 3px; }

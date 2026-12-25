@@ -88,6 +88,7 @@ export class Vista3D {
     this.renderer = new THREE.WebGLRenderer({ antialias: CALIDADES[calidad].suavizado, stencil: true }); // el stencil, para que la banda de la ruta (vista.ts) no se oscurezca donde se pisa
     registrarRenderer('batalla', this.renderer); // para el panel de rendimiento (F10)
     this.renderer.setPixelRatio(Math.min(CALIDADES[calidad].escala, devicePixelRatio));
+    this.renderer.domElement.style.cssText = 'display:block;width:100%;height:100%';
     caja.append(this.renderer.domElement);
     this.escena.background = new THREE.Color(COLOR_NIEBLA);
     this.escena.fog = new THREE.Fog(COLOR_NIEBLA, 1400, 3200);
@@ -97,6 +98,9 @@ export class Vista3D {
     this.mandos.target.set(0, 0, 0);
     // el izquierdo es de la selección (recuadro), el central gira la cámara y el derecho solo da órdenes (Víctor, 2026-12-14); desplazar, con WASD
     this.mandos.mouseButtons = { LEFT: null, MIDDLE: THREE.MOUSE.ROTATE, RIGHT: null };
+    // con el dedo: uno la desplaza por el suelo, dos la giran y la acercan
+    this.mandos.touches = { ONE: THREE.TOUCH.PAN, TWO: THREE.TOUCH.DOLLY_ROTATE };
+    this.mandos.screenSpacePanning = false;
     this.mandos.maxPolarAngle = Math.PI * 0.49;
     this.escena.add(new THREE.HemisphereLight(0xdfe8ff, 0x4a3f2a, 1.3));
     const sol = new THREE.DirectionalLight(0xfff0d8, 1.9);
@@ -377,7 +381,7 @@ export class Vista3D {
       this.grupo.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(eje), new THREE.LineBasicMaterial({ color: 0xffffff })));
     }
 
-    if (pueblo) this.grupo.add(pueblo.fuerte ? pintarFuerte(c, pueblo.fuerte) : pueblo.bandidos ? pintarBandidos(c, pueblo.bandidos) : pueblo.planta ? pintarAldea(c, pueblo.planta, colorEn(c, col, pueblo.planta.centro)) : pintarPueblo(c, pueblo));
+    if (pueblo) this.grupo.add(pueblo.fuerte ? pintarFuerte(c, pueblo.fuerte) : pueblo.bandidos ? pintarBandidos(c, pueblo.bandidos, [...pueblo.campamentos.atacante.tramos, ...pueblo.campamentos.defensor.tramos], terreno.suelo) : pueblo.planta ? pintarAldea(c, pueblo.planta, colorEn(c, col, pueblo.planta.centro)) : pintarPueblo(c, pueblo));
 
     // La niebla, al final del anillo de fondo (autor, 2026-11-25): por la distancia al centro del campo (la del cuadrado, como su borde), no
     // a la cámara; empieza a `NIEBLA_DESDE` del anillo y lo tapa entero en su borde, así no se ve dónde se corta el mapa.

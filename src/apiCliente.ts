@@ -18,7 +18,7 @@ import { EPOCA_CONTRATO, heroePropioId, instante, moverAlInstante, proyectar } f
 import { estadoCliente, textoEnTiempoReal } from './ui/estadoCliente';
 import { ComandoDesconocido, traducirOrden } from './motor/ordenes';
 
-import type { AcuerdoTrueque, AedaAvistado, AvanzadaDeMapa, CercoDeMapa, AedaResidenteProyectado, Alijo, Asentamiento, AsentamientoAvistado, AsentamientoConocido, BatallaVisible, CaminoProyectado, CampamentoBandido, CampamentoMercenarios, CampamentoParaElegir, Caravana, CaravanaAvistada, Convocatoria, Ejercito, EjercitoAvistado, EscenaCampamento, EscenaPueblo, EvaluacionAscenso, EventoDominio, Faccion, FaccionDelDirectorio, HeroeProyectado, HeroePublico, InformeDeInspeccion, ObraDeMapa, PuebloDeMapa, InformePlaza, MiradaIntel, Mision, NieblaProyectada, OrdenMercado, ProduccionItem, PropuestaAnexion, PropuestaFusion, PropuestaRelacion, RelacionPolitica, Sigilo, TarifasIntel, TecnologiaJugador, Titulo, TrazadoAsentamiento, ZonaFaccion } from './tiposDominio';
+import type { AedaAvistado, AvanzadaDeMapa, CercoDeMapa, AedaResidenteProyectado, Alijo, Asentamiento, AsentamientoAvistado, AsentamientoConocido, BatallaVisible, CaminoProyectado, CampamentoBandido, CampamentoMercenarios, CampamentoParaElegir, Caravana, CaravanaAvistada, Convocatoria, Ejercito, EjercitoAvistado, EscenaCampamento, EscenaPueblo, EvaluacionAscenso, EventoDominio, Faccion, FaccionDelDirectorio, HeroeProyectado, HeroePublico, InformeDeInspeccion, ObraDeMapa, Point, PuebloDeMapa, InformePlaza, MiradaIntel, Mision, NieblaProyectada, OrdenMercado, ProduccionItem, PropuestaAnexion, PropuestaFusion, PropuestaRelacion, RelacionPolitica, Sigilo, TarifasIntel, TecnologiaJugador, Titulo, TrazadoAsentamiento, ZonaFaccion } from './tiposDominio';
 
 export class ApiError extends Error {
   constructor(
@@ -89,6 +89,8 @@ export interface ProyeccionJugador {
   heroesVisibles: HeroePublico[];
   /** `heroeId` -> nombre de cada ciudadano de tu Facción, tú incluido, se le vea o no. Vacío sin Facción. */
   nombresDeCompaneros: Record<string, string>;
+  /** `heroeId` -> clase de los de tu grupo y tu Facción, se les vea o no. */
+  clasesDeCompaneros?: Record<string, string>;
   /** `heroeId` -> nombre del Rey y el Embajador de CADA Facción, la propia o no (backend 2026-10-06). Ausente en un backend anterior. */
   nombresDeDirigentes?: Record<string, string>;
   caminos: CaminoProyectado[];
@@ -96,8 +98,6 @@ export interface ProyeccionJugador {
    * propios asentamientos — el resto no viaja (Doc 3.3, `proyectarParaJugador` en el backend). Sin interfaz
    * que las lea todavía. */
   ordenes: OrdenMercado[];
-  /** Trueques propuestos o activos que tocan un asentamiento tuyo (Doc 3.2). Sin interfaz que los lea. */
-  acuerdos: AcuerdoTrueque[];
   campamentosBandidos: CampamentoBandido[];
   /** Los campamentos de mercenarios que conoces (como un camino: los explorados, más el tuyo y aquel en que estás). */
   campamentosMercenarios: CampamentoMercenarios[];
@@ -278,6 +278,17 @@ export const amigosEnElMundo = (): ReadonlySet<string> => amigosConectados;
 /** Habla en un canal. `false` si no hay sesión abierta. Un rechazo (`chat.*`) llega por `alChatTiempoReal`. */
 export const hablarEnChat = (canal: CanalChat, texto: string, destinoHeroeId = ''): boolean => sesion?.hablar(canal, texto, destinoHeroeId) ?? false;
 export const pedirFichaDeHeroe = (heroeId: string): Promise<FichaDeHeroe> => (sesion ? sesion.pedirFicha(heroeId) : Promise.reject(new Error('sin sesión')));
+
+const fronteras = new Map<string, { clave: string; pedidaEn: number; zona: Point[][] | null }>();
+/** Cómo quedaría la tierra de `asentamientoId` (vacío: de una ciudad nueva) al levantar en `punto` una avanzada de `etapa`. `null` hasta que contesta el servidor, y entonces llama a `alLlegar`; de cada ciudad solo se sabe de la última pregunta. */
+export function fronteraPrevista(asentamientoId: string, punto: Point, etapa: number, alLlegar: () => void): Point[][] | null {
+  const mil = { x: BigInt(Math.round(punto.x * 1000)), y: BigInt(Math.round(punto.y * 1000)) }, clave = `${mil.x},${mil.y}:${etapa}`, ultima = fronteras.get(asentamientoId);
+  if (ultima?.clave === clave && (ultima.zona || performance.now() - ultima.pedidaEn < 3000)) return ultima.zona;
+  const esta = { clave, pedidaEn: performance.now(), zona: null as Point[][] | null };
+  fronteras.set(asentamientoId, esta);
+  void sesion?.pedirFrontera(asentamientoId, mil, etapa).then((f) => { esta.zona = f.zona.map((c) => c.puntos.map((q) => ({ x: Number(q.x) / 1000, y: Number(q.y) / 1000 }))); if (fronteras.get(asentamientoId) === esta) alLlegar(); });
+  return null;
+}
 /** Grupo, amigos, bloqueados e invitaciones del héroe propio; `null` sin sesión o sin héroe. */
 export function datosSociales(): Social | null {
   const id = sesion && heroePropioId(sesion.bienvenida, sesion.almacen);
@@ -461,7 +472,7 @@ export interface PartidaListada {
   nombre?: string;
   estado: string;
   membresia: { jugadorId: string } | null;
-  heroe: { id: string; nombre: string; nivel: number; faccion: { id: string; nombre: string; emblemaId: string; colorEmblemaId: string; /** El sigilo completo de su Facción (backend, a petición); mientras no llegue se dibuja solo el símbolo. */ sigilo?: Sigilo } | null } | null;
+  heroe: { id: string; nombre: string; nivel: number; clase: string; faccion: { id: string; nombre: string; emblemaId: string; colorEmblemaId: string; /** El sigilo completo de su Facción (backend, a petición); mientras no llegue se dibuja solo el símbolo. */ sigilo?: Sigilo } | null } | null;
 }
 
 /** El motor tiene una sola partida: la del servidor. Su tarjeta lleva el héroe si la cuenta ya tiene uno. */
@@ -498,7 +509,7 @@ export async function listarPartidas(): Promise<PartidaListada[]> {
         const f = p.facciones.find((x) => x.id === p.faccionId) ?? p.directorioFacciones?.find((x) => x.id === p.faccionId);
         const faccion = f ? { id: f.id, nombre: f.nombre, emblemaId: f.sigilo.emblemaId, colorEmblemaId: f.sigilo.colorEmblemaId, sigilo: f.sigilo }
           : p.faccionId ? { id: p.faccionId, nombre: 'Facción', emblemaId: '', colorEmblemaId: '' } : null;
-        return { id: p.heroeId, nombre: p.heroe.displayName, nivel: p.heroe.nivel, faccion };
+        return { id: p.heroeId, nombre: p.heroe.displayName, nivel: p.heroe.nivel, clase: p.heroe.classDefinitionId, faccion };
       })()
     : null;
   return [{ gameId: PARTIDA, nombre: 'Mundo', estado: 'activa', membresia: { jugadorId: cuentaIdMemoria ?? usuarioMemoria ?? '' }, heroe }];
@@ -711,9 +722,7 @@ export function radiosDeVisionDelServidor(): Promise<{ solo: number; ejercito: n
 export interface TextosDeMisiones { misiones: Record<string, { titulo: string; texto: string; explicacion?: string }>; contadores: Record<string, string> }
 let textosMisiones: TextosDeMisiones | null = null;
 let textosMisionesPedidos = false;
-const oyentesTextosMisiones = new Set<() => void>();
-export function textosDeMisiones(alCargar?: () => void): TextosDeMisiones | null {
-  if (!textosMisiones && alCargar) oyentesTextosMisiones.add(alCargar);
+export function textosDeMisiones(): TextosDeMisiones | null {
   if (!textosMisiones && !textosMisionesPedidos) {
     textosMisionesPedidos = true;
     void cargarDatosDeJuego().then((d) => {
@@ -724,8 +733,6 @@ export function textosDeMisiones(alCargar?: () => void): TextosDeMisiones | null
       const contadores: TextosDeMisiones['contadores'] = {};
       for (const [k, v] of Object.entries(bloque.contadores ?? {})) if (typeof v === 'string') contadores[k] = v;
       textosMisiones = { misiones, contadores };
-      for (const f of oyentesTextosMisiones) f();
-      oyentesTextosMisiones.clear();
     });
   }
   return textosMisiones;
@@ -795,16 +802,6 @@ export function origenDeTropa(t: Pick<TropaReclutable, 'escalon' | 'poblacion'>)
   return t.poblacion ?? (t.escalon <= 2 ? 'pesants' : t.escalon === 3 ? 'artesanos' : 'nobleza');
 }
 
-/** Una política del catálogo (`POLITICA_CATALOGO`): su cargo, su nombre y los efectos (`factor*`, `cupo*`, `perfilTrazado`) como campos sueltos. */
-export interface PoliticaDelCatalogo { id: string; cargo: string; nombre: string; [efecto: string]: string | number | undefined }
-/** `POLITICAS` del balance: slots por cargo, el extra del Gobernador por nivel de Facción y la duración de toda política. */
-export interface ReglasDePoliticas {
-  slotsPorCargo: Record<string, { base: number; maximo: number }>;
-  nivelFaccionPorSlotExtraGobernador: number;
-  slotSalaConsejo: number;
-  duracionMinutosPorDefecto: number;
-}
-
 /** Un carro del catálogo: lo que carga sin animal, lo que cuesta y dónde se fabrica (Doc 3.13.1). */
 export interface CarroDelCatalogo { capacidadBase: number; costo: Record<string, number>; fabrica: string }
 /** Un animal del catálogo: multiplica la capacidad del carro, fija la velocidad de la caravana y se compra con su `costo`. */
@@ -812,8 +809,8 @@ export interface AnimalDelCatalogo { factorCarga: number; velocidad: number; cos
 
 /** El balance público (`GET /v1/balance`): se pide una vez, en segundo plano, y avisa con `alCargar` cuando llega. */
 interface BalancePublico {
-  catalogos?: { EDIFICIO_CATALOGO?: Record<string, { costo?: Record<string, number>; niveles?: Record<string, NivelDeEdificio> }>; TROPAS_RECLUTABLES?: TropaReclutable[]; POLITICA_CATALOGO?: PoliticaDelCatalogo[] };
-  cuposYNiveles?: { POLITICAS?: ReglasDePoliticas; CIUDADANIA?: { cooldownIngresoFaccionHoras?: number } };
+  catalogos?: { EDIFICIO_CATALOGO?: Record<string, { costo?: Record<string, number>; niveles?: Record<string, NivelDeEdificio> }>; TROPAS_RECLUTABLES?: TropaReclutable[] };
+  cuposYNiveles?: { CIUDADANIA?: { cooldownIngresoFaccionHoras?: number } };
   caravanas?: { CARAVANA_COOLDOWN?: { cooldownMinutos?: number }; CARRO_CATALOGO?: Record<string, CarroDelCatalogo>; ANIMAL_CATALOGO?: Record<string, AnimalDelCatalogo>; CARAVANA_PREPARACION?: { kPorCarro?: number; maxProgramacionDias?: number }; CARAVANA_ESCOLTA?: { liderazgoPorNivelMercado?: number[] } };
   politica?: { PUERTA?: { cerradaAPorDefecto?: string[] }; CAPITAL?: { cooldownDias?: number } };
   mundoYMilitar?: { LOGISTICA?: { capacidadViveresPorHeroe?: number; bonusViveres?: { tecnologia: string; factor: number }; capacidadCarroPorJugador?: number; radioEncuentro?: number; factorConsumoEnMarcha?: number; factorConsumoEstacionado?: number }; MILITAR?: { racionPorSoldadoPorMinuto?: number }; FUNDACION?: { materialesIniciales?: Record<string, number>; viviendasIniciales?: number; costoMaderaExtraCaravana?: number }; MERCENARIOS?: { refundacion?: { porcentajeCoste?: number; excluir?: string[] }; radioProteccion?: number; edificiosMilitares?: string[]; nivelEdificios?: number }; MOVIMIENTO?: { radioPuerta?: number; radioInspeccion?: number; consumoPorParticipante?: number; factorConsumoMarchaForzada?: number }; RECLUTAMIENTO_ORO_POR_BANDA?: Record<string, number>; ORO_POR_CABALLO?: number };
@@ -822,14 +819,14 @@ interface BalancePublico {
 }
 import type { CondicionHito } from './tiposDominio';
 /** El grupo `tecnologia` del balance (Doc 6): catálogo de tecnologías, Eras, tarifas de adopción, Aedas y épicas. */
-/** Una parte del logro de una tecnología: umbral fijo o `porPlaza` (× las plazas vivas del mundo, mínimo 1; motor 8feafd4). */
-export interface ParteLogro { contador: string; umbral?: number; porPlaza?: number }
+/** Una parte del logro de una tecnología: umbral fijo, `porPlaza` (por cada ciudad activa) o una de cada tantas ciudades activas, entre un mínimo y un máximo. */
+export interface ParteLogro { contador: string; umbral?: number; porPlaza?: number; unaDeCada?: number; minimo?: number; maximo?: number }
 
 export interface CatalogoTecnologia {
   TECNOLOGIAS: Record<string, { nombre: string; era: string; deArranque?: boolean; logro?: ParteLogro & { ademas?: ParteLogro }; hito: CondicionHito[]; bonusProduccion?: { recurso: string; factor: number } }>;
   ERAS: Record<string, { orden: number; nombre: string; plazoSemanas: number }>;
   TARIFA_ADOPCION: Record<string, Record<string, number>>;
-  AEDAS: { epica: { enfriamientoMinutos: number }; venta: { factorOro: number; ordenEraMaximo: number };
+  AEDAS: { epica: { enfriamientoMinutos: number; cargaMinimaCaravana?: number }; venta: { factorOro: number; ordenEraMaximo: number };
     /** Cuántos residentes caben por nivel de la plaza (con Palacio y nobleza), cada cuánto llega uno y lo que da cada uno (fracciones). */
     residentes?: { cupoPorNivel?: Record<string, number>; llegadaMinutos?: number; bonoFelicidad?: number; bonoNobleza?: number; umbralReputacionBaja?: number; factorLlegadaReputacionBaja?: number };
     itinerantes?: { estanciaMinutos?: number } };
@@ -876,13 +873,6 @@ export function distanciasDeFundar(alCargar?: () => void): { plazas: number; cam
   };
 }
 
-/** Radio con el que nace la zona de una plaza (`reglas.territorio.radio_inicial` de `/v1/datos`); 24 (la cifra del 23-11, antes 6) mientras no llegue. */
-export function radioZonaInicial(alCargar?: () => void): number {
-  balance(alCargar);
-  const r = Number(reglasDePartida?.territorio?.radio_inicial) / 1000;
-  return r > 0 ? r : 24;
-}
-
 /** Los techos de la zona de una plaza por nivel, en u (`reglas.territorio.techos` de `/v1/datos`); 30 / 50 / 70 / 80 / 90 (las del 23-11) mientras no lleguen. */
 export function techosDeZona(alCargar?: () => void): number[] {
   balance(alCargar);
@@ -910,15 +900,15 @@ export interface NivelDeEdificio { recetas: RecetaDeEdificio[]; costoMejora?: Re
 
 /**
  * Los topes de flota de una plaza (Doc 3.13.2): `cupoCaravanas` y `cupoCarros` del Mercado a su nivel interno, más los del Albergue de caravanas
- * activo a su nivel (`nivelAlbergue`, 0 sin él; motor b5e27ace) y `extraCaravanas` (la «Ampliación de Flota»). `null` mientras no llegue el
+ * activo a su nivel (`nivelAlbergue`, 0 sin él; motor b5e27ace), por el `factor` de sus decisiones. `null` mientras no llegue el
  * balance o si ese nivel del Mercado no existe: sin Mercado activo, el Albergue no da nada.
  */
-export function cupoDeFlota(nivelMercado: number, nivelAlbergue = 0, extraCaravanas = 0, alCargar?: () => void): { caravanas?: number; carros?: number } | null {
+export function cupoDeFlota(nivelMercado: number, nivelAlbergue = 0, factor = 1, alCargar?: () => void): { caravanas?: number; carros?: number } | null {
   const n = nivelesDeEdificio('mercado', alCargar)?.[String(nivelMercado)];
   if (!n) return null;
   const al = nivelAlbergue > 0 ? nivelesDeEdificio('albergueCaravanas', alCargar)?.[String(nivelAlbergue)] : undefined;
-  const suma = (base: number | undefined, mas: number): number | undefined => (base === undefined ? undefined : Math.max(0, base + mas));
-  return { caravanas: suma(n.cupoCaravanas, (al?.cupoCaravanas ?? 0) + extraCaravanas), carros: suma(n.cupoCarros, al?.cupoCarros ?? 0) };
+  const suma = (base: number | undefined, mas = 0): number | undefined => (base === undefined ? undefined : Math.round((base + mas) * factor));
+  return { caravanas: suma(n.cupoCaravanas, al?.cupoCaravanas), carros: suma(n.cupoCarros, al?.cupoCarros) };
 }
 
 /** Los niveles internos de un tipo de edificio (`EDIFICIO_CATALOGO[tipo].niveles`); `null` mientras no llegue el balance o si el tipo no tiene niveles. */
@@ -954,7 +944,7 @@ export function puertaCerradaAPorDefecto(): string[] {
 
 /**
  * Oro por soldado al reclutar en una plaza (Heroe_Y_Tropa): el de su banda (`RECLUTAMIENTO_ORO_POR_BANDA`) + `ORO_POR_CABALLO` por caballo; la tropa
- * del Centro Urbano no paga oro. "Leva Forzosa" solo multiplica el equipo, no esto. `null` mientras no llegue el balance.
+ * del Centro Urbano no paga oro. La decisión Leva solo multiplica el equipo, no esto. `null` mientras no llegue el balance.
  */
 export function oroPorSoldado(t: { banda: number; edificio: string; caballos?: number }): number | null {
   const m = balance()?.mundoYMilitar;
@@ -1068,14 +1058,6 @@ export function cooldownDeCaravanaMinutos(alCargar?: () => void): number {
   return balance(alCargar)?.caravanas?.CARAVANA_COOLDOWN?.cooldownMinutos ?? 10;
 }
 
-/** El catálogo de políticas de cargo y las reglas de slots/duración (Doc 4.4); `null` mientras no llegue el balance. */
-export function catalogoDePoliticas(alCargar?: () => void): { catalogo: PoliticaDelCatalogo[]; reglas: ReglasDePoliticas } | null {
-  const b = balance(alCargar);
-  const catalogo = b?.catalogos?.POLITICA_CATALOGO;
-  const reglas = b?.cuposYNiveles?.POLITICAS;
-  return catalogo && reglas ? { catalogo, reglas } : null;
-}
-
 /** El catálogo de tecnología y Aedas del balance; `null` mientras no llegue (o en un servidor que aún no lo publica). */
 export function catalogoDeTecnologia(alCargar?: () => void): CatalogoTecnologia | null {
   return balance(alCargar)?.tecnologia ?? null;
@@ -1129,11 +1111,15 @@ export async function ejecutarComando(_gameId: string, tipo: string, params: unk
     if (e instanceof ComandoDesconocido) return { resultado: { ok: false, codigoError: 'comando_desconocido', detalleError: e.message } };
     throw e;
   }
+  const html = document.documentElement, reloj = setTimeout(() => html.classList.add('esperando'), 300);
   let r;
   try {
     r = await s.ordenar(cuerpo);
   } catch (e) {
     throw aApiError(e);
+  } finally {
+    clearTimeout(reloj);
+    html.classList.remove('esperando');
   }
   const ok = r.resultado === Resultado.ORDEN_ACEPTADA || r.resultado === Resultado.ORDEN_SIN_CAMBIOS || r.resultado === Resultado.ORDEN_DUPLICADA;
   const datos = r.datos as Record<string, unknown> | undefined;
@@ -1147,7 +1133,7 @@ export async function ejecutarComando(_gameId: string, tipo: string, params: unk
 }
 
 /** Rechazos cuyo mensaje del motor lleva un instante crudo (`desde 582300140`): se pasa a lo que falta, en el tiempo del jugador. */
-const RECHAZOS_CON_INSTANTE = new Set(['residencia.cooldown', 'economia.politica_alimentaria_en_enfriamiento', 'heroe.volver_base_enfriamiento']);
+const RECHAZOS_CON_INSTANTE = new Set(['residencia.cooldown', 'faccion.cooldown_ingreso', 'economia.politica_alimentaria_en_enfriamiento', 'heroe.volver_base_enfriamiento']);
 
 function detalleLegible(codigo: string | undefined, mensaje: string | undefined, ahora: number): string | undefined {
   if (mensaje && codigo && RECHAZOS_CON_INSTANTE.has(codigo)) {

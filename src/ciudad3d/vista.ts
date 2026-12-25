@@ -17,7 +17,7 @@ import { idDeCeldaDeMuro, montarMurallas, type Blason } from './murallas';
 import { svgSigilo } from '../sigilo/sigilo';
 import type { Sigilo } from '../tiposDominio';
 import { MallasDePiezas, mezclar, Piezas, type Pieza } from './piezas';
-import { Suelo, tierraDe } from './suelo';
+import { borroso, Suelo, tierraDe } from './suelo';
 import { alturaDelCampo, PARAMETROS, type Campo, type Mundo, type P } from '../batalla/campo/generador';
 import type { FuenteDelMundo } from '../batalla/campo/mundo';
 import { colorEn, fundirSuelo, rehacerFilasDelSuelo, terrenoDelCampo } from '../batalla/vistaCampo';
@@ -250,7 +250,7 @@ export class VistaCiudad3D {
       textura.needsUpdate = true;
       material.visible = true;
     };
-    // un SVG suelto pide su espacio de nombres (como en `sigilo/lienzo.ts`)
+    // un SVG suelto pide su espacio de nombres
     img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svgSigilo(sigilo, 160).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" '))}`;
     this.materialesBlason.set(clave, (m = material));
     return m;
@@ -401,13 +401,11 @@ export class VistaCiudad3D {
     if (!this.terreno || !c || !mat.map || mat.map === this.sueloDifuminado) return;
     const medio = this.suelo.medio, M = MARGEN * c.celda;
     fundirSuelo(mat, (g, L) => {
-      const s = L / (2 * medio), mascara = document.createElement('canvas');
-      mascara.width = mascara.height = L;
-      const gm = mascara.getContext('2d')!;
-      gm.filter = `blur(${(M * s) / 2}px)`;
-      gm.fillStyle = '#000';
-      for (const q of huellasDe(c)) gm.fillRect((q.x - M / 2 + medio) * s, (q.y - M / 2 + medio) * s, (q.ancho + M) * s, (q.alto + M) * s);
-      g.drawImage(mascara, 0, 0);
+      const s = L / (2 * medio);
+      borroso(g, (h) => {
+        h.fillStyle = '#000';
+        for (const q of huellasDe(c)) h.fillRect((q.x - M / 2 + medio) * s, (q.y - M / 2 + medio) * s, (q.ancho + M) * s, (q.alto + M) * s);
+      }, (M * s) / 2);
     });
     this.sueloDifuminado = mat.map;
   }
@@ -622,7 +620,7 @@ export class VistaCiudad3D {
     this.pasandoClase = clase;
     if (x && 'edificio' in x) this.o.alPasar?.(x.edificio, e);
     else if (x) this.o.alPasarMuralla?.(x.muralla, e);
-    this.lienzo.style.cursor = x ? 'pointer' : '';
+    this.lienzo.style.cursor = x ? 'var(--cursor-pulsar)' : '';
   }
 
   /** El marco del resalte alrededor de una huella. */

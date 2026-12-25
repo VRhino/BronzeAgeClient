@@ -1,0 +1,144 @@
+/* La guía de quien llega (`ui/guia.ts`), las dos cartas de «Elige casa» (`ui/eligeCasa.ts`) y el tablón del campamento (`ui/tablonCampamento.ts`). */
+.ec-pasos { list-style: none; margin: 7px 0 0; padding: 0; display: grid; gap: 5px; }
+.ec-pasos li { display: flex; align-items: flex-start; gap: 8px; line-height: 1.3; color: #6b4a2c; }
+.ec-pasos i { flex: none; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: #e2c991; box-shadow: inset 0 0 0 1.5px #8a5a34; font: 700 11.5px/1 Inter, sans-serif; color: #5a2412; }
+.ec-pasos li > span { flex: 1; padding-top: 1px; }
+.ec-pasos .ya { color: #3d1a0c; font-weight: 600; }
+.ec-pasos .ya i { background: #ffd23f; box-shadow: inset 0 0 0 1.5px #1a1008; }
+.ec-pasos small { display: block; margin-top: 1px; font-size: 0.92em; font-weight: 500; color: #6b4a2c; }
+.ec-pasos .si i { background: #477a2a; box-shadow: inset 0 0 0 1.5px #1a1008; color: #fff; }
+.ec-una i { border-radius: 4px; }
+.ec-bienes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px 9px; margin-top: 5px; font-weight: 600; }
+.ec-bienes > span { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 2px 5px; }
+.ec-bienes b { font: 700 14px var(--fuente-titulo); white-space: nowrap; }
+.ec-bienes small { display: inline; margin: 0; font-size: 11.5px; font-weight: 600; }
+.ec-bienes u { grid-column: 1 / -1; justify-self: stretch; height: 6px; border-radius: 3px; background: linear-gradient(90deg, #d98a1e var(--v), #5a241233 0); box-shadow: 0 0 0 1px #5a2412; }
+.ec-bienes .si u { background: #5c9a34; }
+.ec-bot { display: flex; gap: 8px; margin-top: 9px; }
+.ec-bot .vp-liso { text-align: center; }
+.ec-bot .fa-si { flex: 1; }
+/* en pantalla */
+.ec-g .ec-tit { display: block; width: 100%; padding: 2px 0; text-align: left; font-size: 12.5px; line-height: 1.35; }
+.ec-g .ec-tit:hover { background: #fff3d0aa; }
+.ec-g .ec-tit b { display: block; font: 700 15.5px/1.2 var(--fuente-titulo); color: #4a1c0e; }
+.ec-g .fa-pre { display: flex; justify-content: center; margin-top: 7px; }
+.ec-g .ec-bot .vp-liso { min-height: 36px; padding: 3px 10px; font-size: 13px; }
+.ec-g .ec-pasos { font-size: 12.5px; }
+/* en estrecho, cada cosa con su cuenta debajo */
+:is(.ec-g, .ec-cor) .ec-bienes { gap: 4px 6px; }
+:is(.ec-g, .ec-cor) .ec-bienes > span { grid-template-columns: 1fr; justify-items: center; gap: 1px; }
+.ec-g .ec-bienes { margin-left: -28px; }
+/* en Misiones */
+.ec-libro { margin: 14px 14px 4px; background: linear-gradient(100deg, #f0dcaa, #fbf1d2 30% 80%, #ecd6a0); box-shadow: 0 0 0 1.5px #8a5a34, 0 3px 6px #3d1a0c55; }
+.ec-camino { position: relative; height: 118px; overflow: hidden; background: linear-gradient(#b9d7dc, #efe3bd 62%); border-bottom: 3px double var(--barniz); }
+.ec-camino > svg, .ec-esc > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.ec-camino > div { position: absolute; left: 10px; right: 10px; bottom: 9px; display: flex; justify-content: space-between; }
+.ec-camino > div::before { content: ""; position: absolute; left: 18px; right: 18px; top: 50%; border-top: 5px dotted #e9d3a0; }
+.ec-camino button { position: relative; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: radial-gradient(circle at 38% 28%, #f8e8bd, #cda770 78%); box-shadow: 0 0 0 1.5px #1a1008, 0 0 0 3.5px #a9793f, 0 0 0 5px #1a1008; }
+.ec-camino button:not(.si, .ya) > span :is(.dibujo, .figura) { filter: grayscale(1); opacity: 0.5; }
+.ec-camino .ya { box-shadow: 0 0 0 1.5px #1a1008, 0 0 0 4px #ffd23f, 0 0 0 5.5px #1a1008; }
+.ec-camino [aria-pressed="true"] { background: #fff6da; }
+.ec-camino [aria-pressed="true"]::after { content: ""; position: absolute; bottom: -14px; border: 7px solid #0000; border-bottom-color: #4a1c0e; }
+.ec-camino .si > :is(.dibujo, .figura) { position: absolute; left: -2px; top: -3px; }
+.ec-camino em { position: absolute; bottom: 42px; left: 50%; transform: translateX(-50%); }
+.ec-hoja { padding: 12px 16px 14px; font-size: 13.5px; }
+.ec-tcap { display: flex; align-items: center; gap: 13px; line-height: 1.35; }
+.ec-tcap > :is(.dibujo, .figura) { flex: none; }
+.ec-tcap > span:nth-child(2) { flex: 1; }
+.ec-tcap small { font-size: 12.5px; font-weight: 600; color: #7a3a1a; }
+.vp .ec-hoja h3 { font: 700 19px/1.2 var(--fuente-titulo); }
+.ec-hoja .ec-pasos { gap: 7px; margin-top: 11px; font-size: 14px; }
+.ec-hoja .ec-pasos i { width: 23px; height: 23px; font-size: 13px; }
+.ec-hoja .ec-bienes { max-width: 330px; }
+.ec-hoja .ec-bot { margin-top: 13px; }
+.ec-hoja .ec-bot .fa-si { order: 1; }
+.ec-ele { display: flex; align-items: center; gap: 8px; margin: 10px 0 0; padding: 5px 10px; font-weight: 600; background: #fff3d099; box-shadow: inset 0 0 0 1.5px #a8602c; }
+.ec-ele span { flex: 1; }
+.ec-ele :is(.dibujo, .figura) { flex: none; }
+.ec-ele .vp-liso { min-height: 32px; padding: 2px 11px; font-size: 13px; }
+.ec-duda { margin-top: 12px; padding: 9px 12px; line-height: 1.4; background: #f0bfa0; border-left: 6px solid #b3361f; }
+.ec-duda div { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+/* las dos cartas */
+.ec-casa { width: min(860px, 95vw); max-height: 97vh; }
+.ec-in { container-type: inline-size; max-height: calc(97vh - 50px); overflow: auto; padding: 12px 20px 14px; }
+.ec-in > header { position: relative; text-align: center; }
+.ec-in h2 { margin: 0 0 10px; font: 700 27px/1.2 var(--fuente-titulo); color: #4a1c0e; }
+.ec-in > header button { position: absolute; right: -8px; top: -3px; width: 40px; height: 40px; font-size: 20px; color: #4a1c0e; }
+.ec-in > p { margin: 12px 0 0; text-align: center; font-size: 13.5px; }
+.ec-dos { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+.losa-cuerpo > .ec-dos { padding: 14px 14px 4px; gap: 13px; }
+.ec-carta { display: flex; flex-direction: column; background: var(--barro-claro); box-shadow: 0 0 0 2px #8a5a34, inset 0 0 0 5px #fff3d0, 0 5px 12px #3d1a0c66; }
+.ec-carta.ec-va { box-shadow: 0 0 0 3px #d9a01e, inset 0 0 0 5px #fff3d0, 0 0 16px #e0a43cbb; }
+.ec-esc { position: relative; height: 150px; margin: 5px 5px 0; overflow: hidden; background: linear-gradient(#b9d7dc, #efe3bd 62%); border-bottom: 3px double var(--barniz); }
+.ec-esc > div { position: absolute; left: 0; right: 0; bottom: 9px; display: flex; align-items: flex-end; justify-content: center; gap: 3px; }
+.ec-esc :is(.dibujo, .figura) { flex: none; }
+.losa-cuerpo > .ec-dos .ec-esc { height: 118px; }
+.losa-cuerpo > .ec-dos .ec-esc > div > :is(.dibujo, .figura) { zoom: 0.76; }
+.losa-cuerpo > .ec-dos .ec-pie { min-height: 62px; }
+.losa .ec-carta h3 { margin: 10px 14px 6px; text-align: center; font: 700 19px/1.15 var(--fuente-titulo); color: #4a1c0e; }
+.ec-carta ul { flex: 1; list-style: none; margin: 0; padding: 0 16px; display: grid; align-content: start; gap: 6px; }
+.ec-carta li { display: flex; align-items: center; gap: 10px; font-size: 13px; line-height: 1.3; }
+.ec-carta li > :is(.dibujo, .figura) { flex: none; width: 40px; }
+.ec-carta li b { display: block; font: 700 15px/1.2 var(--fuente-titulo); }
+.ec-pie { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 10px; min-height: 42px; margin: 9px 12px 0; padding: 4px 6px; border-top: 1.5px solid #5a241233; font-size: 13px; font-weight: 600; }
+.ec-pie:not(:has(.ec-bien)) { flex-wrap: nowrap; }
+.ec-bien { display: inline-flex; align-items: center; gap: 4px; }
+.ec-bien b { font: 700 16px var(--fuente-titulo); }
+.ec-escs { display: flex; gap: 3px; }
+.losa .ec-carta .acto { flex: none; margin: 6px 12px 14px; min-height: 46px; font-size: 15px; }
+/* el tablón del campamento y la puerta de una ciudad */
+.ec-datos { display: flex; flex-wrap: wrap; gap: 1px 13px; margin-top: 3px; font-size: 12.5px; font-weight: 600; }
+.ec-datos > span { display: inline-flex; align-items: center; gap: 5px; }
+.ec-cor { margin-bottom: 14px; }
+.ec-cor .en-pie { flex-wrap: wrap; }
+.ec-cor .ec-bienes { margin: 0 0 4px; }
+@container (max-width: 470px) {
+  .ec-dos { grid-template-columns: 1fr; gap: 11px; }
+  .ec-esc { height: 72px; }
+  .ec-esc > div { bottom: 4px; }
+  .ec-esc > div > :is(.dibujo, .figura) { zoom: 0.54; }
+  .ec-carta li > span { font-size: 0; line-height: 1.2; }
+  .ec-carta li b { font-size: 14px; }
+  .ec-carta li > :is(.dibujo, .figura) { zoom: 0.64; }
+  .ec-carta li { min-height: 23px; }
+  .ec-bien ~ span:last-child { display: none; }
+  .ec-carta ul { gap: 0; padding-inline: 22px; }
+  .losa .ec-carta h3 { margin: 5px 10px 2px; font-size: 17px; }
+  .ec-pie { margin-top: 3px; min-height: 31px; padding: 1px 6px; }
+  .losa .ec-carta .acto { margin: 2px 10px 10px; min-height: 40px; }
+  .ec-in h2 { font-size: 21px; margin-bottom: 5px; }
+  .ec-in > p { margin-top: 7px; }
+}
+@media (max-width: 760px) {
+  .ec-in { padding: 8px 12px 10px; }
+  .ec-in > p { margin-top: 9px; font-size: 12.5px; }
+  .ec-libro { margin-inline: 9px; }
+  .ec-camino button { width: 40px; height: 40px; }
+  .ec-camino button > span :is(.dibujo, .figura) { zoom: 0.82; }
+  .ec-camino .si > :is(.dibujo, .figura) { zoom: 0.84; }
+  .ec-camino em { bottom: 34px; }
+  .ec-camino { height: 106px; }
+  .ec-hoja { padding: 10px 11px 12px; }
+  .ec-tcap > :is(.dibujo, .figura) { zoom: 0.8; }
+  .ec-tcap { gap: 9px; }
+}
+@media (max-height: 520px) {
+  .ec-in { padding: 4px 14px 8px; max-height: calc(97vh - 34px); }
+  .ec-in h2 { font-size: 19px; margin-bottom: 4px; }
+  .ec-in > header button { top: -6px; }
+  .ec-esc { height: 80px; }
+  .ec-esc > div { bottom: 5px; }
+  .ec-esc > div > :is(.dibujo, .figura) { zoom: 0.62; }
+  .ec-carta li > span { font-size: 0; line-height: 1.2; }
+  .ec-carta li b { font-size: 13.5px; }
+  .ec-carta li > :is(.dibujo, .figura) { zoom: 0.62; }
+  .losa-cuerpo > .ec-dos .ec-esc { height: 84px; }
+  .losa-cuerpo > .ec-dos .ec-esc > div > :is(.dibujo, .figura) { zoom: 0.56; }
+  .ec-carta ul { gap: 1px; }
+  .losa .ec-carta h3 { margin: 4px 10px 2px; font-size: 16px; }
+  .ec-pie { margin-top: 3px; min-height: 28px; padding: 1px 6px; }
+  .ec-pie :is(.dibujo, .figura) { zoom: 0.85; }
+  .losa .ec-carta .acto { margin: 1px 10px 9px; min-height: 34px; padding: 2px 6px; }
+  .ec-in > p { margin-top: 6px; font-size: 12px; }
+  .ec-camino { height: 96px; }
+}

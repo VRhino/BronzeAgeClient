@@ -1,11 +1,14 @@
 // El almacén de un pueblo extractor (Víctor, 2026-11-03: «la cantera no excava nada, su almacén siempre está vacío»). El motor lo manda en
 // `almacen_local`, sin el nombre del recurso; el cliente lo guardaba con la clave vacía y las placas y el acarreo lo daban por vacío.
 import { create } from '@bufbuild/protobuf';
-import { describe, expect, test } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 import { RitmoSchema } from '../src/contrato/gen/bronzeage/v1/common_pb';
 import { PuebloSchema } from '../src/contrato/gen/bronzeage/v1/entities_pb';
-import { puebloDeContrato, recursoDeExtractor } from '../src/motor/proyeccion';
-import { htmlPlacaDeRecursos } from '../src/ui/hudInterior';
+import { contextoDe, texto } from './plaza/contexto';
+
+vi.stubGlobal('location', { protocol: 'http:', host: 'localhost' });
+const { puebloDeContrato, recursoDeExtractor } = await import('../src/motor/proyeccion');
+const { htmlBarraDeFuera } = await import('../src/ui/lugarDeFuera');
 
 const extractor = (tipoExtractor: string, milesimas: bigint) =>
   create(PuebloSchema, {
@@ -25,11 +28,10 @@ describe('el almacén de un pueblo extractor', () => {
     expect(puebloDeContrato(extractor('minaEstano', 12_500n), true, 0).almacen).toEqual({ estano: 12.5 });
   });
 
-  test('la placa del almacén enseña la piedra, no «Vacío»', () => {
+  test('la barra de arriba enseña la piedra que guarda', () => {
     const p = puebloDeContrato(extractor('cantera', 380_000n), true, 0);
-    const html = htmlPlacaDeRecursos('almacen', 'Almacén', p.almacen, (t) => t, p.capacidad);
-    expect(html).not.toContain('Vacío');
-    expect(html).toContain('380');
-    expect(html).toContain('Piedra');
+    const html = htmlBarraDeFuera(contextoDe({}, { pueblos: [p] }).proyeccion, p);
+    expect(html).toContain('r-piedra');
+    expect(texto(html)).toMatch(/380/);
   });
 });

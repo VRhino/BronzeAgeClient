@@ -14,7 +14,7 @@ export interface ContextoBase {
   ejecutar: Ejecutar;
   repintar: () => void;
   cerrar: () => void;
-  abrirFaccion: (pestana: 'miembros' | 'diplomacia') => void;
+  abrirFaccion: (pestana: 'gente' | 'diplomacia') => void;
   abrirInforme: (i: InformeDeCombate) => void;
   /** Cierra la base y centra el mapa en ese punto. */
   verEnMapa: (punto: { x: number; y: number }) => void;

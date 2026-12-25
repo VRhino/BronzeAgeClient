@@ -10,7 +10,8 @@ vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => datos })
 
 const { bloqueDeDatos, capacidadDeViveres, origenDeTropa } = await import('../src/apiCliente');
 const { estadoCliente } = await import('../src/ui/estadoCliente');
-const { htmlFichaCombate, textoDeTier } = await import('../src/ui/fichaCombate');
+const { textoDeTier } = await import('../src/ui/fichaCombate');
+const { cifrasDeCombate } = await import('../src/ui/fichaTropa');
 const { formacionesPermitidas, nombreDeFormacion, progresoDeEscuadra, siguienteHabilidad } = await import('../src/ui/progresionEscuadra');
 const { duracionDeEra, textoContador } = await import('../src/ui/arbolTecnologias');
 const { explicarError: textoDeError } = await import('../src/ui/erroresServidor');
@@ -21,7 +22,6 @@ beforeAll(async () => {
   }
 });
 
-const esc = (s: string): string => s;
 const sinEtiquetas = (h: string): string => h.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
 const tropa = (id: string): TropaReclutable => bloqueDeDatos<TropaReclutable[]>('TROPAS_RECLUTABLES')!.find((t) => t.id === id)!;
 
@@ -64,29 +64,13 @@ describe('la ficha de combate', () => {
     expect(textoDeTier(5)).toBe('Tier V, legendaria');
   });
 
-  test('vida, cadencia y alcance; las filas a cero no salen; las de % llevan %', () => {
-    const html = htmlFichaCombate(tropa('milicia_lanceros'), esc);
-    const milicia = sinEtiquetas(html);
-    // la rareza ya no se escribe (Víctor, 2026-11-17: sin rótulo de Tier): la lleva el borde del tooltip, por la marca oculta con su clase
-    expect(milicia).not.toContain('Tier');
-    expect(html).toMatch(/<i class="ta-tip-marca r-pocoComun" hidden><\/i>/);
-    expect(milicia).toContain('800');
-    expect(milicia).toContain('1,5 s');
-    expect(milicia).toContain('Daño');
-    expect(milicia).not.toContain('Penetración');
-    const falangitas = sinEtiquetas(htmlFichaCombate(tropa('falangitas'), esc));
-    expect(falangitas).toContain('Penetración 25 %');
-  });
-
-  test('las de distancia, además, precisión y munición', () => {
-    const h = htmlFichaCombate(tropa('agrianos'), esc);
-    expect(h).toContain('title="Precisión (1-100)"');
-    expect(h).toContain('title="Munición"');
-    expect(htmlFichaCombate(tropa('falangitas'), esc)).not.toContain('Munición');
-  });
-
-  test('sin bloque de combate no hay ficha', () => {
-    expect(htmlFichaCombate({ tier: 3 }, esc)).toBe('');
+  test('la tabla de daño por tipo y, debajo, la cadencia y el alcance; los tiros y la puntería, solo las de tiro', () => {
+    const milicia = sinEtiquetas(cifrasDeCombate(tropa('milicia_lanceros').combate!));
+    expect(milicia).toContain('Un golpe cada 1,5 s');
+    expect(milicia).toMatch(/Daño.*Atraviesa.*Defensa.*Alivio/s);
+    expect(milicia).not.toMatch(/Puntería|Tiros/);
+    const agrianos = sinEtiquetas(cifrasDeCombate(tropa('agrianos').combate!, '<span>Vida <b>9</b></span>'));
+    expect(agrianos).toMatch(/Vida 9.*Puntería.*Tiros/s);
   });
 });
 
