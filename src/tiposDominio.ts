@@ -593,7 +593,11 @@ export interface Encargo {
   cancelado: boolean;
   /** «Detener ruta» (motor 5776ab69): acaba la ida y vuelta comerciando y, al dejar en el origen, se queda sin encargo. */
   detener?: boolean;
+  /** Las cuentas de los últimos siete días, solo los que tienen algo, y lo que le han robado en ellos (contrato 0.90.0). `dia`, en días enteros. */
+  dias?: { dia: number; vueltas: number; entregado: Record<string, number>; cobrado: number; pagado: number }[];
+  robos?: RoboEnRuta[];
 }
+export interface RoboEnRuta { en: number; punto: { x: number; y: number }; carga: Record<string, number> }
 
 /** Copia local de `Ejercito` (motor, Doc 5.12) — los de TU Facción, que la proyección manda completos.
  * Solo los campos que pinta el mapa; el resto (suministro, objetivo, caravanas adjuntas) llegará cuando haya

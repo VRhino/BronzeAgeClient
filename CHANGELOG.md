@@ -3,6 +3,16 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.137] — 2026-12-25 · Las cuentas de cada ruta
+
+Novedades:
+- En el mapa, Rutas enseña lo que ha dado cada una en los últimos siete días: lo que ha entregado, el oro que ha ganado o gastado y lo que le han robado. Arriba está la suma de todas; toca una cifra y las rutas se ordenan por ella.
+- En la ficha de una ruta ves cada día por separado. «Ver dónde» te lleva al sitio del último robo.
+- Dos capas nuevas en el mapa: «Dónde han robado» pone una calavera en cada sitio, y «Más ancha si mueve más» engorda las rutas que más llevan.
+
+- Pide el motor con contrato 0.90.0 (`Encargo.dias` y `Encargo.robos`, PR 169), que pide partida nueva.
+- La cuenta, en `ui/cuentaDeRutas.ts`; la lista y la ficha, en `ui/mapaGrande.ts`; las calaveras y el grosor, en `mapa/pintar.ts`.
+
 ## [0.271.136] — 2026-12-25 · Lo que ha salido jugando el cerco y los encargos
 
 Novedades:

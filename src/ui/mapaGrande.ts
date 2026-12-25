@@ -15,13 +15,14 @@ import type { Caravana, Ejercito } from '../tiposDominio';
 import { degradadoFertilidad, NOMBRE_DE_CULTIVO } from './capasMapa';
 import { resideEnPlaza, tieneCargo } from './cargosPlaza';
 import { cuandoCorto, diaDe, quedan, reconquistaHasta } from './cercoReglas';
+import { cuentaDe, htmlCifras, htmlCuenta, htmlSumas, MIDE, type OrdenDeRutas } from './cuentaDeRutas';
 import { confirmar } from './dialogo';
 import { rotuloDe } from './eleccionClic';
 import { miColumna, tropaDe } from './ejercitos';
 import { apuroDe, misCiudades } from './faccionCiudades';
 import { nombreDeFaccion } from './faccionLogica';
 import { cablearOrden, dibujoDeBandidos, nombreDeBandidos } from './fichaMundo';
-import { circuitoDe, mandaLaFlota, nombreDeCaravana, perdidasVisibles } from './flotaLogica';
+import { circuitoDe, nombreDeCaravana, perdidasVisibles } from './flotaLogica';
 import type { ContextoFicha } from './ganchos';
 import { cuentaAtras, miles } from './juegoVisual';
 import { ciudad, lugarDe, nombreDePlaza } from './mercadoComun';
@@ -45,6 +46,8 @@ export interface MandosDelMapa {
   alCambiar(): void;
   zoom(direccion: 1 | -1): void;
   cerrar(): void;
+  /** Lleva la vista a un punto. */
+  ver(punto: { x: number; y: number }): void;
 }
 
 type Estandarte = 'noticias' | 'rutas' | 'plazas' | 'ejercitos' | 'encargos';
@@ -52,8 +55,8 @@ const TITULO: Record<Estandarte, string> = { noticias: 'Noticias', rutas: 'Rutas
 const RELACION: Record<Relacion, string> = { tuya: 'Tuya', aliada: 'Aliada', vasallaje: 'Vasallaje', guerra: 'En guerra', neutral: 'Sin guerra', sinFaccion: 'Sin Facción' };
 const ENEMIGO = '#e0402f';
 
-/** El grupo de capas abierto (-1, ninguno), si la tablilla está a la vista y qué estandarte enseña. */
-const vista = { grupo: -1, abierta: false, estandarte: 'noticias' as Estandarte };
+/** El grupo de capas abierto (-1, ninguno), si la tablilla está a la vista, qué estandarte enseña y por qué cifra van las rutas. */
+const vista = { grupo: -1, abierta: false, estandarte: 'noticias' as Estandarte, orden: 'entregado' as OrdenDeRutas };
 
 /** ¿Cabe todo a la vez? Si no, lo que se abre es una hoja y va de una en una. */
 export const ancha = (): boolean => matchMedia('(min-width: 1021px) and (min-height: 521px)').matches;
@@ -190,10 +193,10 @@ function circuito(p: ProyeccionJugador, c: Caravana): string {
   return `<span class="mg-circuito"><svg viewBox="0 0 100 20" preserveAspectRatio="none" aria-hidden="true"><path d="M13 5H87"/>${n > 2 ? '<path d="M87 5C87 24 13 24 13 5"/>' : ''}</svg>${plazas.map((id, i) => `<span style="left:${en(i)}%">${ciudad(p, id, n > 4 ? 28 : 38)}<small>${nombreDePlaza(p, id)}</small></span>`).join('')}<i class="${va && desde > en(actual) ? 'vuelve' : ''}" style="left:${va ? (desde + en(actual)) / 2 : en(actual) + 11}%">${dibujoA(c.escoltaIds?.length || c.escoltaMercenarios?.length ? 'caravanaEscolta' : 'caravana', 24, faccionColor(p.faccionId ?? '', p.facciones))}</i></span>`;
 }
 function listaDeRutas(p: ProyeccionJugador, rutas: readonly Ruta[]): string {
-  const sello = (r: Ruta): string => (estaParada(r.caravana) ? lacre('Parada', 'a') : r.amenazan.length ? lacre('Peligro', 'r') : lacre('Bien', 'v')), mia = (id: string): boolean => (p.plazasPropias ?? []).some((a) => a.id === id && mandaLaFlota(p, a));
-  const origenes = [...new Set(rutas.map((r) => r.caravana.origenAsentamientoId))].sort((a, b) => Number(mia(b)) - Number(mia(a)) || nombreDePlaza(p, a).localeCompare(nombreDePlaza(p, b)));
-  return origenes.map((o) => { const suyas = rutas.filter((r) => r.caravana.origenAsentamientoId === o); return `<h3 class="cinta">Salen de ${nombreDePlaza(p, o)}</h3>${suyas.map((r) => `<button type="button" class="mg-contrato" ${toca('caravana', r.caravana.id)}><b>${escapar(nombreDeCaravana(r.caravana))}</b>${sello(r)}${circuito(p, r.caravana)}<small>${situacionEnRuta(p, r.caravana)}</small></button>`).join('')}`; }).join('')
-    || nadie('Ninguna caravana tiene ruta. Se trazan en el Mercado de cada plaza.');
+  const sello = (r: Ruta, robos: number): string => (estaParada(r.caravana) ? lacre('Parada', 'a') : robos ? lacre(cuantos(robos, 'robo'), 'r') : r.amenazan.length ? lacre('Peligro', 'r') : lacre('Bien', 'v'));
+  const l = rutas.map((r) => ({ r, c: cuentaDe(r.caravana, p.instante) })).sort((a, b) => MIDE[vista.orden](b.c) - MIDE[vista.orden](a.c));
+  return l.length ? htmlSumas(p, l.map((x) => x.c), vista.orden) + l.map(({ r, c }) => `<button type="button" class="mg-contrato" ${toca('caravana', r.caravana.id)}><b>${escapar(nombreDeCaravana(r.caravana))}</b>${sello(r, c.robos.length)}${circuito(p, r.caravana)}<small>${situacionEnRuta(p, r.caravana)}</small>${htmlCifras(c)}</button>`).join('')
+    : nadie('Ninguna caravana tiene ruta. Se trazan en el Mercado de cada plaza.');
 }
 
 function listaDePlazas(p: ProyeccionJugador): string {
@@ -259,6 +262,8 @@ export function cablearMapaGrande(raiz: HTMLElement, m: MandosDelMapa): void {
     else if (d.mgEstandarte) { const id = d.mgEstandarte as Estandarte; vista.abierta = !vista.abierta || vista.estandarte !== id; vista.estandarte = id; if (vista.abierta && !ancha()) vista.grupo = -1; m.elegir(null); }
     else if (d.mgAtras !== undefined) m.elegir(null);
     else if (d.mgPlegar !== undefined) { vista.abierta = false; m.elegir(null); }
+    else if (d.mgOrden) cambia(() => { vista.orden = d.mgOrden as OrdenDeRutas; });
+    else if (d.mgVer) { const [x, y] = d.mgVer.split(',').map(Number); m.ver({ x: x!, y: y! }); }
     else if (d.mgToca) { const i = d.mgToca.indexOf(':'); m.elegir({ tipo: d.mgToca.slice(0, i), id: d.mgToca.slice(i + 1) }, true); }
   });
 }
@@ -283,7 +288,7 @@ export function htmlDeCargo(p: ProyeccionJugador, sel: Seleccion, rutas: readonl
   const r = sel.tipo === 'caravana' ? rutas.find((x) => x.caravana.id === sel.id) : undefined;
   if (!r) return '';
   const c = r.caravana, k = c.encargo!, casa = p.plazasPropias?.find((a) => a.id === c.origenAsentamientoId), motivo = casa ? motivoSinEncargo(p, casa, resideEnPlaza(p, casa)) : '', acechan = (p.campamentosBandidos ?? []).filter((b) => r.amenazan.includes(b.id));
-  return meter(`${cinta(k.modo === 'ruta' ? 'Sus paradas' : 'Su envío')}${htmlParadas(p, c)}<p>${situacionEnRuta(p, c)}.</p>
+  return meter(`${cinta(k.modo === 'ruta' ? 'Sus paradas' : 'Su envío')}${htmlParadas(p, c)}<p>${situacionEnRuta(p, c)}.</p>${htmlCuenta(cuentaDe(c, p.instante), p.instante)}
     ${acechan.length ? `${cinta('Bandidos en su camino')}${acechan.map((b) => fila('campamento', b.id, dibujoEn(`bandidos${dibujoDeBandidos(b.nivel)}`, 46), nombreDeBandidos(b.nivel), `Poder ${miles(b.poder)}.`)).join('')}` : ''}
     ${motivo === null && !k.cancelado ? `<div class="vp-linea2">${k.modo === 'ruta' && !k.detener ? '<button type="button" class="vp-liso" data-mg-ultima>Última vuelta</button>' : ''}<button type="button" class="vp-liso mal" data-mg-ya>Volver ya</button></div>` : motivo ? `<p class="mg-porque">${escapar(motivo)}</p>` : ''}`);
 }
