@@ -3,6 +3,15 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.125] — 2026-12-25 · Las piezas de asedio se ven mejor
+
+Novedades:
+- Con una escuadra elegida, al pasar el ratón por las escalas, la torre o el ariete se ilumina un aro y aparece qué hace el clic derecho; si no se puede coger, te dice por qué (solo los de a pie, ya la lleva otra escuadra o está rota).
+- Mientras alguien lleva las escalas o empuja la torre o el ariete, un halo bajo ellos lo enseña a los dos bandos: amarillo si lo llevan tus elegidas.
+- Con la torre elegida, los carriles libres se ponen verdes; con el ariete, las puertas que puede romper llevan un aro verde; y con las escalas, junto a la que se ve en el muro, aparece si se puede apoyar ahí.
+
+Para pasar el ratón por una pieza, `asedioBajo` (src/batalla/vista.ts) mira, en el mismo orden que el clic derecho, lo que hay bajo el cursor y si vale: lo usan el cursor de mano, los aros y el rótulo de siempre (`.bt-atiro`). Lo que dice sobre una pieza sale de `cogerPieza` (src/batalla/apuntarAsedio.ts), con las reglas de coger del servidor; su prueba, `pruebas/batallaApuntarAsedio.test.ts`.
+
 ## [0.271.124] — 2026-12-24 · El ariete
 
 Novedades:
