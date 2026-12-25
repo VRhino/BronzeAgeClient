@@ -16,7 +16,7 @@ import { campoDelTicket } from './campo/ticket';
 import { alturaDelCampo, type Campo } from './campo/generador';
 import { trazadoDelTicket } from './campo/pueblo';
 import { arribaDelFuerte, obraDeFuerte } from './campo/fuerte';
-import { arribaDePlaza, plazaSobreRelieve } from './campo/plaza';
+import { alturaDePuente, arribaDePlaza, plazaSobreRelieve } from './campo/plaza';
 import { CIUDAD3D, COLOR } from '../ciudad3d/config';
 import { hojasDePiedra } from '../ciudad3d/murallas';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -1477,7 +1477,7 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
       tropa.soldados.forEach((s, i) => {
         let g = figuraDe.get(s);
         if (!g) figuraDe.set(s, (g = libres[i]!));
-        const suelo = (arriba?.has(s.sitio) ? (alturaEnEscala(s.x, s.y) ?? alturaArriba(s.x, s.y)) : null) ?? alturaDelCampo(campo, s.x, s.y);
+        const suelo = (arriba?.has(s.sitio) ? (alturaEnEscala(s.x, s.y) ?? alturaArriba(s.x, s.y)) : null) ?? (plaza?.puentes.length ? alturaDePuente(plaza, s.x, s.y, campo) : null) ?? alturaDelCampo(campo, s.x, s.y);
         if (elegidos.has(b.id) && nCirculos < MAX_CIRCULOS) circulos.setMatrixAt(nCirculos++, matriz.makeTranslation(s.x, suelo + 0.05, s.y));
         if (dibujo && nSombras < MAX_SOMBRAS) sombras.setMatrixAt(nSombras++, matrizSombra.compose(enSombra.set(s.x, suelo + 0.04, s.y), giroSombra.setFromAxisAngle(ARRIBA, Math.PI / 2 - s.rumbo), dibujo === 'montada' ? escalaSombra.set(0.7, 1, 1.2) : dibujo === 'carro' ? escalaSombra.set(0.85, 1, 1.6) : escalaSombra.set(0.65, 1, 0.65)));
         // la fila de delante de la línea de la milicia, de rodillas si no anda; luchando, el golpe del arma (cada uno a su ritmo)

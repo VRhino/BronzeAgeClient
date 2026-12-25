@@ -4,6 +4,7 @@
 import { aplanarHuellas, HOLGURA, type MuroParaAplanar } from '../batalla/campo/aldea';
 import { generarCampo, PARAMETROS, recortar, type Campo, type Mundo, type P } from '../batalla/campo/generador';
 import type { FuenteDelMundo } from '../batalla/campo/mundo';
+import type { Caja as CajaGirada } from '../batalla/campo/pueblo';
 import type { CiudadEnVista } from './estado';
 
 /** Lo que se aplana bajo lo construido, en celdas: una de margen alrededor de cada huella y cuatro de talud de vuelta al relieve. */
@@ -56,13 +57,13 @@ const PASO = 100;
 let natural: { mundo: Mundo; punto: P; d: number; campo: Campo; sitio: P; alturas: Float32Array } | null = null;
 
 /** El campo de una batalla en `punto` (u del mundo) que abarca `radio` m (y una holgura), sin aplanar: dónde cae el asentamiento en él (m del
- * campo; el recorte se aparta del agua) y sus alturas naturales. El de 600 o, si lo construido no cabe holgado en él, el de 1000. Se guarda
+ * campo; el recorte se aparta del agua) y sus alturas naturales. El río, donde lo cuenta el motor. El de 600 o, si lo construido no cabe holgado en él, el de 1000. Se guarda
  * el último: construir no lo rehace mientras quepa en él, ni volver al mismo asentamiento. */
 export function campoNatural(w: Mundo, punto: P, radio: number): { campo: Campo; sitio: P; alturas: Float32Array } {
   const d = Math.ceil((radio + HOLGURA) / PASO) * PASO;
   if (natural?.mundo === w && natural.punto.x === punto.x && natural.punto.y === punto.y && natural.d >= d) return natural;
   const r = recortar(w, punto, PARAMETROS, d > PARAMETROS.distancia_pequena ? 'grande' : 'pequena');
-  const campo = generarCampo(r, { atacante: null, defensor: null }, { ...PARAMETROS, distancia_pequena: d, distancia_grande: d });
+  const campo = generarCampo(r, { atacante: null, defensor: null }, { ...PARAMETROS, distancia_pequena: d, distancia_grande: d, fondo_del_valle: 0 });
   natural = { mundo: w, punto, d, campo, sitio: { x: (punto.x - r.centro.x) * campo.escala, y: (punto.y - r.centro.y) * campo.escala }, alturas: Float32Array.from(campo.alturas) };
   return natural;
 }
@@ -83,11 +84,12 @@ export interface Encargo {
   muro?: MuroParaAplanar;
 }
 
-/** Lo que se pide al worker: el mundo (la primera vez y cuando cambia), dónde está el asentamiento y cuánto abarca lo construido, y sus grupos. */
-export type PedidoDeCampo = Omit<Encargo, 'alturas' | 'lamina' | 'nAlturas' | 'pasoAlturas' | 'lado' | 'sitio'> & { mundo?: FuenteDelMundo; punto: P; radio: number };
+/** Lo que se pide al worker: el mundo (la primera vez y cuando cambia), dónde está el asentamiento y cuánto abarca lo construido, sus grupos y
+ * sus calles y caminos (ul). */
+export type PedidoDeCampo = Omit<Encargo, 'alturas' | 'lamina' | 'nAlturas' | 'pasoAlturas' | 'lado' | 'sitio'> & { mundo?: FuenteDelMundo; punto: P; radio: number; calles: Caja[] };
 
-/** Lo que contesta: el aplanado y el campo natural con su sitio; el campo, solo si es otro que el de la vez anterior. */
-export type RespuestaDeCampo = ReturnType<typeof aplanarGrupos> & { campo: Campo | null; sitio: P };
+/** Lo que contesta: el aplanado, los puentes (en el campo) y el campo natural con su sitio; el campo, solo si es otro que el de la vez anterior. */
+export type RespuestaDeCampo = ReturnType<typeof aplanarGrupos> & { campo: Campo | null; sitio: P; puentes: CajaGirada[] };
 
 /** Un rellano por cada grupo de huellas (`aplanarHuellas`, el núcleo el primero) sobre las alturas del encargo. Da las alturas y la cota
  * del núcleo. */
@@ -99,6 +101,22 @@ export function aplanarGrupos(e: Encargo): { alturas: Float32Array; cota: number
     return aplanarHuellas(c, cajas, e.margen, e.talud, e.relieve && i === 0 ? { centro: s, suave: SUAVE * e.margen, pendiente: PENDIENTE } : undefined, hechos, muro);
   });
   return { alturas: e.alturas, cota: cotas[0] ?? NaN };
+}
+
+/** Lo que tarda la orilla en pasar del aplanado de la ciudad a la de antes (m). */
+const ORILLA = 24;
+
+/** Las orillas del `campo` recién aplanado: junto al agua, de vuelta a las alturas de `antes` en `ORILLA` m, sin un escalón de rellano sobre el
+ * río o el mar; y en cada punta de un puente, la calle llana a lo ancho de su tablero, para entrar en él sin escalón. */
+export function asentarOrillas(campo: Campo, antes: Float32Array, puentes: readonly CajaGirada[]): void {
+  for (let j = 0, q = 0; j < campo.nAlturas; j++) for (let i = 0; i < campo.nAlturas; i++, q++) {
+    const zi = Math.min(campo.nZonas - 1, Math.floor((i * campo.pasoAlturas) / campo.celdaZonas)), zj = Math.min(campo.nZonas - 1, Math.floor((j * campo.pasoAlturas) / campo.celdaZonas)), d = campo.aAgua[zj * campo.nZonas + zi]!;
+    if (d < ORILLA && Number.isNaN(campo.lamina[q]!)) { const t = d / ORILLA; campo.alturas[q] = antes[q]! + (campo.alturas[q]! - antes[q]!) * t * t * (3 - 2 * t); }
+  }
+  for (const b of puentes) for (const s of [-1, 1]) {
+    const ux = Math.cos(b.giro), uy = Math.sin(b.giro), d = s * (b.ancho / 2 + 1), x = b.x + ux * d, y = b.y + uy * d, mx = Math.abs(ux) * 5 + (Math.abs(uy) * b.fondo) / 2, my = Math.abs(uy) * 5 + (Math.abs(ux) * b.fondo) / 2;
+    aplanarHuellas(campo, [{ x0: x - mx, y0: y - my, x1: x + mx, y1: y + my }], 1, 6);
+  }
 }
 
 /** Una tarea a la vez: lo que llega mientras corre espera, y de eso solo lo último, que ya lo lleva todo (Víctor, 2026-12-20: «si recibo 6,

@@ -322,7 +322,7 @@ export function fotoDeAsentamiento(a: Asentamiento, avance = 0): SettlementBattl
     settlementId: a.id, layoutVersion: a.trazado?.layoutVersion ?? 1, unidadesPorCelda: T,
     edificios: a.edificios.filter((e) => e.ancho && e.alto && e.ambito !== AmbitoEdificio.MAPA).map((e) => ({
       edificioId: e.id, tipo: e.tipo, posicion: e.posicion, ancho: e.ancho / T, alto: e.alto / T, nivelInterno: e.nivelInterno, estado: e.estado, danado: e.danado,
-      receta: e.receta, buey: e.buey, mejorando: !!e.mejora,
+      receta: e.receta, buey: e.buey, mejorando: !!e.mejora, frente: e.frente,
     })),
     recintos: a.recintos.filter((r) => r.avance > 0).map((r) => ({ recintoId: r.id, nivel: r.nivel, celdas: r.celdas.slice(0, r.avance) })),
     trazado: a.trazado, nivel: a.nivel, estiloEpoca: a.estiloEpoca, porLevantar: a.recintos.flatMap((r) => r.celdas.slice(r.avance)),
@@ -343,7 +343,7 @@ export function recorteDelLugar(t: TicketDelLugar): NonNullable<SettlementBattle
     relieve: { origen: punto(a.origen), paso: Math.round(a.paso * 1000), columnas: a.columnas, filas: a.filas, alturas, agua },
     bosque: rejilla(r.bosque),
     fertilidad: rejilla(r.fertilidad),
-    rios: r.rios.map((rio) => ({ puntos: rio.puntos.map(punto), vados: rio.vados.map(punto), navegable: rio.navegable, anchos: [] })),
+    rios: r.rios.map((rio) => ({ puntos: rio.puntos.map(punto), vados: rio.vados.map(punto), navegable: rio.navegable, anchos: (rio.anchos ?? []).map((v) => Math.round(v * 1000)) })),
     procedenciaAtacante: { punto: punto(r.procedencia_atacante.punto), quieto: r.procedencia_atacante.quieto },
     procedenciaDefensor: { punto: punto(r.procedencia_defensor.punto), quieto: r.procedencia_defensor.quieto },
   });

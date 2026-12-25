@@ -78,3 +78,18 @@ test('junto al agua, la plaza sigue en su sitio: con el mar delante de su única
   // y la bandera del atacante y sus escalas, con él
   expect(f.banderas.atacante).toEqual(A);
 });
+
+test('con media muralla y el agua cerrando el resto, las casas de la orilla quedan dentro aunque estén lejos del último muro', { timeout: 60_000 }, () => {
+  const e = PARAMETROS.escala_campo, CELDA = 13.65, ciudad = fromBinary(AsentamientoSchema, readFileSync('pruebas/ciudad3d/ciudades/ciudad.bin')), r = ciudad.recintos.at(-1)!;
+  const filas = r.celdas.filter((q) => q.col === 0).map((q) => q.fila), norte = Math.min(...filas), sur = Math.max(...filas), oeste = Math.min(...r.celdas.map((q) => q.col));
+  r.celdas = r.celdas.filter((q) => q.col >= 0);
+  const mar = (x: number, y: number) => { const c = ((x - 100) * e) / CELDA, f = ((y - 100) * e) / CELDA; return c < 1 && (c < oeste || f < norte + 1 || f > sur); };
+  const COSTA: Mundo = { ...LOMAS, alturaEn: (x, y) => (mar(x, y) ? 400 : LOMAS.alturaEn(x, y)), aguaEn: mar, marEn: mar };
+  const lugar = crearTicket(COSTA, { x: 100, y: 100 }, { atacante: null, defensor: null }, 'costa', PARAMETROS, { tipo: 'campo_abierto', solitarios: false });
+  const foto = Object.assign(fotoDeAsentamiento(ciudad), { centro: { x: 100_000n, y: 100_000n }, recorte: recorteDelLugar(lugar) });
+  const p = planoDePlaza(create(BattleTicketSchema, { contextoEstrategico: { tipo: MESAS.asedio!.contexto as never }, mapa: { case: 'mapaAsentamiento', value: foto } }))!;
+  const orilla = p.edificios.map((q) => ({ x: (q.u / 3) * CELDA, y: (q.v / 3) * CELDA })).filter((q) => q.x < -9 * CELDA && q.x > (oeste + 1) * CELDA && q.y > (norte + 1) * CELDA && q.y < sur * CELDA);
+  expect(orilla.length).toBeGreaterThan(0);
+  expect(orilla.filter((q) => !p.dentro(q))).toEqual([]);
+  expect(p.dentro({ x: -0.5 * CELDA, y: (norte - 1.5) * CELDA })).toBe(false);
+});

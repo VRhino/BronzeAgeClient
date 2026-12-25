@@ -50,7 +50,7 @@ function requisitosDe(p: ProyeccionJugador, a: Asentamiento, objetivo: number): 
       return { ok, id: `e-${tipo}`, valor: nombre, nombre: roto ? 'por rehacer' : nivel > 1 ? `de nivel ${romano(nivel)}` : ok ? 'en pie' : suyos.length ? 'aún no está en pie' : 'sin levantar', falta: 'edificios', ...(roto && { roto: tipo }) };
     }),
     ...(r.pueblosActivos ? [{ ok: pueblos >= r.pueblosActivos, id: 'o-pueblo', valor: `${pueblos} de ${r.pueblosActivos}`, nombre: 'pueblos o aldeas', falta: 'pueblos' }] : []),
-    ...(muro ? [{ ok: (a.recintos ?? []).some((x) => x.nivel >= muro && cerrado(x)), id: `muro${muro}`, valor: MURO[muro]!, nombre: 'con el anillo cerrado', falta: 'muralla' }] : []),
+    ...(muro ? [{ ok: (a.recintos ?? []).some((x) => x.nivel >= muro && cerrado(x)), id: `muro${muro}`, valor: MURO[muro]!, nombre: 'sin huecos', falta: 'muralla' }] : []),
     ...(cupo ? [{ ok: cupo.ocupadas < cupo.cupo, id: `ciudad${objetivo}`, valor: `${cupo.ocupadas} de ${cupo.cupo}`, nombre: `plazas de nivel ${romano(objetivo)}`, falta: 'sitio en tu Facción', detalle: ['Cuántas caben depende del nivel de la Facción.'] }] : []),
   ];
 }

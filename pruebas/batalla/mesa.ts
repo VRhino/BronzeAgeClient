@@ -18,6 +18,7 @@ import { Relieve } from '../../src/mundo/relieve';
 import { mundoDesde } from '../../src/batalla/campo/mundo';
 import { crearTicket, PARAMETROS } from '../../src/batalla/campo/generador';
 import { claveDeConsejos } from '../../src/batalla/consejos';
+import { CIUDADES_NUEVAS } from './ciudadesNuevas';
 
 datosDeMuestra();
 // F10, el panel de rendimiento: como en el cliente (`src/main.ts`)
@@ -51,7 +52,12 @@ if (plaza >= 1 && plaza <= 5 && enPueblo && 'nivelPlaza' in enPueblo) enPueblo.n
 const asedio = ticket.contextoEstrategico?.tipo.case === 'asedio' ? ticket.contextoEstrategico.tipo.value : null;
 const enPlaza = ['asedio', 'retoma', 'levantamiento'].includes(ticket.contextoEstrategico?.tipo.case ?? '');
 const REAL: Record<number, string> = { 1: 'aldea', 3: 'pueblo', 5: 'ciudad' };
-if (tipo && enPlaza && plaza >= 1 && plaza <= 5) {
+// `&ciudad=rio-5` (`ciudadesNuevas.ts`): una ciudad de la evaluación del trazado en su sitio, con `&campo=1000|1200|1300` m de lado jugable
+const nueva = CIUDADES_NUEVAS[q.get('ciudad') ?? ''];
+if (tipo && enPlaza && nueva) {
+  if (enPueblo && 'nivelPlaza' in enPueblo) enPueblo.nivelPlaza = 5;
+  ticket.mapa = { case: 'mapaAsentamiento', value: await plazaEnElMundo(`nueva-${q.get('ciudad')}`, nueva.mundo, Number(q.get('campo') ?? nueva.lado)) };
+} else if (tipo && enPlaza && plaza >= 1 && plaza <= 5) {
   const real = q.get('muestra') === '1' ? undefined : REAL[plaza];
   ticket.mapa = { case: 'mapaAsentamiento', value: real ? await plazaEnElMundo(real, (q.get('mundo') ?? '657.188,1920.751').split(',').map(Number) as [number, number]) : fotoDePlaza(plaza, Number(q.get('brechas') ?? 0)) };
 }
@@ -62,10 +68,10 @@ if (tipo && asedio) {
   if (asedio.armas && q.has('armas')) Object.assign(asedio.armas, { escalas: escalas || 0, arietes: arietes || 0, torres: torres || 0 });
 }
 /** La plaza `nombre` del banco de la plaza 3D (`pruebas/ciudad3d/ciudades/`) puesta en (x, y) u del mundo del motor, con el recorte de su sitio. */
-async function plazaEnElMundo(nombre: string, [x, y]: [number, number]) {
+async function plazaEnElMundo(nombre: string, [x, y]: [number, number], lado = PARAMETROS.lado_grande) {
   const [a, m, r] = await Promise.all([new URL(`../ciudad3d/ciudades/${nombre}.bin`, import.meta.url).href, '/__banco/mundo', '/__banco/relieve'].map(async (u) => new Uint8Array(await (await fetch(u)).arrayBuffer())));
   const mundo = mundoDesde(mapaDesdeArtefacto(fromBinary(ArtefactoDeMundoSchema, m!)), new Relieve(fromBinary(PaqueteRelieveSchema, r!)));
-  const lugar = crearTicket(mundo, { x, y }, { atacante: null, defensor: null }, 'mesa', PARAMETROS, { tipo: 'campo_abierto', solitarios: false });
+  const lugar = crearTicket(mundo, { x, y }, { atacante: null, defensor: null }, 'mesa', { ...PARAMETROS, lado_grande: lado }, { tipo: 'campo_abierto', solitarios: false });
   return Object.assign(fotoDeAsentamiento(fromBinary(AsentamientoSchema, a!)), { centro: create(PuntoSchema, { x: BigInt(Math.round(x * 1000)), y: BigInt(Math.round(y * 1000)) }), recorte: recorteDelLugar(lugar) });
 }
 // `&lado=defensor`: con `?tipo=`, juegas en el bando que defiende (tu héroe y el rival cambian de bando)

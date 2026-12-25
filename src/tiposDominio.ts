@@ -217,6 +217,8 @@ export interface Edificio {
   mejoraEnCola?: number;
   /** El molino tiene su buey y produce el doble (tanda 69 §10). */
   buey?: boolean;
+  /** El lado de su fachada, el que da a la calle. */
+  frente?: 'norte' | 'este' | 'sur' | 'oeste';
   /** Bodega y prensa (motor b55e90f): el insumo de su única receta activa (`uva` o `cebada`; `aceituna` o `sesamo`). Ausente en los demás. */
   receta?: string;
   /** Su receta está parada: la plaza bajó de nivel y ya no le caben tantas recetas distintas de ese edificio (no produce hasta recuperarlo o
@@ -919,6 +921,8 @@ export interface TrazadoAsentamiento {
   calles: RectanguloLocal[];
   caminos: RectanguloLocal[];
   huellas: Record<string, RectanguloLocal>;
+  /** El río o el mar que toca la ciudad. */
+  agua?: RectanguloLocal[];
   murallas: TrazadoMuralla[];
   /** Radio del disco urbano (`radio_ul`), en unidades locales. Ausente en un trazado sin él. */
   radio?: number;
