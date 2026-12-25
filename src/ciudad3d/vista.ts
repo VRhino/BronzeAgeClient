@@ -12,7 +12,8 @@ import { CIUDAD3D, COLOR } from './config';
 import { instalarEntrada, type EntradaDeCiudad } from './entrada';
 import { edificioEn, type CiudadEnVista, type ClaseCelda, type EdificioEnVista, type RelieveDeAldea } from './estado';
 import { mallaDeRelieve } from './relieve';
-import { montarAdornos, montarEdificio, montarFuerte } from './modelos';
+import { montarAdornos, montarEdificio, montarFuerte, montarManzanas } from './modelos';
+import type { Manzanas } from './manzanas';
 import { idDeCeldaDeMuro, montarMurallas, muroParaAplanar, type Blason } from './murallas';
 import { svgSigilo } from '../sigilo/sigilo';
 import type { Sigilo } from '../tiposDominio';
@@ -94,6 +95,7 @@ export class VistaCiudad3D {
   private readonly planoBlason = new THREE.PlaneGeometry(1, 1);
   private readonly materialesBlason = new Map<string, THREE.MeshLambertMaterial>();
   private ciudad: CiudadEnVista | null = null;
+  private manzanas: Manzanas | undefined;
   private seleccion: { id: string; tipo: string } | null = null;
   private base: number;
   /** Dónde está en el mundo (u): su posición en el mapa y el tamaño del mundo; sin él, el suelo no acaba. */
@@ -182,12 +184,14 @@ export class VistaCiudad3D {
     else this.camara.ajustar(c.radio, c.extension, false);
     const paso = (a: number | null): number => (a === null ? -1 : Math.floor(a / CIUDAD3D.pasoObra));
     const ce = (c.fuerte ? JSON.stringify([c.sigilo, c.fuerte.epoca]) : '') + c.edificios.map((e) => `${e.id}:${e.tipo}:${e.estado}:${e.x},${e.y},${e.ancho},${e.alto}:${e.estilo}:${e.epoca ?? 1}:${e.danado}:${e.mejora}:${paso(e.estado === 'en_construccion' ? e.avance : null)}:${e.buey ? 'b' : ''}${e.cultivo ?? ''}:${e.receta ?? ''}`).join('|');
-    if (ce !== this.claves.edificios) {
+    if (ce !== this.claves.edificios || c.manzanas !== this.manzanas) {
       this.claves.edificios = ce;
+      this.manzanas = c.manzanas;
       const p = new Piezas();
       if (c.fuerte) this.ponerBlasones(montarFuerte(p, c), c.sigilo);
       else for (const e of c.edificios) montarEdificio(p, e);
       if (c.adornos) montarAdornos(p, c.adornos, c);
+      montarManzanas(p, c);
       this.edificios = this.cambiar(this.edificios, p);
     }
     const cm = `${c.fuerte ? 'fuerte' : ''}${c.sigilo ? JSON.stringify(c.sigilo) : '-'}#` + c.recintos.map((r) => `${r.id}:${r.cerrado}:${r.mejorandoA}:${r.epoca ?? 1}:${r.celdas.map((k) => `${k.x},${k.y},${k.clase[0]}${k.enPie ? k.nivel : 0}`).join(';')}`).join('|');

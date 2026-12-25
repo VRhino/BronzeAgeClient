@@ -1,5 +1,5 @@
 // La plaza de la batalla, la misma ciudad que la de la visita: una plaza real del motor (`pruebas/ciudad3d/ciudades/ciudad.bin`, de nivel 5 y
-// con adarve), por la visita (`plazaDeContrato` y `ciudadEnVista`, como `main.ts`, sin los minutos de obra del catálogo) y por la foto del
+// con adarve), por la visita (`plazaDeContrato` y `plazaEnVista`, como `main.ts`, sin los minutos de obra del catálogo) y por la foto del
 // ticket (`fotoDeAsentamiento`, como la hace el motor, y `ciudadDePlaza`, como la pinta la batalla).
 import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
@@ -12,17 +12,17 @@ import { alturaDelCampo, crearTicket, PARAMETROS, type Mundo } from '../src/bata
 import { ciudadDePlaza, planoDePlaza, plazaEnCampo } from '../src/batalla/campo/plaza';
 import { sueloDe } from '../servidor-batalla/solidos';
 import { buscarCamino } from '../servidor-batalla/camino';
-import { ciudadEnVista } from '../src/ciudad3d/estado';
 import { CIUDAD3D } from '../src/ciudad3d/config';
+import { plazaEnVista } from '../src/ciudad3d/manzanas';
 import { plazaDeContrato, sigilo } from '../src/motor/proyeccion';
 import { fotoDeAsentamiento, MESAS, recorteDelLugar } from './batalla/tickets';
 
 const a = fromBinary(AsentamientoSchema, readFileSync('pruebas/ciudad3d/ciudades/ciudad.bin'));
 
-test('la ciudad de la batalla de una plaza es la de su visita: edificios, muralla, calles, caminos, nivel, época y sigilo', () => {
+test('la ciudad de la batalla de una plaza es la de su visita: edificios, muralla, calles, caminos, nivel, época, sigilo y cercas', () => {
   const sello = create(SigiloSchema, { formaId: 'escudo', campoId: 'liso', emblemaId: 'toro', colorPrimarioId: 'rojo', colorSecundarioId: 'oro', colorEmblemaId: 'negro' });
   const { asentamiento, trazado } = plazaDeContrato(a, 0);
-  const visita = ciudadEnVista(asentamiento, trazado, { instante: 0, epoca: asentamiento.estiloEpoca, sigilo: sigilo(sello) })!;
+  const visita = plazaEnVista(asentamiento, trazado, { instante: 0, epoca: asentamiento.estiloEpoca, sigilo: sigilo(sello) })!;
   const t = create(BattleTicketSchema, { contextoEstrategico: { tipo: MESAS.asedio!.contexto as never }, defensor: { sigilo: sello }, mapa: { case: 'mapaAsentamiento', value: fotoDeAsentamiento(a) } });
   const batalla = ciudadDePlaza(plazaEnCampo(t, campoDelTicket(t).spawns!)!);
   expect(visita.recintos.length && visita.calles.length && visita.edificios.length).toBeTruthy();

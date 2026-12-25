@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { CIUDAD3D, COLOR } from './config';
 import { hash3, type CiudadEnVista } from './estado';
+import type { Manzanas } from './manzanas';
 import { mezclar } from './piezas';
 
 // El suelo de las ciudades altas (Víctor, 2026-11-16: «el marrón de la base de los edificios afea la ciudad de niveles altos»): en los niveles 1 y 2
@@ -42,6 +43,7 @@ export class Suelo {
   private readonly material: THREE.MeshLambertMaterial;
   private textura: THREE.CanvasTexture | null = null;
   private clave = '';
+  private manzanas: Manzanas | undefined;
   /** El lado medio del plano, en ul. */
   medio = 100;
 
@@ -55,8 +57,9 @@ export class Suelo {
   /** Repinta el suelo si cambió lo que lleva. `base`: el color del terreno donde está la plaza. */
   actualizar(c: CiudadEnVista, base: number): void {
     const clave = [c.id, c.nivel, c.radio, base, c.calles.length, c.caminos.length, ...c.edificios.map((e) => `${e.id}:${e.tipo}:${e.estado}:${e.x},${e.y},${e.ancho},${e.alto}:${e.estilo}`)].join('|');
-    if (clave === this.clave) return;
+    if (clave === this.clave && c.manzanas === this.manzanas) return;
     this.clave = clave;
+    this.manzanas = c.manzanas;
     const medio = c.extension + CIUDAD3D.holgura;
     this.medio = medio;
     const px = Math.min(CIUDAD3D.sueloPx, CIUDAD3D.sueloMax / (2 * medio)), lado = Math.ceil(2 * medio * px);
@@ -104,6 +107,19 @@ function pintar(g: CanvasRenderingContext2D, c: CiudadEnVista, base: number, X: 
     h.fillStyle = rgb(tierra.color, pisado);
     for (const r of c.calles) h.fillRect(X(r.x - T), X(r.y - T), (r.ancho + 2 * T) * px, (r.alto + 2 * T) * px);
   }, 6);
+  // las manzanas, de otro color que la calle, con un bancal en cada hueco cerrado; y los espacios grandes, cada uno según lo que es, con la parva de la era en su claro
+  g.fillStyle = rgb(COLOR.manzana, 0.75);
+  for (const q of c.manzanas?.cerradas ?? []) g.fillRect(X(q.col * T), X(q.fila * T), T * px, T * px);
+  for (const h of c.manzanas?.huecos ?? []) surcos(g, X(h.x + 0.4), X(h.y + 0.4), (h.ancho - 0.8) * px, (h.alto - 0.8) * px, px, h.x * 31 + h.y);
+  for (const e of c.manzanas?.espacios ?? []) {
+    g.fillStyle = rgb(COLOR.espacio[e.tema], 0.85);
+    for (const q of e.celdas) g.fillRect(X(q.col * T), X(q.fila * T), T * px, T * px);
+    if (e.tema !== 'era') continue;
+    g.fillStyle = rgb(COLOR.losa, 0.9);
+    g.beginPath();
+    g.arc(X(e.claro.u), X(e.claro.v), 1.6 * px, 0, 2 * Math.PI);
+    g.fill();
+  }
   // tierra apisonada bajo cada edificio (y su terreno propio: campos, césped, losas)
   for (const e of c.edificios) {
     const x = X(e.x), y = X(e.y), w = e.ancho * px, h = e.alto * px, activo = e.estado === 'activo';
