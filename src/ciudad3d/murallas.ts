@@ -433,6 +433,7 @@ function piedraYAdobe(p: Piezas, tr: Tramo, flanco = false): void {
   else if (flanco) {
     // la torre de la puerta: cuadrada, sale del muro hacia fuera y lo pasa en alto, con zócalo de piedra y almenas
     const q = sitioDeTorre(tr, 0.4), { g: gt, n } = ejesDeTorre(tr), alto = 3.3;
+    p.pie = { x: q.x, z: q.y };
     p.caja(COLOR.piedra, q.x, q.y, 1.9, 2.2, 1.0, gt);
     p.caja(adobe, q.x, q.y, 1.75, 2.05, alto - 1.0, gt, 1.0);
     for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1], [0, 1], [0, -1]] as const) {
@@ -440,6 +441,7 @@ function piedraYAdobe(p: Piezas, tr: Tramo, flanco = false): void {
     }
     p.caja(COLOR.hueco, q.x + n.x * 1.03, q.y + n.y * 1.03, 0.18, 0.05, 0.4, gt, alto - 1.0);
     pendon(p, { x: q.x + n.x * 1.05, y: q.y + n.y * 1.05 }, gt, 0.75, 1.0, 2.15, n);
+    p.pie = undefined;
   }
   if (c.clase === 'puerta') {
     vanosDeEscalera(p, tr, H);
@@ -487,11 +489,13 @@ function ciclopea(p: Piezas, tr: Tramo, flanco = false): void {
     // las torres de la puerta suben más que las otras: el paso queda entre dos torres altas (como el bastión de los Leones)
     const deLaPuerta = flanco && c.clase !== 'torre', alto = deLaPuerta ? 4.6 : 4.0;
     const sale = GRUESO / 2 + SALE - 1.3, gt = deLaPuerta ? ejesDeTorre(tr).g : g, { x, y: z } = deLaPuerta ? sitioDeTorre(tr, 0.2) : { x: c.x + tr.n.x * sale, y: c.y + tr.n.y * sale };
+    p.pie = { x, z };
     p.caja(color(20), x, z, 2.6, 2.6, alto, gt);
     for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1], [0, -1], [0, 1], [-1, 0], [1, 0]] as const) {
       p.caja(color(21), x + (a * Math.cos(gt) - b * Math.sin(gt)) * 1.15, z + (a * Math.sin(gt) + b * Math.cos(gt)) * 1.15, 0.36, 0.36, 0.45, gt, alto);
     }
     if (deLaPuerta) { const { n } = ejesDeTorre(tr); pendon(p, { x: x + n.x * 1.32, y: z + n.y * 1.32 }, gt, 0.9, 1.9, 3.75, n); }
+    p.pie = undefined;
   }
   if (c.clase === 'puerta') {
     vanosDeEscalera(p, tr, H);
@@ -596,6 +600,7 @@ function hiladasDe(p: Piezas, x: number, z: number, l: number, s: number, g: num
  */
 function torreDeEra(p: Piezas, f: FabricaDeMuro, nivel: number, x: number, z: number, g: number, n: V): number {
   const alto = nivel >= 3 ? f.altoTorre3 : f.altoTorre, a = f.ladoTorre, en = (da: number, db: number): [number, number] => [x + da * Math.cos(g) - db * Math.sin(g), z + da * Math.sin(g) + db * Math.cos(g)];
+  p.pie = { x, z };
   if (f.torre === 'redonda') {
     p.forma('cilindro', f.colorZocalo, x, z, a + 0.08, a + 0.08, f.zocalo, g);
     p.forma('cilindro', f.color(30), x, z, a, a, alto - f.zocalo, g, f.zocalo);
@@ -622,6 +627,7 @@ function torreDeEra(p: Piezas, f: FabricaDeMuro, nivel: number, x: number, z: nu
   }
   // las saeteras de la cara de fuera (desde la Era III)
   if (f.torre !== 'tosca') for (const s of [-1, 1]) p.caja(COLOR.hueco, x + n.x * (a / 2 + 0.005) + Math.cos(g) * s * a * 0.22, z + n.y * (a / 2 + 0.005) + Math.sin(g) * s * a * 0.22, 0.12, 0.05, 0.42, g, alto - 0.9);
+  p.pie = undefined;
   return alto;
 }
 
@@ -671,7 +677,9 @@ function muroDeEra(p: Piezas, tr: Tramo, era: number, nivel: number, flanco: boo
   if (c.clase === 'torre' && !puerta) torreDeEra(p, f, nivel, c.x + tr.n.x * sale, c.y + tr.n.y * sale, g, tr.n);
   else if (flanco) {
     const q = sitioDeTorre(tr, Math.max(0.2, G / 2 + 0.2 - f.ladoTorre / 2)), { g: gt, n } = ejesDeTorre(tr), alto = torreDeEra(p, f, nivel, q.x, q.y, gt, n), fuera = f.ladoTorre / 2 + 0.05;
+    p.pie = { x: q.x, z: q.y };
     pendon(p, { x: q.x + n.x * fuera, y: q.y + n.y * fuera }, gt, 0.75, alto * 0.35, alto * 0.75, n);
+    p.pie = undefined;
   }
   if (puerta) {
     vanosDeEscalera(p, tr, H);

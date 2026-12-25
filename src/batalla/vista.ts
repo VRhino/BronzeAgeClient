@@ -21,7 +21,7 @@ import { CIUDAD3D, COLOR } from '../ciudad3d/config';
 import { hojasDePiedra } from '../ciudad3d/murallas';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { ESCALA, pisaEn, sitioDeEscala } from '../../servidor-batalla/escalas';
-import { enCarril, subidaDeTorre, TORRE, type SitioDeTorre } from '../../servidor-batalla/torres';
+import { enCarril, reservados, subidaDeTorre, TORRE, type SitioDeTorre } from '../../servidor-batalla/torres';
 import { montarTorre, type TorreMontada } from './torreDeAsedio';
 import { montarAriete, type ArieteMontado } from './ariete';
 import { cogerPieza } from './apuntarAsedio';
@@ -954,7 +954,7 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
   const sitioEn = (p: { x: number; y: number }) => {
     if (!obra || !trazado) return null;
     pisaFuera ??= pisaEn(sueloDe(op.ticket, campo).noSePisa);
-    return sitioDeEscala(obra, trazado.banderas.defensor, pisaFuera, p, (paso?.escalas ?? []).flatMap((e) => (e.sitio && !(e.lleva && elegidos.has(e.lleva)) ? [e.sitio] : [])));
+    return sitioDeEscala(obra, trazado.banderas.defensor, pisaFuera, p, [...(paso?.escalas ?? []).flatMap((e) => (e.sitio && !(e.lleva && elegidos.has(e.lleva)) ? [e.sitio] : [])), ...reservados(paso?.torres, obra.asedio)]);
   };
   const fantasma = nuevaEscala(new THREE.MeshBasicMaterial({ color: 0x40c040, transparent: true, opacity: 0.45, depthWrite: false }));
   fantasma.visible = false;

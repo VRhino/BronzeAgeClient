@@ -3,6 +3,15 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.155] — 2026-12-25 · Repaso del asalto a la muralla
+
+Novedades:
+- Los arqueros que manda la máquina al asalto ya no se quedan parados detrás de una casa: buscan un hueco al lado, llegan a tiro del muro y disparan.
+- Una escala ya no se puede apoyar donde se arrima una torre de asedio, mientras quede alguna torre entera: se quedaba metida dentro.
+- En las murallas en cuesta, las torres de la puerta ya no tienen almenas flotando.
+
+`cubrir` (ia.ts) mandaba a los tiradores a un punto fijo de la recta al muro, aunque ahí no se pisara: sin camino, no se movían. `reservados` (torres.ts) da los sitios de torre que `sitioDeEscala` ya no ofrece. Las piezas de una torre de muralla llevan `pie`, y `alzarPiezas` las sube todas lo mismo.
+
 ## [0.271.154] — 2026-12-25 · Asaltas con lo que armaste
 
 Novedades:

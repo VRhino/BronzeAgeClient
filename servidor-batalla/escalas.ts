@@ -44,7 +44,7 @@ export interface ObraDeEscalas {
 /** Dónde iría la escala si se pincha `p` en el muro: la caja de la subida (de su pie, fuera, a su cabeza, sobre el paso: su `giro`, de abajo
  * arriba) y si ahí vale (`vale`); null si `p` no está en el muro. Vale en un trozo de muro (no en un torreón, ni junto a uno o a una torre), por
  * el lado de fuera o, en los de dentro, por el que no da a `dentro` (la base del defensor); delante, suelo que se pise (`pisa`: ni agua ni
- * roca) y ninguna otra escala `puestas`. */
+ * roca) y ninguna otra escala ni sitio de torre (`puestas`). */
 export function sitioDeEscala(o: ObraDeEscalas, dentro: P, pisa: (p: P) => boolean, p: P, puestas: Caja[]): { c: Caja; vale: boolean } | null {
   const m = o.muros.find((c) => aCaja(c, p) <= 1);
   if (!m) return null;

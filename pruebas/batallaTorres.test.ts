@@ -11,7 +11,8 @@ import { campoDelTicket } from '../src/batalla/campo/ticket';
 import { sueloDe } from '../servidor-batalla/solidos';
 import { alSeco, crearBatalla, datosDe } from '../servidor-batalla/batalla';
 import { arrimarTorre, danarTorre, empujarTorre, ponerMuro } from '../servidor-batalla/muro';
-import { arrimoDe, pieDeCarril, subidaDeTorre, TORRE } from '../servidor-batalla/torres';
+import { pisaEn, sitioDeEscala } from '../servidor-batalla/escalas';
+import { arrimoDe, pieDeCarril, reservados, subidaDeTorre, TORRE } from '../servidor-batalla/torres';
 import { aCaja } from '../servidor-batalla/solidos';
 import { ordenar, paso, pisable, pisoDe, REGLAS, type Batalla, type Bloque } from '../servidor-batalla/reglas';
 import type { Etapa } from '../src/batalla/campo/fuerte';
@@ -117,6 +118,16 @@ describe('las torres de asedio', { timeout: 300_000 }, () => {
     correr(b, 5, () => t.estado === 'empujada');
     expect(arrimarTorre(b, 'yo', a.id, 1)).toBe('no_se_arrima');
     expect(empujarTorre(b, 'yo', de(b, 'defensor').id, t.id)).toBe('sin_torre');
+  });
+
+  test('donde se arrima una torre no se apoya una escala, mientras quede una entera', () => {
+    const b = fuerte([['milicia_lanceros', 20]], [['milicia_lanceros', 20]]), q = b.pisos!, ahi = (p: P, no: Parameters<typeof sitioDeEscala>[4]) => sitioDeEscala(q.obra, q.dentro, pisaEn(q.suelo.noSePisa), p, no);
+    // un trozo de muro donde vale una escala, marcado también para una torre
+    const m = q.muros.find((x) => x.fuera && ahi(x, [])?.vale)!, g = ahi(m, [])!.c.giro, s = { x: m.x, y: m.y, nx: -Math.cos(g), ny: -Math.sin(g), cara: m.fondo / 2 };
+    const vale = () => ahi(m, reservados(b.torres, [s]))!.vale;
+    expect(vale()).toBe(false);
+    b.torres!.find((t) => !t.ariete)!.estado = 'rota';
+    expect(vale()).toBe(true);
   });
 
   test('arrimada, baja el puente: se sube andando, de 5 en fondo, y se llega arriba en formación', () => {

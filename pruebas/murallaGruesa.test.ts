@@ -6,6 +6,7 @@ import { describe, expect, test } from 'vitest';
 import { anillosDe, ciudadEnVista } from '../src/ciudad3d/estado';
 import { idDeCeldaDeMuro, montarMurallas, vecinasDeMuro } from '../src/ciudad3d/murallas';
 import { Piezas } from '../src/ciudad3d/piezas';
+import { alzarPiezas } from '../src/batalla/vistaCampo';
 import type { Asentamiento, TrazadoAsentamiento } from '../src/tiposDominio';
 
 const T = 3;
@@ -92,6 +93,20 @@ describe('el paso de una puerta de piedra queda libre de muro', () => {
       });
       for (const g of celdas.filter((q) => q.clase === 'puerta')) for (let n = -4; n <= 4; n += 0.25) for (const t of [-1.1, -0.6, 0, 0.6, 1.1]) {
         expect(pisa(g.x + n, g.y + t), `nivel ${nivel}, Era ${epoca}: a ${n} ul de la puerta, ${t} de su eje`).toBe(false);
+      }
+    }
+  });
+
+  test('en cuesta, la torre de la puerta va entera a la altura de su centro: sus almenas no quedan en el aire', () => {
+    for (const nivel of [2, 3]) {
+      const c = ciudad(nivel), p = new Piezas();
+      montarMurallas(p, c.recintos);
+      const llanas = p.lista, alzadas = alzarPiezas(llanas, c, (x, z) => 0.1 * (x + z)), sube = new Map<object, number[]>();
+      llanas.forEach((q, i) => { if (q.pie && q.y > 0) sube.set(q.pie, [...(sube.get(q.pie) ?? []), alzadas[i]!.y - q.y]); });
+      expect(sube.size).toBeGreaterThan(1);
+      for (const hs of sube.values()) {
+        expect(hs.length).toBeGreaterThanOrEqual(6); // las almenas
+        expect(Math.max(...hs) - Math.min(...hs)).toBeLessThan(1e-9);
       }
     }
   });

@@ -509,7 +509,7 @@ export function alzarPiezas(lista: readonly Pieza[], c: CiudadEnVista, alturaEn:
     r.celdas.forEach((_, k) => centros.set(idDeCeldaDeMuro(r.id, k), (x, z) => enRampa(r.celdas, alturas, vecinas, k, { x, y: z })));
   }
   return lista.map((p) => {
-    const h = (p.de ? centros.get(p.de)?.(p.x, p.z) : undefined) ?? alturaEn(p.x, p.z);
+    const { x, z } = p.pie ?? p, h = (p.de ? centros.get(p.de)?.(x, z) : undefined) ?? alturaEn(x, z);
     // el zócalo: las cajas de un edificio o de la muralla que arrancan del suelo bajan ZOCALO más, por si al lado el suelo está más bajo
     return p.de && p.forma === 'caja' && p.y === 0 ? { ...p, y: h - ZOCALO, alto: p.alto + ZOCALO } : { ...p, y: p.y + h };
   });

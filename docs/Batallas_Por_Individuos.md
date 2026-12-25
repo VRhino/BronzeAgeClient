@@ -239,7 +239,7 @@ empalizada que se rompe, después.
   suelo, donde lo dejó, y otra lo puede coger.
 - **Apoyarlas.** Con el juego a cuestas, clic derecho en el muro: va a su pie y lo apoya en 5 s. Vale en un trozo de muro sin torreón (ni puerta)
   ni torre al lado, por el lado de fuera; en un muro de dentro, por el lado que no da a la base del defensor. Delante, 1,5 a 6 m de suelo que
-  se pise (ni agua, ni roca, ni cobertura), y ninguna otra escala a menos de 7 m (`sitioDeEscala`, el mismo en el cliente y en el servidor). Al
+  se pise (ni agua, ni roca, ni cobertura), y ninguna otra escala, ni un sitio de torre mientras quede una entera, a menos de 7 m (`sitioDeEscala`, el mismo en el cliente y en el servidor). Al
   pasar el ratón por el muro con una escuadra con escala elegida se ve la escala, verde donde vale y roja donde no; donde no vale, la orden ni
   se manda. En el fuerte, el muro de dentro tiene el cortado de roca delante por el lado del atacante: solo vale el de fuera.
 - **Apoyada es una subida más** del mapa de pisos: su caja (6 m de ancho, del pie, 4 m fuera de la cara del muro, a 2 m sobre el paso) se

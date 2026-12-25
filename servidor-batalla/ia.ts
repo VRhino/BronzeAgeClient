@@ -1,12 +1,12 @@
 // La IA de las escuadras sin humano (docs/Analisis_Batallas_Bandidos.md §3.8), fase 1: «lo más básico, que se mueva». No hay niebla: ve todo. Cada
 // pocos segundos reparte tareas a su bando (banderas, carros o campo abierto) y cada escuadra hace la suya con las órdenes y los modos de siempre
 // (`mover`, `atacar`, Guardia, Escaramuza, la formación): ninguna regla de combate propia. Las escuadras de un humano no las toca nunca.
-import { activo, ALTURA, pisoDe, VELOCIDAD_CABALLERIA, blancoDeJabalinas, empujarSiPuede, bloqueada, distancia, escondido, esDeTiro, fondo, hombresDe, ponerFormacion, REGLAS, trabados, type Batalla, type Bloque, type OrdenDeBloque } from './reglas';
+import { activo, ALTURA, pisable, pisoDe, VELOCIDAD_CABALLERIA, blancoDeJabalinas, empujarSiPuede, bloqueada, distancia, escondido, esDeTiro, fondo, hombresDe, ponerFormacion, REGLAS, trabados, type Batalla, type Bloque, type OrdenDeBloque } from './reglas';
 import { enPoligono } from '../src/batalla/campo/bandidos';
 import type { Lado } from './protocolo';
 import { arrimarTorre, cogerEscala, dePuerta, embestir, empujarTorre, escalarMuro, mandarPuerta, PUERTA } from './muro';
 import { cabezaDe, pieDe, pisaEn, sitioDeEscala, type Escala } from './escalas';
-import { fueraDe } from './torres';
+import { fueraDe, reservados } from './torres';
 
 interface P {
   x: number;
@@ -481,7 +481,7 @@ function vias(batalla: Batalla, sin?: Escala): P[] {
 function elegirTramo(batalla: Batalla, b: Bloque, e: Escala, cerca?: P): P | undefined {
   const q = batalla.pisos!, pisa = pisaFuera.get(q) ?? pisaEn(q.suelo.noSePisa), otras = vias(batalla, e);
   pisaFuera.set(q, pisa);
-  const puestas = (batalla.escalas ?? []).flatMap((x) => (x !== e && x.sitio ? [x.sitio] : []));
+  const puestas = [...(batalla.escalas ?? []).flatMap((x) => (x !== e && x.sitio ? [x.sitio] : [])), ...reservados(batalla.torres, q.obra.asedio)];
   const valen = q.muros.filter((m) => m.fuera && (!cerca || mide(m, cerca) <= ASALTO.cambio) && sitioDeEscala(q.obra, q.dentro, pisa, m, puestas)?.vale);
   if (!valen.length) return undefined;
   const d0 = Math.min(...valen.map((m) => mide(b, m)));
@@ -611,8 +611,9 @@ function cubrir(batalla: Batalla, b: Bloque, enemigos: Bloque[]): boolean {
   if ((b.tiros ?? b.tropa.combate.municion!) <= 0 || enemigos.some((e) => distancia(b, e) <= alcance)) return false;
   const v = mejorPor(vias(batalla), (p) => mide(b, p));
   if (!v) return false;
-  // desde fuera: del lado del campo, en la recta de la vía a la escuadra
-  const d = mide(b, v) || 1, sitio = { x: v.x + ((b.x - v.x) / d) * alcance * 0.8, y: v.y + ((b.y - v.y) / d) * alcance * 0.8 };
+  // desde fuera: del lado del campo, en la recta de la vía a la escuadra o, si ahí no se pisa (una casa), al lado, a la misma distancia
+  const g = Math.atan2(b.y - v.y, b.x - v.x), sitio = [0, 0.2, -0.2, 0.4, -0.4, 0.6, -0.6, 0.8, -0.8].map((a) => ({ x: v.x + Math.cos(g + a) * alcance * 0.8, y: v.y + Math.sin(g + a) * alcance * 0.8 })).find((p) => pisable(batalla, p));
+  if (!sitio) return false;
   [b.guardia, b.escaramuza] = [false, true];
   poner(b, mide(b, sitio) > IA.tolerancia ? { mover: sitio } : { quieto: true });
   return true;
