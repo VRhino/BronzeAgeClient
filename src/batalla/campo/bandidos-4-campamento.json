@@ -29,10 +29,10 @@
   "suministros": [],
   "caudillo": 2,
   "grupos": [
-    {"tropa": "lanceros_mimbre", "hombres": 16, "en": [0, -14], "rumbo": 1.57, "frente": 40, "espalda": 14, "guarda": 24},
-    {"tropa": "honderos", "hombres": 8, "en": [0, -32], "rumbo": 1.57, "frente": 44, "espalda": 14},
-    {"tropa": "espadachines_bronce", "hombres": 12, "en": [0, -90], "rumbo": 1.57, "frente": 50, "espalda": 36, "guarda": 24},
-    {"tropa": "jinetes_asirios", "hombres": 10, "en": [112, -2], "rumbo": 1.57, "frente": 36, "espalda": 30, "oye": 10, "ruta": [[112, 44], [84, 88], [30, 92]]}
+    {"tropa": "lanceros_mimbre", "en": [0, -14], "rumbo": 1.57, "frente": 40, "espalda": 14, "guarda": 24},
+    {"tropa": "honderos", "en": [0, -32], "rumbo": 1.57, "frente": 44, "espalda": 14},
+    {"tropa": "espadachines_bronce", "en": [0, -90], "rumbo": 1.57, "frente": 50, "espalda": 36, "guarda": 24},
+    {"tropa": "jinetes_asirios", "en": [112, -2], "rumbo": 1.57, "frente": 36, "espalda": 30, "oye": 10, "ruta": [[112, 44], [84, 88], [30, 92]]}
   ],
   "huida": [60, -200]
 }

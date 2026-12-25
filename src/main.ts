@@ -37,6 +37,7 @@ import {
   obtenerMapa,
   edificiosMilitaresDeCampamento,
   tropasReclutables,
+  unidadesDeTropa,
   catalogoDeTecnologia,
   grafoDeNavegacion,
   obtenerRelieve,
@@ -162,7 +163,7 @@ import type { AccionDeGuia } from './ui/capitulos';
 import { abrirCartas } from './ui/eligeCasa';
 import { calleAlFundar, dondeSeFunda, sitioDeFundacion } from './ui/sitioDeFundacion';
 import { cablearFundar, calleElegida, capasDeFundar, fundasTu, htmlFundar, type SueloDeFundar } from './ui/ventanaFundar';
-import { PARTES_DE_CERCADA, cablearCerco, htmlAlmacenDeCerco, htmlAsalto, htmlCerco, htmlCercada, htmlGente, htmlPlantar, htmlTablonDeCerco, levantar, partesDelCampamento } from './ui/cerco';
+import { PARTES_DE_CERCADA, cablearCerco, htmlAlmacenDeCerco, htmlArmas, htmlAsalto, htmlCerco, htmlCercada, htmlGente, htmlPlantar, htmlTablonDeCerco, levantar, partesDelCampamento } from './ui/cerco';
 import { pintarFinal, reiniciarFinal } from './ui/cercoFinal';
 import { alPieDe, htmlAbandono, htmlBarraCerco, htmlBlasonCerco, htmlCercosDeCiudad, htmlCintaDeCerco, htmlHambreEnElCerco, htmlRepisaCerco, laCercais } from './ui/cercoMundo';
 import { arrasadaAun, asaltoDe, cercable, cercoActual, cercosDe, ciudadDe, reglasCerco, type ReglasCerco } from './ui/cercoReglas';
@@ -851,7 +852,7 @@ const FICHA_BANDIDOS: FichaMapaExtra = {
     return htmlFicha(p, {
       titulo: nombreDeBandidos(x.nivel), escena: dibujo(`guarida${dibujoDeBandidos(x.nivel)}`),
       dice: [guarida && `${guarida.nombre}.`, acosa && `Acosan a ${escaparHtml(acosa)}.`, lejania(p, x.posicion)],
-      cuerpo: `${datos(nivel ? dato(guarida?.grupos.reduce((n, g) => n + g.hombres, 0) ?? nivel.unidades, 'bandidos') : '', dato(x.poder, 'poder'))}
+      cuerpo: `${datos(nivel ? dato(guarida?.grupos.reduce((n, g) => n + (unidadesDeTropa(g.tropa) ?? 0), 0) ?? nivel.unidades, 'bandidos') : '', dato(x.poder, 'poder'))}
         ${botin || monedas ? `<div class="mu-botin" tabindex="0"${letrero('Botín para cada héroe', ['Va al carro de tu columna: lo que no quepa se pierde. Sin plaza en tu Facción, llena el fondo de la Caravana de Fundación.', 'Si aguantan, quedas herido y pierdes la mitad del carro.'])}><b>Botín para cada héroe</b>${recursos(soloMonedas || !botin ? [] : [['madera', botin], ['piedra', botin], ['trigo', botin]])}${monedas ? `<span class="recursos"><span>${dibujo('moneda')}<b>${miles(monedas)}</b></span></span>` : ''}</div>` : ''}
         ${htmlCupoBandidos(p.heroe.bandidosDestruidos ?? [], p.instante, soloMonedas)}`,
       lugar: x.posicion, acciones: [{ id: 'atacar', etiqueta: 'Atacar', icono: 'batalla', principal: true, motivo: impide || undefined }],
@@ -1417,6 +1418,7 @@ const mandosDelMapa: MandosDelMapa = {
   alCambiar: () => { renderPanelesDelMapa(); repintarMapa(); },
   zoom: (direccion) => controlVistaMapa?.zoomHacia(direccion),
   cerrar: () => { seleccionMapa = null; alternarVistaMapa(false); renderSeleccionMapa(); },
+  ver: (punto) => { const interior = document.querySelector<HTMLElement>('.mapa-interior'); if (interior) controlVistaMapa?.encuadrar([punto], margenesDelMapa(interior), ESCALA_DEL_MAPA); },
 };
 
 /** La carta del sitio tocado. */
@@ -1544,7 +1546,7 @@ const contextoTablonDeCerco = (cuerpo: HTMLElement, proyeccion: ProyeccionJugado
 /** Las ventanas de un cerco: plantarlo y, dentro del campamento, las suyas. */
 function pintarPanelDeCerco(panel: HTMLElement, p: ProyeccionJugador): void {
   const r = reglasCerco(renderPanelRiel), c = cercoActual(p), a = p.asentamientosAvistados.find((x) => x.id === plazaACercar);
-  const html = !r ? '' : panelMapaAbierto === 'cercar' ? (a ? htmlPlantar(p, a, r) : '') : !c ? '' : panelMapaAbierto === 'gente' ? htmlGente(p, c) : panelMapaAbierto === 'almacen' ? htmlAlmacenDeCerco(p, c, r) : panelMapaAbierto === 'asalto' ? htmlAsalto(p, c, r) : panelMapaAbierto === 'tablon' ? htmlTablonDeCerco(p, c) : htmlCerco(p, c, r);
+  const html = !r ? '' : panelMapaAbierto === 'cercar' ? (a ? htmlPlantar(p, a, r) : '') : !c ? '' : panelMapaAbierto === 'gente' ? htmlGente(p, c) : panelMapaAbierto === 'almacen' ? htmlAlmacenDeCerco(p, c, r) : panelMapaAbierto === 'armas' ? htmlArmas(p, c, r) : panelMapaAbierto === 'asalto' ? htmlAsalto(p, c, r) : panelMapaAbierto === 'tablon' ? htmlTablonDeCerco(p, c) : htmlCerco(p, c, r);
   const tablon = c && panelMapaAbierto === 'tablon' ? tablonDeCerco(c) : undefined;
   pintar(panel, html, () => { cablearCerco(panel, p, ejecutarYRefrescar); if (tablon) { const x = contextoTablonDeCerco(panel, p); cablearPapeles(x); cablearTablon(x, tablon); } }, `${panelMapaAbierto ?? ''}${tablon ? ambitoDeTablon() : ''}`);
 }

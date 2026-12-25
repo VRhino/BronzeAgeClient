@@ -235,6 +235,9 @@ const puestoDeCerco = (x: pb.PuestoDeCerco): d.PuestoDeCerco => ({
   resto: { abastecer: mil(x.restoTrigo), materiales: mil(x.restoMateriales) },
 });
 
+const ARMA: Record<number, d.ArmaDeAsedio> = { 1: 'escalas', 2: 'ariete', 3: 'torre' };
+const armasDeAsedio = (a: pb.ArmasDeAsedio | undefined): d.ArmasDeAsedio => ({ escalas: a?.escalas ?? 0, ariete: a?.arietes ?? 0, torre: a?.torres ?? 0 });
+
 function cerco(c: pb.Cerco): d.CercoDeMapa {
   const o = c.opcionesDeFin;
   return {
@@ -247,6 +250,7 @@ function cerco(c: pb.Cerco): d.CercoDeMapa {
     faltanEnElCampamento: cantidades(c.faltanEnElCampamento), faltanEnLaCiudad: cantidades(c.faltanEnLaCiudad),
     campamento: c.almacen && {
       almacen: cantidades(c.almacen), ampliaciones: c.ampliacionesDeAlmacen, trigoPorMinuto: mil(c.consumoPorMinuto), sinViveresDesde: instante(c.sinViveresDesdeMs), guarnicionIds: c.guarnicionIds,
+      armas: armasDeAsedio(c.armas), armando: c.armando && { arma: ARMA[c.armando.arma]!, listaEn: instante(c.armando.listaEnMs)! },
       finales: o && { oro: mil(o.oro), sinVasallaje: opcional(o.sinVasallaje), tributoMaximo: cantidades(o.tributoMaximoPorMinuto) },
     },
   };
@@ -430,6 +434,8 @@ function encargo(e: pb.Encargo): d.Encargo {
     ...(e.masParadas.length ? { masParadas: e.masParadas.map((m) => ({ asentamientoId: m.asentamientoId, parada: parada(m.parada) })) } : {}), ...(e.tramo ? { tramo: e.tramo } : {}),
     paradaActual: e.paradaActual === 'destino' ? 'destino' : 'origen', fase: (['espera', 'descarga', 'carga'].includes(e.fase) ? e.fase : '') as d.Encargo['fase'],
     finPaso: instante(e.finPasoMs), inicioPaso: instante(e.inicioPasoMs), cancelado: e.cancelado, detener: e.detener || undefined,
+    dias: e.dias.map((x) => ({ dia: Number(x.dia) + EPOCA_CONTRATO / 86_400_000, vueltas: x.vueltas, entregado: cantidades(x.entregado), cobrado: mil(x.cobrado), pagado: mil(x.pagado) })),
+    robos: e.robos.map((x) => ({ en: instante(x.enMs)!, punto: punto(x.punto), carga: cantidades(x.carga) })),
   };
 }
 
@@ -537,7 +543,7 @@ function batallaVisible(b: Batalla): d.BatallaVisible | undefined {
   if ((!t && !r) || !estado) return undefined;
   const c = (t?.contextoEstrategico ?? r?.contexto)?.tipo;
   const contexto: d.BatallaVisible['contexto'] =
-    c?.case === 'asedio' ? { tipo: 'asedio', asentamientoId: c.value.asentamientoId, cercoId: c.value.cercoId, fase: FASE_DE_ASALTO[c.value.fase] }
+    c?.case === 'asedio' ? { tipo: 'asedio', asentamientoId: c.value.asentamientoId, cercoId: c.value.cercoId, fase: FASE_DE_ASALTO[c.value.fase], armas: armasDeAsedio(c.value.armas) }
     : c?.case === 'cerco' ? { tipo: 'cerco', cercoId: c.value.cercoId, asentamientoId: c.value.asentamientoId }
     : c?.case === 'campoAbierto' ? { tipo: 'campo_abierto', columnas: c.value.solitarios ? 'solitarios' : 'ejercitos' }
     : c?.case === 'caravana' ? { tipo: 'caravana' }

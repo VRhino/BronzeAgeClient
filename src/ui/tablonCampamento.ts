@@ -29,11 +29,11 @@ function reunido(p: ProyeccionJugador, c: CampamentoMercenarios): Record<string,
 
 const ENCARGO: Record<string, { clase: string; de: string; a: string; texto: string; boton: string }> = {
   T1: { clase: 'limpieza', de: 'carpa', a: 'bandidos2', texto: 'Gana a unos bandidos con un mercenario.', boton: 'Ver quién se ofrece' },
-  T2: { clase: 'porte', de: 'casco', a: 'ciudad4', texto: 'Visita una que tenga la puerta abierta.', boton: 'Ver en el mapa' },
+  T2: { clase: 'porte', de: 'casco', a: 'ciudad4', texto: 'Llega a la puerta de una que busque gente.', boton: 'Ver en el mapa' },
   T3: { clase: 'material', de: 'bandidos1', a: 'caravana', texto: 'Reúne lo que pide la caravana de Fundación.', boton: 'Salir a por ello' },
 };
-/** Una ciudad que visitar: la de la primera Facción con la puerta abierta. */
-const queVisitar = (c: CampamentoMercenarios) => c.faccionesQueBuscan.find((f) => f.puerta === 'abierta' && f.ciudad)?.ciudad;
+/** Una ciudad que visitar: la de la primera Facción que busca gente y la tiene. */
+const queVisitar = (c: CampamentoMercenarios) => c.faccionesQueBuscan.find((f) => f.ciudad)?.ciudad;
 function papel(p: ProyeccionJugador, c: CampamentoMercenarios, m: Mision, precio: Precio): string {
   const e = ENCARGO[m.id]!, hecho = m.estado === 'cumplida', puede = m.id !== 'T2' || queVisitar(c);
   return `<div class="en-papel${hecho ? ' hecho' : ''}"><i class="en-clavo"></i><div class="en-escena en-${e.clase}">${dibujoEn(e.de, 42)}<i></i>${dibujoEn(e.a, 54)}</div><h4>${escapar(textoDeMision(m.id).titulo)}</h4><p>${e.texto}</p>${

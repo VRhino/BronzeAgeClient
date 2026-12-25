@@ -576,6 +576,7 @@ kbd {
 .dialogo-titulo { margin: 0 0 8px; font-family: var(--fuente-titulo); font-size: 1.05rem; color: var(--oro-claro); letter-spacing: 0.03em; }
 .dialogo-texto { margin: 0 0 16px; color: var(--pergamino); font-size: 0.92rem; line-height: 1.45; }
 .dialogo-botones { display: flex; justify-content: flex-end; gap: 8px; }
+.dialogo-botones > button { margin: 0; }
 .dialogo-peligro { background: var(--terracota) !important; border-color: var(--terracota) !important; }
 /* El pueblo en 3D (desde que el motor manda su planta): la planta en SVG de minimapa, abajo a la derecha, y el aviso de batalla arriba. */
 .pueblo-plano { width: 100%; height: 100%; }

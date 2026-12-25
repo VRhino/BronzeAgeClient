@@ -4,7 +4,7 @@ import { bloqueDeDatos, type ReglasPrestigio } from '../apiCliente';
 import { dibujoA } from '../dibujos/dibujos';
 import { EDIFICIO_NOMBRE } from '../paletas';
 import type { Asentamiento, Edificio, ObraDeMapa } from '../tiposDominio';
-import { arrasados, dibujoRoto, minutosDeMejora, minutosDeRehacer } from './arrasada';
+import { arrasados, dibujoRoto, minutosDeMejora, minutosDeRehacer, quEspera } from './arrasada';
 import { factorDeObra } from './decisiones';
 import { confirmar } from './dialogo';
 import { estadoCliente, textoEnTiempoReal } from './estadoCliente';
@@ -173,7 +173,7 @@ function htmlCuadrillas(a: Asentamiento): string {
   const turnos = Array.from({ length: Math.max(cola.length, bloqueDeDatos<{ maximoEnCola?: number }>('NECESIDADES')?.maximoEnCola ?? 0) }, (_, n) => {
     const e = cola[n];
     if (!e) return `<span class="vp-turno vac"><i>${n + 1}</i></span>`;
-    return `<button type="button" class="vp-turno" data-turno="${escapar(e.id)}" aria-pressed="${n === i}"${letrero(nombreDe(e.tipo), [e.mejoraEnCola !== undefined ? `Sube a nivel ${romano(e.mejoraEnCola)}.` : e.danado ? 'Se repara.' : '', 'Espera su turno.'].filter(Boolean))}>${dibujoA(`e-${e.tipo}`, 34)}<i>${n + 1}</i>${e.mejoraEnCola !== undefined ? '<u></u>' : ''}</button>`;
+    return `<button type="button" class="vp-turno" data-turno="${escapar(e.id)}" aria-pressed="${n === i}"${letrero(nombreDe(e.tipo), [e.mejoraEnCola !== undefined ? `Sube a nivel ${romano(e.mejoraEnCola)}.` : e.danado ? 'Se repara.' : '', quEspera(a, e)].filter(Boolean))}>${dibujoA(`e-${e.tipo}`, 34)}<i>${n + 1}</i>${e.mejoraEnCola !== undefined ? '<u></u>' : ''}</button>`;
   }).join('');
   const mover = (texto: string, atributos: string, apagado = false, clase = ''): string => `<button type="button" class="${clase}" ${atributos}${apagado ? ' disabled' : ''}>${texto}</button>`;
   return `<div class="vp-cuadrillas">${enMarcha.length ? `<div class="vp-tajos">${enMarcha.map((e) => obra(a, e)).join('')}</div>` : ''}<div class="vp-turnos">${turnos}${i >= 0

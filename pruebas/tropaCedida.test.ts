@@ -25,9 +25,9 @@ describe('tropa cedida', () => {
   it('la entrada de un combate con números abre el informe del mismo instante, y sin él no abre nada', () => {
     const base = { clase: 'combate', categoria: 'combate', urgente: false } as const;
     const informe = { resultado: 'victoria' } as never;
-    avisos.anotar({ ...base, version: 1, momento: 'T1', texto: 'x', informe }, 'historico');
-    avisos.anotar({ ...base, version: 2, momento: 'T1', texto: 'y', buscaInforme: true }, 'historico');
-    avisos.anotar({ ...base, version: 3, momento: 'T2', texto: 'z', buscaInforme: true }, 'historico');
+    avisos.anotar({ ...base, version: 1, momento: 'T1', texto: 'x', informe }, 'recuperado');
+    avisos.anotar({ ...base, version: 2, momento: 'T1', texto: 'y', buscaInforme: true }, 'recuperado');
+    avisos.anotar({ ...base, version: 3, momento: 'T2', texto: 'z', buscaInforme: true }, 'recuperado');
     const h = avisos.historialDeAvisos();
     expect(avisos.informeDe(h[1])).toBe(informe);
     expect(avisos.informeDe(h[0])).toBeUndefined();

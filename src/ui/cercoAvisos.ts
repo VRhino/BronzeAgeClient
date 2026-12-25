@@ -1,8 +1,8 @@
 // Los hechos de un cerco (`cerco.*`), dichos para los avisos de las dos Facciones.
 import type { ProyeccionJugador } from '../apiCliente';
 import { EPOCA_CONTRATO } from '../motor/proyeccion';
-import type { EventoDominio } from '../tiposDominio';
-import { ciudadDe, cuando } from './cercoReglas';
+import type { ArmaDeAsedio, EventoDominio } from '../tiposDominio';
+import { ciudadDe, cuando, unArma } from './cercoReglas';
 import { nombreDeFaccion } from './interaccionAjena';
 import { miles } from './juegoVisual';
 import { nombreDeHeroe } from './nombres';
@@ -51,9 +51,10 @@ export function avisoDeCerco(e: EventoDominio, p: ProyeccionJugador): AvisoDeCer
     case 'cerco.brecha_abierta': return tuya ? di(`Se abre una brecha en la muralla de ${ciudad}.`, true, true) : di(`Se abre una brecha en la muralla de ${ciudad}.`);
     case 'cerco.brecha_en_obra': return di(`Se está cerrando una brecha en ${ciudad}: acaba ${instante('cierraEn')}.`);
     case 'cerco.brecha_cerrada': return di(`Se cierra una brecha en ${ciudad}.`);
+    case 'cerco.arma_lista': return di(`Ya tenéis ${unArma(q['arma'] as ArmaDeAsedio)} para el asalto a ${ciudad}.`, true);
     case 'cerco.salida': {
-      const quien = nombreDeFaccion(p, `f-${String(q['faccionSalida'])}`), trigo = Math.round(Number(q['viveres'] ?? 0) / 1000);
-      if (Number(q['gana'])) return atacas ? di(`${quien} sale a por vuestro cerco de ${ciudad} y se lleva ${miles(trigo)} de trigo.`, true, true) : di(`${quien} gana la salida contra el cerco de ${ciudad}: un día sin brechas.`, true);
+      const rota = q['armaPerdida'] ? `, y destruye ${unArma(q['armaPerdida'] as ArmaDeAsedio)}` : '', quien = nombreDeFaccion(p, `f-${String(q['faccionSalida'])}`), trigo = Math.round(Number(q['viveres'] ?? 0) / 1000);
+      if (Number(q['gana'])) return atacas ? di(`${quien} sale a por vuestro cerco de ${ciudad} y se lleva ${miles(trigo)} de trigo${rota}.`, true, true) : di(`${quien} gana la salida contra el cerco de ${ciudad}: un día sin brechas${rota}.`, true);
       return atacas ? di(`Rechazáis una salida de ${quien} contra vuestro cerco de ${ciudad}.`, true) : di(`${quien} sale a por el cerco de ${ciudad} y pierde.`, true);
     }
     case 'cerco.ayuda': return q['heroeId'] === p.heroeId ? { ...di(`${AYUDA[String(q['tarea'])]?.(ciudad, atacas) ?? 'Has ayudado'}: ${miles(Number(q['puntos']))} puntos en el tablón del cerco.`), titulo: 'Ayudas en el cerco' } : null;
