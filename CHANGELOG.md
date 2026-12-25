@@ -12,9 +12,11 @@ Novedades:
 - «Conoce una ciudad» se cumple al llegar a la puerta de cualquier ciudad que busque gente, aunque la tenga cerrada.
 - En el tablón, un encargo ya cumplido dice hasta cuándo puedes recoger el premio.
 - Si la ciudad pierde un nivel, las obras que lo pedían te dicen qué nivel esperan.
+- En el asalto a una ciudad de nivel 5, la ventana dice bien en cuál de los dos días estás: la muralla o el interior.
 
 - Mismo motor y sin partida nueva. Ajustes a los últimos cambios del rediseño: `queVisitar` (`ui/tablonCampamento.ts`) no mira la puerta; el texto de «Cortar convoyes» cuenta a los aliados de la ciudad y a quien esté en guerra con vosotros; `quEspera` (`ui/arrasada.ts`) dice qué nivel espera una obra.
 - El hecho `cargo.relevo` trae la ciudad en el sobre, no en el payload.
+- `htmlAsalto` (`ui/cerco.ts`) mira la fase en la batalla: `cita.fase` cuenta desde 0.
 
 ## [0.271.132] — 2026-12-25 · La calle mayor la eliges tú
 
