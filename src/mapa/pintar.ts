@@ -10,7 +10,7 @@ import { colorEnElMapa, cosasDelMapa, plazasDelMapa, type Cosa, type Seleccion }
 import { pintarFertilidad, pintarParcelas } from './cultivos';
 import { marca } from './marcas';
 import { COLOR_SIN_VER, pintarNiebla } from './niebla';
-import { cuentaDe, MIDE, suma } from '../ui/cuentaDeRutas';
+import { cuentaDe, MIDE, robadoPorSitio } from '../ui/cuentaDeRutas';
 import { miles } from '../ui/juegoVisual';
 import { estaParada, type Ruta } from './rutas';
 import { pintarSuelo } from './suelo';
@@ -141,9 +141,9 @@ export function pintarMapa(ctx: Ctx, mapa: MapaGenerado, p: ProyeccionJugador, e
     }]);
   }
   const una = o.rutas.find((r) => r.caravana.id === elegida?.id);
-  for (const r of una ? [una] : capas.has('robos') ? o.rutas : []) for (const robo of cuentaDe(r.caravana, p.instante).robos) {
-    const [x, y] = px(robo.punto);
-    if (!fuera(x, y)) pie.push([y, () => { pon('calavera', '#000', x, y, e * 1.15, { sel: { tipo: 'caravana', id: r.caravana.id }, encima: true }); rotulos.push([`−${miles(suma(robo.carga))}`, x, y + 21 * e, { fondo: '#7c1f14f2', letra: '#ffe6d8', fijo: r === una }]); }]);
+  for (const r of una ? [una] : capas.has('robos') ? o.rutas : []) for (const { punto, n } of robadoPorSitio(cuentaDe(r.caravana, p.instante).robos)) {
+    const [x, y] = px(punto);
+    if (!fuera(x, y)) pie.push([y, () => { pon('calavera', '#000', x, y, e * 1.15, { sel: { tipo: 'caravana', id: r.caravana.id }, encima: true }); rotulos.push([`−${miles(n)}`, x, y + 21 * e, { fondo: '#7c1f14f2', letra: '#ffe6d8', fijo: r === una }]); }]);
   }
   const nombres: (() => void)[] = [];
   for (const c of [...plazas].sort((a, b) => b.nivel - a.nivel)) {

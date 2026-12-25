@@ -4,7 +4,7 @@ import type { Caravana, Encargo } from '../src/tiposDominio';
 import { texto } from './plaza/contexto';
 
 vi.stubGlobal('location', { protocol: 'http:', host: 'localhost' });
-const { cuentaDe, htmlCifras, htmlCuenta, MIDE } = await import('../src/ui/cuentaDeRutas');
+const { cuentaDe, htmlCifras, htmlCuenta, MIDE, robadoPorSitio } = await import('../src/ui/cuentaDeRutas');
 
 const DIA = 86_400_000, VIERNES = Date.UTC(2026, 11, 25, 9), HOY = Math.floor(VIERNES / DIA);
 const ruta = (encargo: Partial<Encargo>): Caravana => ({ id: 'c', encargo } as Caravana);
@@ -31,6 +31,11 @@ describe('las cuentas de una ruta', () => {
     expect(html).toContain('data-mg-ver="12.5,30"');
     expect([...html.matchAll(/<small>([^<]*)<\/small>/g)].map((x) => x[1])).toEqual(['S', 'D', 'L', 'M', 'X', 'J', 'Hoy']);
     expect(html).toContain('title="Ayer: 1200 entregadas y 60 robadas"');
+  });
+
+  test('en el mapa, los robos del mismo sitio van en una sola calavera', () => {
+    const otro = { ...robo(2, 7), punto: { x: 1, y: 2 } };
+    expect(robadoPorSitio([robo(3, 40), otro, robo(1, 60)])).toEqual([{ punto: { x: 12.5, y: 30 }, n: 100 }, { punto: { x: 1, y: 2 }, n: 7 }]);
   });
 
   test('si gasta más de lo que cobra, el oro va en rojo; sin nada, lo dice', () => {

@@ -34,6 +34,13 @@ export function cuentaDe(c: Caravana, ahora: number): Cuenta {
   };
 }
 
+/** Lo robado en cada sitio: a una caravana la asaltan una y otra vez en el mismo. */
+export function robadoPorSitio(robos: readonly RoboEnRuta[]): { punto: RoboEnRuta['punto']; n: number }[] {
+  const sitios = new Map<string, { punto: RoboEnRuta['punto']; n: number }>();
+  for (const r of robos) { const k = `${r.punto.x},${r.punto.y}`, s = sitios.get(k) ?? { punto: r.punto, n: 0 }; s.n += suma(r.carga); sitios.set(k, s); }
+  return [...sitios.values()];
+}
+
 const formatoSemana = new Intl.DateTimeFormat('es-ES', { timeZone: 'UTC', weekday: 'long' });
 /** El día del que hace `atras` días: su letra y cómo se dice. */
 function diaDeHace(atras: number, ahora: number): [string, string] {
