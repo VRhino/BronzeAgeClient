@@ -99,11 +99,14 @@ export function manzanasDe(p: PlantaDeCiudad): Manzanas {
   };
   const sueltas = () => indices.filter((i) => que[i] === C.suelto);
 
-  // 1. dentro, lo que la muralla y el agua cierran; sin muralla, los huecos que cierran las calles y los solares, si no son tan grandes como el campo
-  const abiertas = grupos(indices.filter((i) => que[i] !== C.muro && que[i] !== C.puerta && que[i] !== C.agua)), murada = abiertas.some((g) => !g.some(enElBorde));
+  // 1. dentro, lo que la muralla y el agua cierran, con lo pegado al agua, que el motor y el recorte de la batalla no cuentan igual hasta una celda;
+  // sin muralla, los huecos que cierran las calles y los solares, si no son tan grandes como el campo
+  const junto = (i: number, ...clases: number[]) => alrededor.some((v) => clases.includes(que[i + v]!));
+  const cierra = (i: number) => que[i] === C.muro || que[i] === C.puerta || que[i] === C.agua || junto(i, C.agua);
+  const abiertas = grupos(indices.filter((i) => !cierra(i))), murada = abiertas.some((g) => !g.some(enElBorde));
   for (const g of murada ? abiertas : grupos(sueltas())) if (g.some(enElBorde) || (!murada && g.length >= MANZANAS.espacio)) for (const i of g) if (que[i] === C.suelto) que[i] = C.fuera;
   // 2. junto al muro y por las dos celdas de orilla que el trazado deja libres se anda siempre
-  for (const i of sueltas().filter((j) => alrededor.some((v) => que[j + v] === C.muro || que[j + v] === C.puerta || alrededor.some((w) => que[j + v + w] === C.agua)))) que[i] = C.anda;
+  for (const i of sueltas().filter((j) => junto(j, C.muro, C.puerta) || alrededor.some((v) => que[j + v] === C.agua || junto(j + v, C.agua)))) que[i] = C.anda;
   // 3. los espacios grandes: donde caben cuadros de 2 × 2 celdas seguidos
   const cuadro = [0, 1, nc, nc + 1], enCuadro = new Set(sueltas().filter((i) => cuadro.every((v) => que[i + v] === C.suelto)).flatMap((i) => cuadro.map((v) => i + v)));
   const grandes = grupos([...enCuadro].sort((a, b) => a - b)).filter((g) => g.length >= MANZANAS.espacio).sort((a, b) => b.length - a.length);
