@@ -32,6 +32,8 @@ describe('el informe de un combate entre jugadores', () => {
     expect(i).toMatchObject({ tipo: 'combate', resultado: 'victoria', teAtacaron: false, titulo: 'Atacaste una columna', rivalNombre: 'Casa de Amenofis 6', cargaGanada: 50, quedasHerido: false });
     expect(i.propio).toMatchObject({ poder: 120.5, bajasTotales: 12 });
     expect(i.rival).toMatchObject({ poder: 80, bajasTotales: 30 });
+    expect(i.resumen).toContain('tu poder 120,5 contra 80');
+    expect(lee(i, proyeccion())).toContain('Heridos del enemigo: 1 héroe.');
     expect(lee(i, proyeccion())).toMatch(/^Victoria.*Los tuyos Fuerza 120,?.* Caen 12 .*Casa de Amenofis 6 Fuerza 80 Caen 30 .*en tu carro 50 de carga/);
   });
 
@@ -61,6 +63,9 @@ describe('el informe de un combate entre jugadores', () => {
     const i = informeDeEvento(e, 'h1', proyeccion())!;
     expect(i).toMatchObject({ resultado: 'victoria', titulo: 'Conquistaste la plaza', sinCombate: true });
     expect(lee(i, proyeccion())).toContain('No había defensores con soldados');
+    expect(lee(i, proyeccion())).toContain('No cae nadie');
+    const cercando = proyeccion({ heroe: { escuadrones: [], ubicacion: { tipo: 'cerco', cercoId: 'cerco-1' } }, cercos: [{ id: 'cerco-1', asentamientoId: 'as-7' }] });
+    expect(informeDeEvento(e, 'h1', cercando)!.titulo).toBe('Conquistaste Siquem');
   });
 
   test('un pueblo saqueado: lo que te llevas entra como botín', () => {

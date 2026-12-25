@@ -4,7 +4,7 @@ import { dibujoA } from '../dibujos/dibujos';
 import { EDIFICIO_NOMBRE } from '../paletas';
 import type { Edificio } from '../tiposDominio';
 import { nombreDeTecnologia } from './aedas';
-import { costeDeRehacer, dibujoRoto, filaDeRehacer, minutosDeRehacer, nivelQuePide } from './arrasada';
+import { costeDeRehacer, dibujoRoto, filaDeRehacer, minutosDeRehacer, nivelQuePide, quEspera } from './arrasada';
 import type { ContextoPlaza } from './ganchos';
 import { cuentaAtras, duracion, miles } from './juegoVisual';
 import { poblacionDePlaza } from './panelCentro';
@@ -128,7 +128,7 @@ export function htmlCarta(c: ContextoPlaza, e: Edificio, entrar: boolean): strin
   const fin = e.mejora?.completaEn ?? (e.estado === 'en_construccion' ? e.completaEn : undefined), enCola = e.estado === 'en_cola' || e.mejoraEnCola !== undefined;
   const siguiente = e.tipo !== 'centroUrbano' && seOfreceMejorar(a, e) ? niveles[String(nivel + 1)] : undefined, pide = siguiente ? requisitosDe(c, siguiente) : [], coste = siguiente?.costoMejora ?? {};
   const obra = fin !== undefined ? `<div class="vp-mejo"><b>${e.mejora ? `Sube a nivel ${romano(e.mejora.nivelObjetivo)}` : e.danado ? 'Se está reparando' : 'Se está levantando'}</b>${adobes(avanceDeObra(a, e) ?? 0)}<small>Faltan ${cuentaAtras(fin)}</small></div>`
-    : enCola ? `<div class="vp-mejo"><b>${e.mejoraEnCola !== undefined ? `Subirá a nivel ${romano(e.mejoraEnCola)}` : e.danado ? 'Se reparará' : 'Se levantará'}</b><p>Espera su turno en la cola de obras.</p></div>` : '';
+    : enCola ? `<div class="vp-mejo"><b>${e.mejoraEnCola !== undefined ? `Subirá a nivel ${romano(e.mejoraEnCola)}` : e.danado ? 'Se reparará' : 'Se levantará'}</b><p>${quEspera(a, e)}</p></div>` : '';
   const mejora = siguiente && !lista ? `<div class="vp-mejo"><b>Nivel ${romano(nivel + 1)}</b>${lineas(loQueAnade(e.tipo, nivel + 1))}${precio(a, coste)}${siguiente.obraMinutos ? reloj(duracion(siguiente.obraMinutos)) : ''}${pide.map(([si, texto]) => requisito(si, texto)).join('')}</div>` : '';
   const caben = recetasDistintas(e.tipo, a.nivelActual ?? a.nivel);
   const orden = !cargo ? '' : fin !== undefined ? acto(e.mejora ? 'Dejar la mejora' : 'Dejar la obra', 'data-carta-dejar', { clase: 'peligroso' }) : enCola ? acto('Quitar de la cola', 'data-carta-quitar')

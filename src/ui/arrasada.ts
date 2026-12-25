@@ -3,6 +3,7 @@ import { bloqueDeDatos } from '../apiCliente';
 import { dibujoA } from '../dibujos/dibujos';
 import type { Asentamiento, Edificio } from '../tiposDominio';
 import { factorDeObra } from './decisiones';
+import { romano } from './ventanaHeroeAjeno';
 
 interface Def { costo?: Record<string, number>; tiempoConstruccionMinutos?: number; requisitoNivelAsentamientoConstruccion?: number; niveles?: Record<string, { costoMejora?: Record<string, number>; obraMinutos?: number; requisitoNivelAsentamiento?: number }> }
 const defDe = (tipo: string): Def => bloqueDeDatos<Record<string, Def>>('EDIFICIO_CATALOGO')?.[tipo] ?? {};
@@ -19,8 +20,10 @@ export const minutosDeMejora = (tipo: string, nivel: number): number => {
 
 /** Los arrasados: primero los que ya se levantan y luego los demás, en el orden en que les toca. */
 export const arrasados = (a: Asentamiento): Edificio[] => (a.edificios ?? []).filter((e) => e.arrasado).sort((x, y) => Number(y.estado === 'en_construccion') - Number(x.estado === 'en_construccion') || (y.prioridad ?? 0) - (x.prioridad ?? 0));
-/** El nivel de ciudad que hace falta para rehacerlo: el suyo o el de sus mejoras, el mayor. */
-export const nivelQuePide = (e: Edificio): number => Math.max(defDe(e.tipo).requisitoNivelAsentamientoConstruccion ?? 1, ...mejorasDe(e).map((n) => defDe(e.tipo).niveles?.[n]?.requisitoNivelAsentamiento ?? 1));
+/** El nivel de ciudad que hace falta para levantarlo: el suyo o el de sus mejoras, la que espera en la cola incluida; el mayor. */
+export const nivelQuePide = (e: Edificio): number => Math.max(defDe(e.tipo).requisitoNivelAsentamientoConstruccion ?? 1, ...[...mejorasDe(e), e.mejoraEnCola ?? 1].map((n) => defDe(e.tipo).niveles?.[n]?.requisitoNivelAsentamiento ?? 1));
+/** Lo que espera en la cola: su turno o, si la ciudad perdió el nivel que pide, recuperarlo. */
+export const quEspera = (a: Asentamiento, e: Edificio): string => (nivelQuePide(e) > nivelDe(a) ? `Espera a que la ciudad vuelva a nivel ${romano(nivelQuePide(e))}.` : 'Espera su turno en la cola.');
 /** Los que esperan su turno para levantarse, sin los que piden un nivel que la ciudad ya no tiene. */
 export const filaDeRehacer = (a: Asentamiento): Edificio[] => arrasados(a).filter((e) => e.estado === 'en_cola' && nivelQuePide(e) <= nivelDe(a));
 /** El nivel más alto que se sabe que la ciudad tuvo, por lo que quedó sin poder rehacerse; 0 si no perdió ninguno. */

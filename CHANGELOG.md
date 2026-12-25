@@ -3,6 +3,21 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.136] — 2026-12-25 · Lo que ha salido jugando el cerco y los encargos
+
+Novedades:
+- El cartel de que os han cercado, o de que vas sin víveres, ya no queda tapado por los avisos.
+- Tras una batalla, el informe dice si los heridos son de los tuyos o del enemigo.
+- Al conquistar una ciudad, el aviso dice cuál. Al pasar un cargo a otra persona, de qué ciudad era.
+- «Conoce una ciudad» se cumple al llegar a la puerta de cualquier ciudad que busque gente, aunque la tenga cerrada.
+- En el tablón, un encargo ya cumplido dice hasta cuándo puedes recoger el premio.
+- Si la ciudad pierde un nivel, las obras que lo pedían te dicen qué nivel esperan.
+- En el asalto a una ciudad de nivel 5, la ventana dice bien en cuál de los dos días estás: la muralla o el interior.
+
+- Mismo motor y sin partida nueva. Ajustes a los últimos cambios del rediseño: `queVisitar` (`ui/tablonCampamento.ts`) no mira la puerta; el texto de «Cortar convoyes» cuenta a los aliados de la ciudad y a quien esté en guerra con vosotros; `quEspera` (`ui/arrasada.ts`) dice qué nivel espera una obra.
+- El hecho `cargo.relevo` trae la ciudad en el sobre, no en el payload.
+- `htmlAsalto` (`ui/cerco.ts`) mira la fase en la batalla: `cita.fase` cuenta desde 0.
+
 ## [0.271.135] — 2026-12-25 · Armas de asedio en el campamento
 
 Novedades:

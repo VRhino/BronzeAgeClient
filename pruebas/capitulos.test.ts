@@ -132,6 +132,11 @@ describe('el tablón del campamento', () => {
     await t.toca('data-ec-encargo', 'T2');
     expect(t.c.verEnMapa).toHaveBeenCalledWith({ x: 140, y: 100 });
   });
+  test('la ciudad que visitar vale aunque su Facción pida permiso para entrar', async () => {
+    const t = tablon({ campamento: { faccionesQueBuscan: [{ ...HATTI, ciudad: undefined }, { ...HATTI, puerta: 'con_permiso', ciudad: { x: 7, y: 8 } }] } });
+    await t.toca('data-ec-encargo', 'T2');
+    expect(t.c.verEnMapa).toHaveBeenCalledWith({ x: 7, y: 8 });
+  });
   test('en la espera tras dejar una Facción no se puede entrar', () => {
     expect(tablon({ heroe: { faccionLibreEn: 3_600_000 } }).ve()).toMatch(/data-fa-pide="f-2" disabled/);
   });
