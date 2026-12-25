@@ -913,7 +913,8 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
   function asedioBajo(x: number, y: number, m: { x: number; y: number } | null): Apuntado | null {
     if (info?.lado !== 'atacante' || !paso || !elegidos.size) return null;
     const pieza = m ? null : juegoEn(x, y, true) ?? torreEn(x, y, true);
-    const r = pieza && cogerPieza({ tipo: 'caidas' in pieza ? 'escalas' : pieza.ariete ? 'ariete' : 'torre', estado: pieza.estado, lleva: pieza.lleva }, paso.bloques.filter((b) => elegidos.has(b.id)).map((b) => ({ id: b.id, aPie: !(b.tropaId in CATEGORIA) })));
+    const conEscalas = pieza ? conEscala() : [], empujan = pieza ? [...conTorre(), ...conTorre(true)] : [];
+    const r = pieza && cogerPieza({ tipo: 'caidas' in pieza ? 'escalas' : pieza.ariete ? 'ariete' : 'torre', estado: pieza.estado, lleva: pieza.lleva }, paso.bloques.filter((b) => elegidos.has(b.id)).map((b) => ({ id: b.id, aPie: !(b.tropaId in CATEGORIA), carga: conEscalas.includes(b.id) ? 'escalas' : empujan.includes(b.id) ? 'torre' : undefined })));
     if (r) return { ...r, pieza: pieza! };
     const puerta = conTorre(true).length ? puertaAjenaEn(x, y) : null;
     if (puerta) return { texto: 'Clic derecho: romper la puerta', vale: true, puerta };
