@@ -24,6 +24,8 @@
 // Y su estado: en obra, un armazón de postes y vigas que crece con el avance; en mejora, su modelo con andamios; en cola (solo la propia),
 // estacas y cuerda; dañado, ruina de muros bajos, escombro y vigas quemadas.
 import { CIUDAD3D, COLOR, TOPE_SUBIDA } from './config';
+import { acabadoDe, base, cajasEn, murete, panio, torre } from './acabados';
+import { colgarPendones, type Blason } from './murallas';
 import { hash3, type AdornosDeAldea, type CiudadEnVista, type EdificioEnVista } from './estado';
 import { mezclar, oscurecer, type Forma, type Piezas } from './piezas';
 
@@ -408,9 +410,9 @@ export function montarAdornos(p: Piezas, a: AdornosDeAldea, c: CiudadEnVista): v
 
 /** El fuerte de una avanzada (`CiudadEnVista.fuerte`, docs/Mundo_3D.md): sus edificios y cercas sobre el relieve, el muro con su paso de
  * arriba, los pretiles, las torres, los torreones de las bocas con sus hojas abiertas, las subidas, lo de fuera y, con `empalizada`, la del
- * campamento del atacante; sin `hojas`, sin las de las bocas (la batalla pinta las suyas, abiertas, cerradas o rotas). */
-export function montarFuerte(p: Piezas, c: CiudadEnVista, empalizada = false, hojas = true): void {
-  const f = c.fuerte!, k = CIUDAD3D.metrosPorUl, pretil = 0.8 / k, almena = 1.2 / k, paso = 5 / k, alzar = (n: number, dy: number) => { for (let i = n; i < p.lista.length; i++) p.lista[i]!.y += dy; };
+ * campamento del atacante; sin `hojas`, sin las de las bocas (la batalla pinta las suyas, abiertas, cerradas o rotas). Devuelve los blasones de sus pendones. */
+export function montarFuerte(p: Piezas, c: CiudadEnVista, empalizada = false, hojas = true): Blason[] {
+  const f = c.fuerte!, k = CIUDAD3D.metrosPorUl, acabado = acabadoDe(f.epoca), paso = 5 / k, alzar = (n: number, dy: number) => { for (let i = n; i < p.lista.length; i++) p.lista[i]!.y += dy; };
   for (const e of c.edificios) {
     const n = p.lista.length;
     montarEdificio(p, e);
@@ -435,22 +437,38 @@ export function montarFuerte(p: Piezas, c: CiudadEnVista, empalizada = false, ho
       if (l > 2 * s) estacas(u, v, g, l, arriba - suelo, suelo - 0.05, 0.13, 0.13);
       else p.forma('cilindro', COLOR.maderaOscura, u, v, l, s, arriba - suelo, 0, suelo - 0.05);
     } else if (t === 'muro') {
-      caja(COLOR.piedra, u, v, g, 0, 0, l, s, arriba - suelo + 0.3, suelo - 0.3);
-      caja(COLOR.piedraClara, u, v, g, 0, 0, l, s, 0.02, arriba);
+      const q = cajasEn(p, u, v, g);
+      panio(q, acabado, 0, 0, l * k, s * k, suelo * k - 1.4, arriba * k);
+      base(q, acabado, 0, (s * k) / 2, 1, l * k, suelo * k);
+      q(acabado.losa, 0, 0, l * k, s * k - 0.1, 0.09, arriba * k, 'losas');
     } else if (t === 'machon') {
-      p.forma('cilindro', COLOR.piedra, u, v, s, s, arriba - suelo + 0.3, 0, suelo - 0.3);
-      p.forma('cilindro', COLOR.piedraClara, u, v, s, s, 0.02, 0, arriba);
-    } else if (t === 'torre') {
-      caja(COLOR.piedra, u, v, g, 0, 0, l, s, arriba - suelo + 0.3, suelo - 0.3);
-      for (const b of [-1, 1]) {
-        caja(COLOR.piedraOscura, u, v, g, 0, b * (s / 2 - pretil / 2), l, pretil, almena, arriba);
-        caja(COLOR.piedraOscura, u, v, g, b * (l / 2 - pretil / 2), 0, pretil, s, almena, arriba);
+      // la esquina a ras: lo que falta entre los dos muros que llegan a ella, en tiras de cada uno hasta donde se cortan
+      const cerca = f.piezas.filter((q) => q[0] === 'muro' && Math.hypot(q[1] - u, q[2] - v) < q[3] / 2 + 0.5), otro = cerca.find((q) => Math.abs(Math.sin(q[5] - cerca[0]![5])) > 0.02);
+      if (!otro) return;
+      const [x, z] = [cerca[0]!, otro].map((q) => { const d = Math.hypot(u - q[1], v - q[2]); return [(u - q[1]) / d, (v - q[2]) / d]; }) as [[number, number], [number, number]];
+      const dobla = Math.tan(Math.acos(Math.max(-1, -(x[0] * z[0] + x[1] * z[1]))) / 2), ancho = (s * k) / 6;
+      for (const [d, o] of [[x, z], [z, x]] as const) {
+        const q = cajasEn(p, u, v, Math.atan2(d[1], d[0])), lado = Math.sign(d[0] * o[1] - d[1] * o[0]);
+        for (let i = 0; i < 3; i++) {
+          const largo = ancho * (i + 1) * dobla, b = lado * ancho * (i + 0.5);
+          panio(q, acabado, largo / 2, b, largo, ancho, suelo * k - 1.4, arriba * k);
+          q(acabado.losa, largo / 2, b, largo, ancho, 0.09, arriba * k, 'losas');
+        }
+        base(q, acabado, (ancho * 3 * dobla) / 2, ancho * 3, lado, ancho * 3 * dobla + 0.2, suelo * k);
       }
+    } else if (t === 'torre') {
+      const m = f.piezas.reduce((a, b) => (b[0] === 'muro' && (a[0] !== 'muro' || Math.hypot(b[1] - u, b[2] - v) < Math.hypot(a[1] - u, a[2] - v)) ? b : a));
+      torre(p, acabado, u, v, g, l * k, s * k, suelo * k - 0.6, arriba * k, m[7] * k);
     } else if (t === 'torreon') {
-      // los pilares a los lados de la boca (3 m) y, encima del paso, la explanada a la altura del muro
-      for (const a of [-1, 1]) caja(COLOR.piedra, u, v, g, a * (l / 2 - 1.5 / k), 0, 3 / k, s, arriba - suelo + 1, suelo - 1);
-      caja(COLOR.piedra, u, v, g, 0, 0, l, s, arriba - suelo - paso, suelo + paso);
-      caja(COLOR.piedraClara, u, v, g, 0, 0, l, s, 0.02, arriba);
+      // los pilares a los lados de la boca (3 m), con sus jambas; el dintel y, encima del paso, la explanada a la altura del muro
+      const q = cajasEn(p, u, v, g), L = l * k, S = s * k, y = suelo * k, H = 5;
+      for (const a of [-1, 1]) {
+        panio(q, acabado, a * (L / 2 - 1.5), 0, 3, S, y - 1, arriba * k);
+        q(acabado.labrada, a * (L / 2 - 2.7), 0, 0.9, S + 0.4, H + 1, y - 1);
+      }
+      q(acabado.color, 0, 0, L, S, arriba * k - y - H, y + H, acabado.fabrica);
+      q(acabado.pie ? COLOR.maderaOscura : acabado.labrada, 0, 0, L - 3.4, S + 0.5, 0.9, y + H);
+      q(acabado.losa, 0, 0, L, S - 0.1, 0.09, arriba * k, 'losas');
     } else if (t === 'hoja' && hojas) {
       // de tablones, con dos barras de través; `arriba`, el suelo de la boca
       caja(COLOR.madera, u, v, g, 0, 0, l, s, paso - 0.2 / k, arriba);
@@ -458,15 +476,21 @@ export function montarFuerte(p: Piezas, c: CiudadEnVista, empalizada = false, ho
     } else if (t === 'subida') {
       // peldaños de 1 m, del suelo (en −u) al rellano (en +u), a la altura del paso del muro
       const tope = TOPE_SUBIDA / k, r = l - tope, n = Math.round(r * k), ancho = s + 0.4 / k;
-      for (let i = 0; i < n; i++) caja(COLOR.piedra, u, v, g, -l / 2 + (i + 0.5) * (r / n), 0, r / n + 0.01, ancho, ((arriba - suelo) * (i + 1)) / n + 0.3, suelo - 0.3);
-      caja(COLOR.piedra, u, v, g, (l - tope) / 2, 0, tope, ancho, arriba - suelo + 0.3, suelo - 0.3);
-      caja(COLOR.piedraClara, u, v, g, (l - tope) / 2, 0, tope, ancho, 0.02, arriba);
+      p.fabrica = acabado.pie ? 'seco' : acabado.fabrica;
+      const color = acabado.pie ? COLOR.piedraClara : acabado.color;
+      for (let i = 0; i < n; i++) caja(color, u, v, g, -l / 2 + (i + 0.5) * (r / n), 0, r / n + 0.01, ancho, ((arriba - suelo) * (i + 1)) / n + 0.3, suelo - 0.3);
+      caja(color, u, v, g, (l - tope) / 2, 0, tope, ancho, arriba - suelo + 0.3, suelo - 0.3);
+      p.fabrica = 'losas';
+      caja(acabado.losa, u, v, g, (l - tope) / 2, 0, tope, ancho, 0.02, arriba);
+      p.fabrica = undefined;
     }
   });
   // los pretiles; los almenados, con una almena cada dos tramos
   f.pretiles.forEach(([u0, v0, u1, v1, y, almenado], i) => {
     const l = Math.hypot(u1 - u0, v1 - v0), g = Math.atan2(v1 - v0, u1 - u0);
-    caja(COLOR.piedraOscura, (u0 + u1) / 2, (v0 + v1) / 2, g, 0, 0, l + 0.02, pretil, almenado && i % 2 ? almena : almena / 2, y);
+    const u = (u0 + u1) / 2, v = (v0 + v1) / 2, q = cajasEn(p, u, v, g);
+    if (almenado) murete(q, p, acabado, u, v, g, l * k + 0.05, y * k, i % 2 === 1, i);
+    else q(acabado.labrada, 0, 0, l * k + 0.05, 0.8, 0.6, y * k);
   });
   f.cobertura.forEach(([t, u, v, g, suelo], i) => {
     const n = p.lista.length;
@@ -492,6 +516,12 @@ export function montarFuerte(p: Piezas, c: CiudadEnVista, empalizada = false, ho
     const u = (u0 + u1) / 2, v = (v0 + v1) / 2;
     estacas(u, v, Math.atan2(v1 - v0, u1 - u0), Math.hypot(u1 - u0, v1 - v0), 2.6 / k, c.relieve?.altura(u, v) ?? 0);
   }
+  // un pendón en la cara de fuera de las dos torres que guardan cada boca
+  const deLaBoca = f.piezas.filter((q) => q[0] === 'torreon').flatMap((b) => f.piezas.filter((q) => q[0] === 'torre').sort((x, y) => Math.hypot(x[1] - b[1], x[2] - b[2]) - Math.hypot(y[1] - b[1], y[2] - b[2])).slice(0, 2));
+  return colgarPendones(p, deLaBoca.map(([, u, v, l, , g, , arriba]) => {
+    const n = { x: Math.cos(g), y: Math.sin(g) }, d = l / 2 + 0.05;
+    return { q: { x: u + n.x * d, y: v + n.y * d }, g: g + Math.PI / 2, ancho: 2.4 / k, y0: arriba - 7.4 / k, y1: arriba - 1.4 / k, n };
+  }), c.sigilo);
 }
 
 /** Lo de la mina de una aldea de mina, en (u, v), mirando hacia `giro`: la bocamina (`bocamina`, de una celda; la entrada, hacia `giro`), los

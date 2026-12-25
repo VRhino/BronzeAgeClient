@@ -3,6 +3,15 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.173] — 2026-12-25 · La muralla nueva del fuerte
+
+Novedades:
+- El fuerte y la ciudadela estrenan muralla: piedra con sus juntas, paso enlosado, almenas, esquinas labradas y torres con su puerta.
+- Cambia con la Era de su ciudad: piedras enormes al principio; adobe con vigas en la tercera; sillares y torres con tejado y ventanas al final.
+- Las torres que guardan cada entrada llevan el pendón de tu Facción.
+
+`fabricas.ts` dibuja la piedra y `acabados.ts` dice qué lleva cada Era; `montarFuerte` los usa y `trazadoDeFuerte` recibe la época de la plaza madre, que el ticket trae en `ContextoAvanzada.estilo_epoca_madre` (motor 0.92.0; con uno de antes, la Era I). El contrato generado es el de ese motor.
+
 ## [0.271.172] — 2026-12-25 · La batalla en las ciudades de río, bien plantada
 
 Novedades:

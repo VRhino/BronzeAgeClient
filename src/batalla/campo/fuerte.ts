@@ -3,7 +3,7 @@
 import type { BattleTicket } from '../../contrato/gen/bronzeage/v1/battle_pb';
 import { CIUDAD3D, COLOR, TOPE_SUBIDA } from '../../ciudad3d/config';
 import { mezclar } from '../../ciudad3d/piezas';
-import type { RelieveDeAldea } from '../../ciudad3d/estado';
+import type { EpocaDePlaza, RelieveDeAldea } from '../../ciudad3d/estado';
 import { aplanarEn } from './aldea';
 import type { Campo, P, Spawns } from './generador';
 import type { Caja, Trazado } from './pueblo';
@@ -127,7 +127,7 @@ export function alzarFuerte(c: Campo, etapa: Etapa = 2): void {
 const COBERTURA: Record<string, [number, number]> = { piedra: [4.4, 3.2], resto: [10, 2], carro: [6, 3], maquina: [10, 6], escalas: [10, 2.4], arbol: [2, 2] };
 
 /** El trazado de la batalla de un plano: lo que no se pisa, las banderas, los suministros y los campamentos (docs/Mundo_3D.md, «El fuerte v2»). */
-export function trazadoDeFuerte(spawns: Spawns, etapa: Etapa = 2): Trazado {
+export function trazadoDeFuerte(spawns: Spawns, etapa: Etapa = 2, epoca?: EpocaDePlaza): Trazado {
   const FUERTE = PLANOS[etapa][0], { centro, giro } = colocarFuerte(spawns, etapa), c = Math.cos(giro), s = Math.sin(giro);
   const en = (q: XY): P => ({ x: centro.x + q[0]! * c - q[1]! * s, y: centro.y + q[0]! * s + q[1]! * c });
   const caja = (x: number, y: number, ancho: number, fondo: number, a: number): Caja => ({ ...en([x, y]), ancho, fondo, giro: a + giro });
@@ -155,7 +155,7 @@ export function trazadoDeFuerte(spawns: Spawns, etapa: Etapa = 2): Trazado {
     banderas: { centro: en(FUERTE.banderas.x), atacante: en(FUERTE.banderas.atacante), defensor: en(FUERTE.banderas.base), otras: [FUERTE.banderas.a, FUERTE.banderas.b].flatMap((q) => (q ? [en(q)] : [])) },
     suministros: { atacante: en(FUERTE.suministros.atacante), defensor: en(FUERTE.suministros.alta) },
     afueras: [en(FUERTE.suministros.oeste), en(FUERTE.suministros.este)],
-    fuerte: { etapa, centro, giro, metrosPorUl: k, relieve: relieveDePlano(etapa) },
+    fuerte: { etapa, centro, giro, metrosPorUl: k, relieve: relieveDePlano(etapa), epoca },
   };
 }
 
@@ -187,15 +187,18 @@ export function obraDeFuerte(spawns: Spawns, etapa: Etapa = 2): { muros: (Caja &
 }
 
 /** Lo alto del fuerte `f` (colocado en el campo) en (x, y), en m sobre el origen de su plano: el paso de un muro, machón o torreón; en una
- * subida, el de su peldaño o el de su rellano; null si ahí no hay nada de eso. Para pintar a los que están arriba (docs/Batallas_Por_Individuos.md, «El muro»). */
+ * subida, el de su peldaño o el de su rellano; donde se pisan dos, el más alto, que es el que se ve (el machón, solo donde no llega otro); null si ahí no hay nada de eso. Para pintar a los que están arriba (docs/Batallas_Por_Individuos.md, «El muro»). */
 export function arribaDelFuerte(f: { centro: P; giro: number; etapa?: Etapa }, x: number, y: number): number | null {
   const c = Math.cos(f.giro), s = Math.sin(f.giro), dx = x - f.centro.x, dy = y - f.centro.y, u = dx * c + dy * s, v = -dx * s + dy * c;
+  let alto: number | null = null, esquina: number | null = null;
   for (const [t, px, py, l, fo, a, suelo, arriba] of PLANOS[f.etapa ?? 2][0].piezas) {
     if (t !== 'muro' && t !== 'machon' && t !== 'torreon' && t !== 'subida') continue;
     const ca = Math.cos(a), sa = Math.sin(a), lu = (u - px) * ca + (v - py) * sa, lv = -(u - px) * sa + (v - py) * ca;
-    if (Math.abs(lu) <= l / 2 && Math.abs(lv) <= fo / 2) return t === 'subida' ? suelo + (arriba - suelo) * Math.min(1, (lu + l / 2) / (l - TOPE_SUBIDA)) : arriba;
+    if (Math.abs(lu) > l / 2 || Math.abs(lv) > fo / 2) continue;
+    if (t === 'machon') esquina = arriba;
+    else alto = Math.max(alto ?? -Infinity, t === 'subida' ? suelo + (arriba - suelo) * Math.min(1, (lu + l / 2) / (l - TOPE_SUBIDA)) : arriba);
   }
-  return null;
+  return alto ?? esquina;
 }
 
 /** Lo ocupado de un plano para nacer, cada metro: lo construido, las cercas, la roca y las manzanas; para el defensor que nace dentro (el

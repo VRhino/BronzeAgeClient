@@ -35,6 +35,7 @@ export function ciudadDeFuerte(o: OpcionesCiudad, id = 'fuerte', enRuinas = fals
   const c = ciudadEnVista({ id, nivel: v.plaza, edificios, recintos: [] }, { calles: [], caminos: [], huellas, murallas: [], radio: v.extension * 0.7, celda: T }, o)!;
   for (const e of c.edificios) e.giro = giros[e.id];
   const fuerte: FuerteEnVista = {
+    epoca: o.epoca?.era,
     piezas: plano.piezas.filter(([t], i) => !enRuinas || (t !== 'muro' && t !== 'estaca') || i % 2).map(([t, ...q]) => [t, ...q.map((n, j) => (j === 4 ? n : n / k))] as FuerteEnVista['piezas'][number]),
     pretiles: (enRuinas ? [] : plano.pretiles).map(([x0, y0, x1, y1, h, a]) => [x0 / k, y0 / k, x1 / k, y1 / k, h / k, a]),
     cercas: plano.cercas.map((q) => q.map((n) => n / k) as FuerteEnVista['cercas'][number]),

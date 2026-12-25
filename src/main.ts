@@ -315,7 +315,7 @@ function interiorDeFuera(p: ProyeccionJugador, x: Estructura): Interior {
   const plaza = plazaDe(p, x), manda = !esPueblo(x) && tieneCargoEnPlaza(p, plaza, 'gobernador');
   const pintarLosa = (cuerpo: HTMLElement, v: VentanaPlaza): void => pintarLosaDeFuera({ ...comunDeInterior(p, cuerpo), lugar: x, asentamiento: plaza, cargo: manda ? 'gobernador' : null, resideAqui: !esPueblo(x) && p.heroe.residenciaId === x.madreId }, v);
   if (!esPueblo(x)) {
-    const ciudad = avanzadaEnVista(x, { instante: p.instante, epoca: x.estiloEpocaMadre });
+    const ciudad = avanzadaEnVista(x, { instante: p.instante, epoca: x.estiloEpocaMadre, sigilo: plaza ? faccionDuena(p, plaza)?.sigilo : undefined });
     return { ...comun, pintarLosa, plano: ciudad ? svgPlanoAvanzada(ciudad, nombreDePiezaAvanzada) : '', ciudad: () => ciudad, nombreDePieza: nombreDePiezaAvanzada };
   }
   const delMotor = p.escenasPueblo.find((e) => e.puebloId === x.id), opciones = { instante: p.instante, epoca: delMotor?.estiloEpocaMadre };

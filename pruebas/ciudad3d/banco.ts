@@ -499,9 +499,9 @@ if (mundoPuesto && new URLSearchParams(location.search).has('terreno')) {
     vista.fijarTerreno(mundoDesde(mapaDesdeArtefacto(fromBinary(ArtefactoDeMundoSchema, a!)), new Relieve(fromBinary(PaqueteRelieveSchema, r!))));
   });
 }
-// `?avanzada=1|2|3`: una avanzada de esa etapa en vez de lo del selector (capturas)
+// `?avanzada=1|2|3`: una avanzada de esa etapa en vez de lo del selector (capturas), con `&era=1..5`
 const etapa = Number(new URLSearchParams(location.search).get('avanzada'));
-if (etapa) vista.fijar(avanzadaEnVista({ id: 'av-banco', etapa, enRuinas: false }, { instante: 0 }));
+if (etapa) vista.fijar(avanzadaEnVista({ id: 'av-banco', etapa, enRuinas: false }, { instante: 0, epoca: { era: Number(new URLSearchParams(location.search).get('era') ?? 1), grado: 3 } }));
 else void rehacer();
 
 /** Para las capturas: mover la cámara desde fuera. */
