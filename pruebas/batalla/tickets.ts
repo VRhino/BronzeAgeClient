@@ -226,7 +226,7 @@ export const MESAS: Record<string, Mesa> = {
   },
   asedio: {
     nombre: 'Asedio de una plaza (con &plaza=1..5 y &brechas=0..3)',
-    contexto: { case: 'asedio', value: { asentamientoId: 'plaza-mesa', cercoId: 'cerco-mesa', fase: FaseDeAsalto.UNICA, conMuralla: true, puertaAbierta: false } },
+    contexto: { case: 'asedio', value: { asentamientoId: 'plaza-mesa', cercoId: 'cerco-mesa', fase: FaseDeAsalto.UNICA, conMuralla: true, puertaAbierta: false, armas: { escalas: 4, arietes: 1, torres: 1 } } },
     mapa: () => fotoDePlaza(3),
     atacante: () => ({ capacidadMaxima: 15, participantes: [tu()] }),
     defensor: () => ({ capacidadMaxima: 15, participantes: [rival()], escuadrasSinHeroe: [escuadra(undefined, 1, 'milicia_lanceros', 40)] }),

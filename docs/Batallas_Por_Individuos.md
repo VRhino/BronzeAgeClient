@@ -330,6 +330,8 @@ IA, que no pasa por `ordenar`.
   pie más cercana (a 70 m) sube por ella.
 - **Escala caída.** Vuelve al suelo y la coge de nuevo la escuadra de a pie más cercana que no esté en lo alto del muro (desde allí no llega)
   si queda otra para la puerta; si no, sigue a la puerta.
+- **Con un hueco ya abierto** (una puerta rota o suya, en la plaza). No coge más material, pero quien lleva escalas las pone, quien empuja una
+  torre la arrima y se sube por ellas; el ariete se suelta. La que un choque paró de camino a una pieza o al muro, sigue.
 - **Tiradores.** Sin nadie a tiro, se acercan desde fuera a la vía más cercana hasta tener a tiro lo alto del muro de allí.
 - **Caballería.** Espera junto a su bandera mientras no haya una puerta de fuera abierta o rota.
 
@@ -386,8 +388,11 @@ fuerte) y lo usan igual el servidor y el cliente. Las medidas, en `PLAZA`, por a
     6 m por dentro cada 80–100 m, solo donde se llega a su pie andando desde la base (`subidasAlcanzables`): a lo largo del muro, sin meterse en
     él, o, si las casas cierran esa franja, de frente, donde una calle llega hasta él. Lo alto, a la del muro de la Era I
     (`ALTO_DE_ADARVE`): el ticket no trae la Era.
-- **Escalas y torres.** Piedra, 4 juegos y 1 torre; adarve, 5 y 2; empalizada y sin muro, ninguna. Los sitios de las torres los elige el juego:
-  los tramos rectos más largos sin torre ni puerta, con el carril de delante libre.
+- **Escalas, torres y arietes.** En un asedio, los que el atacante armó en su cerco (`ContextoAsedio.armas` del ticket, contrato 0.89.0;
+  `Plaza.armas`), también ninguno. En una retoma, que no tiene cerco, los de su nivel: piedra, 4 juegos y 1 torre; adarve, 5 y 2; y un ariete.
+  Contra una empalizada, solo arietes. La torre sin sitio y el ariete sin puerta van como un juego de escalas más. Los sitios de las torres los
+  elige el juego: los tramos rectos más largos sin torre ni puerta, con el carril de delante libre; de ellos, los más cercanos a la base del
+  atacante. Sin torres, los carriles no se pintan.
 - **Brechas.** Cada una, 4 celdas sin muro (55 m) con escombros, que se cruzan a pie y cortan el paso de arriba. Con `puertaAbierta`, la principal
   empieza abierta.
 - **Banderas.** La base del defensor, junto al palacio si está dentro de la muralla que se defiende (si no, junto al centro
@@ -421,7 +426,8 @@ Cifras en `servidor-batalla/torres.ts` (`ARIETE`, por ajustar jugando); lo demá
 `ia.ts` (`embestidas`, `salirAlAriete`). Es una torre más de `Batalla.torres`, con `ariete`: se coge y se empuja igual (`{coger:{torre}}`,
 `TORRE.velocidad`, 1 m/s con 20 hombres), y los que lo empujan no tiran.
 
-- **Dónde.** Uno en cada batalla con puertas de fuera: el fuerte, la ciudadela y la plaza con recinto (empalizada o muro). Ninguno en la
+- **Dónde.** Uno en cada batalla con puertas de fuera: el fuerte, la ciudadela y la retoma de una plaza con recinto (empalizada o muro); en su
+  asedio, los que se armaron (hasta 2), uno al lado de otro, y cada uno golpea su mitad de la hoja. Ninguno en la
   atalaya, en la plaza sin muro, en el interior de una de nivel 5 ni en la plaza a cuyas puertas no se llega a pie desde el atacante
   (`Plaza.porPuerta`, que entra por el muro: a cambio, un juego de escalas más). Sale de cara a la puerta principal (la de fuera más cercana a la base del
   atacante), a `ARIETE.salida` (100 m) de ella o lo más cerca que quepa en el campo y se pise.

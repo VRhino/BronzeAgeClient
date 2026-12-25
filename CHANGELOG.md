@@ -3,6 +3,17 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.154] — 2026-12-25 · Asaltas con lo que armaste
+
+Novedades:
+- En el asalto a una ciudad salen las escalas, los arietes y las torres que armasteis en el campamento del cerco. Si no armasteis nada, no hay nada: toca romper la puerta a golpes.
+- Con dos arietes, los dos pueden golpear la misma puerta a la vez.
+- Si una torre no tiene muro donde arrimarse, o a ninguna puerta se llega por tierra, en su lugar tenéis un juego de escalas más.
+- Las torres salen frente a los trozos de muralla más cercanos a tu campamento, no al otro lado de la ciudad.
+- La máquina ya no se olvida de las escalas y de las torres cuando cae la puerta: acaba de ponerlas y sube por ellas mientras otros entran.
+
+Contrato 0.89.0 (motor c70a2e18). `contextoDePlaza` lee `ContextoAsedio.armas` y `ponerMuroDePlaza` las pone; la retoma, el fuerte y la ciudadela siguen con su número fijo. En `ia.ts`, con un hueco abierto el reparto seguía de largo sin pasar por `asaltar`. En la mesa, `&armas=6,2,3` (escalas, arietes, torres).
+
 ## [0.271.153] — 2026-12-25 · Las piezas de asedio se ven mejor
 
 Novedades:

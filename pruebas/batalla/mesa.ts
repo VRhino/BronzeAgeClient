@@ -46,7 +46,8 @@ if (plaza >= 1 && plaza <= 5 && enPueblo && 'nivelPlaza' in enPueblo) enPueblo.n
 // en un asedio, una retoma o un levantamiento, `&plaza=1..5` es la plaza: la 1, la 3 y la 5, las de verdad del banco de la plaza 3D (`aldea.bin`,
 // `pueblo.bin` y `ciudad.bin`, con sus calles, su nivel y su época) en su sitio del mundo del motor (`/__banco/mundo`), sobre su terreno; la 2 y
 // la 4, o con `&muestra=1`, la de muestra (`fotoDePlaza`), en el llano, con `&brechas=0..3` brechas. `&mundo=x,y` (u): el sitio (por omisión, el de
-// Lámpsaco). En el asedio, `&fase=murallas` o `&fase=interior`, la fase del nivel 5, y `&abierta=1`, con la puerta principal abierta
+// Lámpsaco). En el asedio, `&fase=murallas` o `&fase=interior`, la fase del nivel 5, `&abierta=1`, con la puerta principal abierta, y
+// `&armas=6,2,3`, los juegos de escalas, los arietes y las torres que se armaron en el cerco
 const asedio = ticket.contextoEstrategico?.tipo.case === 'asedio' ? ticket.contextoEstrategico.tipo.value : null;
 const enPlaza = ['asedio', 'retoma', 'levantamiento'].includes(ticket.contextoEstrategico?.tipo.case ?? '');
 const REAL: Record<number, string> = { 1: 'aldea', 3: 'pueblo', 5: 'ciudad' };
@@ -57,6 +58,8 @@ if (tipo && enPlaza && plaza >= 1 && plaza <= 5) {
 if (tipo && asedio) {
   asedio.fase = { murallas: FaseDeAsalto.MURALLAS, interior: FaseDeAsalto.INTERIOR }[q.get('fase') ?? ''] ?? FaseDeAsalto.UNICA;
   asedio.puertaAbierta = q.get('abierta') === '1';
+  const [escalas, arietes, torres] = (q.get('armas') ?? '').split(',').map(Number);
+  if (asedio.armas && q.has('armas')) Object.assign(asedio.armas, { escalas: escalas || 0, arietes: arietes || 0, torres: torres || 0 });
 }
 /** La plaza `nombre` del banco de la plaza 3D (`pruebas/ciudad3d/ciudades/`) puesta en (x, y) u del mundo del motor, con el recorte de su sitio. */
 async function plazaEnElMundo(nombre: string, [x, y]: [number, number]) {

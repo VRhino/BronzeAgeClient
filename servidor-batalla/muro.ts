@@ -76,12 +76,12 @@ type Obra = ReturnType<typeof obraDeFuerte>;
 /** Pone en la batalla del fuerte (con su suelo ya puesto) el piso del muro y las puertas, cerradas y del defensor. */
 export function ponerMuro(batalla: Batalla, spawns: Spawns, etapa: Etapa = 2): void {
   const t = trazadoDeFuerte(spawns, etapa), clave = etapa === 3 ? 'ciudadela' : 'fuerte';
-  alzarMuro(batalla, obraDeFuerte(spawns, etapa), t.banderas.defensor, t.banderas.atacante, ESCALA.juegos[clave], TORRE.torres[clave], true);
+  alzarMuro(batalla, obraDeFuerte(spawns, etapa), t.banderas.defensor, t.banderas.atacante, ESCALA.juegos[clave], TORRE.torres[clave], 1);
 }
 
-/** Pone en la batalla de la plaza `f` (con su suelo ya puesto) su muro, sus puertas y su empalizada en pie; las escalas y las torres, las de su
- * nivel. Con la puerta abierta (`puertaAbierta`), la principal, abierta; en el interior (la segunda fase del nivel 5), el muro es del
- * atacante, con sus puertas abiertas y sin escalas ni torres. */
+/** Pone en la batalla de la plaza `f` (con su suelo ya puesto) su muro, sus puertas y su empalizada en pie; las escalas, las torres y los
+ * arietes, los que armó el atacante en su cerco (`Plaza.armas`) o, en una retoma, los de su nivel. Con la puerta abierta (`puertaAbierta`), la
+ * principal, abierta; en el interior (la segunda fase del nivel 5), el muro es del atacante, con sus puertas abiertas y sin escalas ni torres. */
 export function ponerMuroDePlaza(batalla: Batalla, f: Plaza): void {
   const interior = f.fase === 'interior', clave = f.nivel >= 3 ? 'adarve' : 'piedra', sin = interior || f.nivel < 2;
   batalla.estacas = f.estacas.map((e) => ({ ...e, vida: PLAZA.estacas }));
@@ -96,10 +96,11 @@ export function ponerMuroDePlaza(batalla: Batalla, f: Plaza): void {
     const media = (v: (q: (typeof g)[number]) => number) => g.reduce((s, q) => s + v(q), 0) / g.length, nx = media((q) => q.n.x), ny = media((q) => q.n.y), l = Math.hypot(nx, ny) || 1;
     return { x: media((q) => q.x), y: media((q) => q.y), nx: nx / l, ny: ny / l };
   });
-  // sin sitio para ninguna torre (sobre el relieve, `plazaSobreRelieve`), un juego de escalas más por cada torre que no va: no pierde material
-  const torres = sin ? 0 : TORRE.torres[clave];
-  // sin puerta de fuera a la que se llegue a pie (`Plaza.porPuerta`), sin ariete: a cambio, un juego de escalas más
-  alzarMuro(batalla, f, f.banderas.base, f.banderas.atacante, sin ? 0 : ESCALA.juegos[clave] + (f.asedio.length ? 0 : torres) + (f.porPuerta ? 0 : 1), torres, !interior && f.porPuerta);
+  const armas = f.armas ?? { escalas: ESCALA.juegos[clave], torres: TORRE.torres[clave], arietes: 1 };
+  // la torre sin sitio (sobre el relieve, `plazaSobreRelieve`) y el ariete sin puerta de fuera a la que se llegue a pie (`Plaza.porPuerta`) van
+  // como un juego de escalas más: no se pierde material
+  const torres = Math.min(armas.torres, f.asedio.length), arietes = f.porPuerta ? armas.arietes : 0;
+  alzarMuro(batalla, f, f.banderas.base, f.banderas.atacante, sin ? 0 : armas.escalas + armas.torres - torres + armas.arietes - arietes, sin ? 0 : torres, interior ? 0 : arietes);
   batalla.puertas!.forEach((p, i) => {
     if (interior) [p.abierta, p.dueno] = [true, 'atacante'];
     else if (i === 0 && f.puertaAbierta) p.abierta = true;
@@ -108,8 +109,8 @@ export function ponerMuroDePlaza(batalla: Batalla, f: Plaza): void {
 }
 
 /** El piso del muro de la obra `o`, sus puertas (cerradas y del defensor, con su base en `dentro`) y, delante de la bandera del atacante
- * (`base`), sus `juegos` de escalas y sus `torres` torres de asedio; con `ariete`, el ariete, frente a la puerta principal. */
-function alzarMuro(batalla: Batalla, o: Obra & { escaleras?: Caja[] }, dentro: P, base: P, juegos: number, cuantas: number, ariete: boolean): void {
+ * (`base`), sus `juegos` de escalas y sus `torres` torres de asedio (no más que sitios), y sus `arietes`, frente a la puerta principal. */
+function alzarMuro(batalla: Batalla, o: Obra & { escaleras?: Caja[] }, dentro: P, base: P, juegos: number, cuantas: number, arietes: number): void {
   const r = batalla.noSePisa, s = batalla.solidos;
   if (!r || !s) return;
   const celdas = new Uint8Array(r.n * r.n).fill(SUELO.noSePisa), subida = new Uint8Array(r.n * r.n);
@@ -136,8 +137,9 @@ function alzarMuro(batalla: Batalla, o: Obra & { escaleras?: Caja[] }, dentro: P
   // los juegos de escalas, en fila delante de la bandera del atacante, de cara al fuerte
   const d = Math.hypot(dentro.x - base.x, dentro.y - base.y), hx = (dentro.x - base.x) / d, hy = (dentro.y - base.y) / d;
   batalla.escalas = Array.from({ length: juegos }, (_, i) => {
-    const k = (i - (juegos - 1) / 2) * 9;
-    return { id: `escala-${i}`, x: base.x + hx * 14 - hy * k, y: base.y + hy * 14 + hx * k, rumbo: Math.atan2(hy, hx), estado: 'suelo' as const, caidas: 0, t: 0 };
+    // en filas de seis: los que se armaron en el cerco no tienen tope
+    const fila = Math.floor(i / 6), k = ((i % 6) - (Math.min(6, juegos - fila * 6) - 1) / 2) * 9, d = 14 + fila * 9;
+    return { id: `escala-${i}`, x: base.x + hx * d - hy * k, y: base.y + hy * d + hx * k, rumbo: Math.atan2(hy, hx), estado: 'suelo' as const, caidas: 0, t: 0 };
   });
   // en la ciudadela, delante de la bandera hay agua: los que caen donde no se pisa, hacia ella
   for (const e of batalla.escalas) alPisable(batalla, e, base);
@@ -162,25 +164,26 @@ function alzarMuro(batalla: Batalla, o: Obra & { escaleras?: Caja[] }, dentro: P
     const hoja = { x: m.x + nx * d, y: m.y + ny * d, ancho: w + 0.6, fondo: 1, giro: Math.atan2(p.b.y - p.a.y, p.b.x - p.a.x) };
     return { id: `puerta-${i}`, nombre: p.nombre, fuera: p.fuera, hoja, torreon: t, abierta: false, rota: false, vida: PUERTA.vida, dueno: 'defensor' as Lado };
   });
-  // el ariete, de cara a la puerta principal (la de fuera más cercana a la base del atacante), a `ARIETE.salida` m de ella o lo más lejos que
-  // quepa en el campo y se pise
-  const principal = ariete ? batalla.puertas.filter((p) => p.fuera).sort((a, b) => Math.hypot(a.hoja.x - base.x, a.hoja.y - base.y) - Math.hypot(b.hoja.x - base.x, b.hoja.y - base.y))[0] : undefined;
-  if (principal) {
-    let p = dePuerta(principal, TORRE.fueraDeTiro / 2);
+  // los arietes, uno al lado de otro, de cara a la puerta principal (la de fuera más cercana a la base del atacante), a `ARIETE.salida` m de ella
+  // o lo más lejos que quepa en el campo y se pise
+  const principal = arietes ? batalla.puertas.filter((p) => p.fuera).sort((a, b) => Math.hypot(a.hoja.x - base.x, a.hoja.y - base.y) - Math.hypot(b.hoja.x - base.x, b.hoja.y - base.y))[0] : undefined;
+  if (principal) for (let i = 0; i < arietes; i++) {
+    const lado = (i - (arietes - 1) / 2) * 10;
+    let p = dePuerta(principal, TORRE.fueraDeTiro / 2, lado);
     for (let d = ARIETE.salida; d >= TORRE.fueraDeTiro / 2; d -= 5) {
-      const q = dePuerta(principal, d);
+      const q = dePuerta(principal, d, lado);
       if (Math.abs(q.x) < borde && Math.abs(q.y) < borde && pisable(batalla, q)) [p, d] = [q, -Infinity];
     }
     alPisable(batalla, p, base);
-    batalla.torres.push({ id: 'ariete', ...p, rumbo: Math.atan2(principal.hoja.y - p.y, principal.hoja.x - p.x), estado: 'parada', vida: ARIETE.vida, ariete: true });
+    batalla.torres.push({ id: `ariete-${i}`, ...p, rumbo: Math.atan2(principal.hoja.y - p.y, principal.hoja.x - p.x), estado: 'parada', vida: ARIETE.vida, ariete: true });
   }
   rehacer(batalla);
 }
 
-/** El punto a `d` m de la hoja de `p`, hacia fuera del fuerte (hacia dentro, si `d` < 0). */
-export function dePuerta(p: Puerta, d: number): P {
+/** El punto a `d` m de la hoja de `p`, hacia fuera del fuerte (hacia dentro, si `d` < 0), y a `lado` m a un lado de su medio. */
+export function dePuerta(p: Puerta, d: number, lado = 0): P {
   const dx = p.hoja.x - p.torreon.x, dy = p.hoja.y - p.torreon.y, n = Math.hypot(dx, dy) || 1;
-  return { x: p.hoja.x + (dx / n) * d, y: p.hoja.y + (dy / n) * d };
+  return { x: p.hoja.x + (dx * d - dy * lado) / n, y: p.hoja.y + (dy * d + dx * lado) / n };
 }
 
 /** El suelo con las puertas cerradas y las escalas apoyadas (en él, lo de la cara del muro se pisa): lo que no se pisa y los sólidos; los caminos
@@ -437,8 +440,10 @@ export function embestir(batalla: Batalla, heroe: string | null, id: string, pue
   if (!b) return 'no_existe';
   if (!t?.ariete) return 'sin_torre';
   if (!p || p.abierta) return 'no_se_arrima';
-  const a = dePuerta(p, 0.5 + ARIETE.largo / 2 + delante(b, t));
-  return mandarA(batalla, heroe, id, { mover: a, rumbo: Math.atan2(p.hoja.y - a.y, p.hoja.x - a.x) });
+  // con otro ariete entero, cada uno por su mitad de la hoja
+  const otro = batalla.torres!.find((x) => x.ariete && x !== t && x.estado !== 'rota'), lado = otro ? (t.id < otro.id ? -2.5 : 2.5) : 0;
+  const a = dePuerta(p, 0.5 + ARIETE.largo / 2 + delante(b, t), lado), enfrente = dePuerta(p, 0, lado);
+  return mandarA(batalla, heroe, id, { mover: a, rumbo: Math.atan2(enfrente.y - a.y, enfrente.x - a.x) });
 }
 
 /** La escuadra `id` recibe otra orden: deja de ir a por su torre y de llevar la suya a su sitio (la sigue empujando). */

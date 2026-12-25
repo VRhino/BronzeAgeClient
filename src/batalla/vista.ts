@@ -1046,6 +1046,7 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
       const encima = apuntado?.carril === i, libre = carrilLibre(i);
       m.color.setHex(encima && !libre ? 0xd03030 : torre && libre ? 0x40c040 : 0x8a40a0);
       m.opacity = encima ? 0.5 : torre && libre ? 0.32 : 0.22;
+      m.visible = !!paso?.torres?.some((t) => !t.ariete);
     });
   }
   let carros: CarroVisto[] = [], rindo = false, pidiendo = false;
