@@ -11,7 +11,8 @@ import { alSeco, crearBatalla, datosDe } from '../servidor-batalla/batalla';
 import { cogerEscala, ponerMuro } from '../servidor-batalla/muro';
 import { pensarIa } from '../servidor-batalla/ia';
 import { cabezaDe, pieDe, pisaEn, sitioDeEscala } from '../servidor-batalla/escalas';
-import { paso, REGLAS, type Batalla, type Bloque } from '../servidor-batalla/reglas';
+import { paso, pisable, REGLAS, type Batalla, type Bloque } from '../servidor-batalla/reglas';
+import { SUELO } from '../src/batalla/campo/pueblo';
 import datosJson from './plaza/datos.json';
 
 type P = { x: number; y: number };
@@ -155,5 +156,25 @@ describe('la máquina que ataca', { timeout: 300_000 }, () => {
     correr(b, 60);
     expect(b.puertas!.some((p) => p.fuera && (p.abierta || p.rota))).toBe(false);
     expect(lejos(c, base)).toBeLessThan(REGLAS.guardia.radio + 10);
+  });
+
+  test('los arqueros que cubren el asalto van a donde se pisa, aunque haya una casa en la recta al muro', () => {
+    const b = fuerte([['arqueros', 20], ['milicia_lanceros', 25]], [['milicia_lanceros', 25]]), q = b.pisos!, a = de(b, 'atacante');
+    const m = q.muros.filter((x) => x.fuera).find((x) => sitioDeEscala(q.obra, q.dentro, pisaEn(q.suelo.noSePisa), x, [])?.vale)!;
+    const e = Object.assign(b.escalas![0]!, { estado: 'llevada', lleva: de(b, 'atacante', 1).id, sitio: sitioDeEscala(q.obra, q.dentro, pisaEn(q.suelo.noSePisa), m, [])!.c });
+    b.torres = [];
+    b.escalas = [e];
+    // a 120 m del tramo, y nadie a tiro
+    const pie = pieDe(e.sitio), g = Math.atan2(pie.y - e.sitio.y, pie.x - e.sitio.x);
+    Object.assign(a, { x: e.sitio.x + Math.cos(g) * 120, y: e.sitio.y + Math.sin(g) * 120, hombres: undefined });
+    const manda = () => { b.iaEn = 0; pensarIa(b, REGLAS.paso); return (a.orden as { mover: P }).mover; };
+    const recto = manda();
+    // una casa de 12 m donde iban a ponerse
+    const r = (b.noSePisa = { ...b.noSePisa!, celdas: b.noSePisa!.celdas.slice() });
+    for (let j = 0; j < r.n; j++) for (let i = 0; i < r.n; i++) if (Math.max(Math.abs((i + 0.5) * r.celda - r.lado / 2 - recto.x), Math.abs((j + 0.5) * r.celda - r.lado / 2 - recto.y)) < 6) r.celdas[j * r.n + i] = SUELO.noSePisa;
+    expect(pisable(b, recto)).toBe(false);
+    const otro = manda();
+    expect(pisable(b, otro)).toBe(true);
+    expect(lejos(otro, e.sitio)).toBeCloseTo(lejos(recto, e.sitio), 1);
   });
 });

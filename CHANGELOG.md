@@ -3,7 +3,7 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
-## [0.271.159] — 2026-12-25 · Ríos, puentes y una sola muralla, también al visitar la ciudad
+## [0.271.160] — 2026-12-25 · Ríos, puentes y una sola muralla, también al visitar la ciudad
 
 Novedades:
 - Al visitar una ciudad se ven su río o su mar, con sus orillas y su puente, y también salen en el plano pequeño de la ciudad.
@@ -13,7 +13,7 @@ Novedades:
 
 Cliente: `Edificio.frente` y `TrazadoAsentamiento.agua` salen de la proyección (`motor/proyeccion.ts`); `ciudadEnVista` y el plano de la batalla usan esa fachada y, sin ella, la de antes. `batalla/campo/puente.ts` (`puentesDe`, `tableroDe`, antes en `plaza.ts`) y `asentarOrillas` (`ciudad3d/aplanado.ts`, antes en `ticket.ts`) valen para la batalla y la visita; la visita pinta los puentes con `pintarPuentes` y aparta su suelo del agua con `enLaOrilla`, y su campo lleva el río donde lo cuenta el motor (`fondo_del_valle: 0`). El agua (`batalla/agua.ts`) ya no depende de la escala de la escena. `ui/rejilla.ts`: `edificiosFuera` y `admitePuente`, iguales que en el motor (comparados en 9 y en 200 ciudades); el motor no dice si cabe un puente, así que el cliente lo saca del trazado. Las nueve ciudades de prueba, rehechas con el motor de hoy y también en el banco de la visita. Pruebas: `rejilla.test.ts`, `muralla.test.ts`, `ciudad3d.test.ts` y `batallaPuente.test.ts`.
 
-## [0.271.158] — 2026-12-24 · La ciudad junto al río, con su puente
+## [0.271.159] — 2026-12-24 · La ciudad junto al río, con su puente
 
 Novedades:
 - La batalla en una ciudad que cruza un río se juega con su puente: un tablero de madera sobre pilas de piedra, siempre por encima del agua, por el que pasan las tropas.
@@ -24,14 +24,14 @@ Novedades:
 
 Cliente: el plano de la plaza lee el agua del recorte (`aguaDelPlano`, `batalla/campo/plaza.ts`): cierra el anillo abierto a un río o al mar y da los puentes de las calles que lo cruzan (`puentesDe`), con la altura de su tablero en `tableroDe` (1,2 m sobre el agua más alta de su huella y 10 m de rampa en cada punta), que dibuja `pintarPlaza` y pisa `Vista` (`alturaDePuente`). El campo se centra en la muralla y el atacante (`centroDeCampo`), con el río donde lo pinta el mundo (`fondo_del_valle: 0`), y `asentarPlaza` vuelve a la orilla de antes en 24 m y deja llana la calle en las puntas de cada puente. `enElPueblo` cuenta el muro y las calles. `redDeCalles`: el camino de dos celdas es calzada. En la mesa de batalla, `?tipo=asedio&ciudad=` (`pruebas/batalla/ciudadesNuevas.ts`), nueve ciudades de prueba salidas de las reglas nuevas del trazado, con campos de 1.000 y 1.300 m; el lado del campo lo pone el recorte del motor, que hoy manda el de 1.000. Pruebas: `batallaPuente.test.ts`, `batallaPlazaComoLaVisita.test.ts` y `ciudad3d.test.ts`. La maqueta de cada edificio se gira entera hacia su calle (`Marco`, `ciudad3d/modelos.ts`); los cuadrados pueden dar a cualquiera de los cuatro lados (`ciudad3d/estado.ts`).
 
-## [0.271.157] — 2026-12-24 · Las ciudades grandes ya no cuelgan la página
+## [0.271.158] — 2026-12-24 · Las ciudades grandes ya no cuelgan la página
 
 Novedades:
 - La batalla en una ciudad grande carga mucho antes y el navegador ya no da la página por colgada.
 
 Cliente: `hacerPlano` (`batalla/campo/plaza.ts`) miraba cada sitio posible de escalera contra todas las casas y todos los tramos del muro, y el plano se hace varias veces por carga: ahora, solo contra las cajas que pueden tocarlo (`junto`). El plano sale igual. Prueba en `pruebas/batallaPlazaSubida.test.ts`.
 
-## [0.271.156] — 2026-12-24 · El agua y las orillas de las batallas, segunda vuelta
+## [0.271.157] — 2026-12-24 · El agua y las orillas de las batallas, segunda vuelta
 
 Novedades:
 - El agua de las batallas tiene olas que no se repiten y el sol la hace destellar a trozos, sin manchas blancas.
@@ -43,13 +43,22 @@ Novedades:
 
 Cliente: el agua de la batalla, aparte (`batalla/agua.ts`: `laminaDeLaVista`, `materialDelAgua`, `mallaDelAgua` y `franjaDeOrilla`, esta solo en `Vista3D.pintar`); `mundo3d/agua.ts` vuelve a como estaba. La lámina sigue dos vértices en seco, sin verse: la orilla es una distancia con signo al agua del campo, suavizada, y donde el suelo corta antes la lámina, por donde la corta (junto a los ríos el suelo sigue bajo el nivel del agua de 8 a 14 m más allá del agua del campo: por eso salían los dientes). En `pintarPlaza` el suelo de la ciudad solo se quita donde el agua cubre más de 0,3 m, y junto al agua se desvanece sobre el terreno. `orillas.ts`: `distanciasDe` (al agua, a tierra y al mar, con el mar sembrado por el recorte y seguido por la lámina), `sinJunco` y `enElAgua`; `juntoAlMar` desaparece. La visita sigue mojando el suelo por vértice. Solo se ve: ni las alturas ni las zonas cambian. Pruebas nuevas en `pruebas/batallaOrillas.test.ts`.
 
-## [0.271.155] — 2026-12-24 · El agua y las orillas de las batallas
+## [0.271.156] — 2026-12-24 · El agua y las orillas de las batallas
 
 Novedades:
 - En las batallas el agua ya no es una lámina azul: tiene olas que se mueven, brilla al sol, refleja el cielo y, en los ríos, las olas bajan con la corriente; en los rápidos hace espuma.
 - Las orillas de ríos, lagos y costas están acabadas: arena o tierra mojada junto al agua, a trozos de distinto ancho y con grava, piedras que asoman del agua y juncos en los ríos y los lagos (en el mar, no).
 
 Cliente: `terrenoDelCampo` (`batalla/vistaCampo.ts`) pinta la lámina con el material de `Agua` (`mundo3d/agua.ts`, que ahora acepta escala, fuerza de las olas y sin niebla de guerra) con los atributos `profundidad`, `corriente` (por la caída de la lámina), `rapido` y `oscurece`. `batalla/orillas.ts`: `distanciaAlAgua`, `mojarOrilla` (en `pintarSuelo`) y `piedrasYJuncos` (en la decoración); los juncos del generador tampoco salen en la playa del mar. Solo se ve: ni las alturas ni por dónde se pisa cambian. Prueba en `pruebas/batallaOrillas.test.ts`.
+
+## [0.271.155] — 2026-12-25 · Repaso del asalto a la muralla
+
+Novedades:
+- Los arqueros que manda la máquina al asalto ya no se quedan parados detrás de una casa: buscan un hueco al lado, llegan a tiro del muro y disparan.
+- Una escala ya no se puede apoyar donde se arrima una torre de asedio, mientras quede alguna torre entera: se quedaba metida dentro.
+- En las murallas en cuesta, las torres de la puerta ya no tienen almenas flotando.
+
+`cubrir` (ia.ts) mandaba a los tiradores a un punto fijo de la recta al muro, aunque ahí no se pisara: sin camino, no se movían. `reservados` (torres.ts) da los sitios de torre que `sitioDeEscala` ya no ofrece. Las piezas de una torre de muralla llevan `pie`, y `alzarPiezas` las sube todas lo mismo.
 
 ## [0.271.154] — 2026-12-25 · Asaltas con lo que armaste
 

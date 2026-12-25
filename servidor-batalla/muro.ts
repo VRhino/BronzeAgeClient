@@ -10,7 +10,7 @@ import { activo, alPisable, esDeTiro, fondo, ordenar, pisable, quitarHombres, RE
 import { aCaja, conCajas, solidosDe, type Solidos } from './solidos';
 import { prepararZonas, retocarZonas } from './camino';
 import { cabezaDe, ESCALA, pieDe, pisaEn, sitioDeEscala, subidoEn, type Escala, type ObraDeEscalas } from './escalas';
-import { ARIETE, arrimoDe, fueraDe, medidasDe, pieDeCarril, subidaDeTorre, TORRE, type SitioDeTorre, type Torre } from './torres';
+import { ARIETE, arrimoDe, fueraDe, medidasDe, pieDeCarril, reservados, subidaDeTorre, TORRE, type SitioDeTorre, type Torre } from './torres';
 
 interface P {
   x: number;
@@ -305,7 +305,7 @@ export function escalarMuro(batalla: Batalla, heroe: string | null, id: string, 
   const e = escalaDe(batalla, id), q = batalla.pisos;
   if (!bloque(batalla, id)) return 'no_existe';
   if (!e || !q) return 'sin_escala';
-  const sitio = sitioDeEscala(q.obra, q.dentro, pisaEn(q.suelo.noSePisa), p, batalla.escalas!.flatMap((x) => (x !== e && x.sitio ? [x.sitio] : [])));
+  const sitio = sitioDeEscala(q.obra, q.dentro, pisaEn(q.suelo.noSePisa), p, [...batalla.escalas!.flatMap((x) => (x !== e && x.sitio ? [x.sitio] : [])), ...reservados(batalla.torres, q.obra.asedio)]);
   if (!sitio?.vale) return 'no_se_escala';
   const c = sitio.c;
   const r = mandarA(batalla, heroe, id, { mover: pieDe(c), rumbo: c.giro });

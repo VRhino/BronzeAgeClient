@@ -68,6 +68,9 @@ export function subidaDeTorre(s: SitioDeTorre): Caja {
   const desde = s.cara + TORRE.lado, hasta = s.cara - TORRE.entra, c = fueraDe(s, (desde + hasta) / 2);
   return { ...c, ancho: desde - hasta, fondo: TORRE.puente, giro: Math.atan2(-s.ny, -s.nx) };
 }
+/** Los sitios marcados mientras quede una torre entera que los pueda usar, cada uno por su subida: ahí no se apoya una escala (`sitioDeEscala`). */
+export const reservados = (torres: readonly Pick<Torre, 'estado' | 'ariete'>[] | undefined, asedio: readonly SitioDeTorre[]): Caja[] =>
+  torres?.some((t) => !t.ariete && t.estado !== 'rota') ? asedio.map(subidaDeTorre) : [];
 /** ¿Va `p` (un clic) al sitio `s`? En su carril o junto a su arrimo. */
 export function enCarril(s: SitioDeTorre, p: P): boolean {
   const u = (p.x - s.x) * s.nx + (p.y - s.y) * s.ny, v = -(p.x - s.x) * s.ny + (p.y - s.y) * s.nx;
