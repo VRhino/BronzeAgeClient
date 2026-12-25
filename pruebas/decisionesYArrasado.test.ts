@@ -12,7 +12,7 @@ vi.mock('../src/ui/dialogo', async (de) => ({ ...(await de<object>()), confirmar
 const { bloqueDeDatos } = await import('../src/apiCliente');
 const { catalogoDeDecisiones, efectosDe, factorDeDecisiones } = await import('../src/ui/decisiones');
 const { cablearDecisiones, cintaDeDecision, htmlDecisiones } = await import('../src/ui/panelDecisiones');
-const { arrasados, costeDeRehacer, minutosDeRehacer, nivelPerdido } = await import('../src/ui/arrasada');
+const { arrasados, costeDeRehacer, minutosDeRehacer, nivelPerdido, quEspera } = await import('../src/ui/arrasada');
 const { cablearRehacer, cintaDeArrasada, htmlRehacer } = await import('../src/ui/panelRehacer');
 const { historialDeAvisos, procesar, reiniciarAvisos } = await import('../src/ui/avisos');
 const { estadoCliente } = await import('../src/ui/estadoCliente');
@@ -86,6 +86,13 @@ describe('ciudad arrasada', () => {
     expect(texto(html)).toMatch(/Esperan al nivel (III|IV|V)/);
     expect(texto(cintaDeArrasada(c))).toContain('Quedan 4 edificios por rehacer.');
     expect(cintaDeArrasada({ ...c, cargo: null })).not.toContain('data-cinta-ir');
+  });
+
+  test('una obra o una mejora en cola que pide un nivel perdido dice que lo espera', () => {
+    const { asentamiento: a } = contextoDe({ nivel: 1 }), taller = { id: 'g', nivelInterno: 1, posicion: { x: 0, y: 0 } };
+    expect(quEspera(a, { ...taller, tipo: 'vivienda', estado: 'en_cola' } as never)).toBe('Espera su turno en la cola.');
+    expect(quEspera(a, { ...taller, tipo: 'granFundicion', estado: 'en_cola' } as never)).toMatch(/^Espera a que la ciudad vuelva a nivel (III|IV|V)\.$/);
+    expect(quEspera(a, { ...taller, tipo: 'mercado', estado: 'activo', mejoraEnCola: 3 } as never)).toMatch(/^Espera a que la ciudad vuelva a nivel I+/);
   });
 
   test('cuesta y tarda la mitad que levantarlo con sus mejoras', () => {

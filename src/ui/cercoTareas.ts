@@ -24,7 +24,7 @@ export function tareasDe(c: CercoDeMapa, dentro: boolean): [TareaDeCerco, Tarea]
     ['abastecer', { dibujo: 'r-trigo', nombre: 'Traer trigo', cada: cada('abastecer'), que: 'Todo el que dejes en el almacén del campamento. Lo que no quepa no cuenta.' }],
     ['materiales', { dibujo: 'r-madera', nombre: 'Madera y piedra', cada: cada('materiales'), que: 'Mientras hagan falta para la próxima brecha o para ampliar el almacén.' }],
     ['escolta', { dibujo: 'caravana', nombre: 'Escoltar', cada: 'una vez al día', que: `Llegar en un ejército que trae ${miles(reglas().cargaDeEscolta ?? 0)} de carga que aquí haga falta. No cuenta para su Líder.` }],
-    ['convoy', { dibujo: 'caravana', encima: 'batalla', nombre: 'Cortar convoyes', cada: 'cada victoria', que: 'Ganar a una caravana que entre o salga de la ciudad, o a una columna suya cerca. Cada rival cuenta una vez al día.' }],
+    ['convoy', { dibujo: 'caravana', encima: 'batalla', nombre: 'Cortar convoyes', cada: 'cada victoria', que: 'Ganar a una caravana que entre o salga de la ciudad, o cerca a una columna suya, de sus aliados o de quien esté en guerra con vosotros. Cada rival cuenta una vez al día.' }],
     ['salida', { dibujo: 'defensa', nombre: 'Rechazar una salida', cada: 'cada victoria', que: 'Ganar defendiendo el campamento.' }],
     ['asalto', { dibujo: 'ariete', nombre: 'Estar en el asalto', cada: hora, que: 'Basta con estar dentro del campamento a la hora, aunque no quede sitio para pelear.' }],
   ];

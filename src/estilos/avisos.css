@@ -164,6 +164,10 @@ body:has(.jugador-panel:not([hidden]) > .cp) :is(.av-placas:not(:has(.av-placa:n
   body:has(:is(.jugador-panel:not([hidden]) > *, .pz-losa:not([hidden]), .mu-ventana:not([hidden]))) .av-placas > :not(.av-solo) { display: none; }
   body:has(:is(.jugador-panel:not([hidden]) > *, .pz-losa:not([hidden]), .mu-ventana:not([hidden]))) .av-solo { display: block; }
 }
+@media (min-width: 761px) and (min-height: 521px) {
+  body:has(.asent-ocupacion:not([hidden])) .av-pila { top: 182px; }
+  body:has(.asent-ocupacion:not([hidden]) > :nth-child(2)) .av-pila { top: 240px; }
+}
 @media (min-width: 761px) and (max-width: 1190px) and (min-height: 521px) {
   .av-pila { left: calc(50% + 116px); }
   body:has(:is(.jugador-panel:not([hidden]) > *, .pz-losa:not([hidden]), .mu-ventana:not([hidden]))) .av-pila { top: 13px; }

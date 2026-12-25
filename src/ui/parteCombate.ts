@@ -31,7 +31,7 @@ function bando(p: ProyeccionJugador, i: InformeDeCombate, l: LadoDelInforme | nu
     return `<span${b.despues ? '' : ' class="av-cae"'}${letrero(nombre, [`Entraron ${b.antes} y quedan ${b.despues}.`])} tabindex="0">${b.tropaId ? figura(`t-${b.tropaId}`, 46) : dibujoA('columna', 46)}<i style="--v:${Math.round((b.despues / Math.max(1, b.antes)) * 100)}%"></i><b>${b.despues}${b.antes > b.despues ? `<em>−${b.antes - b.despues}</em>` : ''}</b></span>`;
   }).join('')}</div>`
     : `<div class="av-nadie${gana ? '' : ' av-cae'}">${mio ? '' : dibujoA(i.tipo === 'bandidos' ? `bandidos${nivelDe(i)}` : 'ejercito', 72)}${
-      !mio && i.sinCombate ? 'No había defensores con soldados' : l && !i.jugada ? `Caen ${miles(mueren)}` : i.tipo !== 'bandidos' ? 'No se sabe cuántos cayeron' : gana ? 'Siguen en pie' : 'No queda ninguno'}</div>`;
+      !mio && i.sinCombate ? 'No había defensores con soldados' : l && !i.jugada ? (mueren ? `Caen ${miles(mueren)}` : 'No cae nadie') : i.tipo !== 'bandidos' ? 'No se sabe cuántos cayeron' : gana ? 'Siguen en pie' : 'No queda ninguno'}</div>`;
   return `<section class="${mio ? '' : 'av-ene'}"><h4>${mio ? (p.faccionId ? escudo(p, p.faccionId, 26) : dibujoA('casco', 26)) : i.rivalFaccionId ? escudo(p, i.rivalFaccionId, 26) : dibujoA(i.tipo === 'bandidos' ? `bandidos${nivelDe(i)}` : 'ejercito', 28)}<span>${
     mio ? 'Los tuyos' : escapar(i.rivalNombre)}${i.jugada || i.sinCombate ? '' : `<small>Fuerza ${cifra(poder)}</small>`}</span></h4>${cuerpo}</section>`;
 }
@@ -56,7 +56,7 @@ export function htmlParte(p: ProyeccionJugador, i: InformeDeCombate): string {
   return `<div class="av-lid${gana ? '' : ' av-pierde'}"><div>${gente(p, i, i.propio, true)}</div><span>${gana ? dibujoA('laurel', 84) : ''}<b>${gana ? 'Victoria' : 'Derrota'}</b></span><div class="av-ene">${gente(p, i, i.rival, false)}</div></div>
     ${i.momento ? `<p class="av-donde">${cuando(fechaReal(Date.parse(i.momento), p.instante))}${i.jugada ? '. Batalla jugada' : ''}</p>` : ''}
     ${i.experiencia ? `<p class="av-xp">${dibujoA('casco', 24)}<b>+${cifra(i.experiencia.ganada)}</b> de experiencia${i.experiencia.medalla ? `<span>${dibujoA('ob-medalla_heroe_pequena', 24)}${cifra(i.experiencia.medalla)} por tu medalla</span>` : ''}</p>` : ''}
-    ${herido || otros ? `<div class="bp-avi r">${dibujoA('peligro', 34)}<p>${herido ? '<b>Quedas herido.</b> No atacas ni persigues hasta que te cures.' : ''}${otros ? ` ${herido ? 'También cae herida más gente' : 'Hay heridos'}: ${cuantos(otros, 'héroe')}.` : ''}</p></div>` : ''}
+    ${herido || otros ? `<div class="bp-avi${gana ? '' : ' r'}">${dibujoA('peligro', 34)}<p>${herido ? '<b>Quedas herido.</b> No atacas ni persigues hasta que te cures.' : ''}${otros ? ` ${herido ? 'También cae herida más gente' : gana ? 'Heridos del enemigo' : 'Heridos de los tuyos'}: ${cuantos(otros, 'héroe')}.` : ''}</p></div>` : ''}
     <div class="av-lados">${bando(p, i, i.propio, true)}<i class="av-choque">${dibujoA('batalla', 34)}</i>${bando(p, i, i.rival, false)}</div>
     ${botin(i)}${pierdes(i)}`;
 }
