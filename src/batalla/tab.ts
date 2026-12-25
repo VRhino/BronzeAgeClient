@@ -20,7 +20,7 @@ export interface DatosDelTab {
   suministros: SuministroVisto[];
   rendicion: Paso['rendicion'];
   /** El nombre de la fila de las tropas sin héroe («Escolta de la caravana», «Bandidos»). */
-  sinHeroe: string;
+  sinHeroe: (lado: Lado) => string;
   bandos: Bandos;
   nombreFaccion: (id: string | null) => string;
   nombreClase: (id: string) => string;
@@ -48,7 +48,7 @@ function columna(d: DatosDelTab, lado: Lado, nombre: string): string {
     return fila(`bt-${r}${h.estado === 'salio' ? ' ido' : ''}`, `<span tabindex="0"${letrero(h.nombre, [`${d.nombreClase(h.clase)}, nivel ${h.nivel}`, ...(faccion ? [faccion] : [])])}>${heroe(h.clase, 44, r === 'tuyo' ? 'y' : r === 'mercenario' ? 'm' : '')}<i>${h.nivel}</i></span>`,
       r === 'tuyo' ? 'Tú' : h.nombre, `${sub}${h.unido && !pre ? '<small>Se unió después</small>' : ''}`, bs.filter((b) => b.de === h.id), pre);
   }).join('');
-  const grupo = sin.length ? fila(`bt-${mio ? 'aliado' : 'enemigo'}`, dibujoA('general', 34), d.sinHeroe, '', sin, pre) : '';
+  const grupo = sin.length ? fila(`bt-${mio ? 'aliado' : 'enemigo'}`, dibujoA('general', 34), d.sinHeroe(lado), '', sin, pre) : '';
   const enPie = hs.filter((h) => h.estado !== 'salio').length, n = suma(bs, (b) => b.soldados), de = suma(bs, (b) => b.iniciales);
   return `<section class="bn-lado ${mio ? 'mio' : 'suyo'}"><header>${mio ? d.bandos.mio : d.bandos.suyo}<span><b>${escapar(nombre)}</b>${hs.length ? `<small>${pre || enPie === hs.length ? cuantos(hs.length, 'héroe') : `${enPie} de ${hs.length} héroes`}</small>` : ''}</span>
     <span class="bn-pie" tabindex="0"${letrero('En pie')}>${n}<small>/${de}</small></span>${pre ? '' : abatidos(suma(bs, (b) => b.abatidos))}</header><div class="bn-lista" data-rueda>${filas}${grupo}</div></section>`;

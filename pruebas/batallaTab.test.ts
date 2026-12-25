@@ -2,9 +2,11 @@
 import { describe, expect, test, vi } from 'vitest';
 import type { DatosDelTab } from '../src/batalla/tab';
 import type { BloqueVisto, CarroVisto, HeroeVisto, Lado } from '../servidor-batalla/protocolo';
+import { ticketDe } from './batalla/tickets';
 
 vi.stubGlobal('location', { protocol: 'http:', hostname: 'localhost' });
 const { htmlTab } = await import('../src/batalla/tab');
+const { losDosBandos, sinHeroe } = await import('../src/batalla/entrar');
 
 const heroe = (id: string, lado: Lado, extra: Partial<HeroeVisto> = {}): HeroeVisto => ({ id, lado, nombre: `Heroe ${id}`, clase: 'hacha', nivel: 5, faccionId: 'tirinto', estado: 'conectado', unido: false, ...extra });
 const bloque = (id: string, lado: Lado, de: string | null, soldados: number, iniciales: number, abatidos = 0, extra: Partial<BloqueVisto> = {}): BloqueVisto => ({
@@ -20,7 +22,7 @@ const bloques = [
 ];
 const datos = (extra: Partial<DatosDelTab> = {}): DatosDelTab => ({
   fase: 'en_curso', lado: 'atacante', yo: 'a1', titulo: 'Asalto a una caravana', reloj: '8:42', heroes, bloques, carros: [], suministros: [], rendicion: null,
-  sinHeroe: 'Escolta de la caravana', bandos: { mio: '', suyo: '', enemigo: 'Los hititas' }, nombreFaccion: (id) => id ?? '', nombreClase: (id) => id,
+  sinHeroe: () => 'Escolta de la caravana', bandos: { mio: '', suyo: '', enemigo: 'Los hititas' }, nombreFaccion: (id) => id ?? '', nombreClase: (id) => id,
   relacionDe: (h) => (h.lado === 'defensor' ? 'enemigo' : h.id === 'a1' ? 'tuyo' : h.id === 'a2' ? 'mercenario' : 'aliado'), ...extra,
 });
 const filas = (html: string): string[] => html.split('<div class="bn-fila').slice(1);
@@ -29,6 +31,12 @@ const cifras = (fila: string): string[] => [fila.match(/data-nombre="En pie" dat
 const cuenta = (html: string, nombre: string): string[] => [...html.match(new RegExp(`data-nombre="${nombre}".*?</div>`))![0].matchAll(/<b[^>]*>(.*?)<\/b>/g)].map((m) => m[1]!);
 
 describe('los dos bandos', () => {
+  test('en el saqueo de una caravana, los que atacan son los bandidos y las tropas sin héroe que la defienden, su escolta', () => {
+    expect(losDosBandos(ticketDe('saqueo-caravana'), 'defensor').enemigo).toBe('Bandidos');
+    const html = htmlTab(datos({ lado: 'defensor', sinHeroe: (l) => sinHeroe('saqueoCaravana', l)!, heroes: heroes.filter((h) => h.lado === 'defensor'), bloques: [...bloques.filter((b) => b.lado === 'defensor'), bloque('bandidos-1', 'atacante', null, 25, 25, 0)] }));
+    expect(filas(html).slice(-2).map((f) => f.match(/<b>(.*?)<\/b>/)![1])).toEqual(['Escolta de la caravana', 'Bandidos']);
+  });
+
   test('en combate: una fila por héroe, tú el primero, con lo que le queda y lo que ha abatido, y la de las tropas sin héroe', () => {
     const html = htmlTab(datos());
     expect(html).toContain('bn-lado mio');
@@ -75,7 +83,7 @@ describe('los dos bandos', () => {
   });
 
   test('los nombres que vienen de fuera se escapan', () => {
-    const html = htmlTab(datos({ titulo: '<b>x</b>', heroes: heroes.map((h) => (h.id === 'a2' ? { ...h, nombre: '<img src=x onerror=alert(1)>' } : h)), sinHeroe: '<i>"escolta"</i>' }));
+    const html = htmlTab(datos({ titulo: '<b>x</b>', heroes: heroes.map((h) => (h.id === 'a2' ? { ...h, nombre: '<img src=x onerror=alert(1)>' } : h)), sinHeroe: () => '<i>"escolta"</i>' }));
     expect(html).not.toContain('<img');
     expect(html).not.toContain('<i>"escolta"');
     expect(html).toContain('&#60;img src=x onerror=alert(1)&#62;');
