@@ -3,6 +3,17 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.138] — 2026-12-25 · Los avisos de tu ausencia
+
+Novedades:
+- Al volver al juego, Avisos te enseña lo que pasó mientras no estabas, con su hora y sin ver. Da igual desde qué ordenador o móvil entres.
+- Avisos dice cuándo os declaran la guerra, cuándo os ofrecen la paz y cuándo se firma.
+- Al empezar una partida nueva, ya no salen los avisos de la anterior.
+- Una ciudad sin sitio para guarnición ya no cuelga en su tablón encargos de guardia que nadie podía cumplir.
+
+- Pide el motor con contrato 0.91.0 (`Foto.eventos` del ámbito del héroe), que pide partida nueva.
+- `Sesion.alEventoDeAusencia` los reparte y `consultarEventos(desde)` tira los que ya se avisaron: vuelven en cada foto. Fuera el modo `historico` de `ui/avisos.ts`: la primera vez también entra sin ver.
+
 ## [0.271.137] — 2026-12-25 · Las cuentas de cada ruta
 
 Novedades:

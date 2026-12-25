@@ -1,36 +1,10 @@
 // El mapa solo cuando se mira (2026-12-07, recorte de tráfico): la sesión pausa la VISTA con el mapa cerrado, numera cada rectángulo que pide y
 // suelta la pantalla de carga cuando llega la Delta que contesta al suyo; al reconectar con el mapa cerrado, lo reabre y lo vuelve a pausar.
 import { describe, expect, test } from 'vitest';
-import { create, fromBinary, toBinary } from '@bufbuild/protobuf';
 import { AmbitoTipo } from '../src/contrato/gen/bronzeage/v1/common_pb';
-import { MensajeDeClienteSchema, MensajeDeServidorSchema, type CambiarVista, type MensajeDeServidor } from '../src/contrato/gen/bronzeage/v1/session_pb';
 import { Sesion } from '../src/contrato/sesion';
 import { ampliar, cubre } from '../src/mundo/zonaMirada';
-
-/** Un WebSocket de mentira: guarda lo que manda el cliente y deja al test contestar como el servidor. */
-class SocketFalso {
-  static ultimo: SocketFalso;
-  binaryType = '';
-  readyState = 1;
-  onopen?: () => void;
-  onmessage?: (ev: { data: ArrayBuffer }) => void;
-  onclose?: () => void;
-  onerror?: () => void;
-  enviados: MensajeDeServidor['cuerpo'][] = [];
-  vistas: CambiarVista[] = [];
-  private secuencia = 0n;
-  constructor() { SocketFalso.ultimo = this; queueMicrotask(() => this.onopen?.()); }
-  send(b: Uint8Array): void {
-    const m = fromBinary(MensajeDeClienteSchema, b);
-    if (m.cuerpo.case === 'vista') this.vistas.push(m.cuerpo.value);
-  }
-  close(): void {}
-  servir(cuerpo: MensajeDeServidor['cuerpo']): void {
-    const m = create(MensajeDeServidorSchema, { secuencia: ++this.secuencia, cuerpo });
-    const b = toBinary(MensajeDeServidorSchema, m);
-    this.onmessage?.({ data: b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer });
-  }
-}
+import { SocketFalso } from './socketFalso';
 
 const vista = { tipo: AmbitoTipo.AMBITO_VISTA, id: 'f-1' };
 const rect = { min: { x: 0n, y: 0n }, max: { x: 10_000n, y: 10_000n } };

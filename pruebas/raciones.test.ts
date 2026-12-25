@@ -152,8 +152,8 @@ describe('efectos, avisos y rechazos', () => {
 
   test('cambian las raciones y muere gente: dos avisos', () => {
     estadoCliente.proyeccionUltima = proy(plaza());
-    procesar({ codigo: 'consumo.politica_alimentaria', mensaje: '', version: 7, asentamientoId: 'as-1', payload: { politica: 2 } }, 'heroe-1', 'historico');
-    procesar({ codigo: 'poblacion.hambruna', mensaje: '', version: 8, asentamientoId: 'as-1', payload: { pesants: 3, artesanos: 1, nobleza: 0 } }, 'heroe-1', 'historico');
+    procesar({ codigo: 'consumo.politica_alimentaria', mensaje: '', version: 7, asentamientoId: 'as-1', payload: { politica: 2 } }, 'heroe-1', 'recuperado');
+    procesar({ codigo: 'poblacion.hambruna', mensaje: '', version: 8, asentamientoId: 'as-1', payload: { pesants: 3, artesanos: 1, nobleza: 0 } }, 'heroe-1', 'recuperado');
     expect(historialDeAvisos().map((x) => x.texto)).toEqual(expect.arrayContaining(['Cambian las raciones de Tebas: Austeridad.', 'Mueren de hambre en Tebas: 3 campesinos y 1 artesano.']));
   });
 });

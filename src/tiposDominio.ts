@@ -1640,6 +1640,8 @@ export interface EventoDominio {
   /** Fecha de mundo del evento (ISO). */
   momento?: string;
   payload?: unknown;
+  /** Pasó mientras el héroe estaba fuera: llega al volver. */
+  enTuAusencia?: true;
 }
 
 
