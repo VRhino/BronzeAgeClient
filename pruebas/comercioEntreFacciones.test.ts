@@ -139,21 +139,33 @@ describe('los avisos', () => {
   const ultimo = () => avisos.historialDeAvisos()[0]?.texto;
   it('el acuerdo roto dice quién lo rompió, o que se acabó solo', () => {
     estadoCliente.proyeccionUltima = proy();
-    avisos.procesar(evento('diplomacia.acuerdo_roto', { faccionAId: 'f-1', faccionBId: 'f-2', faccionId: 'f-2' }), 'h-1', 'historico');
+    avisos.procesar(evento('diplomacia.acuerdo_roto', { faccionAId: 'f-1', faccionBId: 'f-2', faccionId: 'f-2' }), 'h-1', 'recuperado');
     expect(ultimo()).toBe('Hattusa rompe el acuerdo comercial contigo.');
-    avisos.procesar(evento('diplomacia.acuerdo_roto', { faccionAId: 'f-2', faccionBId: 'f-1' }), 'h-1', 'historico');
+    avisos.procesar(evento('diplomacia.acuerdo_roto', { faccionAId: 'f-2', faccionBId: 'f-1' }), 'h-1', 'recuperado');
     expect(ultimo()).toBe('Se acaba el acuerdo comercial con Hattusa.');
-    avisos.procesar(evento('diplomacia.acuerdo_roto', { faccionAId: 'f-2', faccionBId: 'f-3' }), 'h-1', 'historico');
+    avisos.procesar(evento('diplomacia.acuerdo_roto', { faccionAId: 'f-2', faccionBId: 'f-3' }), 'h-1', 'recuperado');
     expect(ultimo()).toBe('Se acaba el acuerdo comercial con Hattusa.'); // ajeno: no sale
   });
   it('la propuesta de acuerdo (tipo 2) y su aceptación se leen como acuerdo comercial, y la de alianza (tipo 0) como alianza', () => {
     estadoCliente.proyeccionUltima = proy();
-    avisos.procesar(evento('diplomacia.relacion_propuesta', { propuestaId: 'prop-1', faccionAId: 'f-2', faccionBId: 'f-1', tipo: 2 }), 'h-1', 'historico');
+    avisos.procesar(evento('diplomacia.relacion_propuesta', { propuestaId: 'prop-1', faccionAId: 'f-2', faccionBId: 'f-1', tipo: 2 }), 'h-1', 'recuperado');
     expect(ultimo()).toContain('Hattusa te propone un acuerdo comercial');
-    avisos.procesar(evento('diplomacia.relacion_aceptada', { propuestaId: 'prop-1', faccionAId: 'f-1', faccionBId: 'f-2', tipo: 2 }), 'h-1', 'historico');
+    avisos.procesar(evento('diplomacia.relacion_aceptada', { propuestaId: 'prop-1', faccionAId: 'f-1', faccionBId: 'f-2', tipo: 2 }), 'h-1', 'recuperado');
     expect(ultimo()).toBe('Hattusa acepta el acuerdo comercial de Micenas.');
-    avisos.procesar(evento('diplomacia.relacion_propuesta', { propuestaId: 'prop-2', faccionAId: 'f-2', faccionBId: 'f-1', tipo: 0 }), 'h-1', 'historico');
+    avisos.procesar(evento('diplomacia.relacion_propuesta', { propuestaId: 'prop-2', faccionAId: 'f-2', faccionBId: 'f-1', tipo: 0 }), 'h-1', 'recuperado');
     expect(ultimo()).toContain('te propone una alianza');
+  });
+  it('la guerra y la paz se avisan a quien toca, y no las de otros', () => {
+    estadoCliente.proyeccionUltima = proy();
+    const dice = (codigo: string, payload: object): string | undefined => { avisos.reiniciarAvisos(); avisos.procesar(evento(codigo, payload), 'h-1', 'recuperado'); return ultimo(); };
+    expect(dice('diplomacia.guerra_declarada', { atacanteId: 'f-2', contraId: 'f-1', arrastradas: [] })).toBe('Hattusa os declara la guerra.');
+    expect(dice('diplomacia.guerra_declarada', { atacanteId: 'f-1', contraId: 'f-2', arrastradas: [] })).toBe('Declaráis la guerra a Hattusa.');
+    expect(dice('diplomacia.guerra_declarada', { atacanteId: 'f-2', contraId: 'f-3', arrastradas: ['f-1'] })).toMatch(/^Hattusa declara la guerra a .* y vuestros tratos os meten en ella\.$/);
+    expect(dice('diplomacia.guerra_declarada', { atacanteId: 'f-2', contraId: 'f-3', arrastradas: [] })).toBeUndefined();
+    expect(dice('diplomacia.paz_propuesta', { faccionAId: 'f-1', faccionBId: 'f-2', faccionId: 'f-2' })).toBe('Hattusa os ofrece la paz.');
+    expect(dice('diplomacia.paz_propuesta', { faccionAId: 'f-1', faccionBId: 'f-2', faccionId: 'f-1' })).toBeUndefined();
+    expect(dice('diplomacia.paz_firmada', { faccionAId: 'f-2', faccionBId: 'f-1', faccionId: 'f-1' })).toBe('Paz con Hattusa: se acabó la guerra.');
+    expect(dice('diplomacia.paz_firmada', { faccionAId: 'f-2', faccionBId: 'f-3', faccionId: 'f-3' })).toBeUndefined();
   });
   it('la ruta cancelada dice qué plaza ya no compra, vende, tiene Mercado o comercia', () => {
     const p = proy();

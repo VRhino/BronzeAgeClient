@@ -3,7 +3,7 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
-## [0.271.138] — 2026-12-25 · Las tropas de los bandidos, completas
+## [0.271.139] — 2026-12-25 · Las tropas de los bandidos, completas
 
 Novedades:
 - Las tropas de los bandidos van completas en todas las guaridas: veinticinco lanceros, veinte honderos, veinte jinetes… Los refuerzos también.
@@ -13,6 +13,17 @@ Novedades:
 - Mismo motor y sin partida nueva. El botín y el poder de la carta no cambian: los pone el motor por nivel.
 - Los grupos de `src/batalla/campo/bandidos-*.json` ya no dicen cuántos son: `gruposDeBandidos` (`servidor-batalla/batalla.ts`) y la carta del mundo usan `unidadesPorDefecto`. El tercer grupo del paso estrecho se separa de su hoguera, que ya no cabía.
 - `bandidosParaIr` (`ui/capitulos.ts`) ordena siempre por nivel. El saqueo de caravanas sigue con su plantilla.
+
+## [0.271.138] — 2026-12-25 · Los avisos de tu ausencia
+
+Novedades:
+- Al volver al juego, Avisos te enseña lo que pasó mientras no estabas, con su hora y sin ver. Da igual desde qué ordenador o móvil entres.
+- Avisos dice cuándo os declaran la guerra, cuándo os ofrecen la paz y cuándo se firma.
+- Al empezar una partida nueva, ya no salen los avisos de la anterior.
+- Una ciudad sin sitio para guarnición ya no cuelga en su tablón encargos de guardia que nadie podía cumplir.
+
+- Pide el motor con contrato 0.91.0 (`Foto.eventos` del ámbito del héroe), que pide partida nueva.
+- `Sesion.alEventoDeAusencia` los reparte y `consultarEventos(desde)` tira los que ya se avisaron: vuelven en cada foto. Fuera el modo `historico` de `ui/avisos.ts`: la primera vez también entra sin ver.
 
 ## [0.271.137] — 2026-12-25 · Las cuentas de cada ruta
 
