@@ -20,6 +20,7 @@ import { Agua, alturaVisible } from './agua';
 import { Arboles } from './arboles';
 import { Matas } from './matas';
 import { Vida } from './vida';
+import { dentroDe, type Contornos } from '../mundo/fronteras';
 import { aro, cinta, circulo, rutaPendiente, RutaEnSuelo } from './lineas';
 import { Maquetas } from './maquetas';
 import { HOLGURA_ARO, radioDeAlijo, radioDeAvanzada, radioDeBandidos, radioDeBatalla, radioDeCampamento, radioDeCerco, radioDeObra, radioDePlaza, radioDePueblo } from './huellas';
@@ -98,7 +99,7 @@ export class VistaMundo3D {
   /** Las rutas de las caravanas propias: un rastro discontinuo y tenue (como en el 2D). */
   private readonly matRutaCaravana = new THREE.LineDashedMaterial({ color: 0xf1e6c8, transparent: true, opacity: 0.35, dashSize: 0.6, gapSize: 0.4 });
   /** Los nombres de los nodos cercanos ya explorados, y dónde y con qué niebla se calcularon. */
-  private nodos: { clave: string; lista: EtiquetaEnVista[] } = { clave: '', lista: [] };
+  private nodos: { clave: string; tierra?: Contornos; lista: EtiquetaEnVista[] } = { clave: '', lista: [] };
   /** Sin los nombres de los nodos (botón de capas): solo quedan los de la vista previa de fundar. */
   private sinNombresDeNodos = false;
   /** Hasta dónde se carga el mundo (u), el ajuste del jugador (`DISTANCIA_CARGA`). */
@@ -170,7 +171,7 @@ export class VistaMundo3D {
     this.etiquetas = new Etiquetas(contenedor, (punto) => this.o.alClicar(punto));
     this.rejilla = new RejillaDeMovimiento(this.suelo);
     this.escena.add(this.terreno.grupo, this.paisaje.grupo, this.arboles.grupo, this.matas.grupo, this.vida.grupo, this.maquetas.grupo, this.trazos.grupo, this.marcas.grupo, this.lineas, this.rejilla.grupo, this.tropel.grupo);
-    this.entrada = instalarEntrada(this.lienzo, this.camara, (e) => this.clic(e), () => {}); // el zoom se lee de la cámara en cada fotograma
+    this.entrada = instalarEntrada(this.lienzo, this.camara, (e) => this.clic(e), (e) => this.pasar(e)); // el zoom se lee de la cámara en cada fotograma
     this.observador = new ResizeObserver(() => this.ajustar());
     this.observador.observe(contenedor);
     this.ajustar();
@@ -266,6 +267,13 @@ export class VistaMundo3D {
     if (!p) return;
     const centros = this.iman(p);
     this.o.alClicar(centros[0] ?? p, evento, centros);
+  }
+
+  /** El cursor: la espada sobre un enemigo, la mano sobre lo demás que se toca; en el suelo, el de `style.css`. */
+  private pasar(evento: PointerEvent): void {
+    const p = this.aMundo(evento), c = p && this.iman(p)[0];
+    const enemigo = c && this.ultimo!.etiquetas.some((e) => e.trato === 'enemigo' && e.posicion.x === c.x && e.posicion.y === c.y);
+    this.lienzo.style.cursor = c ? `var(--cursor-${enemigo ? 'atacar' : 'pulsar'})` : '';
   }
 
   /** Un clic cerca de algo que se puede seleccionar cae en su centro: su zona de clic es lo que ocupa su maqueta, y como poco
@@ -506,13 +514,13 @@ export class VistaMundo3D {
   private etiquetasDeNodos(x: number, y: number, estado: EstadoVista): EtiquetaEnVista[] {
     const fun = estado.fundacion, radio = this.camara.enPantalla * 0.75;
     if (fun ? !fun.nodos : this.sinNombresDeNodos) return [];
-    const clave = `${Math.round(x)},${Math.round(y)}:${radio}:${this.niebla.version}:${fun ? `${fun.centro.x.toFixed(1)},${fun.centro.y.toFixed(1)},${fun.radio}` : ''}`;
-    if (clave === this.nodos.clave) return this.nodos.lista;
+    const clave = `${Math.round(x)},${Math.round(y)}:${radio}:${this.niebla.version}:${fun ? `${fun.centro.x.toFixed(1)},${fun.centro.y.toFixed(1)}` : ''}`, enTierra = fun && dentroDe(fun.tierra);
+    if (clave === this.nodos.clave && fun?.tierra === this.nodos.tierra) return this.nodos.lista;
     const lista = this.o.mapa.nodos.flatMap((n) => {
-      const dentro = fun ? Math.hypot(n.posicion.x - fun.centro.x, n.posicion.y - fun.centro.y) <= fun.radio : undefined;
+      const dentro = enTierra?.(n.posicion);
       return dentro || (Math.hypot(n.posicion.x - x, n.posicion.y - y) <= radio && this.niebla.exploradaEn(n.posicion.x, n.posicion.y)) ? [etiquetaDeNodo(n, dentro)] : [];
     });
-    this.nodos = { clave, lista };
+    this.nodos = { clave, tierra: fun?.tierra, lista };
     return lista;
   }
 

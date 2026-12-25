@@ -4,11 +4,7 @@ Cliente de jugador de Bronze Age Collapse. Vive en su propio repositorio y **hab
 (`BronzeAgeFase0`) solo por red**: sin alias `@motor/*`, sin `paths` en `tsconfig.json`, sin import de su
 código fuente. Ese aislamiento es el criterio de cierre de la Fase C del backend.
 
-Nace de una decisión concreta (2026-08-26, hito **C11b** del roadmap del backend,
-`Docs/Arquitectura/3_Plan_Evolucion_Roadmap.md`): en vez de que el backend rasterice el terreno y lo sirva
-como imagen/rejilla, este cliente lleva su **propia copia** de las funciones puras de evaluación de terreno
-(`src/terreno/`) y lo recalcula él mismo a partir de los parámetros públicos que ya sirve
-`GET /jugador/partidas/:gameId/mapa/:mapaId` (Fase C11a).
+El terreno llega entero en el artefacto de mundo del motor (contrato 06): el cliente no genera ni recalcula nada, solo lo pinta.
 
 ## Documentación
 
@@ -19,20 +15,9 @@ como imagen/rejilla, este cliente lleva su **propia copia** de las funciones pur
 - [`docs/Features_Pendientes.md`](docs/Features_Pendientes.md) — cómo se quiere que sea la interfaz.
 - [`docs/Mundo_3D.md`](docs/Mundo_3D.md) — el paso del modo mundo a 3D: decisiones, valores, piezas y fases.
 
-## Por qué duplicar el terreno en vez de importarlo
-
-Duplicar el evaluador de terreno (no importarlo) es una decisión informada, no una improvisación — ver
-`Docs/Arquitectura/9_Reglas_vs_Simulacion.md` en el backend: las funciones
-de `src/terreno/` de aquí son **T2a** ("regla de entrada propia/no privilegiada, el cliente puede calcularla
-sin viaje de red") — el terreno lo ve todo el mundo por igual, no es información privilegiada de ningún
-jugador ni de ningún rival. El coste aceptado es el mismo que en cualquier T2a: la fórmula existe dos veces
-(servidor por autoridad — aunque hoy el servidor tampoco la ejecuta para nada propio, solo la generó una vez —
-y cliente por presentación) y puede divergir si una cambia sin la otra. Ver `src/terreno/README.md` para el
-detalle y la disciplina de mantenimiento.
-
 ## Qué hace hoy
 
-- **Mapa del mundo**: terreno (biomas, relieve, ríos, bosques fusionados), nodos de recurso, niebla de guerra
+- **Mapa del mundo**: terreno (relieve, ríos, bosques), nodos de recurso, niebla de guerra
   con sus tres estados, fronteras propias y ajenas, asentamientos vistos y recordados, ejércitos propios y
   avistados, caravanas, caminos y campamentos de bandidos.
 - **Vista de asentamiento**: el trazado urbano que llega calculado en la proyección, con murallas y
@@ -52,9 +37,8 @@ detalle y la disciplina de mantenimiento.
   están en [`docs/COMANDOS.md`](docs/COMANDOS.md); la pantalla, en `docs/Diseno_Interfaz.md` §5.
 - **Comandos**: 23 de los 76 de jugador — ver [`docs/COMANDOS.md`](docs/COMANDOS.md).
 
-Las zonas de Facción llegan ya fusionadas del servidor y **así debe seguir siendo**: fusionarlas aquí con
-`unirFormas`/`unirPoligonos` no se puede, porque su entrada (la posición de asentamientos rivales) es
-privilegiada (T2b, doc 9 del backend). Terreno y bosques sí se fusionan localmente porque son T2a.
+Las zonas de Facción llegan ya fusionadas del servidor y **así debe seguir siendo**: su entrada (la posición de asentamientos rivales) es
+privilegiada (T2b, doc 9 del backend).
 
 ## Qué NO hace todavía
 
@@ -78,7 +62,6 @@ El detalle, con checklist, está en
 - **La creación del héroe es provisional** (clase, género y aspecto fijos), y el panel Héroe aún no tiene equipo
   ni perks — ver `docs/Features_Pendientes.md` §0.
 - **Sin leer `GET /v1/balance`**: hay valores del servidor copiados a mano en `src/ui/`.
-- No soporta partidas creadas con `region` (ver la limitación documentada en `src/terreno/elevacion.ts`).
 - No crea partidas (eso es administración): asume que una partida con el `gameId` indicado ya existe.
 
 ## Uso
@@ -96,10 +79,9 @@ npm install
 npm run dev        # http://127.0.0.1:5174
 ```
 
-El login es con **cuenta** del servicio de acceso del motor (nick + contraseña). La primera vez se marca "No tengo cuenta — crear una"; si
+El login es con **cuenta** del servicio de acceso del motor (nick + contraseña). La primera vez se abre «Crear cuenta»; si
 el servidor arrancó con `CODIGO_REGISTRO`, hay que poner ese código. El token se guarda en `localStorage`; cuando caduca (12 h) la UI vuelve
-al login. El motor tiene **una sola partida** por servidor: la pantalla de partidas enseña solo «Mundo». La primera vez hay que crear el héroe
-(el motor aún le pone «Héroe N»).
+al login. El motor tiene **una sola partida** por servidor: la pantalla de partidas enseña solo «Mundo». La primera vez hay que crear el héroe.
 
 El servidor sirve en un solo puerto el HTTP de acceso, el artefacto de mundo y el WebSocket, con el CORS abierto: por defecto el cliente lo
 busca en el mismo host, puerto 7878; `VITE_API_BASE=http://<host>:<puerto>` lo apunta a otro (también para `npm run build`).

@@ -1,5 +1,5 @@
 // Etiqueta de una ciudad: sigilo completo de la Facción dueña junto al nombre y, debajo, más pequeño y tenue, «Facción · Nivel N».
-// La plaza se busca en la propia, las avistadas y las conocidas; si no está en ninguna, solo el id (sin emblema ni subtítulo).
+// La plaza se busca en la propia, las avistadas y las conocidas; si no está en ninguna, «Ciudad lejana» (sin emblema ni subtítulo).
 import type { ProyeccionJugador } from '../apiCliente';
 import { svgSigilo } from '../sigilo/sigilo';
 
@@ -7,7 +7,7 @@ export function datosCiudad(p: ProyeccionJugador, id: string): { nombre: string;
   const c = p.asentamientos.find((x) => x.id === id) ?? p.asentamientosAvistados.find((x) => x.id === id);
   if (c) return { nombre: c.nombre ?? id, faccionId: c.faccionId, nivel: c.nivel };
   const k = p.asentamientosConocidos.find((x) => x.asentamientoId === id);
-  return k ? { nombre: k.nombre ?? id, faccionId: k.faccionId, nivel: k.nivel } : { nombre: id };
+  return k ? { nombre: k.nombre ?? id, faccionId: k.faccionId, nivel: k.nivel } : { nombre: 'Ciudad lejana' };
 }
 
 export function etiquetaCiudad(p: ProyeccionJugador, id: string, escapar: (s: string) => string): string {

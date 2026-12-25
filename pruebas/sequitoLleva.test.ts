@@ -6,12 +6,9 @@ vi.mock('../src/apiCliente', () => ({
   tropasReclutables: () => [{ id: 'lanceros', nombre: 'Lanceros', escalon: 1 }, { id: 'honderos', nombre: 'Honderos', escalon: 1 }, { id: 'hacheros', nombre: 'Hacheros', escalon: 2 }],
   radioDeEncuentro: () => 2, radioDePuerta: () => 2, distanciasDeFundar: () => ({ plazas: 60, campamentos: 60 }), proyeccionAlInstante: () => ({ ejercitos: [] }),
 }));
-import type { ProyeccionJugador } from '../src/apiCliente';
 import type { ContratoMercenario } from '../src/tiposDominio';
 import { escuadrasQueLleva } from '../src/ui/sequitoLleva';
-import { htmlSalidaComoEjercito } from '../src/ui/salidaComoEjercito';
 
-const e = (s: string): string => s;
 const esc = (id: string, tropaId: string, cantidad: number, liderazgo: number, enLoadoutActivo = false) => ({ id, tropaId, cantidad, unidades: 40, nivel: 1, liderazgo, enLoadoutActivo });
 const orin = (extra: object): ContratoMercenario => ({
   mercenarioId: 'm-1', liderazgo: 10, ...extra,
@@ -29,15 +26,5 @@ describe('escuadrasQueLleva', () => {
     const c = orin({ liderazgo: 6 });
     c.escuadras![1]!.liderazgo = 1;
     expect(escuadrasQueLleva(c).map((s) => s.id)).toEqual(['s-3', 's-2']);
-  });
-});
-
-describe('Salir al mundo con un mercenario «Contigo»', () => {
-  const aqui = { tipo: 'asentamiento', asentamientoId: 'as-1' };
-  it('enseña solo las escuadras de su loadout fijado', () => {
-    const p = { heroeId: 'h', faccionId: 'f', nombresDeCompaneros: { 'm-1': 'Orin' }, heroe: { ubicacion: aqui, sequito: [orin({ loadoutFijadoId: 'l-1', ubicacion: aqui, orden: { tipo: 'unirse', objetivo: { campo: 'heroeId', id: 'h' } } })] } } as unknown as ProyeccionJugador;
-    const html = htmlSalidaComoEjercito(p, e);
-    expect(html).toContain('60 hombres');
-    expect((html.match(/conv-integrante-tropa"/g) ?? []).length).toBe(2);
   });
 });

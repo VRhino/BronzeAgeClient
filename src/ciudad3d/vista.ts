@@ -250,7 +250,7 @@ export class VistaCiudad3D {
       textura.needsUpdate = true;
       material.visible = true;
     };
-    // un SVG suelto pide su espacio de nombres (como en `sigilo/lienzo.ts`)
+    // un SVG suelto pide su espacio de nombres
     img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svgSigilo(sigilo, 160).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" '))}`;
     this.materialesBlason.set(clave, (m = material));
     return m;
@@ -600,7 +600,7 @@ export class VistaCiudad3D {
     this.pasandoClase = clase;
     if (x && 'edificio' in x) this.o.alPasar?.(x.edificio, e);
     else if (x) this.o.alPasarMuralla?.(x.muralla, e);
-    this.lienzo.style.cursor = x ? 'pointer' : '';
+    this.lienzo.style.cursor = x ? 'var(--cursor-pulsar)' : '';
   }
 
   /** El marco del resalte alrededor de una huella. */

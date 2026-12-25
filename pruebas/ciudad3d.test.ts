@@ -165,6 +165,12 @@ describe('las calles', () => {
       }
     });
   }
+
+  test('un camino de dos celdas de ancho es una sola calle ancha; el de una, una senda', () => {
+    const clases = (alto: number): Set<string> => new Set(redDeCalles([], [{ x: 0, y: 0, ancho: 12, alto }], 3).map((c) => c.clase));
+    expect(clases(6)).toEqual(new Set(['explanada']));
+    expect(clases(3)).toEqual(new Set(['senda']));
+  });
 });
 
 describe('el estilo de cada casa', () => {

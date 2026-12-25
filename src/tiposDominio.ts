@@ -60,8 +60,16 @@ export interface FaccionDelDirectorio {
   derrotada: boolean;
   /** Facción de bots: su Rey es un bot (motor afd53b8). */
   esBot?: boolean;
+  puerta?: PuertaDeFaccion;
+  busca?: string;
   horaDeAsalto?: HoraDeAsalto;
+  /** Solo en las que buscan gente cerca de un campamento: sus conectados de hoy y dónde está su ciudad más cercana. */
+  conectadosHoy?: number;
+  ciudad?: Point;
 }
+/** Cómo entran los nuevos: al momento, si se lo conceden o de ninguna manera. */
+export type PuertaDeFaccion = 'abierta' | 'con_permiso' | 'cerrada';
+export type RangoDeFaccion = 'recluta' | 'miembro' | 'embajador' | 'rey';
 
 /** La hora (de Madrid, en punto) a la que se asaltan sus ciudades, y el cambio que el Rey tenga pedido. */
 export interface HoraDeAsalto {
@@ -78,8 +86,13 @@ export interface Faccion {
   nivel: number;
   experiencia?: number;
   ciudadanosIds?: string[];
-  /** Héroes que pidieron entrar (`solicitarIngreso`); el Rey acepta o deniega (`responderSolicitud`). */
-  solicitudesIds?: string[];
+  puerta?: PuertaDeFaccion;
+  /** A quién busca, en palabras de su Rey. */
+  busca?: string;
+  /** Solo la propia: los que piden entrar. */
+  solicitudes?: { heroeId: string; nivel: number; clase: string }[];
+  /** Solo la propia: cuándo pasa el trono a otro si el Rey no vuelve. */
+  relevoReyEn?: number;
   reputacion?: number;
   horaDeAsalto?: HoraDeAsalto;
   /** Ajuste del Rey (backend Doc 2.2, 5.15.1b): sus ataques admiten héroes de otras Facciones. Ausente = no. */
@@ -96,8 +109,8 @@ export interface Faccion {
   liga?: { miembrosIds: string[]; tieneVasallaje: boolean; granReyId?: string };
   /** Solo la propia: un ciudadano por entrada, en orden de ingreso, con sus cargos y su participación sumada en las plazas de la Facción. */
   miembros?: MiembroFaccion[];
-  /** Solo la propia: el tablón de misiones recurrentes de la Facción. */
-  tablon?: Tablon;
+  /** Solo la propia: el tablón de encargos de la Facción. */
+  encargos?: TablonDeEncargos;
   /** Solo la propia (entrada 82, Diplomacia_Facciones §3.5): miembros sin marca y permanentes, cada uno con el máximo de su nivel. */
   capacidad?: { miembros: number; miembrosMaximo: number; permanentes: number; permanentesMaximo: number };
   /** Solo la propia (motor 95e8eaa4): el cap de plazas por el nivel de la Facción, sus plazas de hoy y sus Caravanas de Fundación vivas. */
@@ -112,6 +125,8 @@ export interface Faccion {
   informesRegion?: InformeRegion[];
   /** Los acuerdos comerciales que firmó con otras Facciones (aparte de la alianza y el vasallaje, que ya traen el comercio). No caducan. Públicos. */
   acuerdosComerciales?: { faccionId: string; desde: number }[];
+  /** Con quién ya se cobró hoy la reputación del primer trato, y hasta cuándo; solo en la tuya. */
+  tratosDeHoy?: { faccionId: string; hasta: number }[];
   // ... ignoramos otros campos que no impactan el render ...
 }
 
@@ -134,57 +149,43 @@ interface MiembroFaccion {
   participacion: number;
   /** Mercenario con contrato: `temporal` o `permanente`. Ausente en un ciudadano sin marca. */
   marca?: string;
+  /** Ausente en un mercenario. */
+  rango?: RangoDeFaccion;
 }
 
-/** Una condición de una misión recurrente: el contador, lo que lleva y lo que pide. */
-export interface CondicionRecurrente { contador: string; avance: number; umbral: number }
-export type EstadoRecurrente = 'en_curso' | 'cumplida' | 'reclamada' | 'caducada';
+export type TipoEncargo = 'porte' | 'material' | 'escolta' | 'limpieza' | 'guarnicion' | 'ataque' | 'salida' | 'asalto';
+/** Lo que pide un encargo. `origenId`: un porte que sale del almacén de esa ciudad. `salida` y `asalto`, solo en un cerco y sin `objetivoId`. */
+export interface ObjetivoEncargo { tipo: TipoEncargo; objetivoId: string; recurso?: string; origenId?: string }
+/** Lo que se lleva cada uno. */
+export interface PagaEncargo { monedas: number; medallasHeroe: number; medallasUnidad: number; planos2: number; planos3: number }
+/** Quien lo ha cogido. `desde`: de una guarnición, desde cuándo corre su guardia. */
+export interface AceptacionEncargo { heroeId: string; avance: number; cumplida: boolean; cobrada: boolean; sacado: number; desde?: number }
 
-/** Una misión del catálogo de un tablón (Misiones_Recurrentes): diaria o semanal, individual (se acepta) o grupal (cuenta lo de todos). */
-export interface DefinicionRecurrente {
+/** Un encargo de un tablón (Encargos_Y_Participacion §1). `cantidad`, por persona: unidades en porte y material, minutos en guarnición y 1 en los demás. */
+export interface EncargoDeTablon {
   id: string;
-  duracion: 'diaria' | 'semanal';
-  tipo: 'individual' | 'grupal';
-  /** Individual: aceptaciones por semana en el tablón, entre todos. */
-  limiteSemanal: number;
-  /** Solo la acepta el titular de ese cargo. */
-  cargo?: string;
-  condiciones: CondicionRecurrente[];
-  /** La recompensa fija de una de Facción: experiencia de Facción (unidades). */
-  experiencia: number;
-  /** La recompensa fija de una de plaza: participación (la del héroe en una individual; la que se reparte en una grupal). */
-  participacion: number;
-  /** La lista libre (recompensas flexibles, motor 168a3be). */
-  recompensas: RecompensaMision[];
-  titulo: string;
-  texto: string;
-  explicacion: string;
-}
-
-export interface MisionRecurrente {
-  definicion: DefinicionRecurrente;
-  desde: number;
+  objetivo: ObjetivoEncargo;
+  cantidad: number;
+  puestos: number;
+  /** Cuándo vence; cerrado, hasta cuándo se cobra lo cumplido. */
   hasta: number;
-  /** Individual: cada héroe que la aceptó, con su estado y su avance. */
-  aceptaciones: { heroeId: string; estado: EstadoRecurrente; condiciones: CondicionRecurrente[] }[];
-  aceptadasSemana: number;
-  /** Grupal: su estado, el avance de todos y lo que aportó cada héroe. */
-  estado?: EstadoRecurrente;
-  condiciones: CondicionRecurrente[];
-  aportes: Record<string, number>;
+  paga: PagaEncargo;
+  texto: string;
+  /** Quién lo colgó y con qué cargo; ausentes si lo colgó la ciudad sola. */
+  autorId?: string;
+  cargo?: string;
+  cerrado: boolean;
+  aceptaciones: AceptacionEncargo[];
 }
 
-/** El tablón de una plaza o de una Facción: lo que hay ahora, lo que sale esta semana, lo elegido para la siguiente y el catálogo. */
-export interface Tablon {
-  misiones: MisionRecurrente[];
-  diariasIds: string[];
-  semanalesIds: string[];
-  conEleccion: boolean;
-  elegidasDiariasIds: string[];
-  elegidasSemanalesIds: string[];
-  renovacionDiaria: number;
-  renovacionSemanal: number;
-  catalogo: DefinicionRecurrente[];
+/** El tablón de una ciudad o de una Facción. `borradores` (lo que falta de verdad) y `cupo` (lo que queda por prometer), solo en una ciudad. */
+export interface TablonDeEncargos {
+  encargos: EncargoDeTablon[];
+  abiertosMaximo: number;
+  borradores: Pick<EncargoDeTablon, 'objetivo' | 'cantidad' | 'puestos'>[];
+  cupo?: Omit<PagaEncargo, 'monedas'>;
+  /** Las monedas que hay para pagar; desde fuera de la ciudad puede ir atrasada. */
+  fondo?: number;
 }
 
 export interface Edificio {
@@ -207,6 +208,8 @@ export interface Edificio {
   /** Ocupación post-conquista (backend 2026-09-08, Doc 5.12.9): un saqueo de conquista baja un edificio a
    * `en_cola` marcándolo `danado`; se reconstruye pagando solo una fracción del costo. Ausente = sano. */
   danado?: boolean;
+  /** Lo tiró un arrasamiento: espera en la cola a rehacerse solo, a mitad de coste y de tiempo. */
+  arrasado?: true;
   /** Mejora de nivel interno en marcha (backend 2026-09-26): sigue `activo` y produciendo con su nivel actual, ocupa
    * una cuadrilla de obra, y `nivelInterno` sube al llegar `completaEn`. Ausente = no se está mejorando. */
   mejora?: { nivelObjetivo: number; completaEn: number };
@@ -245,11 +248,16 @@ export interface Recinto {
   /** No se levanta otra celda antes de este instante de mundo (backend 2026-09-26: la muralla va por minutos por
    * celda). Ausente = se puede ya. */
   siguienteCeldaEn?: number;
+  /** Lo tiró un arrasamiento: se levanta solo, a mitad de coste y de tiempo. */
+  arrasado?: true;
 }
 
 export interface Asentamiento {
   /** Su zona de influencia real (motor `Asentamiento.zona`: bordes y huecos, recortada por las fronteras): donde caben sus pueblos. */
   zonaReal?: Point[][];
+  /** Hasta dónde llegaría su tierra sin vecinos en cada nivel que ha alcanzado, desde el 1: la aldea va en lo que ganó con el suyo; la avanzada, dentro del último. Solo en la que estás. */
+  basePorNivel?: Point[][][];
+  abandonada?: PlazaAbandonada;
   id: string;
   nombre?: string;
   faccionId: string;
@@ -306,8 +314,14 @@ export interface Asentamiento {
   recetasPausadas?: string[];
   /** Reserva de recursos calibrada por el Tesorero (0-999 por recurso). */
   reservaManual?: Record<string, number>;
-  /** Políticas de cargo en vigor (Doc 4.4): duran un plazo fijo y no se cancelan. */
-  politicasActivas?: { id: string; politicaId: string; cargo: string; activadaEn: number; expiraEn: number }[];
+  /** Las decisiones de la ciudad tomadas (ids de `DECISIONES_DE_CIUDAD`), una por nivel; las ven los suyos y quien la cerca. */
+  decisiones?: string[];
+  /** Las que su Gobernador puede tomar ya. */
+  decisionesElegibles?: string[];
+  /** Herramienta de administración: las obras van casi al instante. */
+  viaRapida?: true;
+  /** Los cargos con el titular fuera y cuándo se le releva. */
+  relevos?: Record<string, number>;
   /** Instante de mundo en que esta plaza creó su última caravana (de Fundación o comercial): arranca el cooldown compartido. */
   ultimaCaravanaCreadaEn?: number;
   /** Espacios de comercio de la plaza en unidades, dos espejo: lo apartado por sus ventas (mercancía), por sus compras (oro) y lo que da su Mercado a cada uno (1.000, 3.000 o 5.000). */
@@ -387,8 +401,10 @@ export interface Asentamiento {
   capitalDeFaccionId?: string;
   /** Puntos de participación de cada héroe en esta plaza (id de héroe → puntos), resida o no en ella. Solo desde dentro. */
   participacion?: Record<string, number>;
-  /** El tablón de misiones recurrentes de la plaza. Solo desde dentro. */
-  tablon?: Tablon;
+  /** El tablón de encargos de la ciudad. */
+  encargos?: TablonDeEncargos;
+  /** Los tres que más participaron la semana pasada, el primero delante. Solo desde dentro. */
+  destacadosDeLaSemana?: { heroeId: string; puntos: number }[];
   /** Las escuadras (`esc-N`) de la guarnición de la plaza, de todos sus residentes (motor `guarnicion_ids`): solo ids, sin dueño ni tropa. */
   guarnicionIds?: string[];
   /** Los mercenarios de la plaza (motor 2026-12-03, `Asentamiento.contratos`): su pool, temporales y permanentes, cedidos incluidos. Solo en la plaza propia. */
@@ -401,6 +417,10 @@ export interface Asentamiento {
   cupoGuarnicion?: number;
   brechas?: Brecha[];
   descansoDeAsalto?: DescansoDeAsalto;
+  /** La arrasaron: hasta entonces no la asalta nadie. */
+  arrasadaHasta?: number;
+  /** Quién la perdió, y hasta cuándo puede reconquistarla con ventaja. */
+  reconquista?: Reconquista;
 }
 
 export type GrupoPuerta = 'neutrales' | 'aliados' | 'enemigos' | 'aedas';
@@ -430,8 +450,10 @@ export interface EvaluacionAscenso {
   puede: boolean;
 }
 
-/** Una plaza tomada por los rebeldes. `poblacionMinima` y `proximoDeterioro` (instante de mundo; ausente si ya está en el nivel 1) solo llegan a su Facción. */
-interface PlazaTomada { desde: number; nivel: number; poblacionMinima?: number; proximoDeterioro?: number }
+/** Una plaza tomada por los rebeldes. `poblacionMinima` y `proximoDeterioro` (instante de mundo; ausente si ya está en el nivel 1) solo llegan a su Facción. `ruinaEn`: cuándo cae en ruinas; ya pasado, en cuanto acabe la batalla que hay en ella. */
+interface PlazaTomada { desde: number; nivel: number; poblacionMinima?: number; proximoDeterioro?: number; ruinaEn?: number }
+/** Nadie de su Facción entra desde hace días; `pierdeNivelEn`: cuándo cae el próximo nivel o, desde el 1, la ciudad entera. */
+export interface PlazaAbandonada { desde: number; pierdeNivelEn?: number }
 /** Un levantamiento convocado contra una plaza; `batallaEn` (instante de mundo) solo lo ve la Facción dueña. */
 interface LevantamientoConvocado { batallaEn?: number }
 
@@ -471,7 +493,7 @@ export interface OrdenPublico {
   sinIncidentes: number;
   /** El tramo: prosperidad | estabilidad | normalidad | tension | descontento | insurgencia | rebelion | colapso. */
   estado: string;
-  /** Lo que suma o resta, solo lo que no vale 0: `hambre`, `politica:<id>`, `mantenimiento`, `conquista`, `bonanza`, `aedas`, `guarnicion`, `abundancia`, `campamentos`. */
+  /** Lo que suma o resta, solo lo que no vale 0: `hambre`, `decision:<id>`, `mantenimiento`, `conquista`, `bonanza`, `aedas`, `guarnicion`, `abundancia`, `campamentos`. */
   factores: { id: string; puntos: number }[];
   guarnicion: number;
   guarnicionRequerida: number;
@@ -501,6 +523,8 @@ export interface Caravana {
   destinoAsentamientoId?: string;
   posicionActual: Point;
   ruta?: Point[];
+  /** Cuándo acaba el camino que lleva (instante de mundo); sin él, está parada. */
+  llegaEn?: number;
   /** Estado de la caravana (motor, Doc 3.13). `'aparcada'` (2026-09-09, Doc 3.13.7) = una caravana adjunta
    * que su ejército dejó en una plaza de la Facción al `guarnecer`: sigue siendo de su origen, no la usa la
    * anfitriona. Sin interfaz que lo lea todavía — el mapa solo pinta la posición. */
@@ -529,8 +553,6 @@ export interface Caravana {
   escoltaLiderazgo?: { usado: number; cupo: number };
   /** Revamp de caravanas (Doc 3.13): solo en las comerciales. Solo los carros con animal tiran. */
   carros?: { tipoCarro: 'basico' | 'reforzado'; animal?: 'buey' | 'caballo' | 'camello' }[];
-  /** Fuera del reparto automático de trueques. */
-  reservadaManual?: boolean;
   /** Lo que lleva cargado (recurso -> cantidad). */
   contenido?: Record<string, number>;
   /** Caravana de Fundación suelta: hasta cuándo espera a alguien que la lleve (instante de mundo). */
@@ -597,8 +619,8 @@ export interface Mision {
 /** Un elemento de la lista libre de una recompensa de misión (Misiones §4): recurso, oro y xp en unidades; una tropa, en soldados. */
 export interface RecompensaMision {
   /** `objeto` (motor 457c278): piezas de `OBJETOS` a la mochila; solo en una misión personal y nunca un material. */
-  tipo: 'recurso' | 'oro' | 'xp' | 'tropa' | 'objeto';
-  /** El recurso, la tropa o el objeto; sin ella en oro y xp. */
+  tipo: 'recurso' | 'oro' | 'xp' | 'tropa' | 'objeto' | 'monedas';
+  /** El recurso, la tropa o el objeto; sin ella en oro, xp y monedas. */
   clave?: string;
   cantidad: number;
 }
@@ -698,7 +720,7 @@ export interface AsentamientoAvistado {
   faccionId: string;
   posicion: Point;
   nivel: number;
-  /** Su frontera, con la silueta REAL que calcula el motor (recortada contra sus vecinos). Se dibuja BAJO
+  /** Su frontera, la que calcula el motor. Se dibuja BAJO
    * la niebla, así que del contorno solo se llega a ver el tramo que cae en tierra explorada — que es
    * exactamente lo que verías: la parte de la frontera por delante de la que has pasado. */
   zona: Point[][];
@@ -720,15 +742,22 @@ export interface AsentamientoAvistado {
   /** Tomada por los rebeldes y con levantamiento convocado (fase 4): los ve todo el mundo; la hora del levantamiento y lo demás de la tomada, solo su Facción. */
   tomada?: PlazaTomada;
   levantamiento?: LevantamientoConvocado;
+  /** Las decisiones de la ciudad: en una ajena, solo mientras la cercas. */
+  decisiones?: string[];
+  abandonada?: PlazaAbandonada;
   brechas?: Brecha[];
   descansoDeAsalto?: DescansoDeAsalto;
+  /** La arrasaron: hasta entonces no la asalta nadie. */
+  arrasadaHasta?: number;
+  /** Quién la perdió, y hasta cuándo puede reconquistarla con ventaja. */
+  reconquista?: Reconquista;
 }
 
 /** Lo que dio `inspeccionar` (backend 2026-10-09): composición de una columna, carga de una caravana o defensa de una plaza. */
 export type ContenidoInforme =
   | { ejercitoId: string; faccionId: string; heroesIds: string[]; escuadrones: { tropaId: string; cantidad: number; heroeId: string }[]; heroes: HeroeInspeccionado[] }
   | { caravanaId: string; escoltada: boolean; recursos: string[] }
-  | { asentamientoId: string; faccionId: string; heroesIds: string[]; guarnicion: { tropaId: string; cantidad: number; heroeId: string }[] };
+  | { asentamientoId: string; faccionId: string; heroesIds: string[]; guarnicion: { tropaId: string; cantidad: number; heroeId: string }[]; decisiones: string[] };
 
 /** Lo que de un héroe de otra Facción solo se sabe mirando su columna de cerca (contrato 0.70.0): el héroe público ya no lo trae. */
 export interface HeroeInspeccionado {
@@ -766,12 +795,8 @@ export interface AsentamientoConocido {
   nivel: number;
   /** Instante de MUNDO (ms desde la época Unix) en que se tomó la foto. */
   conocidoEn: number;
-  /** Hasta dónde llegaba su tierra cuando se vio — el RADIO, no la silueta. El servidor guarda el número y
-   * no el contorno a propósito: la silueta real está recortada contra vecinos que quizá no conozcas, así
-   * que congelarla sería congelar información de terceros. Se dibuja como un círculo punteado, que es
-   * justo lo que significa: "llegaba más o menos hasta aquí". Ausente en fichas grabadas antes de que
-   * existieran las zonas; se rellena sola al volver a ver esa plaza. */
-  radioPotencial?: number;
+  /** Su tierra cuando se vio. */
+  zona?: Point[][];
 }
 
 /**
@@ -853,32 +878,11 @@ export interface OrdenMercado {
   estado: 'activa' | 'cumplida' | 'expirada' | 'cancelada';
   /** Lo que la orden tiene apartado del almacén (mercancía en una venta, oro en una compra), en unidades; solo lo ve su Facción. */
   apartado?: number;
-}
-
-/** Una línea de un trueque (motor, `LineaTrueque`): un recurso, lo pactado y lo ya entregado por caravana. */
-export interface LineaTrueque {
-  recurso: string;
-  cantidadTotal: number;
-  cantidadEntregada: number;
-}
-
-/**
- * Copia local de `AcuerdoTrueque` (motor, Doc 3.2): un contrato marco entre DOS ASENTAMIENTOS —no entre
- * jugadores—, cada lado comprometido a entregar sus líneas (trueque compuesto, 2026-10-02). Nace `'propuesto'` y no
- * obliga a nadie hasta que el lado receptor (B) contesta con `aceptarTrueque`/`rechazarTrueque`.
- */
-export interface AcuerdoTrueque {
-  id: string;
-  asentamientoAId: string;
-  asentamientoBId: string;
-  lineasA: LineaTrueque[];
-  lineasB: LineaTrueque[];
-  creadoEn: number;
-  /** Propuesto: plazo para contestar; activo: plazo para cumplir (se recuenta desde el sí). */
-  expiraEn: number;
-  estado: 'propuesto' | 'activo' | 'rechazado' | 'cumplido' | 'expirado' | 'retirado';
-  /** El héroe que lo propuso, el único que puede retirarlo (contrato 0.64.0); sin él, lo puso la administración. */
-  propuestoPor?: string;
+  /** El oro que se ha quedado la plaza de comisión en lo ya servido: a los de su Facción y a los demás; solo lo ve su Facción. */
+  comisionPropia?: number;
+  comisionAjena?: number;
+  /** Una compra que no paga con oro: se sirve con `comerciarACambio`, llevándose algo de lo que la plaza vende. */
+  aCambio?: boolean;
 }
 
 /** Tirada rectangular de celdas, en coordenadas locales — la calle/camino/muro OCUPA suelo (área), no es una
@@ -963,6 +967,9 @@ export interface CampamentoMercenarios {
   fondos: Record<string, Record<string, number>>;
   /** Los mercenarios ofrecidos (solo desde dentro). */
   tablon?: OfertaMercenario[];
+  /** Las Facciones que buscan gente por aquí y los encargos fijos del campamento sin cobrar: solo para quien no tiene Facción o la tiene sin ciudad. */
+  faccionesQueBuscan: FaccionDelDirectorio[];
+  encargos: Mision[];
 }
 
 /** Resistencia u ocupación rebelde de un pueblo, una aldea o una atalaya (Orden_Publico §9 y §10, contrato de la fase 3): la ve todo el mundo. Sin incidente, ausente. */
@@ -977,6 +984,16 @@ export interface IncidenteDeEstructura {
 }
 
 /** Un cerco: el campamento que una Facción planta junto a una ciudad ajena para asaltarla. */
+export type TareaDeCerco = 'abastecer' | 'materiales' | 'escolta' | 'convoy' | 'salida' | 'asalto';
+/** Lo que un héroe lleva hecho en un cerco: las veces de cada tarea y lo dejado que aún no llega a otra entrega (negativo: comió de allí y ha de reponerlo antes). */
+export interface PuestoDeCerco {
+  heroeId: string;
+  puntos: number;
+  veces: Record<TareaDeCerco, number>;
+  resto: Partial<Record<TareaDeCerco, number>>;
+  escoltadoHoy: boolean;
+}
+
 export interface CercoDeMapa {
   id: string;
   asentamientoId: string;
@@ -996,10 +1013,20 @@ export interface CercoDeMapa {
   pesoDeTurno: number;
   /** Rompió hace poco una alianza o un vasallaje con el defensor: va detrás de todos. */
   lazoRoto: boolean;
+  /** Lo plantó quien había perdido la ciudad: va delante de todos. */
+  reconquista: boolean;
   /** Hasta cuándo elige el vencedor qué hacer con la ciudad. */
   eleccionHasta?: number;
   sinSalidasHasta?: number;
   batallaId?: string;
+  /** Quién ayuda más, de más a menos: en el campamento y en la ciudad, y cada bando ve la suya. */
+  clasificacion: PuestoDeCerco[];
+  clasificacionDefensora: PuestoDeCerco[];
+  /** Lo que pide el mando atacante. */
+  encargos?: TablonDeEncargos;
+  /** La madera y la piedra que aún hacen falta. */
+  faltanEnElCampamento: Record<string, number>;
+  faltanEnLaCiudad: Record<string, number>;
   /** Solo lo saben la Facción atacante y quien está dentro. */
   campamento?: {
     almacen: Record<string, number>;
@@ -1008,7 +1035,7 @@ export interface CercoDeMapa {
     sinViveresDesde?: number;
     guarnicionIds: string[];
     /** Lo que daría cada final, mientras se elige. */
-    finales?: { oro: number; saqueo: Record<string, number>; sinVasallaje?: string; tributoMaximo: Record<string, number> };
+    finales?: { oro: number; sinVasallaje?: string; tributoMaximo: Record<string, number> };
   };
 }
 
@@ -1027,6 +1054,11 @@ export interface Brecha {
 export interface DescansoDeAsalto {
   hasta: number;
   peso: number;
+}
+
+export interface Reconquista {
+  faccionId: string;
+  hasta: number;
 }
 
 /** Una avanzada en el mapa (atalaya, fuerte o ciudadela de una plaza madre). `propia` = de tu Facción. */
@@ -1089,6 +1121,8 @@ export interface PuebloDeMapa {
   guarnicionJugadoresIds?: string[];
   /** Liderazgo que puede dejar cada héroe en su guarnición: 30 en nivel 1 y 15 más por nivel del pueblo (la aldea o, desde el motor c1ad93d, el extractor). */
   cupoGuarnicionPorHeroe?: number;
+  /** Saqueado: hasta entonces ni vigila ni sujeta la frontera. */
+  sinSujetarHasta?: number;
   /** Su resistencia u ocupación rebelde, a la vista de todos. */
   incidente?: IncidenteDeEstructura;
 }
@@ -1156,6 +1190,8 @@ export interface Escuadron {
   experiencia: number;
   /** 0-100, por raciones (Doc 5.4). */
   moral: number;
+  /** Sin comida, cuándo se queda sin moral y empieza a desertar. */
+  desertaEn?: number;
   /** Dónde está: en el campamento de tu residencia, en una columna o escoltando una caravana. */
   /** `pueblo`: en la guarnición de un pueblo o una aldea (`guarnecerPueblo`), fuera de su campamento y de su columna. */
   /** `avanzada`: en la guarnición de una avanzada de la plaza madre donde resides (`guarnecerAvanzada`), dentro de tu cupo de Liderazgo. */
@@ -1245,8 +1281,14 @@ export interface HeroeProyectado {
   /** Herido hasta este instante de mundo (Doc 5.16.4): 2 minutos tras perder una batalla. Mientras dura no ataca, no
    * persigue y sus escuadras no combaten. Vencido o ausente = sano. */
   heridoHasta?: number;
-  /** Sin ningún cliente conectado (Doc 1.10.6): sale del mundo en este instante si no vuelve antes. */
-  desconectaEn?: number;
+  /** La medalla del héroe que lleva: el tanto por ciento de más en la experiencia de cada batalla y hasta cuándo, si no deja de jugar. */
+  medalla?: { pct: number; hasta: number };
+  /** Las medallas del héroe que se ha llevado hoy de los tablones. */
+  medallasDeEncargosHoy?: number;
+  /** Los encargos cumplidos hoy que le han dado Participación. */
+  encargosConParticipacionHoy?: number;
+  /** Su Participación de esta semana, por de dónde sale; `sinHeroeHoy` y `guarnicionAlDia`, lo de hoy. Solo en el héroe propio. */
+  semana?: Record<'encargos' | 'batallas' | 'guarnicion' | 'sinHeroe' | 'sinHeroeHoy' | 'guarnicionAlDia', number>;
   /** Su Séquito (entrada 82): los contratos personales que paga y los permanentes cedidos, en su orden de prioridad. Solo en el héroe propio. */
   sequito?: ContratoMercenario[];
   /** Las piezas prestadas que no cupieron en su mochila al volver: se recogen con `recogerDeLaConsigna` (la casilla es el índice). Solo en el héroe propio. */
@@ -1263,6 +1305,8 @@ export interface HeroeProyectado {
   contratado?: string;
   /** Dónde reside (`Heroe.residencia_id`): la plaza (`as-N`) o el campamento de mercenarios (`camp-N`). Ausente si no reside en ninguno. */
   residenciaId?: string;
+  /** Las Facciones en las que ha pedido entrar y aún no han contestado. */
+  solicitudesFaccionIds?: string[];
   /** Campamentos de bandidos que ha destruido (`bandidos_destruidos_en_ms`: los instantes, en ms de época). */
   bandidosDestruidos?: number[];
   /** Alijos que ha abierto (los ids del artefacto). */
@@ -1275,7 +1319,15 @@ export interface HeroeProyectado {
   mudanzaAlFundar?: { ejercitoId: string; punto: Point; venceEn: number; yaContestado?: boolean };
   /** La foto que se llevó de su plaza al salir al mundo (`plazas_recordadas`, Niebla_De_Guerra §4.5): el almacén, las obras y la guarnición. */
   plazasRecordadas?: PlazaRecordada[];
+  /** La guía de quien llega: el capítulo que le toca, el camino elegido en «Elige casa» (fijo al entrar en una Facción o fundarla) y los saltados. Solo en el héroe propio. */
+  capitulo?: number;
+  rama?: RamaDeLaGuia;
+  ramaFija?: boolean;
+  capitulosSaltados?: number[];
+  /** Ha salido de una Facción: hasta entonces no entra en otra. Solo en el héroe propio. */
+  faccionLibreEn?: number;
 }
+export type RamaDeLaGuia = 'unirse' | 'fundar';
 
 /** Lo que el héroe recuerda del interior de una plaza al salir de ella (`InteriorRecordado`). */
 interface PlazaRecordada {
@@ -1499,6 +1551,7 @@ export interface InformePlaza {
   nivel: number;
   conocidoEn: number;
   edificios: EdificioInforme[];
+  /** `avance`: cuántas celdas hay en pie. */
   recintos: { nivel: number; celdas: CeldaMuro[]; avance: number }[];
   guarnicion: { tropaId: string; cantidad: number; heroeId: string }[];
   heroesIds: string[];
@@ -1623,8 +1676,8 @@ export interface TecnologiaJugador {
   logros: { contador: string; umbral: number; en: number }[];
   /** Lo que lleva cada contador de logro del servidor (`extraido.estano`…), en la forma pública de `HEROE` desde el motor aa70ece6. */
   contadores?: Record<string, number>;
-  /** Plazas vivas del mundo ahora (la N de los umbrales `porPlaza`) y cada parte de logro aún pendiente con su umbral de ahora (motor 8feafd4). */
-  plazas?: number;
+  /** Las ciudades activas con que se miden los logros de cada Era, en orden (0 mientras no se fijan), y cada parte de logro aún pendiente con su umbral de ahora. */
+  ciudadesActivas?: number[];
   logrosPendientes?: { contador: string; umbral: number }[];
   /** `null` sin Facción. */
   propias: { aparecidas: TecnologiaId[]; adoptadas: TecnologiaId[]; reveladas?: TecnologiaId[] } | null;

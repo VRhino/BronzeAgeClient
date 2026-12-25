@@ -19,7 +19,8 @@ const { bloqueDeDatos, catalogoDeTecnologia } = await import('../src/apiCliente'
 const arm = await import('../src/ui/armeria');
 const { cablearTienda, htmlTienda } = await import('../src/ui/armeriaTienda');
 const { anotarCalidadDeForja, cablearAbrirForja, cablearForja, htmlAbrirForja, htmlForja } = await import('../src/ui/armeriaForja');
-const { fuentesDeRegion } = await import('../src/ui/tabernaRegion');
+const { plazaDeCampamento } = await import('../src/ui/campamento');
+const { fuentesDeRegion } = await import('../src/ui/mercenariosHoguera');
 const { traducirOrden } = await import('../src/motor/ordenes');
 const { plazaDeContrato, proyectar } = await import('../src/motor/proyeccion');
 const { Almacen } = await import('../src/contrato/almacen');
@@ -122,9 +123,9 @@ describe('la tienda', () => {
   };
 
   test('la Armería de un campamento solo vende lo que no pide tecnología, y dice que no tiene forja', () => {
-    const t = abierta(proy({ era: 3 }), arm.armeriaDeCampamento('camp-1'));
+    const t = abierta(proy({ era: 3 }), plazaDeCampamento({ id: 'camp-1', posicion: { x: 0, y: 0 } }));
     expect(texto(t.mira().html)).toContain('El campamento no tiene forja');
-    expect(arm.piezasDeTienda(arm.armeriaDeCampamento('camp-1')).every((f) => f.tipo === 'montura' || !f.metal || f.metal === 'inicio' || f.metal === 'recluta')).toBe(true);
+    expect(arm.piezasDeTienda(plazaDeCampamento({ id: 'camp-1', posicion: { x: 0, y: 0 } })).every((f) => f.tipo === 'montura' || !f.metal || f.metal === 'inicio' || f.metal === 'recluta')).toBe(true);
   });
 
   test('comprar: apagado y con lo que falta si no te llega; al comprarla, la pieza ya es tuya y se puede poner', async () => {

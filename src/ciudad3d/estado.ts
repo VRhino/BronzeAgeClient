@@ -240,7 +240,7 @@ export type FuenteDeCiudad = Pick<Asentamiento, 'id' | 'nivel' | 'ascenso' | 'ed
 export interface OpcionesCiudad {
   /** Instante de mundo de ahora (ms). */
   instante: number;
-  /** Lo que dura la obra en curso de un edificio, en minutos (el catálogo con las políticas de la plaza); `null` si no se sabe. */
+  /** Lo que dura la obra en curso de un edificio, en minutos (el del catálogo); `null` si no se sabe. */
   minutosDeObra?: (e: Edificio) => number | null;
   /** El edificio del que parten las calles principales, si no es el centro urbano (el ancla de un pueblo). */
   centroId?: string;

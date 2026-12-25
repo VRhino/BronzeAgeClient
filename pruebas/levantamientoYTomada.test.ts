@@ -11,7 +11,7 @@ import { EstadoBatalla } from '../src/contrato/gen/bronzeage/v1/battle_pb';
 import { MensajeDeServidorSchema, type MensajeDeServidor } from '../src/contrato/gen/bronzeage/v1/session_pb';
 
 const BLOQUE = {
-  deterioroPorMinuto: 0.1, recuperacionPorMinuto: 0.05, politicas: {},
+  deterioroPorMinuto: 0.1, recuperacionPorMinuto: 0.05, decisiones: {},
   estados: [
     { id: 'prosperidad', desde: 80 }, { id: 'estabilidad', desde: 50 }, { id: 'normalidad', desde: 20 }, { id: 'tension', desde: -10 }, { id: 'descontento', desde: -40 },
     { id: 'insurgencia', desde: -70 }, { id: 'rebelion', desde: -99.999 }, { id: 'colapso', desde: -100 },
@@ -59,7 +59,7 @@ const HORA = 60_000;
 const orden = (efectivo: number): OrdenPublico => ({ efectivo, hacia: efectivo, sinTopeDeComida: efectivo, sinIncidentes: efectivo, estado: efectivo <= -100 ? 'colapso' : 'insurgencia', factores: [], guarnicion: 0, guarnicionRequerida: 0, factorProduccion: 1, factorDemografico: 1 });
 const plaza = (extra: Partial<Asentamiento> = {}, efectivo = -100): Asentamiento => ({ id: 'as-1', nombre: 'Micenas', faccionId: 'f-1', nivel: 3, nivelActual: 3, edificios: [], posicion: { x: 10, y: 10 }, ordenPublico: orden(efectivo), ...extra }) as Asentamiento;
 const proy = (extra: object = {}): ProyeccionJugador => ({
-  heroeId: 'h', faccionId: 'f-1', instante: AHORA, facciones: [], acuerdos: [], pueblos: [], avanzadas: [], ejercitos: [], heroesVisibles: [], batallas: [],
+  heroeId: 'h', faccionId: 'f-1', instante: AHORA, facciones: [], pueblos: [], avanzadas: [], ejercitos: [], heroesVisibles: [], batallas: [],
   heroe: { ubicacion: { tipo: 'asentamiento', asentamientoId: 'as-1' }, escuadrones: [], posicion: { x: 10, y: 10 } },
   asentamientos: [plaza()], asentamientosAvistados: [], asentamientosConocidos: [], plazasPropias: [], caravanas: [], campamentosBandidos: [], ...extra,
 }) as never;

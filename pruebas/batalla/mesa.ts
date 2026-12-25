@@ -5,6 +5,7 @@
 import { create, fromBinary, toBinary } from '@bufbuild/protobuf';
 import { BattleParticipantSnapshotSchema, BattleTicketSchema, FaseDeAsalto, type BattleTicket } from '../../src/contrato/gen/bronzeage/v1/battle_pb';
 import { abrirBatalla } from '../../src/batalla/vista';
+import { cargarDibujos } from '../../src/dibujos/dibujos';
 import { montarPanelRendimiento } from '../../src/ui/panelRendimiento';
 import { datosDeMuestra } from './datosDeMuestra';
 import { montarPanel } from './panel';
@@ -26,7 +27,7 @@ montarPanelRendimiento();
 const GUARDADO = 'mesa-batalla:ticket';
 const aB64 = (t: BattleTicket) => btoa(String.fromCharCode(...toBinary(BattleTicketSchema, t)));
 
-// `?tipo=` es la muestra de ese tipo, desde cero; sin él, el ticket guardado (o la muestra del campamento). `&mina=a` o `&mina=b`: en una
+// `?tipo=` es la muestra de ese tipo, desde cero; sin él, el ticket guardado (o la de los bandidos de nivel 1). `&mina=a` o `&mina=b`: en una
 // de mina, el trazado A o el B2 (`campo/mina.ts`), con una id de pueblo que lo saca (el servidor lo saca de ella también). `&plaza=1..5`: en un
 // levantamiento o una retoma, el nivel de la plaza
 const tipo = new URLSearchParams(location.search).get('tipo'), lado = new URLSearchParams(location.search).get('lado'), trazado = new URLSearchParams(location.search).get('mina'), plaza = Number(new URLSearchParams(location.search).get('plaza'));
@@ -39,7 +40,7 @@ if (tipo) {
   history.replaceState(null, '', location.pathname);
 }
 const guardado = localStorage.getItem(GUARDADO);
-const ticket = guardado ? fromBinary(BattleTicketSchema, Uint8Array.from(atob(guardado), (c) => c.charCodeAt(0))) : ticketDe(tipo ?? 'campamento');
+const ticket = guardado ? fromBinary(BattleTicketSchema, Uint8Array.from(atob(guardado), (c) => c.charCodeAt(0))) : ticketDe(tipo ?? 'bandidos-1');
 const enPueblo = ticket.contextoEstrategico?.tipo.value as { puebloId?: string; nivelPlaza?: number } | undefined;
 if ((trazado === 'a' || trazado === 'b') && enPueblo && 'puebloId' in enPueblo) enPueblo.puebloId = idConTrazado(trazado);
 if (plaza >= 1 && plaza <= 5 && enPueblo && 'nivelPlaza' in enPueblo) enPueblo.nivelPlaza = plaza;
@@ -95,6 +96,7 @@ window.addEventListener('keydown', (e) => {
   panel.hidden = !panel.hidden;
 }, true);
 
+void cargarDibujos();
 // `?como=aliado`: entra en la última batalla abierta como ese héroe del ticket (dos jugadores en dos pestañas), sin abrir otra
 const como = new URLSearchParams(location.search).get('como'), ULTIMA = 'mesa-batalla:ultima';
 let b: { puerto: number; battleId: string; token: string; tokens: Record<string, string> };

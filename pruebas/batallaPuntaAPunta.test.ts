@@ -143,7 +143,7 @@ async function jugarCaravana(battleId: string, token: string, rendirse = false) 
     if ('respuesta' in m && 'rechazo' in m.respuesta) rechazos.push(m.respuesta.rechazo);
     if (!campo || fin || !enCurso || pasos++ % 8) return;
     if (rendirse) return ordenar([], { rendirse: true });
-    const yo = campo.lado, l = campo.llegadas![yo];
+    const yo = campo.lado, l = campo.llegadas![yo]!;
     for (const c of carros) if (c.dueno === yo && !c.asegurado) ordenar([], { carro: { id: c.id, mover: { x: l.x, y: l.y } } });
     const vivos = bloques.filter((b) => b.estado === 'firme' || b.estado === 'vacilante');
     const mios = vivos.filter((b) => campo!.tuyos.includes(b.id) && !b.sinFuerza), enemigos = vivos.filter((b) => b.lado !== yo);

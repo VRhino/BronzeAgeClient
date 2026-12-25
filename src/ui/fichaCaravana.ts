@@ -18,7 +18,7 @@ import { cablearOrden, escoltaDe, htmlFicha, lejania, rasgo, rasgos, selloDe } f
 import type { ContextoFicha, FichaMapaExtra, ObjetoBajoElClic } from './ganchos';
 import { cablear, deCaravana, estados, informeDe, nombreDeFaccion, type Estado, type Objetivo } from './interaccionAjena';
 import { miles } from './juegoVisual';
-import { nombreDeCaravana } from './panelMercado';
+import { nombreDeCaravana } from './flotaLogica';
 import { adobes, cuantos, escapar, recursos } from './piezas';
 
 type Punto = { x: number; y: number };

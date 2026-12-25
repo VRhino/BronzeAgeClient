@@ -4,12 +4,15 @@
 import { describe, expect, test } from 'vitest';
 import type { ProyeccionJugador } from '../src/apiCliente';
 import type { EventoDominio } from '../src/tiposDominio';
+import type { InformeDeCombate } from '../src/ui/informeCombate';
+import { texto } from './plaza/contexto';
 
 // `apiCliente` lee `location` al cargar (el informe pinta el nombre de la tropa con el color de su rareza)
 (globalThis as Record<string, unknown>).location = { protocol: 'http:', host: 'x', hostname: 'x', search: '' };
-const { htmlInforme, informeDeEvento } = await import('../src/ui/informeCombate');
+const { informeDeEvento } = await import('../src/ui/informeCombate');
+const { htmlParte } = await import('../src/ui/parteCombate');
+const lee = (i: InformeDeCombate, p: ProyeccionJugador): string => texto(htmlParte(p, i));
 
-const esc = (s: string): string => s;
 const proyeccion = (o: Record<string, unknown> = {}): ProyeccionJugador => ({
   heroeId: 'h1', faccionId: 'f-1', facciones: [{ id: 'f-1', nombre: 'PlayaNueva' }], directorioFacciones: [{ id: 'f-2', nombre: 'Casa de Amenofis 6' }],
   ejercitos: [{ id: 'ej-1', participantes: [{ heroeId: 'h1' }] }, { id: 'ej-2', participantes: [{ heroeId: 'h2' }] }],
@@ -29,20 +32,14 @@ describe('el informe de un combate entre jugadores', () => {
     expect(i).toMatchObject({ tipo: 'combate', resultado: 'victoria', teAtacaron: false, titulo: 'Atacaste una columna', rivalNombre: 'Casa de Amenofis 6', cargaGanada: 50, quedasHerido: false });
     expect(i.propio).toMatchObject({ poder: 120.5, bajasTotales: 12 });
     expect(i.rival).toMatchObject({ poder: 80, bajasTotales: 30 });
-    const html = htmlInforme(i, proyeccion(), esc);
-    expect(html).toContain('Victoria · Atacaste una columna');
-    expect(html).toContain('+50 de carga en tu carro');
-    expect(html).toContain('12 bajas');
-    expect(html).not.toContain('Tus escuadras');
+    expect(lee(i, proyeccion())).toMatch(/^Victoria.*Los tuyos Fuerza 120,?.* Caen 12 .*Casa de Amenofis 6 Fuerza 80 Caen 30 .*en tu carro 50 de carga/);
   });
 
   test('el mismo combate, para el defensor que pierde: derrota, te atacaron, pierde del carro y queda herido', () => {
     const p = proyeccion({ heroeId: 'h2', faccionId: 'f-2' });
     const i = informeDeEvento(choque, 'h2', p)!;
     expect(i).toMatchObject({ resultado: 'derrota', teAtacaron: true, titulo: 'Atacaron tu columna', rivalNombre: 'PlayaNueva', cargaPerdida: 40, quedasHerido: true });
-    const html = htmlInforme(i, p, esc);
-    expect(html).toContain('Pierdes del carro');
-    expect(html).toContain('1 héroe herido');
+    expect(lee(i, p)).toMatch(/^Derrota.*Quedas herido.*Pierdes del carro 40 de carga/);
   });
 
   test('si no ves la columna atacante, decide la tuya (la defensora)', () => {
@@ -63,7 +60,7 @@ describe('el informe de un combate entre jugadores', () => {
     const e = { codigo: 'combate.asedio_conquista', mensaje: '', version: 42, heroesIds: ['h1'], payload: { faccionAtacanteId: 'f-1', faccionDefensoraId: 'f-2', heridos: 0, chatarra: 0, botin: 0 } } as unknown as EventoDominio;
     const i = informeDeEvento(e, 'h1', proyeccion())!;
     expect(i).toMatchObject({ resultado: 'victoria', titulo: 'Conquistaste la plaza', sinCombate: true });
-    expect(htmlInforme(i, proyeccion(), esc)).toContain('No había defensores con soldados');
+    expect(lee(i, proyeccion())).toContain('No había defensores con soldados');
   });
 
   test('un pueblo saqueado: lo que te llevas entra como botín', () => {

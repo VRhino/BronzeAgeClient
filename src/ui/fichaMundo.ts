@@ -68,6 +68,9 @@ export function lejania(p: ProyeccionJugador, punto: { x: number; y: number }, j
   return `<span tabindex="0"${letrero('Distancia', [`${d} en línea recta.`])}>${columnaALaPuerta(p, punto) ? junto : escapar(tiempo)}</span>`;
 }
 
+/** Lo que le pasa, en dos líneas: el titular y lo que supone. */
+export const linea = (d: string, texto: string, faccion = ''): string => `<p class="cerco-linea">${dibujo(d, faccion)}<span>${texto}</span></p>`;
+
 /** Algo que tiene o no tiene, con su dibujo. */
 export const rasgo = (id: string, texto: string, detalle: string[] = [], tiene = true): string =>
   `<span class="mu-rasgo${tiene ? '' : ' no'}"${detalle.length ? ` tabindex="0"${letrero(texto, detalle)}` : ''}>${dibujo(id)}${escapar(texto)}</span>`;

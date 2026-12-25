@@ -25,7 +25,7 @@ export function htmlMantenimiento({ asentamiento: a }: ContextoPlaza): { html: s
     const texto = falta ? `Hay ${miles(cantidad)}. Se paga lo que hay y la columna baja.` : `Hay ${miles(cantidad)}. ${neto >= 0 ? 'Entra tanto o más de lo que sale.' : `Al ritmo de ahora se acaba en ${duracion(dura)}.`}`;
     return `<div class="vp-paga">${dibujoA(`r-${x}`, 46)}<span><b>${cifra(n)} de ${escapar(nombreDeRecurso(x))}</b>${texto}</span>${noPaga ? lacre('No se cobra') : falta ? lacre('No llega', 'r') : dura < DURA_POCO_MIN ? lacre('Justo', 'a') : lacre('Llega', 'v')}</div>`;
   };
-  const enPie = a.edificios.filter((e) => e.estado === 'activo'), casas = enPie.filter((e) => e.tipo === 'vivienda').length, tramos = (a.recintos ?? []).reduce((n, x) => n + Math.min(x.celdas.length, x.avance + 1), 0);
+  const enPie = a.edificios.filter((e) => e.estado === 'activo'), casas = enPie.filter((e) => e.tipo === 'vivienda').length, tramos = (a.recintos ?? []).reduce((n, x) => n + x.avance, 0);
   const deOro = enPie.map((e) => [e.tipo, r.oroFijoPorNivel?.[e.tipo]?.[(e.nivelInterno ?? 1) - 1] ?? 0] as const).filter(([, n]) => n > 0);
   const cuenta: [string, string][] = [['e-vivienda', cuantos(casas, 'casa')], ['e-fundicion', cuantos(enPie.length - casas, 'edificio')], ...(tramos ? [['muro2', `${cuantos(tramos, 'tramo')} de muralla`] as [string, string]] : []),
     ...(deOro.length ? [['e-palacio', `${enumerar(deOro.map(([tipo]) => EDIFICIO_NOMBRE[tipo] ?? tipo))}: ${cifra(deOro.reduce((s, [, n]) => s + n, 0))} de oro`] as [string, string]] : [])];

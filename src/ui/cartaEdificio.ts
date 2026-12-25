@@ -4,6 +4,7 @@ import { dibujoA } from '../dibujos/dibujos';
 import { EDIFICIO_NOMBRE } from '../paletas';
 import type { Edificio } from '../tiposDominio';
 import { nombreDeTecnologia } from './aedas';
+import { costeDeRehacer, dibujoRoto, filaDeRehacer, minutosDeRehacer, nivelQuePide } from './arrasada';
 import type { ContextoPlaza } from './ganchos';
 import { cuentaAtras, duracion, miles } from './juegoVisual';
 import { poblacionDePlaza } from './panelCentro';
@@ -109,8 +110,19 @@ function requisitosDe({ proyeccion: p, asentamiento: a }: ContextoPlaza, x: Nive
   ];
 }
 
+/** La carta de uno arrasado: su turno, lo que cuesta rehacerlo y el paso a la fila. */
+function htmlCartaRota({ asentamiento: a, cargo }: ContextoPlaza, e: Edificio): string {
+  const turno = filaDeRehacer(a).indexOf(e) + 1, nivel = e.nivelInterno ?? 1, enObra = e.estado === 'en_construccion';
+  return `${cabecera(nombreDe(e.tipo), 'data-carta-cerrar')}
+    <div class="escena">${dibujoRoto(e.tipo, 116)}${Object.keys(nivelesDeEdificio(e.tipo) ?? {}).length > 1 ? `<span class="vp-medalla">${romano(nivel)}</span>` : ''}</div>
+    <div class="losa-cuerpo vp-fi vp-edi"><p><b>Arrasado.</b> ${enObra ? 'Ya lo están levantando.' : turno ? `Se levanta solo: es el ${turno}.º de la fila.` : `No se rehace hasta que la ciudad vuelva al nivel ${romano(nivelQuePide(e))}.`}</p>
+      <div class="vp-mejo"><b>Rehacerlo</b>${enObra ? `${adobes(avanceDeObra(a, e) ?? 0)}<small>Faltan ${cuentaAtras(e.completaEn)}</small>` : `${precio(turno ? a : null, costeDeRehacer(e))}${reloj(duracion(minutosDeRehacer(a, e)))}`}</div></div>
+    ${cargo ? `<div class="losa-pie">${acto('Ver la fila', 'data-carta-fila', { id: 'martillo' })}</div>` : ''}`;
+}
+
 /** `entrar`: si el edificio tiene ventana y se puede abrir. */
 export function htmlCarta(c: ContextoPlaza, e: Edificio, entrar: boolean): string {
+  if (e.arrasado) return htmlCartaRota(c, e);
   const { asentamiento: a, cargo } = c, nivel = e.nivelInterno ?? 1, niveles = nivelesDeEdificio(e.tipo) ?? {};
   const recetas = niveles[String(nivel)]?.recetas ?? [], elige = Boolean(cargo) && e.estado === 'activo' && esDeUnaReceta(e.tipo) && recetas.length > 1, lista = elige && cambiando === e.id;
   const fin = e.mejora?.completaEn ?? (e.estado === 'en_construccion' ? e.completaEn : undefined), enCola = e.estado === 'en_cola' || e.mejoraEnCola !== undefined;
@@ -135,6 +147,7 @@ export function cablearCarta(c: ContextoPlaza, e: Edificio, cerrar: () => void, 
   alTocar(cuerpo, 'data-carta-cerrar', cerrar);
   alTocar(cuerpo, 'data-carta-entrar', () => entrar?.());
   alTocar(cuerpo, 'data-carta-subir', () => c.ir('ciudad', 'subir'));
+  alTocar(cuerpo, 'data-carta-fila', () => c.ir('construccion', 'rehacer'));
   alTocar(cuerpo, 'data-cambiar-receta', () => { cambiando = cambiando === e.id ? '' : e.id; c.refrescar(); });
   // `insumo` lleva el recurso que PRODUCE la receta elegida
   alTocar(cuerpo, 'data-receta-nueva', (r, b) => void mandar(c, b, 'elegirReceta', { ...base, insumo: r }).then((ok) => { if (ok) { cambiando = ''; c.refrescar(); } }));
