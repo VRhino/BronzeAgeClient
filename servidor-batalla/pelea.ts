@@ -7,8 +7,9 @@ export interface P { x: number; y: number; piso?: number }
 /** ¿Están `a` y `b` en el mismo piso? (En una subida se está en los dos.) */
 export const mismoPiso = (a: P, b: P) => ((a.piso ?? 1) & (b.piso ?? 1)) !== 0;
 
-/** Un grupo de hombres (los de una escuadra): sus posiciones, su bando y su radio; `peso`, lo que empuja al apartarse (`taponar`; 1 si no). */
-export interface Grupo { hombres: P[]; lado: number; radio: number; peso?: number }
+/** Un grupo de hombres (los de una escuadra): sus posiciones, su bando y su radio; lo que empuja al apartarse (`taponar`; 1 si no) a los enemigos
+ * (`peso`) y a los aliados (`paso`). */
+export interface Grupo { hombres: P[]; lado: number; radio: number; peso?: number; paso?: number }
 
 const CUBO = 2;
 const clave = (cx: number, cy: number) => cx * 65536 + cy;
@@ -72,7 +73,7 @@ export function blancosDe(v: Vecinos, g: number, i: number, alcance: number, rum
 /** El radio más grande de un hombre (un carro, `RADIO_CARRO`). */
 const RADIO_MAX = 1.2;
 
-/** Aparta a los enemigos que se pisan (a menos de sus dos radios): cada uno la mitad de lo que se pisan (o según su `peso`), `vueltas` veces. Devuelve los hombres
+/** Aparta a los de escuadras distintas que se pisan, enemigos o aliados (a menos de sus dos radios): cada uno la mitad de lo que se pisan (o según su `peso`), `vueltas` veces. Devuelve los hombres
  * que movió (grupo, índice), para sacarlos de los sólidos. */
 export function taponar(v: Vecinos, vueltas = 2): Set<number> {
   const movidos = new Set<number>();
@@ -81,11 +82,11 @@ export function taponar(v: Vecinos, vueltas = 2): Set<number> {
     v.grupos.forEach((yo, g) => yo.hombres.forEach((h, i) => {
       cerca(v, h, yo.radio + RADIO_MAX, (k, j) => {
         const o = v.grupos[k]!;
-        if (o.lado === yo.lado || k < g) return; // cada par una vez
+        if (k <= g) return; // cada par una vez; los de su escuadra ya se apartan en `moverHombres`
         const e = o.hombres[j]!, dx = e.x - h.x, dy = e.y - h.y, d = Math.hypot(dx, dy), min = yo.radio + o.radio;
         if (d >= min || !mismoPiso(h, e)) return;
         // encima del todo: se apartan de lado; el de más peso (la caballería que carga) aparta al otro más de lo que se aparta él
-        const [ux, uy] = d > 1e-6 ? [dx / d, dy / d] : [Math.cos(g + i), Math.sin(g + i)], py = yo.peso ?? 1, po = o.peso ?? 1;
+        const [ux, uy] = d > 1e-6 ? [dx / d, dy / d] : [Math.cos(g + i), Math.sin(g + i)], [py, po] = o.lado === yo.lado ? [yo.paso ?? 1, o.paso ?? 1] : [yo.peso ?? 1, o.peso ?? 1];
         const my = ((min - d) * po) / (py + po), mo = ((min - d) * py) / (py + po);
         [h.x, h.y, e.x, e.y] = [h.x - ux * my, h.y - uy * my, e.x + ux * mo, e.y + uy * mo];
         movidos.add(g * 4096 + i).add(k * 4096 + j);

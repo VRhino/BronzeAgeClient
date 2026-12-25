@@ -23,6 +23,15 @@ function montar(mesa: string, etapa: Etapa) {
   return { t, c, ...suelo, plano, centro, giro, en };
 }
 
+test.each([['fuerte', 2], ['ciudadela', 3]] as const)('las puertas del %s se pisan en todo su ancho', (mesa, etapa) => {
+  const { solidos, plano, en } = montar(mesa, etapa);
+  for (const [nombre, x0, y0, x1, y1] of plano.puertas) {
+    const w = Math.hypot(x1 - x0, y1 - y0), ux = (x1 - x0) / w, uy = (y1 - y0) / w, tapados: string[] = [];
+    for (let l = 1; l <= w - 1; l += 0.5) for (let d = -6; d <= 6; d += 0.5) if (choca(solidos, en([x0 + ux * l - uy * d, y0 + uy * l + ux * d]), 0.3)) tapados.push(`${l}, ${d}`);
+    expect(tapados, nombre).toEqual([]);
+  }
+});
+
 describe.each([['atalaya', 1], ['ciudadela', 3]] as const)('la %s en batalla', (mesa, etapa) => {
   const { t, c, noSePisa, solidos, plano, centro, giro, en } = montar(mesa, etapa);
 

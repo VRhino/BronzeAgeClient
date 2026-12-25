@@ -1,6 +1,6 @@
 // Las batallas por individuos, fase 1 (docs/Batallas_Por_Individuos.md §5.4): cada hombre de una escuadra sigue a su ancla por las puertas y
 // las calles de la aldea de trigo de nivel 1 sin entrar en los sólidos y sin que la escuadra cambie de columnas; en campo abierto va en su
-// sitio; dos escuadras aliadas se cruzan; una bandera cuenta los hombres que están dentro; y cae el hombre de la primera fila más cercano.
+// sitio; dos escuadras aliadas se cruzan sin pisarse; una bandera cuenta los hombres que están dentro; y cae el hombre de la primera fila más cercano.
 import { describe, expect, test } from 'vitest';
 import { create } from '@bufbuild/protobuf';
 import { PuebloEnBatallaSchema, TipoEstructuraOcupable } from '../src/contrato/gen/bronzeage/v1/battle_pb';
@@ -10,7 +10,7 @@ import { empacarDesvios, enElCampo, sitiosDe } from '../src/batalla/soldados';
 import { CELDA_CAMINO } from '../servidor-batalla/campoAparte';
 import { enRecta } from '../servidor-batalla/camino';
 import { RADIO_A_PIE } from '../servidor-batalla/hombres';
-import { fondo, frente, paso, type Bandera, type Batalla, type Bloque, type Tropa } from '../servidor-batalla/reglas';
+import { distancia, fondo, frente, paso, trabados, type Bandera, type Batalla, type Bloque, type Tropa } from '../servidor-batalla/reglas';
 import { choca, despejado, solidosDe } from '../servidor-batalla/solidos';
 
 const cero = { perforante: 0, cortante: 0, contundente: 0 };
@@ -81,6 +81,56 @@ describe('el movimiento por hombre', () => {
     expect(['mover' in a.orden, 'mover' in c.orden]).toEqual([false, false]);
     expect(lejos(a)).toBeLessThan(0.5);
     expect(lejos(c)).toBeLessThan(0.5);
+  });
+
+  /** Lo más juntos que están dos hombres de escuadras distintas, y los que hay como mucho a 1 m de uno. */
+  const apretados = (bs: Bloque[]) => {
+    const hs = bs.flatMap((b) => b.hombres!.map((h) => ({ h, b })));
+    let junto = Infinity, max = 0;
+    for (const p of hs) {
+      const ds = hs.filter((q) => q !== p).map((q) => ({ b: q.b, d: Math.hypot(q.h.x - p.h.x, q.h.y - p.h.y) }));
+      junto = Math.min(junto, ...ds.filter((q) => q.b !== p.b).map((q) => q.d));
+      max = Math.max(max, ds.filter((q) => q.d < 1).length);
+    }
+    return { junto, max };
+  };
+
+  test('diez escuadras aliadas mandadas al mismo punto no se amontonan: ni en marcha ni al llegar hay dos hombres en el mismo sitio, y acaban quietas', () => {
+    const bs = Array.from({ length: 10 }, (_, i) => milicia(`m${i}`, 60 * Math.cos(i), 60 * Math.sin(i), i + Math.PI, { orden: { mover: { x: 0, y: 0 } } })), bt = campo(...bs);
+    for (let k = 0; k < 800; k++) {
+      paso(bt);
+      if (k % 20 === 0) expect(apretados(bs).max, `a los ${bt.t} s`).toBeLessThan(13);
+    }
+    expect(bs.filter((b) => 'mover' in b.orden).map((b) => b.id)).toEqual([]);
+    expect(apretados(bs).junto).toBeGreaterThan(0.5);
+    const antes = bs.flatMap((b) => b.hombres!.map((h) => ({ ...h })));
+    for (let k = 0; k < 20; k++) paso(bt);
+    expect(Math.max(...bs.flatMap((b) => b.hombres!).map((h, i) => Math.hypot(h.x - antes[i]!.x, h.y - antes[i]!.y))), 'nadie tiembla').toBeLessThan(0.1);
+  }, 30_000);
+
+  test('dos escuadras que se corren a la vez hacia un lado llegan las dos: el sitio de la que también se va no cuenta como ocupado', () => {
+    const a = milicia('a', 0, 0, 0, { orden: { mover: { x: 0, y: 11 } } }), c = milicia('c', 0, 11, 0, { orden: { mover: { x: 0, y: 22 } } }), bt = campo(a, c);
+    for (let k = 0; k < 200; k++) paso(bt);
+    expect([a.y, c.y].map(Math.round)).toEqual([11, 22]);
+  });
+
+  test('la que va detrás por el mismo camino espera a la de delante, y la más rápida la adelanta', () => {
+    const lenta = milicia('a', 0, 0, 0, { orden: { mover: { x: 100, y: 0 } } }), detras = milicia('c', -8, 0, 0, { orden: { mover: { x: 100, y: 0 }, correr: true } }), bt = campo(lenta, detras);
+    for (let k = 0; k < 60; k++) {
+      paso(bt);
+      expect(distancia(lenta, detras)).toBeGreaterThan(0);
+    }
+    const rapida = milicia('r', -20, 0, 0, { tropa: { ...MILICIA, velocidad: 60 }, orden: { mover: { x: 100, y: 0 } } }), b2 = campo(milicia('a', 0, 0, 0, { orden: { mover: { x: 100, y: 0 } } }), rapida);
+    for (let k = 0; k < 600 && 'mover' in rapida.orden; k++) paso(b2);
+    expect(rapida.x).toBeGreaterThan(b2.bloques[0]!.x);
+  });
+
+  test('la que va a atacar a uno que ya pelea con otra aliada la rodea y le entra por un lado', () => {
+    const a = milicia('a', 0, 0, 0, { orden: { atacar: 'e' } }), c = milicia('c', -12, 0, 0, { orden: { atacar: 'e' } }), e = milicia('e', 6, 0, Math.PI, { lado: 'defensor', mando: { ia: 'defensor' } }), bt = campo(a, c, e);
+    for (let k = 0; k < 120 && !trabados(bt, c).length; k++) paso(bt);
+    expect(trabados(bt, c)).toEqual([e]);
+    expect(trabados(bt, a)).toEqual([e]);
+    expect(Math.abs(c.y - a.y)).toBeGreaterThan(4);
   });
 
   test('una bandera cuenta los hombres dentro de su círculo, no el centro de la escuadra', () => {

@@ -140,15 +140,15 @@ describe('el muro', { timeout: 120_000 }, () => {
 });
 
 describe('las puertas', { timeout: 120_000 }, () => {
-  test('20 hombres pegados a una puerta cerrada la rompen en unos 3 min; rota, no se cierra', () => {
-    const b = fuerte([['hoplitas_ciudadanos', 20]], [['milicia_lanceros', 25]]), a = de(b, 'atacante'), p = b.puertas!.find((x) => x.fuera)!;
+  test.each([1, 2])('sin ariete, una puerta cerrada tarda 7 min en caer con 20 hombres pegados, y los mismos con más: %i escuadras; rota, no se cierra', (cuantas) => {
+    const b = fuerte(Array.from({ length: cuantas }, () => ['hoplitas_ciudadanos', 20] as [string, number]), [['milicia_lanceros', 25]]), p = b.puertas!.find((x) => x.fuera)!;
     const n = { x: p.hoja.x - p.torreon.x, y: p.hoja.y - p.torreon.y }, l = Math.hypot(n.x, n.y), f = { x: p.hoja.x + (n.x / l) * 2.5, y: p.hoja.y + (n.y / l) * 2.5 };
     poner(de(b, 'defensor'), rincon(b), 1, 0);
-    poner(a, f, 1, Math.atan2(-n.y, -n.x), 10);
+    b.bloques.filter((x) => x.lado === 'atacante').forEach((x, i) => poner(x, { x: f.x + (n.x / l) * i * 4, y: f.y + (n.y / l) * i * 4 }, 1, Math.atan2(-n.y, -n.x), 10));
     let t = 0;
-    correr(b, 260, () => (t ||= p.rota ? b.t : 0));
-    expect(t).toBeGreaterThan(150);
-    expect(t).toBeLessThan(220);
+    correr(b, 460, () => (t ||= p.rota ? b.t : 0));
+    expect(t).toBeGreaterThan(415);
+    expect(t).toBeLessThan(430);
     expect(p.abierta).toBe(true);
     expect(mandarPuerta(b, p.dueno, p.id, false)).toBe('puerta_rota');
   });
