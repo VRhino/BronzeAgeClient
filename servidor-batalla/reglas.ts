@@ -40,6 +40,8 @@ export interface Tropa {
   velocidad: number;
   tier: number;
   poderBase: number;
+  /** Los hombres de una escuadra completa. */
+  unidadesPorDefecto: number;
   combate: Combate;
 }
 

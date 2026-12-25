@@ -28,10 +28,10 @@
   "carros": [[16, -72]],
   "casa": [-34, 44],
   "grupos": [
-    {"tropa": "milicia_lanceros", "hombres": 14, "en": [9, -60], "rumbo": 2.1, "frente": 36, "espalda": 16},
-    {"tropa": "honderos", "hombres": 10, "en": [-12, -28], "rumbo": 2.0, "frente": 44, "espalda": 14},
-    {"tropa": "milicia_lanceros", "hombres": 30, "en": [44, -190], "rumbo": 1.57, "frente": 24, "espalda": 14, "oye": 45, "oculto": true},
-    {"tropa": "milicia_lanceros", "hombres": 14, "en": [186, 26], "rumbo": 3.14, "frente": 24, "espalda": 14, "oye": 60, "oculto": true, "ruta": [[96, 24], [40, 34], [-20, 40]]}
+    {"tropa": "milicia_lanceros", "en": [9, -60], "rumbo": 2.1, "frente": 36, "espalda": 16},
+    {"tropa": "honderos", "en": [-12, -28], "rumbo": 2.0, "frente": 44, "espalda": 14},
+    {"tropa": "milicia_lanceros", "en": [44, -190], "rumbo": 1.57, "frente": 24, "espalda": 14, "oye": 45, "oculto": true},
+    {"tropa": "milicia_lanceros", "en": [186, 26], "rumbo": 3.14, "frente": 24, "espalda": 14, "oye": 60, "oculto": true, "ruta": [[96, 24], [40, 34], [-20, 40]]}
   ],
   "huida": [60, -200]
 }
