@@ -3,6 +3,17 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.138] — 2026-12-25 · Las tropas de los bandidos, completas
+
+Novedades:
+- Las tropas de los bandidos van completas en todas las guaridas: veinticinco lanceros, veinte honderos, veinte jinetes… Los refuerzos también.
+- Son más duras. En la de nivel I lleva al menos dos tropas. A las de nivel II, si acabas de empezar, ve con otro héroe.
+- La guía de quien empieza siempre te manda a las guaridas de menos nivel.
+
+- Mismo motor y sin partida nueva. El botín y el poder de la carta no cambian: los pone el motor por nivel.
+- Los grupos de `src/batalla/campo/bandidos-*.json` ya no dicen cuántos son: `gruposDeBandidos` (`servidor-batalla/batalla.ts`) y la carta del mundo usan `unidadesPorDefecto`. El tercer grupo del paso estrecho se separa de su hoguera, que ya no cabía.
+- `bandidosParaIr` (`ui/capitulos.ts`) ordena siempre por nivel. El saqueo de caravanas sigue con su plantilla.
+
 ## [0.271.137] — 2026-12-25 · Las cuentas de cada ruta
 
 Novedades:

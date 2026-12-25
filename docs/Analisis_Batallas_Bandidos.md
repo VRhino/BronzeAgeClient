@@ -1033,18 +1033,22 @@ están en datos, en metros, en `src/batalla/campo/bandidos-*.json`.
 
 | Nivel | Escena | Bandidos | También se gana |
 |---|---|---|---|
-| 1 | Los merodeadores (con consejos para aprender) | 20 | |
-| 2 | La emboscada del bosque | 26, 16 escondidos | Su bandera, 30 s |
-| 2 | El paso estrecho | 30 | Su bandera, 30 s |
-| 2 | Los carros que huyen | 30 | Dos de sus tres carros; si escapan dos, se pierde |
-| 3 | La guarida | 68, 20 de patrulla | Su bandera, 30 s |
-| 3 | El rescate del carro | 68, 44 de refuerzo | El carro robado llega a tu lado del río |
-| 4 | El caudillo te busca | 48 | La escuadra del caudillo huye |
-| 4 | El campamento del caudillo | 46 | La escuadra del caudillo huye |
-| 5 | La fortaleza | 122 y hasta 4 grupos de 20 | Las banderas A y B (60 s) y después la C |
-| 5 | Las tres hogueras | 138 y hasta 9 grupos de 12 | Las tres hogueras apagadas (15 s cada una) |
+| 1 | Los merodeadores (con consejos para aprender) | 90 | |
+| 2 | La emboscada del bosque | 75, 50 escondidos | Su bandera, 30 s |
+| 2 | El paso estrecho | 70 | Su bandera, 30 s |
+| 2 | Los carros que huyen | 95 | Dos de sus tres carros; si escapan dos, se pierde |
+| 3 | La guarida | 95, 25 de patrulla | Su bandera, 30 s |
+| 3 | El rescate del carro | 95, 50 de refuerzo | El carro robado llega a tu lado del río |
+| 4 | El caudillo te busca | 103 | La escuadra del caudillo huye |
+| 4 | El campamento del caudillo | 83 | La escuadra del caudillo huye |
+| 5 | La fortaleza | 124 y hasta 4 grupos de 25 | Las banderas A y B (60 s) y después la C |
+| 5 | Las tres hogueras | 149 y hasta 9 grupos de 25 | Las tres hogueras apagadas (15 s cada una) |
 
-- **El nivel 5** va al doble de poder del que cuenta el motor: pide dos héroes (Víctor, 2026-12-23).
+- **Cada grupo es una escuadra completa** (Víctor, 2026-12-25): los hombres no están en los datos de la escena, salen de `unidadesPorDefecto` de su
+  tropa, y los refuerzos igual. Su poder real pasa del que el motor cuenta por nivel (el de la ficha y el botín), que no cambia.
+- **Quién los gana**, simulado con el servidor de batallas: el nivel 1, un héroe nuevo con dos levas (con una sola pierde); el 2, dos héroes nuevos o
+  uno con dos milicias y honderos; el 3, uno así; el 4, uno de nivel 12; el 5 pide dos (Víctor, 2026-12-23). Cargar de frente contra el caudillo se
+  pierde 2 de cada 8 veces.
 - **La alarma** (`Batalla.alarma`) la da el primero que ve a alguien, o su bandera pisada 3 s. Cada grupo ve hasta su `frente` y su `espalda`; con la
   alarma, unos guardan su sitio, otros salen a los segundos que diga su escena y los escondidos saltan.
 - **Los refuerzos** del nivel 5 llegan cada minuto: en la fortaleza mientras conserven A o B; en las hogueras, uno por cada hoguera encendida.
