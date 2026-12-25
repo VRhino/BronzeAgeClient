@@ -8,8 +8,9 @@ commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend
 Novedades:
 - El minimapa de la batalla ya no es una mancha verde: se ven las cuestas, las calles, las casas, los campos, los puentes, la muralla con sus torres y dónde están las puertas. También en el mapa grande que sale con la tecla Tab.
 - En las ciudades partidas por un río, la torre de asedio ya encuentra un trozo de muralla al que arrimarse. Antes, en algunas, no tenía ninguno.
+- Al empezar la batalla de una ciudad grande, la «N» que marca el norte ya no tapa la pantalla: está en el borde del campo.
 
-`Minimapa` (`batalla/minimapa.ts`) recibe el trazado y la obra del sitio. Los sitios de las torres (`campo/plaza.ts`) se buscan solo en los tramos a los que llega el atacante. `docs/Batallas_Por_Individuos.md`.
+`Minimapa` (`batalla/minimapa.ts`) recibe el trazado y la obra del sitio. Los sitios de las torres (`campo/plaza.ts`) se buscan solo en los tramos a los que llega el atacante. La «N» (`vistaCampo.ts`) iba a 560 m fijos, dentro de los campos de 1.300 m. `docs/Batallas_Por_Individuos.md`.
 
 ## [0.271.178] — 2026-12-25 · Las puertas en cuesta, sin techo bajo
 
