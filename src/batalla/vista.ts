@@ -876,10 +876,14 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
   };
   /** Las escuadras tuyas elegidas que llevan escala. */
   const conEscala = () => (paso?.escalas ?? []).flatMap((e) => (e.lleva && elegidos.has(e.lleva) && e.estado !== 'puesta' ? [e.lleva] : []));
-  /** El juego de escalas tirado (con `todas`, también roto o a cuestas) bajo (x, y) de la pantalla, o null. */
+  /** El juego de escalas tirado (con `todas`, también roto, a cuestas o puesto: este, por su caja) bajo (x, y) de la pantalla, o null. */
   const juegoEn = (x: number, y: number, todas = false) => {
     const q = paso?.escalas?.length ? sueloXY(x, y) : null;
     return (q && paso!.escalas!.find((e) => {
+      if (todas && e.estado === 'puesta' && e.sitio) {
+        const s = e.sitio, u = (q.x - s.x) * Math.cos(s.giro) + (q.y - s.y) * Math.sin(s.giro), v = -(q.x - s.x) * Math.sin(s.giro) + (q.y - s.y) * Math.cos(s.giro);
+        return Math.abs(u) <= s.ancho / 2 && Math.abs(v) <= s.fondo / 2;
+      }
       const u = (q.x - e.x) * Math.cos(e.rumbo) + (q.y - e.y) * Math.sin(e.rumbo), v = -(q.x - e.x) * Math.sin(e.rumbo) + (q.y - e.y) * Math.cos(e.rumbo);
       return (e.estado === 'suelo' || (todas && e.estado !== 'apoyando' && e.estado !== 'puesta')) && Math.abs(u) <= LARGO_ESCALA / 2 && Math.abs(v) <= 4;
     })) || null;
@@ -914,15 +918,25 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     if (info?.lado !== 'atacante' || !paso || !elegidos.size) return null;
     const pieza = m ? null : juegoEn(x, y, true) ?? torreEn(x, y, true);
     const conEscalas = pieza ? conEscala() : [], empujan = pieza ? [...conTorre(), ...conTorre(true)] : [];
-    const r = pieza && cogerPieza({ tipo: 'caidas' in pieza ? 'escalas' : pieza.ariete ? 'ariete' : 'torre', estado: pieza.estado, lleva: pieza.lleva }, paso.bloques.filter((b) => elegidos.has(b.id)).map((b) => ({ id: b.id, aPie: !(b.tropaId in CATEGORIA), carga: conEscalas.includes(b.id) ? 'escalas' : empujan.includes(b.id) ? 'torre' : undefined })));
+    const r = pieza && cogerPieza({ tipo: 'caidas' in pieza ? 'escalas' : pieza.ariete ? 'ariete' : 'torre', estado: pieza.estado, lleva: pieza.lleva }, paso.bloques.filter((b) => elegidos.has(b.id)).map((b) => ({ id: b.id, aPie: !(b.tropaId in CATEGORIA), arriba: alturaArriba(b.x, b.y) !== null, carga: conEscalas.includes(b.id) ? 'escalas' : empujan.includes(b.id) ? 'torre' : undefined })));
     if (r) return { ...r, pieza: pieza! };
     const puerta = conTorre(true).length ? puertaAjenaEn(x, y) : null;
     if (puerta) return { texto: 'Clic derecho: romper la puerta', vale: true, puerta };
     const carril = conTorre().length ? carrilEn(x, y) : -1;
     if (carril >= 0) return carrilLibre(carril) ? { texto: 'Clic derecho: arrimar la torre', vale: true, carril } : { texto: 'Ese sitio ya lo tiene otra torre', vale: false, carril };
     if (m && conEscala().length) return sitioEn(m)?.vale ? { texto: 'Clic derecho: apoyar la escala', vale: true } : { texto: RECHAZO.no_se_escala, vale: false };
+    if (m && subenDeAbajo() && viasDeSubida().length) return { texto: 'Clic derecho: subir al muro', vale: true };
     return null;
   }
+  /** Si alguna elegida de a pie está abajo; y por dónde se sube: el pie de cada escala puesta y la espalda de cada torre arrimada. */
+  const subenDeAbajo = () => !!paso?.bloques.some((b) => elegidos.has(b.id) && !(b.tropaId in CATEGORIA) && alturaArriba(b.x, b.y) === null);
+  const viasDeSubida = () => [
+    ...(paso?.escalas ?? []).flatMap((e) => (e.estado === 'puesta' && e.sitio ? [apoyo(e.sitio).pie] : [])),
+    ...(paso?.torres ?? []).flatMap((t) => {
+      const c = t.estado === 'arrimada' && t.sitio !== undefined && obra ? subidaDeTorre(obra.asedio[t.sitio]!) : null;
+      return c ? [{ x: c.x - Math.cos(c.giro) * (c.ancho / 2 + 2), y: c.y - Math.sin(c.giro) * (c.ancho / 2 + 2) }] : [];
+    }),
+  ];
   const carrilLibre = (i: number) => !paso?.torres?.some((t) => t.sitio === i && t.estado !== 'rota' && !(t.lleva && elegidos.has(t.lleva)));
   // los aros del asedio, sobre el relieve (rehechos solo si se movieron): el de la pieza que coge el clic, el de cada una que llevan o empujan
   // (del bando que la lleva; amarillo si la llevan tus elegidas) y el de cada puerta que puede romper tu ariete; y los carriles, verdes con tu
@@ -965,6 +979,7 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
       const l = Math.hypot(boca.b.x - boca.a.x, boca.b.y - boca.a.y) || 1, s = Math.sign((base.x - q.x) * (boca.a.y - boca.b.y) + (base.y - q.y) * (boca.b.x - boca.a.x)) || 1;
       aro(`puerta ${q.id}`, q.x + (s * 3 * (boca.a.y - boca.b.y)) / l, q.y + (s * 3 * (boca.b.x - boca.a.x)) / l, 3.5, 0x40c040, apuntado?.puerta?.id === q.id ? 0.9 : 0.5);
     }
+    if (info?.lado === 'atacante' && subenDeAbajo()) viasDeSubida().forEach((p, i) => aro(`subida ${i}`, p.x, p.y, 4, 0x40c040, 0.6));
     const torre = conTorre().length > 0;
     carriles.forEach((m, i) => {
       const encima = apuntado?.carril === i, libre = carrilLibre(i);
