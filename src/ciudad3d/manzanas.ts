@@ -99,10 +99,9 @@ export function manzanasDe(p: PlantaDeCiudad): Manzanas {
   };
   const sueltas = () => indices.filter((i) => que[i] === C.suelto);
 
-  // 1. dentro, lo que la muralla y el agua cierran, con lo pegado al agua, que el motor y el recorte de la batalla no cuentan igual hasta una celda;
-  // sin muralla, los huecos que cierran las calles y los solares, si no son tan grandes como el campo
+  // 1. dentro, lo que la muralla y el agua cierran; sin muralla, los huecos que cierran las calles y los solares, si no son tan grandes como el campo
   const junto = (i: number, ...clases: number[]) => alrededor.some((v) => clases.includes(que[i + v]!));
-  const cierra = (i: number) => que[i] === C.muro || que[i] === C.puerta || que[i] === C.agua || junto(i, C.agua);
+  const cierra = (i: number) => que[i] === C.muro || que[i] === C.puerta || que[i] === C.agua;
   const abiertas = grupos(indices.filter((i) => !cierra(i))), murada = abiertas.some((g) => !g.some(enElBorde));
   for (const g of murada ? abiertas : grupos(sueltas())) if (g.some(enElBorde) || (!murada && g.length >= MANZANAS.espacio)) for (const i of g) if (que[i] === C.suelto) que[i] = C.fuera;
   // 2. junto al muro y por las dos celdas de orilla que el trazado deja libres se anda siempre
@@ -203,6 +202,11 @@ function coberturaDe(tema: Espacio['tema'], col: number, fila: number, T: number
   return suerte < 0.3 ? [pieza('carro', 1.3, 0.6, giro)] : suerte < 0.62 ? [pieza('lena', 1.2, 0.6, giro)] : [];
 }
 
+/** El agua del trazado (rectángulos, en ul), por celdas. */
+export function aguaPorCeldas(agua: RectanguloLocal[], T: number): PlantaDeCiudad['agua'] {
+  return (col, fila) => { const u = (col + 0.5) * T, v = (fila + 0.5) * T; return agua.some((r) => u > r.x && u < r.x + r.ancho && v > r.y && v < r.y + r.alto); };
+}
+
 /** Las celdas (índices de una rejilla de `nc` columnas, en orden) en rectángulos: cada uno, lo más ancho que se pueda y luego lo más alto. */
 function enRectangulos(celdas: number[], nc: number): { i: number; ancho: number; alto: number }[] {
   const quedan = new Set(celdas), o: { i: number; ancho: number; alto: number }[] = [];
@@ -229,8 +233,7 @@ export function plazaEnVista(a: FuenteDeCiudad, t: TrazadoAsentamiento | undefin
   const rect = (r: RectanguloLocal) => `${r.x},${r.y},${r.ancho},${r.alto}`;
   const clave = [T, vias.map(rect).join(';'), c.edificios.map((e) => e.tipo + rect(e)).join(';'), muro.map((q) => `${q.col},${q.fila}${q.puerta ? 'p' : ''}`).join(';'), agua.map(rect).join(';')].join('|');
   if (ultimas?.clave !== clave) {
-    const mojada = (col: number, fila: number) => { const u = (col + 0.5) * T, v = (fila + 0.5) * T; return agua.some((r) => u > r.x && u < r.x + r.ancho && v > r.y && v < r.y + r.alto); };
-    ultimas = { clave, manzanas: manzanasDe({ celda: T, vias, edificios: c.edificios, muro, agua: mojada }) };
+    ultimas = { clave, manzanas: manzanasDe({ celda: T, vias, edificios: c.edificios, muro, agua: aguaPorCeldas(agua, T) }) };
   }
   return { ...c, manzanas: ultimas.manzanas };
 }

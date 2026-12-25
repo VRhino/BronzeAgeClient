@@ -11,7 +11,7 @@ Novedades:
 - En la batalla, las cercas paran a las tropas y las jabalinas, pero no las flechas.
 - En los dos espacios más grandes de la ciudad hay un suministro que al empezar no es de nadie: es de quien lo tome.
 
-Cliente: las reglas, en `ciudad3d/manzanas.ts` (`manzanasDe`) y en `docs/Cercas_De_Ciudad.md`; salen del trazado que ya manda el motor, y son las mismas en la visita, en la batalla y en su servidor. Sin cambio de contrato. Las nueve ciudades de prueba, rehechas con las dos celdas de orilla libre del motor (`trazado` 0.8.0). Pruebas: `manzanas.test.ts` y `batallaCercas.test.ts`.
+Cliente: las reglas, en `ciudad3d/manzanas.ts` (`manzanasDe`) y en `docs/Cercas_De_Ciudad.md`; salen del trazado que ya manda el motor, y son las mismas en la visita, en la batalla y en su servidor. El agua, también en la batalla, es la del trazado: el motor la manda en el ticket desde el contrato 0.93.0. Las nueve ciudades de prueba, rehechas con las dos celdas de orilla libre del motor (`trazado` 0.8.0). Pruebas: `manzanas.test.ts` y `batallaCercas.test.ts`.
 
 ## [0.271.173] — 2026-12-25 · La muralla nueva del fuerte
 

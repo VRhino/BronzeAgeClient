@@ -57,10 +57,6 @@ describe('qué se cierra', () => {
     expect(m.espacios).toEqual([]);
   });
 
-  test('el agua cierra la muralla aunque quede a una celda de su punta: la del recorte se aparta de la del motor', () => {
-    expect(huecos(manzanasDe(planta(['~~~~~~~~~', '         ', '#       #', '# .c c. #', '# ..... #', '#########'])))).toEqual([[4, 3, 1, 1]]);
-  });
-
   test('la cerca corta las esquinas de la calle y no separa dos casas pegadas', () => {
     const { lindes } = manzanasDe(planta(['....', '.cc.', '....']));
     // seis lados de casa a la calle y cuatro esquinas

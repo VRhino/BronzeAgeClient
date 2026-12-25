@@ -19,7 +19,7 @@ import { puentesDe, tableroDe } from './puente';
 import { TORRE, type SitioDeTorre } from '../../../servidor-batalla/torres';
 import { ESCALA } from '../../../servidor-batalla/escalas';
 import { ciudadEnVista, type CiudadEnVista } from '../../ciudad3d/estado';
-import { manzanasDe, SE_PISAN, type Manzanas } from '../../ciudad3d/manzanas';
+import { aguaPorCeldas, manzanasDe, SE_PISAN, type Manzanas } from '../../ciudad3d/manzanas';
 import { CLASE_CELDA, ESTADO_EDIFICIO, estiloEpoca, FACHADA, sigilo } from '../../motor/proyeccion';
 import type { RectanguloLocal } from '../../tiposDominio';
 
@@ -329,7 +329,7 @@ function hacerPlano(m: Extract<BattleTicket['mapa'], { case: 'mapaAsentamiento' 
   const deMuro = (q: CeldaMuro) => ({ col: q.col, fila: q.fila, puerta: q.clase === ClaseCelda.CELDA_PUERTA });
   const manzanas = tz && manzanasDe({
     celda: 3, vias: [...tz.calles, ...tz.caminos], edificios: edificios.map((e) => ({ tipo: e.tipo, x: e.u - e.ancho * 1.5, y: e.v - e.alto * 1.5, ancho: e.ancho * 3, alto: e.alto * 3 })),
-    muro: [...m.recintos.flatMap((x) => x.celdas), ...m.porLevantar].map(deMuro), agua: (col, fila) => agua?.({ x: (col + 0.5) * CELDA, y: (fila + 0.5) * CELDA }) ?? false,
+    muro: [...m.recintos.flatMap((x) => x.celdas), ...m.porLevantar].map(deMuro), agua: aguaPorCeldas(tz.agua, 3),
   });
   const espacios = manzanas?.espacios ?? [], cercas: Tramo[] = espacios.flatMap((e) => e.cercas.map(([u0, v0, u1, v1]) => ({ a: { x: u0 * k, y: v0 * k }, b: { x: u1 * k, y: v1 * k } })));
   const obstaculos: Caja[] = [

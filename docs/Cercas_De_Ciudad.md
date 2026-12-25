@@ -6,7 +6,7 @@ parecen libres y no se pisan, cerrados; los huecos grandes, abiertos para dar ju
 como el trazado».
 
 El código está en `src/ciudad3d/manzanas.ts` (`manzanasDe`), con sus medidas en `MANZANAS`. Lee solo el trazado que manda el motor: calles y
-caminos, huellas de los edificios, celdas de la muralla y agua. No cambia nada del motor. Si Conquest las necesita, la función puede pasar a él.
+caminos, huellas de los edificios, celdas de la muralla y agua (en la batalla, desde el contrato 0.93.0). Si Conquest las necesita, la función puede pasar a él.
 
 ## Las reglas
 
@@ -44,5 +44,5 @@ Todo va por celdas del trazado (13,65 m).
 
 ## Medido en las nueve ciudades de prueba
 
-De 2 a 8 espacios en las de nivel 5; en la de nivel 3 ya no queda ninguno desde que el trazado guarda la orilla, y tampoco hay suministro de nadie. Se llega a pie desde la base a todas las puertas, subidas, banderas y suministros. Lo comprueban
-`pruebas/manzanas.test.ts` y `pruebas/batallaCercas.test.ts`.
+De 2 a 8 espacios en las de nivel 5; en la de nivel 3 no cabe ninguno, y tampoco hay suministro de nadie. Las cercas de la batalla son las de la
+visita, y se llega a pie desde la base a todas las puertas, subidas, banderas y suministros. Lo comprueban `pruebas/manzanas.test.ts` y `pruebas/batallaCercas.test.ts`.

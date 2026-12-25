@@ -5,27 +5,31 @@ import { describe, expect, test } from 'vitest';
 import { create, fromBinary } from '@bufbuild/protobuf';
 import { crearBatalla, datosDe } from '../servidor-batalla/batalla';
 import { despejado, sueloDe } from '../servidor-batalla/solidos';
-import { PLAZA, plazaEnCampo } from '../src/batalla/campo/plaza';
+import { planoDePlaza, PLAZA, plazaEnCampo } from '../src/batalla/campo/plaza';
 import { SUELO } from '../src/batalla/campo/pueblo';
 import type { P } from '../src/batalla/campo/generador';
 import { campoDelTicket } from '../src/batalla/campo/ticket';
 import { plazaEnVista } from '../src/ciudad3d/manzanas';
-import { AsentamientoSchema } from '../src/contrato/gen/bronzeage/v1/entities_pb';
+import { AsentamientoSchema, type Asentamiento } from '../src/contrato/gen/bronzeage/v1/entities_pb';
 import { BattleTicketSchema } from '../src/contrato/gen/bronzeage/v1/battle_pb';
 import { plazaDeContrato } from '../src/motor/proyeccion';
+import { CIUDADES_NUEVAS } from './batalla/ciudadesNuevas';
 import { fotoDeAsentamiento, MESAS } from './batalla/tickets';
 import datosJson from './plaza/datos.json';
 
 const datos = datosDe(datosJson as never);
 
-describe.each(['seco-redonda', 'seco-larga'])('%s', (id) => {
-  const a = fromBinary(AsentamientoSchema, readFileSync(`pruebas/ciudad3d/ciudades/nueva-${id}.bin`)), { asentamiento, trazado } = plazaDeContrato(a, 0);
-  const t = create(BattleTicketSchema, { contextoEstrategico: { tipo: MESAS.asedio!.contexto as never }, mapa: { case: 'mapaAsentamiento', value: fotoDeAsentamiento(a) } });
-  const c = campoDelTicket(t), f = plazaEnCampo(t, c.spawns!)!, { noSePisa: r, solidos } = sueloDe(t, c), celda = (p: P) => Math.floor((p.y + r.lado / 2) / r.celda) * r.n + Math.floor((p.x + r.lado / 2) / r.celda);
+const ciudad = (id: string) => fromBinary(AsentamientoSchema, readFileSync(`pruebas/ciudad3d/ciudades/nueva-${id}.bin`));
+const asedioDe = (a: Asentamiento) => create(BattleTicketSchema, { contextoEstrategico: { tipo: MESAS.asedio!.contexto as never }, mapa: { case: 'mapaAsentamiento', value: fotoDeAsentamiento(a) } });
 
-  test('las cercas y los espacios son los de la visita', () => {
-    expect(f.manzanas).toEqual(plazaEnVista(asentamiento, trazado, { instante: 0 })!.manzanas);
-  });
+test.each(Object.keys(CIUDADES_NUEVAS))('%s: las cercas y los espacios de la batalla son los de la visita', (id) => {
+  const a = ciudad(id), { asentamiento, trazado } = plazaDeContrato(a, 0);
+  expect(planoDePlaza(asedioDe(a))!.manzanas).toEqual(plazaEnVista(asentamiento, trazado, { instante: 0 })!.manzanas);
+});
+
+describe.each(['seco-redonda', 'seco-larga'])('%s', (id) => {
+  const t = asedioDe(ciudad(id));
+  const c = campoDelTicket(t), f = plazaEnCampo(t, c.spawns!)!, { noSePisa: r, solidos } = sueloDe(t, c), celda = (p: P) => Math.floor((p.y + r.lado / 2) / r.celda) * r.n + Math.floor((p.x + r.lado / 2) / r.celda);
 
   test('los huecos cerrados y las cercas no se pisan, y desde la base se llega andando a las puertas, las subidas, las banderas y los suministros', () => {
     const visto = new Uint8Array(r.celdas.length), cola = [celda(f.banderas.base)];
