@@ -157,7 +157,7 @@ import { actualizarSeguimiento, misionesPorReclamar } from './ui/misiones';
 import { pintarRollo } from './ui/misionesEnPantalla';
 import { ambitoMisiones, cablearVentanaMisiones, elegirMision, htmlMisiones, irAlTablon, type ContextoMisiones } from './ui/ventanaMisiones';
 import { ambitoDeTablon, cablearPapeles, cablearTablon, pedirAyuda, type ContextoTablon } from './ui/tablon';
-import { tablonDeCerco } from './ui/tablonLogica';
+import { tablonDeCerco, tablonDePlaza } from './ui/tablonLogica';
 import { cablearEncargos, htmlDeEncargos, type Ayuda } from './ui/tablonMapa';
 import type { AccionDeGuia } from './ui/capitulos';
 import { abrirCartas } from './ui/eligeCasa';
@@ -2514,7 +2514,7 @@ function hacerPasoDeGuia(a: AccionDeGuia): void {
   if (a.tipo === 'cartas') { abrirCartas({ proyeccion: p, ejecutar: ejecutarYRefrescar, hacer: hacerPasoDeGuia }); return; }
   if (a.tipo === 'faccion') { ponLado(a.lado); pon('faccion'); return; }
   if (a.tipo === 'tablon') {
-    if (p.asentamientos[0]) { irAlTablon(); pon('misiones'); } else { elegirEnFaccion('tablon'); pon('faccion'); }
+    if (tablonDePlaza(p)) { irAlTablon(); pon('misiones'); } else { elegirEnFaccion('tablon'); pon('faccion'); }
     return;
   }
   pon(null);
@@ -2524,14 +2524,14 @@ function hacerPasoDeGuia(a: AccionDeGuia): void {
     case 'ventana': irDesdeLaBase(a.ventana, a.parte)?.(); return;
     case 'mapa': alternarVistaMapa(true, a.posicion); return;
     case 'marchar': void marcharAObjetivo({ tipo: 'punto', punto: a.posicion }); return;
-    case 'bandidos':
-      // su ficha, con «Atacar», y la columna marcha hacia ellos
-      seleccionMapa = { tipo: 'campamento', id: a.id };
+    case 'bandidos': case 'obra':
+      // su ficha, con «Atacar» o «Entregar», y la columna marcha hacia allí
+      seleccionMapa = { tipo: a.tipo === 'obra' ? 'obraMapa' : 'campamento', id: a.id };
       renderSeleccionMapa();
       void marcharAObjetivo({ tipo: 'punto', punto: a.posicion });
       return;
     case 'entrar':
-      void ejecutarYRefrescar('campamentoId' in a.en ? 'entrarEnCampamento' : 'entrarEnAsentamiento', { ...a.en, heroeId: p.heroeId }).then((m) => { if (m) avisoMapa(m); });
+      void ejecutarYRefrescar('campamentoId' in a.en ? 'entrarEnCampamento' : comoVoy(p).conEjercito ? 'guarnecer' : 'entrarEnAsentamiento', { ...a.en, heroeId: p.heroeId }).then((m) => { if (m) avisoMapa(m); });
   }
 }
 
