@@ -44,5 +44,5 @@ Todo va por celdas del trazado (13,65 m).
 
 ## Medido en las nueve ciudades de prueba
 
-De 2 a 7 espacios por ciudad. Se llega a pie desde la base a todas las puertas, subidas, banderas y suministros. Lo comprueban
+De 2 a 8 espacios en las de nivel 5; en la de nivel 3 ya no queda ninguno desde que el trazado guarda la orilla, y tampoco hay suministro de nadie. Se llega a pie desde la base a todas las puertas, subidas, banderas y suministros. Lo comprueban
 `pruebas/manzanas.test.ts` y `pruebas/batallaCercas.test.ts`.

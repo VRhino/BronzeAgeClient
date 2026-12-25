@@ -51,6 +51,12 @@ describe('qué se cierra', () => {
     expect(huecos(manzanasDe(planta(['.....', '.c c.', '.....'])))).toEqual([[2, 1, 1, 1]]);
   });
 
+  test('las dos celdas de orilla que el trazado deja libres se andan; la tercera, entre casas, se cierra', () => {
+    const m = manzanasDe(planta(['#######', '#~~~~~#', '#     #', '#     #', '#.c c.#', '#.....#', '#######']));
+    expect(huecos(m)).toEqual([[3, 4, 1, 1]]);
+    expect(m.espacios).toEqual([]);
+  });
+
   test('la cerca corta las esquinas de la calle y no separa dos casas pegadas', () => {
     const { lindes } = manzanasDe(planta(['....', '.cc.', '....']));
     // seis lados de casa a la calle y cuatro esquinas
@@ -95,7 +101,6 @@ describe('en las ciudades de prueba', () => {
   test.each(Object.keys(CIUDADES_NUEVAS))('%s: de dos a cuatro entradas por espacio, y se llega a todo lo que se anda', (id) => {
     const { asentamiento, trazado } = plazaDeContrato(fromBinary(AsentamientoSchema, readFileSync(`pruebas/ciudad3d/ciudades/nueva-${id}.bin`)), 0);
     const c = plazaEnVista(asentamiento, trazado, { instante: 0 })!, m = c.manzanas!, clave = (col: number, fila: number) => `${col},${fila}`;
-    expect(m.espacios.length).toBeGreaterThanOrEqual(2);
     for (const e of m.espacios) {
       expect(e.celdas.length).toBeGreaterThanOrEqual(MANZANAS.espacio);
       expect(e.entradas).toBeGreaterThanOrEqual(2);
