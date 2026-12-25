@@ -10,15 +10,16 @@ export const TITULO: Record<string, string> = {
   campamentoBandidos: 'Campamento de bandidos', campoAbierto: 'Batalla en campo abierto', caravana: 'Asalto a una caravana', saqueoCaravana: 'Saqueo de caravana',
   asedio: 'Asedio', cerco: 'Salida contra el cerco', saqueoPueblo: 'Saqueo de un pueblo', avanzada: 'Asalto a una avanzada', intentoOcupacion: 'Ocupación', contraRebeldes: 'Contra los rebeldes', levantamiento: 'Levantamiento', retoma: 'Retoma de la plaza',
 };
-export const SIN_HEROE: Record<string, string> = { campamentoBandidos: 'Bandidos', caravana: 'Escolta de la caravana', saqueoCaravana: 'Escolta de la caravana' };
+export const sinHeroe = (tipo: string, lado: Lado): string | undefined =>
+  tipo === 'campamentoBandidos' || (tipo === 'saqueoCaravana' && lado === 'atacante') ? 'Bandidos' : tipo === 'caravana' || tipo === 'saqueoCaravana' ? 'Escolta de la caravana' : undefined;
 
 type NombreDeFaccion = (id: string | null) => string;
 
 /** Los héroes de tu bando y los del otro, la Facción del otro si es una sola y cómo se le llama: por ella, por lo que son sus tropas sin héroe o «El enemigo». */
 export function losDosBandos(ticket: BattleTicket, lado: Lado, nombreFaccion?: NombreDeFaccion) {
-  const mios = ticket[lado]?.participantes ?? [], suyos = ticket[lado === 'atacante' ? 'defensor' : 'atacante']?.participantes ?? [];
+  const otro: Lado = lado === 'atacante' ? 'defensor' : 'atacante', mios = ticket[lado]?.participantes ?? [], suyos = ticket[otro]?.participantes ?? [];
   const faccionId = suyos.every((p) => p.faccionId === suyos[0]!.faccionId) ? suyos[0]?.faccionId : undefined;
-  return { mios, suyos, faccionId, enemigo: (faccionId && nombreFaccion?.(faccionId)) || (!suyos.length && SIN_HEROE[ticket.contextoEstrategico?.tipo.case ?? '']) || 'El enemigo' };
+  return { mios, suyos, faccionId, enemigo: (faccionId && nombreFaccion?.(faccionId)) || (!suyos.length && sinHeroe(ticket.contextoEstrategico?.tipo.case ?? '', otro)) || 'El enemigo' };
 }
 
 const grupo = (clase: string, cabeza: string, tropas: string[], nombre: string): string =>

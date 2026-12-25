@@ -566,7 +566,10 @@ sin fuerza que solo puede retirarse.
   - **Formación:** muro de escudos si los tiradores que les apuntan suman la mitad de sus hombres y la tropa lo permite; de vuelta a línea cuando no
     queda ninguno a su alcance. No cambia de formación en otro caso (cuesta 3 s recibiendo más daño). Sin tecnología para el muro, no lo usa.
   - **Los bandidos de un campamento** (`bandidos-N`): los grupos de su escena, cada uno con lo suyo (§3.15). Los de un saqueo de caravana salen de la
-    plantilla de su nivel y siguen el plan.
+    plantilla de su nivel, también en escuadras completas, y siguen el plan: 25 hombres en el nivel 1, 50 en el 2, 75 en el 3, 106 en el 4 y
+    124 en el 5, la banda de su fortaleza. Lo que gana en el 3 no basta en el 4 ni en el 5 (Víctor, 2026-12-25). Simulado, los para un héroe
+    con una milicia o dos levas en el 1, con dos milicias y honderos en el 2, con dos escuadras de lanceros de mimbre y arqueros en el 3 y con
+    dos de espadachines de bronce, lanceros pesados y arqueros en el 4; así gana la mitad en el 5, que pide dos héroes.
   - **Lo que no hace** (fases siguientes): buscar camino o rodear el agua, flanquear, caballería a los flancos, un frente único de todo el ejército,
     emparejar enemigos por tipo, reservas por moral, retirarse ni calles de asedio. Un solo nivel de dificultad.
 - **Quien se une después** aparece por el borde de su bando. Si llega en los últimos 30 s, no se despliega (`desplegados = 0`).
