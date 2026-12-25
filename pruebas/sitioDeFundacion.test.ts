@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 vi.mock('../src/apiCliente', () => ({ bloqueDeDatos: () => null, distanciasDeFundar: () => ({ plazas: 20, campamentos: 20 }) }));
 import type { ProyeccionJugador } from '../src/apiCliente';
 import type { MapaGenerado } from '../src/terreno';
-import { dondeSeFunda, sitioDeFundacion } from '../src/ui/sitioDeFundacion';
+import { calleAlFundar, dondeSeFunda, sitioDeFundacion } from '../src/ui/sitioDeFundacion';
 
 // un mapa de 200×200 sin rasters (sin agua, llano, sin bosque), con un campamento en (100, 100) y un río por y = 40
 const mapa = { config: { ancho: 200, alto: 200 }, campamentos: [{ id: 'camp-0', posicion: { x: 100, y: 100 }, origen: 0 }], rios: [{ id: 'r', puntos: [{ x: 0, y: 40 }, { x: 200, y: 40 }], navegable: false, terminaEnLago: false }], nodos: [], bosques: [] } as unknown as MapaGenerado;
@@ -20,9 +20,9 @@ describe('Fundar sin adivinar', () => {
     expect(sitioDeFundacion(proy(), { ...mapa, config: { ancho: 1000, alto: 1000 } } as MapaGenerado, { x: 600, y: 600 }).prohibidos).toEqual([]);
   });
 
-  it('pegado al río (media anchura + radio de la plaza) no; fuera del mapa tampoco', () => {
-    expect(sitioDeFundacion(proy(), mapa, { x: 150, y: 46 }).motivo).toContain('río');
-    expect(sitioDeFundacion(proy(), mapa, { x: 150, y: 57 }).motivo).toBeNull();
+  it('pegado al río (medio cauce y 1,35) no, y a 2,1 ya sí; fuera del mapa tampoco', () => {
+    expect(sitioDeFundacion(proy(), mapa, { x: 150, y: 42 }).motivo).toContain('río');
+    expect(sitioDeFundacion(proy(), mapa, { x: 150, y: 42.1 }).motivo).toBeNull();
     expect(sitioDeFundacion(proy(), mapa, { x: -1, y: 150 }).motivo).toBe('Fuera del mapa.');
   });
 
@@ -56,6 +56,19 @@ describe('Fundar sin adivinar', () => {
     expect(faltan(150, 150)).toEqual([]);
     expect(faltan(100, 85)).toEqual(['merc']);
     expect(faltan(150, 42)).toEqual(['rio']);
+  });
+
+  it('la calle mayor va de punta a punta por el eje elegido, con el norte arriba', () => {
+    expect(calleAlFundar(mapa, { x: 150, y: 100 }, 'norte_sur')).toEqual([{ x: 150, y: 89.08 }, { x: 150, y: 110.92 }]);
+    expect(calleAlFundar(mapa, { x: 150, y: 100 }, 'este_oeste')).toEqual([{ x: 139.08, y: 100 }, { x: 160.92, y: 100 }]);
+  });
+
+  it('con agua a menos de 956 m no se elige: ni junto a un río ni junto al mar', () => {
+    expect(calleAlFundar(mapa, { x: 150, y: 53.4 }, 'norte_sur')).toBeNull();
+    expect(calleAlFundar(mapa, { x: 150, y: 53.6 }, 'norte_sur')).not.toBeNull();
+    const mar = (x: number) => x > 170;
+    expect(calleAlFundar(mapa, { x: 158, y: 100 }, 'norte_sur', mar)).toBeNull();
+    expect(calleAlFundar(mapa, { x: 157, y: 100 }, 'norte_sur', mar)).not.toBeNull();
   });
 
   it('las manchas donde sí se funda dicen lo mismo que mirar cada punto', () => {

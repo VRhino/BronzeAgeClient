@@ -3,6 +3,40 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.134] — 2026-12-25 · Las cuentas de cada ruta
+
+Novedades:
+- En el mapa, Rutas enseña lo que ha dado cada una en los últimos siete días: lo que ha entregado, el oro que ha ganado o gastado y lo que le han robado. Arriba está la suma de todas; toca una cifra y las rutas se ordenan por ella.
+- En la ficha de una ruta ves cada día por separado. «Ver dónde» te lleva al sitio del último robo.
+- Dos capas nuevas en el mapa: «Dónde han robado» pone una calavera en cada sitio, y «Más gruesas las que más llevan» engorda las rutas que más mueven.
+
+- Pide el motor con contrato 0.90.0 (`Encargo.dias` y `Encargo.robos`, PR 169), que pide partida nueva. El contrato regenerado trae también las armas de asedio (0.89.0), que aún no se usan aquí.
+- La cuenta, en `ui/cuentaDeRutas.ts`; la lista y la ficha, en `ui/mapaGrande.ts`; las calaveras y el grosor, en `mapa/pintar.ts`.
+
+## [0.271.133] — 2026-12-25 · Lo que ha salido jugando el cerco y los encargos
+
+Novedades:
+- El cartel de que os han cercado, o de que vas sin víveres, ya no queda tapado por los avisos.
+- Tras una batalla, el informe dice si los heridos son de los tuyos o del enemigo.
+- Al conquistar una ciudad, el aviso dice cuál. Al pasar un cargo a otra persona, de qué ciudad era.
+- «Conoce una ciudad» se cumple al llegar a la puerta de cualquier ciudad que busque gente, aunque la tenga cerrada.
+- En el tablón, un encargo ya cumplido dice hasta cuándo puedes recoger el premio.
+- Si la ciudad pierde un nivel, las obras que lo pedían te dicen qué nivel esperan.
+
+- Mismo motor y sin partida nueva. Ajustes a los últimos cambios del rediseño: `queVisitar` (`ui/tablonCampamento.ts`) no mira la puerta; el texto de «Cortar convoyes» cuenta a los aliados de la ciudad y a quien esté en guerra con vosotros; `quEspera` (`ui/arrasada.ts`) dice qué nivel espera una obra.
+- El hecho `cargo.relevo` trae la ciudad en el sobre, no en el payload.
+
+## [0.271.132] — 2026-12-25 · La calle mayor la eliges tú
+
+Novedades:
+- Al fundar eliges por dónde va la calle mayor de tu ciudad: de norte a sur o de este a oeste. Por sus dos puntas se entra: ahí irán las puertas de la muralla, y por ahí te atacarán. La ves pintada en el suelo antes de fundar.
+- Ya se puede fundar junto a un río o al mar. Allí la calle mayor la decide el agua.
+- En tu ciudad, la calle mayor se ve como una sola calle ancha.
+
+- Pide el motor con contrato 0.88.0 (`OrdenFundar.calle_mayor`), que pide partida nueva. El contrato regenerado trae también lo del trazado nuevo (0.87.0), que aún no se pinta aquí.
+- `calleAlFundar` (`ui/sitioDeFundacion.ts`) da las puntas de la calle, o nada si hay agua a menos de 956 m, con el relieve fino si se tiene; la elección, en `ui/ventanaFundar.ts`; el dibujo, en `dibujos/calleMayor.ts`; la calle en el suelo, en `mundo3d/marcas.ts` y `mapa/sitio.ts`. El respaldo de `ORILLA_RIO.radio.plaza` pasa de 8 a 1,35, el del motor.
+- `redDeCalles` (`ciudad3d/calles.ts`): un camino de dos celdas de ancho es explanada, no dos sendas con huecos. Es la misma línea que lleva el PR 159.
+
 ## [0.271.131] — 2026-12-24 · Bandidos de nivel 2 a 5
 
 Novedades:

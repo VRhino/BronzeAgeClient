@@ -120,9 +120,9 @@ test('avisa a la Facción de la decisión tomada y de a quién pasa una silla; a
   estadoCliente.proyeccionUltima = contextoDe({}, { nombresDeCompaneros: { 'h-2': 'Néstor', 'h-3': 'Áyax' } }).proyeccion;
   hecho('decision.elegida', 1, { decision: catalogoDeDecisiones().findIndex((d) => d.id === 'leva'), nivel: 3 });
   hecho('decision.elegida', 2, { decision: 0, nivel: 1 }, 'as-lejos');
-  hecho('cargo.relevo', 3, { cargo: 'gobernador', faccionId: 'f', asentamientoId: 'as-1', relevadoId: 'h-2', heroeId: 'h' });
+  hecho('cargo.relevo', 3, { cargo: 'gobernador', faccionId: 'f', relevadoId: 'h-2', heroeId: 'h' });
   hecho('cargo.relevo', 4, { cargo: 'rey', faccionId: 'f', relevadoId: 'h-2', heroeId: 'h-3' });
-  hecho('cargo.relevo', 5, { cargo: 'tesorero', faccionId: 'f', asentamientoId: 'as-1', relevadoId: 'h' });
+  hecho('cargo.relevo', 5, { cargo: 'tesorero', faccionId: 'f', relevadoId: 'h' });
   hecho('cargo.relevo', 6, { cargo: 'rey', faccionId: 'f-2', relevadoId: 'h-9' });
   const avisos = [...historialDeAvisos()].sort((x, y) => x.version - y.version);
   expect(avisos.map((a) => a.texto.replaceAll('\u00a0', ' '))).toEqual([

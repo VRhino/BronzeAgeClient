@@ -160,8 +160,8 @@ import { tablonDeCerco } from './ui/tablonLogica';
 import { cablearEncargos, htmlDeEncargos, type Ayuda } from './ui/tablonMapa';
 import type { AccionDeGuia } from './ui/capitulos';
 import { abrirCartas } from './ui/eligeCasa';
-import { dondeSeFunda, sitioDeFundacion } from './ui/sitioDeFundacion';
-import { cablearFundar, capasDeFundar, htmlFundar, type SueloDeFundar } from './ui/ventanaFundar';
+import { calleAlFundar, dondeSeFunda, sitioDeFundacion } from './ui/sitioDeFundacion';
+import { cablearFundar, calleElegida, capasDeFundar, fundasTu, htmlFundar, type SueloDeFundar } from './ui/ventanaFundar';
 import { PARTES_DE_CERCADA, cablearCerco, htmlAlmacenDeCerco, htmlAsalto, htmlCerco, htmlCercada, htmlGente, htmlPlantar, htmlTablonDeCerco, levantar, partesDelCampamento } from './ui/cerco';
 import { pintarFinal, reiniciarFinal } from './ui/cercoFinal';
 import { alPieDe, htmlAbandono, htmlBarraCerco, htmlBlasonCerco, htmlCercosDeCiudad, htmlCintaDeCerco, htmlHambreEnElCerco, htmlRepisaCerco, laCercais } from './ui/cercoMundo';
@@ -949,14 +949,17 @@ let enModoMundo = false;
 /** Los radios de visión del servidor (`VISION`), para el encuadre de la cámara 3D: el héroe solo y la columna con soldados. */
 let radiosDeVision: RadiosDeVision = { solo: 15, ejercito: 30 };
 
+/** El agua del relieve fino, si el servidor lo da. */
+let aguaDelRelieve: ((x: number, y: number) => boolean) | undefined;
+
 /** El suelo donde se fundaría (requisitos, la tierra que tendría, el trigo y las leñeras), para la ventana «Fundar», el mapa grande y la vista 3D. Se recalcula solo cuando cambian el punto, la proyección o esa tierra. */
 let sueloVisto: { clave: string; valor: SueloDeFundar | null; vez: number } = { clave: '', valor: null, vez: 0 };
 function sueloDeFundar(): SueloDeFundar | null {
   const centro = estadoCliente.modoFundacionActivo ? estadoCliente.posicionFundacion : null, p = estadoCliente.proyeccionUltima, mapa = estadoCliente.mapaCache?.mapa;
   if (!centro || !p || !mapa) return null;
-  const clave = `${centro.x.toFixed(1)},${centro.y.toFixed(1)}:${p.version ?? 0}`;
+  const clave = `${centro.x.toFixed(1)},${centro.y.toFixed(1)}:${p.version ?? 0}:${calleElegida.eje}`, columna = miColumna(p);
   const tierra = tierraAlFundar(centro, alSaberLaTierra);
-  if (clave !== sueloVisto.clave || tierra !== sueloVisto.valor?.tierra) sueloVisto = { clave, vez: sueloVisto.vez + 1, valor: { centro, tierra, sitio: sitioDeFundacion(p, mapa, centro), sitios: sitiosDeAldeaAlFundar(centro, tierra), parcelas: parcelasAlFundar(tierra) } };
+  if (clave !== sueloVisto.clave || tierra !== sueloVisto.valor?.tierra) sueloVisto = { clave, vez: sueloVisto.vez + 1, valor: { centro, tierra, calle: columna && fundasTu(p, columna) ? calleAlFundar(mapa, centro, calleElegida.eje, aguaDelRelieve) : null, sitio: sitioDeFundacion(p, mapa, centro), sitios: sitiosDeAldeaAlFundar(centro, tierra), parcelas: parcelasAlFundar(tierra) } };
   return sueloVisto.valor;
 }
 
@@ -979,7 +982,7 @@ function fundacionEnVista(): FundacionEnVista | null {
   const clave = suelo ? `${sueloVisto.vez}:${Object.values(ver).join()}` : '';
   if (clave !== fundacion3d.clave) {
     fundacion3d = { clave, valor: suelo && {
-      centro: suelo.centro, tierra: suelo.tierra, valido: suelo.sitio.motivo === null, prohibidos: suelo.sitio.prohibidos,
+      centro: suelo.centro, tierra: suelo.tierra, calle: suelo.calle, valido: suelo.sitio.motivo === null, prohibidos: suelo.sitio.prohibidos,
       sitios: ver.trigo ? suelo.sitios : null, parcelas: ver.bosque ? suelo.parcelas : [], nodos: ver.nodos, posibles: ver.vale ? manchasDeFundar(suelo.centro) : [],
     } };
   }
@@ -1019,6 +1022,7 @@ async function montarVista3D(lienzo: HTMLElement, alClicar: (punto: { x: number;
     const [mapa, relieve, radios] = await Promise.all([sincronizarMapa(p0.mapaId), obtenerRelieve().catch((e: unknown) => { console.warn('Sin el relieve: el mundo se pinta con el raster de 4 u del artefacto.', e); return null; }), radiosDeVisionDelServidor()]);
     radiosDeVision = radios;
     const fuente = relieve ? fuenteDesdeRelieve(relieve) : fuenteDesdeMapa(mapa);
+    aguaDelRelieve = relieve ? (x, y) => relieve.aguaEn(x, y) : undefined;
     if (!fuente) { avisar('Este mundo no trae relieve: no se puede pintar en 3D.'); return null; }
     if (!lienzo.isConnected) return null;
     lienzo.querySelector('.mapa-cargando')?.remove();
@@ -1041,7 +1045,7 @@ async function montarVista3D(lienzo: HTMLElement, alClicar: (punto: { x: number;
 
 async function fundarAqui(): Promise<string | null> {
   try {
-    const respuesta = await ejecutarComando(estadoCliente.gameIdActivo, 'fundar', {});
+    const respuesta = await ejecutarComando(estadoCliente.gameIdActivo, 'fundar', { calleMayor: calleElegida.eje });
     if (!respuesta.resultado.ok) {
       // El motor dice el porqué en el código (agua, campamento o plaza demasiado cerca…); el detalle solo trae las coordenadas.
       const codigo = respuesta.resultado.codigoError ?? '';

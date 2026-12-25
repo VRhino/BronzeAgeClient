@@ -285,8 +285,8 @@ function plazaDeTuFaccion(id: string): { nombre: string; punto: { x: number; y: 
 }
 
 /** Quién pierde la silla por llevar días fuera y a quién pasa; sin heredero, queda vacía. */
-function textoDeRelevo(p: ProyeccionJugador, q: { heroeId?: string; cargo: string; asentamientoId?: string; relevadoId?: string }): string {
-  const rey = q.cargo === 'rey', silla = rey ? 'el trono' : `la silla de ${CARGOS[q.cargo as keyof typeof CARGOS]?.nombre ?? q.cargo} de ${plazaDeTuFaccion(q.asentamientoId ?? '')?.nombre ?? 'una plaza'}`;
+function textoDeRelevo(p: ProyeccionJugador, q: { heroeId?: string; cargo: string; relevadoId?: string }, plazaId = ''): string {
+  const rey = q.cargo === 'rey', silla = rey ? 'el trono' : `la silla de ${CARGOS[q.cargo as keyof typeof CARGOS]?.nombre ?? q.cargo} de ${plazaDeTuFaccion(plazaId)?.nombre ?? 'una plaza'}`;
   const pasa = !q.heroeId ? 'y queda vacía' : q.heroeId === p.heroeId ? 'y pasa a ti' : `y pasa a ${nombreDeHeroe(p, q.heroeId)}`;
   return q.relevadoId === p.heroeId ? `Pierdes ${silla} por llevar días fuera, ${pasa}.` : `${nombreDeHeroe(p, q.relevadoId ?? '')} lleva días fuera: pierde ${silla}, ${pasa}.`;
 }
@@ -511,9 +511,9 @@ export function procesar(e: EventoDominio, heroeId: string, modo: Modo): void {
     return;
   }
   if (e.codigo === 'cargo.relevo') {
-    const q = (e.payload ?? {}) as { heroeId?: string; cargo: string; faccionId?: string; asentamientoId?: string; relevadoId?: string }, proy = estadoCliente.proyeccionUltima;
+    const q = (e.payload ?? {}) as { heroeId?: string; cargo: string; faccionId?: string; relevadoId?: string }, proy = estadoCliente.proyeccionUltima;
     if (!proy || q.faccionId !== proy.faccionId) return;
-    anotar({ ...base, texto: textoDeRelevo(proy, q), clase: 'baja', titulo: 'Relevo', categoria: 'diplomacia', urgente: [q.heroeId, q.relevadoId].includes(heroeId), clave: `${e.codigo}|${e.version}` }, modo);
+    anotar({ ...base, texto: textoDeRelevo(proy, q, e.asentamientoId), clase: 'baja', titulo: 'Relevo', categoria: 'diplomacia', urgente: [q.heroeId, q.relevadoId].includes(heroeId), clave: `${e.codigo}|${e.version}` }, modo);
     return;
   }
   if (e.codigo === 'decision.elegida') {
