@@ -14,33 +14,45 @@
 import { anotarHechoMercenario, textoDeHechoMercenario } from './mercenarios';
 import { bloqueDeDatos, consultarEventos, tropasReclutables, type ReglasPrestigio } from '../apiCliente';
 import type { EventoDominio } from '../tiposDominio';
-import { esPeticionNueva, MINIMO_FORMACION } from './ejercitos';
+import { MINIMO_FORMACION } from './ejercitos';
 import { estadoCliente, textoEnTiempoReal } from './estadoCliente';
+import { miles } from './juegoVisual';
 import { nombreDeHeroe } from './nombres';
 import { enumerar, informeDeEvento, textoDeBotin, type InformeDeCombate } from './informeCombate';
-import { plazo } from './panelDiplomacia';
+import { nombreDeFaccion, plazo } from './faccionLogica';
+import { catalogoDeDecisiones, efectosDe } from './decisiones';
+import { CARGOS } from './panelGobierno';
+import { romano } from './ventanaHeroeAjeno';
 import { textoDeMision } from './misiones';
 import { RECURSOS_POR_INDICE, RECURSO_NOMBRE } from '../paletas';
 import { textoDeHechoAeda } from './aedas';
-import { nombreDeCaravana } from './panelMercado';
+import { nombreDeCaravana } from './flotaLogica';
 import { nombreDePueblo } from './pueblos';
 import type { ProyeccionJugador } from '../apiCliente';
 import { NOMBRE_POLITICA, ordenPoliticas } from './raciones';
 import { textoDeNivelSubido } from './progresionHeroe';
-import { textoDeBotinDeObjetos, textoDeObjetoUsado } from './objetosHeroe';
+import { medallasDeHeroe, motivoDeLugar, textoDeBotinDeObjetos, textoDeObjetoUsado } from './objetosHeroe';
 import { textoDeHechoArmeria } from './armeria';
 import { anotarCalidadDeForja } from './armeriaForja';
 import { avisoDeCerco } from './cercoAvisos';
 import { anotarFinal } from './cercoFinal';
 import { avisoDeTramo, reglas } from './ordenPublico';
-import { avisarDeConvocatoriaDeOrden, avisarDeConvocatoriaDeSaqueo } from './avisoSaqueo';
+import { avisarDeConvocatoriaDeOrden, avisarDeConvocatoriaDeSaqueo, pilaDeAvisos } from './prisa';
 import { nombreDeEstructura } from './saqueo';
+import { avisoDeEncargo } from './tablonLogica';
 import { TEXTO_DE_LIBERACION } from './ordenPublico';
 
 /** Los eventos de «alguien te ha mirado»: el backend los emite sin decir quién. */
 const CODIGOS_DE_AVISO = new Set(['asentamiento.observado', 'columna.observada', 'caravana.observada', 'asentamiento.informe_pedido']);
 const MAX_HISTORIAL = 80;
 
+/** Lo que otros deciden sobre ti en una Facción. */
+const TU_SITIO_EN_LA_FACCION: Record<string, (faccion: string) => string> = {
+  'faccion.ciudadania_union': (f) => `Ya eres de ${f}. Empiezas de Recluta.`,
+  'faccion.solicitud_denegada': (f) => `${f} no te deja entrar.`,
+  'faccion.ascenso': (f) => `Asciendes a Miembro de ${f}: ya puedes sacar del almacén, ampliar caravanas, tener cargos y fundar.`,
+  'faccion.expulsado': (f) => `Te echan de ${f}.`,
+};
 /** El `motivo` de `faccion.prestigio` (motor `prestigio.rs`). */
 const MOTIVO_DE_PRESTIGIO: Record<number, string> = {
   1: 'una victoria contra otra Facción', 2: 'conquistar una plaza', 3: 'fundar una plaza', 4: 'subir una plaza de nivel', 5: 'comerciar con otra Facción',
@@ -62,8 +74,7 @@ export function loQueAbreElPrestigio(antes: number, ahora: number): string[] {
 export type CategoriaAviso = 'combate' | 'diplomacia' | 'movimientos' | 'inteligencia' | 'economia' | 'aedas' | 'orden';
 /** Orden y nombre de las categorías en el panel. */
 export const CATEGORIAS: readonly (readonly [CategoriaAviso, string])[] = [
-  ['combate', 'Combate'], ['diplomacia', 'Diplomacia'], ['orden', 'Orden público'], ['movimientos', 'Movimientos'], ['inteligencia', 'Inteligencia'], ['economia', 'Economía y tropas'],
-  ['aedas', 'Aedas y tecnología'],
+  ['combate', 'Combate'], ['diplomacia', 'Diplomacia'], ['orden', 'Orden'], ['movimientos', 'Ejércitos'], ['inteligencia', 'Espías'], ['economia', 'Bienes y tropas'], ['aedas', 'Aedas y saber'],
 ];
 
 export interface EntradaAviso {
@@ -103,6 +114,10 @@ let temporizador: ReturnType<typeof setTimeout> | undefined;
 /** Toast de aviso en pantalla: el último texto y cuántos urgentes más llegaron mientras tanto (se funden en uno en vez de pisarse). */
 let toastActual: { texto: string; extra: number } | null = null;
 const oyentes = new Set<() => void>();
+/** La medalla del héroe que llevabas la última vez que se miró. */
+let medallaPuesta: ProyeccionJugador['heroe']['medalla'];
+/** La experiencia de la última batalla: su hecho llega junto al del combate, antes o después. */
+let experienciaDe: { momento?: string; gana: NonNullable<InformeDeCombate['experiencia']> } | null = null;
 /** Quien quiera enseñar un briefing nada más llegar (lo pone `main.ts`). */
 let alInforme: ((informe: InformeDeCombate) => void) | null = null;
 
@@ -114,40 +129,19 @@ export const historialDeAvisos = (): readonly EntradaAviso[] => historial;
 /** Cuenta GRUPOS (líneas), no eventos. */
 export const avisosNoLeidos = (): number => historial.filter((a) => !a.leido).length;
 export const hayPeligroSinLeer = (): boolean => historial.some((a) => !a.leido && a.clase === 'peligro');
-/** Marca como leído todo, solo lo urgente, o una categoría (sin los urgentes, que viven en su propia sección). */
-type Seccion = 'todos' | 'urgentes' | CategoriaAviso;
-const deSeccion = (a: EntradaAviso, que: Seccion): boolean => que === 'todos' || (que === 'urgentes' ? a.urgente : !a.urgente && a.categoria === que);
-export function marcarAvisosLeidos(que: Seccion = 'todos'): void {
-  const pendientes = historial.filter((a) => !a.leido && deSeccion(a, que));
-  if (pendientes.length === 0) return;
+const cambia = (): void => { guardar(); oyentes.forEach((cb) => cb()); };
+/** Da por vistos los avisos que digas. */
+export function marcarAvisosLeidos(cuales: (a: EntradaAviso) => boolean = () => true): void {
+  const pendientes = historial.filter((a) => !a.leido && cuales(a));
   pendientes.forEach((a) => { a.leido = true; });
-  guardar();
-  oyentes.forEach((cb) => cb());
+  if (pendientes.length) cambia();
 }
-
-/** Marca como leído un solo aviso (al pulsar su fila). */
-export function marcarAvisoLeido(i: number): void {
-  if (!historial[i] || historial[i]!.leido) return;
-  historial[i]!.leido = true;
-  guardar();
-  oyentes.forEach((cb) => cb());
-}
-
-/** Borra los avisos ya leídos de una sección (o todos). */
-export function borrarAvisosLeidos(que: Seccion): void {
-  const quedan = historial.filter((a) => !(a.leido && deSeccion(a, que)));
+/** Quita del historial los avisos que digas. */
+export function borrarAvisos(cuales: (a: EntradaAviso) => boolean): void {
+  const quedan = historial.filter((a) => !cuales(a));
   if (quedan.length === historial.length) return;
   historial = quedan;
-  guardar();
-  oyentes.forEach((cb) => cb());
-}
-
-/** Quita un aviso del historial (la × de su fila). */
-export function borrarAviso(i: number): void {
-  if (!historial[i]) return;
-  historial.splice(i, 1);
-  guardar();
-  oyentes.forEach((cb) => cb());
+  cambia();
 }
 
 function guardar(): void {
@@ -176,14 +170,14 @@ function cargar(gameId: string, heroeId: string): number | null {
   }
 }
 
-/** Un aviso flotante que vale en cualquier pantalla (`.aviso-global`). */
+/** Un aviso flotante que vale en cualquier pantalla (`.aviso-global`), bajo lo que corre prisa. */
 export function mostrar(texto: string, peligro = false): void {
   let el = document.querySelector<HTMLElement>('.aviso-global');
   if (!el) {
     el = document.createElement('div');
     el.className = 'aviso-global';
     el.setAttribute('role', 'status');
-    document.body.appendChild(el);
+    pilaDeAvisos().append(el);
   }
   el.classList.toggle('peligro', peligro);
   el.textContent = texto;
@@ -205,6 +199,7 @@ export function reiniciarAvisos(): void {
   ultimaVersion = null;
   historial = [];
   clave = '';
+  medallaPuesta = undefined;
   oyentes.forEach((cb) => cb());
 }
 
@@ -270,18 +265,6 @@ function avisoDeRelacion(e: EventoDominio): { texto: string; pideDecision: boole
 }
 
 /** Anota un evento del backend en el historial (y avisa si es nuevo). `silencioso`: lo ocurrido mientras no mirabas, sin toast ni briefing. */
-/** El título de una misión recurrente si está en algún tablón a la vista (el de tu plaza o el de tu Facción). */
-function tituloRecurrente(id: string): string | undefined {
-  const p = estadoCliente.proyeccionUltima;
-  if (!p || !id) return undefined;
-  const tablones = [...p.asentamientos.map((a) => a.tablon), ...p.facciones.map((f) => f.tablon)];
-  for (const t of tablones) {
-    const x = t?.catalogo.find((d) => d.id === id) ?? t?.misiones.find((m) => m.definicion.id === id)?.definicion;
-    if (x) return x.titulo || x.id;
-  }
-  return undefined;
-}
-
 /** Los de descontento que se han visto en la proyección: al dispersarse ya no están en ella y el hecho no dice su origen. */
 const descontentosVistos = new Set<string>();
 
@@ -299,6 +282,13 @@ function plazaDeTuFaccion(id: string): { nombre: string; punto: { x: number; y: 
   const proy = estadoCliente.proyeccionUltima;
   const plaza = proy && [...proy.asentamientos, ...(proy.plazasPropias ?? []), ...proy.asentamientosAvistados].find((x) => x.id === id);
   return plaza && plaza.faccionId === proy.faccionId ? { nombre: plaza.nombre ?? 'tu plaza', punto: plaza.posicion } : null;
+}
+
+/** Quién pierde la silla por llevar días fuera y a quién pasa; sin heredero, queda vacía. */
+function textoDeRelevo(p: ProyeccionJugador, q: { heroeId?: string; cargo: string; asentamientoId?: string; relevadoId?: string }): string {
+  const rey = q.cargo === 'rey', silla = rey ? 'el trono' : `la silla de ${CARGOS[q.cargo as keyof typeof CARGOS]?.nombre ?? q.cargo} de ${plazaDeTuFaccion(q.asentamientoId ?? '')?.nombre ?? 'una plaza'}`;
+  const pasa = !q.heroeId ? 'y queda vacía' : q.heroeId === p.heroeId ? 'y pasa a ti' : `y pasa a ${nombreDeHeroe(p, q.heroeId)}`;
+  return q.relevadoId === p.heroeId ? `Pierdes ${silla} por llevar días fuera, ${pasa}.` : `${nombreDeHeroe(p, q.relevadoId ?? '')} lleva días fuera: pierde ${silla}, ${pasa}.`;
 }
 
 /** Los hechos del levantamiento y de la plaza tomada que se avisan en la lista (las convocatorias de batalla, además, con su toast). */
@@ -364,9 +354,6 @@ export function procesar(e: EventoDominio, heroeId: string, modo: Modo): void {
     const meToca = mio || p?.liderId === heroeId || (p?.heroesIds ?? []).includes(heroeId);
     let texto: string | null = null;
     switch (e.codigo) {
-      case 'convocatoria.union_pedida':
-        if (p?.liderId === heroeId && !mio && esPeticionNueva(p.heroeId ?? '', p.expiraEn ?? 0)) texto = `${quien} pide unirse a tu ejército en preparación: tienes ${textoEnTiempoReal((p.expiraEn ?? 0) - (proy?.instante ?? 0))} para contestar.`;
-        break;
       case 'convocatoria.unido': texto = mio ? 'Te has unido al ejército en preparación: esperad a que su Líder pulse «Salir con el ejército».' : meToca ? `${quien} se une al ejército en preparación.` : null; break;
       case 'convocatoria.seleccion_cambiada': texto = !mio && meToca ? `${quien} cambia su tropa en el ejército en preparación.` : null; break;
       case 'convocatoria.union_rechazada': texto = mio ? 'El Líder ha rechazado tu petición de unirte al ejército.' : null; break;
@@ -375,9 +362,7 @@ export function procesar(e: EventoDominio, heroeId: string, modo: Modo): void {
       case 'convocatoria.partio': texto = meToca ? 'El ejército sale: su Líder lo dirige con clics en el mapa.' : null; break;
     }
     if (!texto) return;
-    // Solo pedir unirse exige decisión; lo demás informa y se agrupa por tipo.
-    const urgente = e.codigo === 'convocatoria.union_pedida';
-    anotar({ ...base, texto, clase: 'mirada', titulo: 'Ejército en preparación', categoria: 'movimientos', urgente, clave: e.codigo }, modo, urgente);
+    anotar({ ...base, texto, clase: 'mirada', titulo: 'Ejército en preparación', categoria: 'movimientos', urgente: false, clave: e.codigo }, modo);
     return;
   }
   if (e.codigo === 'heroe.nivel_subio') {
@@ -397,6 +382,14 @@ export function procesar(e: EventoDominio, heroeId: string, modo: Modo): void {
     anotar({ ...base, texto: textoDeObjetoUsado(payload, estadoCliente.proyeccionUltima?.heroe.escuadrones ?? []), clase: 'mirada', titulo: 'Objeto', categoria: 'economia', urgente: Boolean(payload.montura), clave: `${e.codigo}|${e.version}` }, modo);
     return;
   }
+  if (e.codigo === 'heroe.experiencia_de_batalla') {
+    const d = (e.payload ?? {}) as { ganada?: number; medalla?: number }, gana = { ganada: Number(d.ganada ?? 0) / 1000, medalla: Number(d.medalla ?? 0) / 1000 };
+    if (gana.ganada <= 0) return;
+    experienciaDe = { momento: e.momento, gana };
+    const informe = historial.find((a) => a.informe && a.momento === e.momento)?.informe;
+    if (informe) informe.experiencia = gana;
+    return;
+  }
   // El equipo nuevo ya se ve en la Base: el hecho no necesita aviso.
   if (e.codigo === 'heroe.equipo_cambiado') return;
   // La Armería (0.207.0, motor 457c278): lo comprado, vendido y forjado, y quién abre o cierra la forja de una plaza de tu Facción.
@@ -413,24 +406,28 @@ export function procesar(e: EventoDominio, heroeId: string, modo: Modo): void {
     if (texto) anotar({ ...base, texto, clase: 'mirada', titulo: e.codigo === 'asentamiento.forja_configurada' ? 'Forja' : 'Armería', categoria: 'economia', urgente: false, clave: `${e.codigo}|${e.version}` }, modo);
     return;
   }
+  if (e.codigo.startsWith('encargo.')) {
+    const q = (e.payload ?? {}) as { encargoId?: string; heroeId?: string }, proy = estadoCliente.proyeccionUltima, x = proy && avisoDeEncargo(proy, e.codigo, q);
+    if (x) anotar({ ...base, ...x, clase: 'mirada', categoria: 'economia', clave: `${e.codigo}|${q.encargoId ?? ''}` }, modo);
+    return;
+  }
   if (e.codigo === 'mision.cumplida' || e.codigo === 'mision.reclamada') {
     // Misiones (motor, mecánica 49): `mision` y `dueno` (`heroe-N`, `as-N`, `f-N`). Al reclamar (recompensas flexibles, motor 168a3be), solo
     // lo que se dio: `participacion` (la de cada uno), `xp` y `oro` en milésimas, `recursos` ([recurso, milésimas]) y `escuadras` ([tropa, soldados, id]).
-    const p = e.payload as { mision?: string; titulo?: string; dueno?: string; participacion?: number; oro?: number; xp?: number; recursos?: [string, number][]; escuadras?: [string, number, string][] } | undefined;
-    // Una recurrente (mecánica 55) trae su título en el hecho (motor 0.98, 2026-12-11); antes solo viajaba en el catálogo del tablón.
-    const recurrente = p?.titulo || tituloRecurrente(p?.mision ?? '');
-    const titulo = recurrente ?? textoDeMision(p?.mision ?? '').titulo;
+    const p = e.payload as { mision?: string; dueno?: string; participacion?: number; oro?: number; monedas?: number; xp?: number; recursos?: [string, number][]; escuadras?: [string, number, string][] } | undefined;
+    const { titulo } = textoDeMision(p?.mision ?? '');
     const deQuien = p?.dueno?.startsWith('as-') ? ' de la plaza' : p?.dueno?.startsWith('f-') ? ' de la Facción' : '';
     const cumplida = e.codigo === 'mision.cumplida';
     const dado = [
       ...(p?.participacion ? [`+${p.participacion} de participación`] : []),
       ...(p?.xp ? [`+${Math.round(p.xp / 1000)} XP de Facción`] : []),
       ...(p?.oro ? [`+${Math.round(p.oro / 1000)} oro`] : []),
+      ...(p?.monedas ? [`+${p.monedas} monedas`] : []),
       ...(p?.recursos ?? []).map(([r, n]) => `+${Math.round(n / 1000)} ${(RECURSO_NOMBRE[r] ?? r).toLowerCase()}`),
       ...(p?.escuadras ?? []).map(([t, n]) => `+${n} ${tropasReclutables()?.find((x) => x.id === t)?.nombre ?? t} en tu campamento`),
     ];
     const premio = dado.join(', ') || 'Recompensa';
-    const texto = cumplida ? `¡Misión${deQuien} cumplida: ${titulo}! Reclama la recompensa en ${recurrente ? 'el Tablón' : 'Misiones'}.` : `${premio} por la misión${deQuien} «${titulo}».`;
+    const texto = cumplida ? `¡Misión${deQuien} cumplida: ${titulo}! Reclama la recompensa en Misiones.` : `${premio} por la misión${deQuien} «${titulo}».`;
     anotar({ ...base, texto, clase: 'mirada', titulo: cumplida ? 'Misión cumplida' : 'Recompensa de misión', categoria: 'economia', urgente: cumplida, clave: `${e.codigo}|${p?.dueno ?? ''}|${p?.mision ?? ''}` }, modo);
     return;
   }
@@ -442,14 +439,12 @@ export function procesar(e: EventoDominio, heroeId: string, modo: Modo): void {
     anotar({ ...base, texto, clase: 'mirada', titulo: 'Ejército en el campamento', categoria: 'movimientos', urgente: false, clave: e.codigo }, modo);
     return;
   }
-  if (e.codigo === 'columna.union_pedida' || e.codigo === 'columna.union_rechazada' || e.codigo === 'columna.union_en_campo') {
-    // Unirse en campo (backend 2026-10-08): al Líder le llega la petición (10 s para contestar) y al solicitante, la respuesta.
-    const p = e.payload as { heroeId?: string; liderId?: string; expiraEn?: number } | undefined;
+  if (e.codigo === 'columna.union_rechazada' || e.codigo === 'columna.union_en_campo') {
+    // Unirse en campo: la respuesta, al solicitante. La petición, al Líder, va con su reloj (`prisa.ts`).
+    const p = e.payload as { heroeId?: string } | undefined;
     const proy = estadoCliente.proyeccionUltima;
-    const quien = proy && p?.heroeId ? nombreDeHeroe(proy, p.heroeId) : 'Un héroe';
     let texto: string | null = null;
-    if (e.codigo === 'columna.union_pedida' && p?.liderId === heroeId && p.heroeId !== heroeId && esPeticionNueva(p.heroeId ?? '', p.expiraEn ?? 0)) texto = `${quien} pide unirse a tu ejército: tienes ${textoEnTiempoReal((p.expiraEn ?? 0) - (proy?.instante ?? 0))} para contestar, en Ejército.`;
-    else if (e.codigo === 'columna.union_rechazada' && p?.heroeId === heroeId) texto = 'El Líder ha rechazado tu petición de unirte al ejército.';
+    if (e.codigo === 'columna.union_rechazada' && p?.heroeId === heroeId) texto = 'El Líder ha rechazado tu petición de unirte al ejército.';
     else if (e.codigo === 'columna.union_en_campo' && p?.heroeId === heroeId) {
       const mia = proy?.ejercitos.find((c) => c.participantes.some((x) => x.heroeId === heroeId));
       texto = mia?.formacion
@@ -457,8 +452,7 @@ export function procesar(e: EventoDominio, heroeId: string, modo: Modo): void {
         : 'Te has unido al ejército: ahora sigues su destino.';
     }
     if (!texto) return;
-    const urgente = e.codigo === 'columna.union_pedida';
-    anotar({ ...base, texto, clase: 'mirada', titulo: 'Unirse en campo', categoria: 'movimientos', urgente, clave: e.codigo }, modo, e.codigo !== 'columna.union_en_campo');
+    anotar({ ...base, texto, clase: 'mirada', titulo: 'Unirse en campo', categoria: 'movimientos', urgente: false, clave: e.codigo }, modo);
     return;
   }
   if (e.codigo === 'bandidos.caravana_interceptada') {
@@ -492,6 +486,39 @@ export function procesar(e: EventoDominio, heroeId: string, modo: Modo): void {
     const producido = RECURSOS_POR_INDICE[Number((e.payload as { insumo?: number } | undefined)?.insumo)];
     const texto = producido ? `Un taller de la plaza hace ahora ${(RECURSO_NOMBRE[producido] ?? producido).toLowerCase()}.` : undefined;
     if (texto) anotar({ ...base, texto, clase: 'mirada', titulo: 'Obras', categoria: 'economia', urgente: false, clave: `${e.codigo}|${e.version}` }, modo);
+    return;
+  }
+  if (e.codigo in TU_SITIO_EN_LA_FACCION) {
+    const p = (e.payload ?? {}) as { heroeId?: string; faccionId?: string }, proy = estadoCliente.proyeccionUltima;
+    if (p.heroeId !== heroeId || !proy) return;
+    anotar({ ...base, texto: TU_SITIO_EN_LA_FACCION[e.codigo]!(nombreDeFaccion(proy, p.faccionId ?? '')), clase: 'baja', titulo: 'Facción', categoria: 'diplomacia', urgente: true, clave: `${e.codigo}|${e.version}` }, modo);
+    return;
+  }
+  if (e.codigo === 'zona.avanzada_rival') {
+    const q = (e.payload ?? {}) as { faccionId?: string; tierraPerdida?: number; x?: number; y?: number }, proy = estadoCliente.proyeccionUltima;
+    if (proy) anotar({ ...base, texto: `${nombreDeFaccion(proy, q.faccionId ?? '')} marca una atalaya junto a vuestra frontera. En pie, os quitaría ${miles(Number(q.tierraPerdida ?? 0))} u de tierra.`, clase: 'baja', titulo: 'Frontera', categoria: 'combate', urgente: true, clave: `${e.codigo}|${e.version}`, punto: q.x !== undefined && q.y !== undefined ? { x: Number(q.x) / 1000, y: Number(q.y) / 1000 } : undefined }, modo);
+    return;
+  }
+  if (e.codigo === 'asentamiento.ruinas') {
+    const q = (e.payload ?? {}) as { faccionId?: string; nombre?: string; motivo?: string };
+    if (q.motivo === 'arrasada' || q.faccionId !== estadoCliente.proyeccionUltima?.faccionId) return; // la arrasada la cuenta el final del cerco
+    const porQue = { abandonada: 'nadie volvió a cuidarla', tomada: 'nadie echó a los rebeldes' }[q.motivo ?? ''] ?? 'no había con qué mantenerla';
+    anotar({ ...base, texto: `${q.nombre} cae en ruinas: ${porQue}.`, clase: 'baja', titulo: 'Ciudad perdida', categoria: 'diplomacia', urgente: true, clave: `${e.codigo}|${e.version}` }, modo);
+    return;
+  }
+  if (e.codigo === 'faccion.abandono_aviso') {
+    anotar({ ...base, texto: 'Nadie de la Facción entraba desde hacía días y vuestras ciudades iban a perder niveles. En cuanto vuelve uno, la cuenta se para.', clase: 'baja', titulo: 'Abandono', categoria: 'diplomacia', urgente: true, clave: `${e.codigo}|${e.version}` }, modo);
+    return;
+  }
+  if (e.codigo === 'cargo.relevo') {
+    const q = (e.payload ?? {}) as { heroeId?: string; cargo: string; faccionId?: string; asentamientoId?: string; relevadoId?: string }, proy = estadoCliente.proyeccionUltima;
+    if (!proy || q.faccionId !== proy.faccionId) return;
+    anotar({ ...base, texto: textoDeRelevo(proy, q), clase: 'baja', titulo: 'Relevo', categoria: 'diplomacia', urgente: [q.heroeId, q.relevadoId].includes(heroeId), clave: `${e.codigo}|${e.version}` }, modo);
+    return;
+  }
+  if (e.codigo === 'decision.elegida') {
+    const d = catalogoDeDecisiones()[Number((e.payload as { decision?: number } | undefined)?.decision)], plaza = plazaDeTuFaccion(e.asentamientoId ?? '');
+    if (d && plaza) anotar({ ...base, texto: `${plaza.nombre} elige ${d.nombre}, su decisión del nivel ${romano(d.nivel)}: ${enumerar(efectosDe(d).map(([, t]) => t))}.`, clase: 'mirada', titulo: 'Decisión', categoria: 'economia', urgente: false, clave: `${e.codigo}|${e.version}` }, modo);
     return;
   }
   if (e.codigo === 'faccion.prestigio') {
@@ -556,17 +583,18 @@ export function procesar(e: EventoDominio, heroeId: string, modo: Modo): void {
     return;
   }
   if (e.codigo === 'bandidos.campamento_aparece' || e.codigo === 'bandidos.campamento_disperso') {
-    // Un campamento de descontento aparece o se dispersa junto a tu plaza (contrato 0.66.0): mismo criterio que `orden.tramo_cambio`. El hecho no dice de qué origen es: al aparecer
-    // se mira en la proyección (si sigue a la vista) y al dispersarse en los de descontento que se vieron (`descontentosVistos`).
+    // Un campamento de descontento aparece o se dispersa junto a tu plaza (contrato 0.66.0): mismo criterio que `orden.tramo_cambio`. El hecho no dice de qué origen es, pero solo
+    // los de descontento llegan sin punto cuando no se ven; a los demás se les mira en la proyección (si siguen a la vista) o en los que se vieron (`descontentosVistos`).
     // shortcut: uno que aparece y se dispersa entre dos sondeos no se ve en la proyección y no avisa, cuando el hecho traiga el origen.
     const plaza = plazaConVoz(e.asentamientoId ?? '');
     const p = (e.payload ?? {}) as { campamentoId?: string; x?: number; y?: number };
     const sale = e.codigo === 'bandidos.campamento_disperso';
     if (!plaza || !p.campamentoId) return;
-    if (!sale && estadoCliente.proyeccionUltima?.campamentosBandidos.find((c) => c.id === p.campamentoId)?.origen === 'descontento') descontentosVistos.add(p.campamentoId);
+    const oculto = p.x === undefined;
+    if (oculto || (!sale && estadoCliente.proyeccionUltima?.campamentosBandidos.find((c) => c.id === p.campamentoId)?.origen === 'descontento')) descontentosVistos.add(p.campamentoId);
     if (!descontentosVistos.has(p.campamentoId)) return;
     const punto = !sale && p.x !== undefined && p.y !== undefined ? { x: Number(p.x) / 1000, y: Number(p.y) / 1000 } : undefined;
-    anotar({ ...base, texto: sale ? `Se dispersa un campamento de descontento junto a ${plaza}.` : `Aparece un campamento de descontento junto a ${plaza}.`, clase: 'mirada', titulo: 'Orden público', categoria: 'orden', urgente: false, clave: `${e.codigo}|${p.campamentoId}|${e.version}`, punto }, modo);
+    anotar({ ...base, texto: sale ? `Se dispersa un campamento de descontento junto a ${plaza}.` : `Aparece un campamento de descontento junto a ${plaza}${oculto ? ', donde nadie vigila' : ''}.`, clase: 'mirada', titulo: 'Orden público', categoria: 'orden', urgente: false, clave: `${e.codigo}|${p.campamentoId}|${e.version}`, punto }, modo);
     return;
   }
   if (e.codigo === 'orden.ocupacion_convocada' || e.codigo === 'orden.recuperacion_convocada' || e.codigo === 'orden.levantamiento_empieza' || e.codigo === 'orden.retoma_convocada') {
@@ -658,8 +686,20 @@ export function procesar(e: EventoDominio, heroeId: string, modo: Modo): void {
   }
   const informe = informeDeEvento(e, heroeId, estadoCliente.proyeccionUltima);
   if (!informe) return;
+  if (experienciaDe?.momento === e.momento) informe.experiencia = experienciaDe?.gana;
   anotar({ ...base, texto: informe.resumen, clase: informe.teAtacaron ? 'peligro' : 'combate', categoria: 'combate', urgente: true, informe }, modo, informe.teAtacaron);
   if (!silencioso) alInforme?.(informe);
+}
+
+/** Se acabó la medalla que llevabas: el motor no lo cuenta, solo deja de mandarla. */
+export function avisarDeMedalla(p: ProyeccionJugador): void {
+  const antes = medallaPuesta, quedan = medallasDeHeroe(p.heroe).reduce((t, x) => t + x.item.cantidad, 0);
+  medallaPuesta = p.heroe.medalla;
+  if (!antes || medallaPuesta || antes.hasta > p.instante) return;
+  const texto = !quedan ? 'No te quedan más.' : `Tienes ${quedan} más.${motivoDeLugar(p) ? ' Se usan dentro de una plaza, un pueblo o un campamento.' : ''}`;
+  anotar({ version: ultimaVersion ?? 0, momento: new Date(antes.hasta).toISOString(), texto, clase: 'mirada', titulo: 'Se acabó tu medalla', categoria: 'economia', urgente: false, clave: 'medalla' }, 'vivo');
+  mostrar(`Se acabó tu medalla. ${texto}`);
+  cambia();
 }
 
 const LUGAR_CEDIDA = ['', 'la plaza', 'el pueblo', 'la avanzada', 'la caravana'];

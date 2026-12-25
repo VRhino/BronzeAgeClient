@@ -1,7 +1,8 @@
 // La IA de las escuadras sin humano (docs/Analisis_Batallas_Bandidos.md §3.8), fase 1: «lo más básico, que se mueva». No hay niebla: ve todo. Cada
 // pocos segundos reparte tareas a su bando (banderas, carros o campo abierto) y cada escuadra hace la suya con las órdenes y los modos de siempre
 // (`mover`, `atacar`, Guardia, Escaramuza, la formación): ninguna regla de combate propia. Las escuadras de un humano no las toca nunca.
-import { activo, ALTURA, pisoDe, VELOCIDAD_CABALLERIA, blancoDeJabalinas, empujarSiPuede, bloqueada, distancia, esDeTiro, fondo, ponerFormacion, REGLAS, trabados, type Batalla, type Bloque, type OrdenDeBloque } from './reglas';
+import { activo, ALTURA, pisoDe, VELOCIDAD_CABALLERIA, blancoDeJabalinas, empujarSiPuede, bloqueada, distancia, escondido, esDeTiro, fondo, hombresDe, ponerFormacion, REGLAS, trabados, type Batalla, type Bloque, type OrdenDeBloque } from './reglas';
+import { enPoligono } from '../src/batalla/campo/bandidos';
 import type { Lado } from './protocolo';
 import { mandarPuerta, type Puerta } from './muro';
 import { cabezaDe } from './escalas';
@@ -55,6 +56,7 @@ export function pensarIa(batalla: Batalla, dt: number): void {
   batalla.iaEn = (batalla.iaEn ?? 0) - dt;
   if (batalla.iaEn > 0) return;
   batalla.iaEn = IA.cada;
+  oleadas(batalla);
   for (const lado of ['atacante', 'defensor'] as const) pensarBando(batalla, lado);
 }
 
@@ -63,13 +65,13 @@ const deCampamento = (batalla: Batalla, b: Bloque) => b.id.startsWith('bandidos-
 
 function pensarBando(batalla: Batalla, lado: Lado): void {
   const mios = batalla.bloques.filter((b) => b.lado === lado && 'ia' in b.mando && activo(b));
-  const enemigos = batalla.bloques.filter((e) => e.lado !== lado && activo(e) && !e.sinFuerza);
+  const enemigos = batalla.bloques.filter((e) => e.lado !== lado && activo(e) && !e.sinFuerza && !escondido(e));
   if (!mios.length || !enemigos.length) return;
   const aliados = batalla.bloques.filter((b) => b.lado === lado && activo(b));
   const contacto = new Map(aliados.map((a) => [a, trabados(batalla, a)]));
   const trabadosConAliados = new Set([...contacto.values()].flat());
   const amenazas = aliados.filter((a) => esDeTiro(a.tropa)).flatMap((a) => contacto.get(a)!);
-  const cuerpos = mios.filter((b) => !esDeTiro(b.tropa) && !deCampamento(batalla, b));
+  const cuerpos = mios.filter((b) => !esDeTiro(b.tropa) && !deCampamento(batalla, b) && !b.vigia);
   const tareas = repartir(batalla, lado, cuerpos);
   if (batalla.puertas) mandarPuertas(batalla, lado);
   for (const b of mios) {
@@ -104,26 +106,97 @@ function pensarBando(batalla: Batalla, lado: Lado): void {
   }
 }
 
+/** Los de ruta corren por ella hasta tener un enemigo a menos de tantos m; los que salen solos van andando hasta tenerlo a menos de `ANDA_HASTA`;
+ * los que siguen a otro, `DETRAS` m detrás de él mientras no tenga a nadie a menos de `SIGUE_HASTA`. */
+const RUTA_HASTA = 28, ANDA_HASTA = 40, DETRAS = 40, SIGUE_HASTA = 30;
+/** Los que guardan una bandera vuelven a ella si no tienen a nadie a menos de tantos m; las oleadas, a tantos s de la alarma. */
+const PUESTO_HASTA = 45, OLEADA_TRAS = 30;
+
+/** Sale cada oleada de un campamento de bandidos: un grupo por cada salida con alguna de sus banderas aún suya, hasta que no quedan. */
+function oleadas(batalla: Batalla): void {
+  const o = batalla.oleada;
+  if (!o || batalla.alarma === undefined || batalla.t < (o.proxima ??= batalla.alarma + OLEADA_TRAS)) return;
+  o.proxima += o.cada;
+  for (const s of o.salidas) {
+    if (!o.reserva.length) return;
+    if (!batalla.banderas?.some((f) => s.si.includes(f.id) && f.dueno === f.de)) continue;
+    const b = o.reserva.shift()!;
+    [b.x, b.y, b.vigia!.puesto] = [s.en.x, s.en.y, copia(s.en)];
+    batalla.bloques.push(b);
+  }
+}
 /** De frente: hasta 70° a cada lado de su rumbo. */
 const VISTA_DE_FRENTE = (70 * Math.PI) / 180;
 const angulo = (d: number) => Math.abs(Math.atan2(Math.sin(d), Math.cos(d)));
 
-/** Los bandidos del campamento de nivel 1 (Víctor, 2026-12-23): quietos hasta ver a alguien o perder un hombre (y reaccionan en la decisión siguiente), sin avisarse entre ellos.
- * Alertados, van a por el más cercano; los que guardan su sitio, solo a por quien entra en él, y luego vuelven a él y a su rumbo. */
+/** Los bandidos de un campamento con escena (Víctor, 2026-12-23): quietos hasta ver a alguien o perder un hombre (y reaccionan en la decisión
+ * siguiente), sin avisarse entre ellos; los que escoltan un carro, andando con él; los de patrulla, de ida y vuelta por ella. Con su bandera
+ * tomada 3 s salen todos y nadie guarda. La alarma de la batalla es el primero que se alerta (o la bandera); los que oyen, se alertan sus `oye` s
+ * después. Los escondidos saltan también al pisar el atacante la trampa o al no quedar ningún grupo a la vista (los que oyen, solo si aún no
+ * hubo alarma), y ya no se esconden más. Alertados, los de ruta corren por ella hasta tener a alguien a 28 m; luego van a por el más cercano;
+ * los que guardan su sitio, solo a por quien entra en él, y luego vuelven a él y a su rumbo. Los de `sale` se alertan a sus s de empezar y van
+ * andando hasta tener a alguien a 40 m (alertados antes, corren y sin ruta); los que siguen a otro grupo van 40 m detrás de él mientras no tenga a
+ * nadie a 30 m. Alertado el caudillo, los demás dejan de guardar y salen. Los de un puesto, mientras siga siendo suyo, vuelven a él si no tienen
+ * a nadie a 45 m. */
 function vigilar(batalla: Batalla, b: Bloque, enemigos: Bloque[]): void {
   const v = b.vigia!;
   const ve = (e: Bloque) => distancia(b, e) <= (angulo(Math.atan2(e.y - b.y, e.x - b.x) - b.rumbo) <= VISTA_DE_FRENTE ? v.frente : v.espalda);
-  if (!v.alerta) return void (v.alerta = b.soldados < b.iniciales || enemigos.some(ve));
+  const bandera = !!batalla.banderas?.some((f) => f.base && f.de === b.lado && f.tomando && f.tomando !== b.lado && f.progreso >= 3 * (f.toma ?? REGLAS.bandera.toma));
+  if (bandera) {
+    delete v.guarda;
+    batalla.alarma ??= batalla.t;
+  }
+  const caudillo = batalla.bloques.find((x) => x.id === batalla.caudillo);
+  if (caudillo?.vigia?.alerta && caudillo !== b && v.guarda !== undefined) {
+    delete v.guarda;
+    v.alerta = true;
+  }
+  if (!v.alerta) {
+    const sale = v.sale !== undefined && batalla.t >= v.sale;
+    const oye = v.oye !== undefined && batalla.alarma !== undefined && batalla.t >= batalla.alarma + v.oye;
+    const solos = (v.oye === undefined || batalla.alarma === undefined) && !batalla.bloques.some((x) => x.lado === b.lado && activo(x) && x.vigia && !x.vigia.oculto);
+    const salta = v.oculto && (enemigos.some((e) => v.trampa && hombresDe(e).some((h) => enPoligono(v.trampa!, h))) || solos);
+    v.alerta = bandera || oye || sale || !!salta || b.soldados < b.iniciales || enemigos.some(ve);
+    if (v.alerta && v.sale !== undefined && !sale) delete v.sale, delete v.ruta;
+    if (v.alerta) {
+      delete v.oculto;
+      batalla.alarma ??= batalla.t;
+    } else if (v.escolta) escoltar(batalla, b, v.escolta);
+    else if (v.patrulla) {
+      const p = v.patrulla;
+      if (mide(b, p[0]!) <= IA.tolerancia) p.push(p.shift()!);
+      poner(b, { mover: copia(p[0]!) });
+    }
+    return;
+  }
   formacion(b, enemigos);
   const toca = trabados(batalla, b);
   if (toca.length) {
     if (!('atacar' in b.orden)) poner(b, { atacar: toca[0]!.id });
     return;
   }
+  if (v.ruta && enemigos.some((e) => distancia(b, e) < RUTA_HASTA)) delete v.ruta;
+  if (v.ruta) {
+    if (mide(b, v.ruta[0]!) <= IA.tolerancia) v.ruta.shift();
+    if (v.ruta[0]) return poner(b, { mover: copia(v.ruta[0]), correr: true });
+    delete v.ruta;
+  }
+  const puesto = v.bandera && batalla.banderas?.find((f) => f.id === v.bandera);
+  if (puesto && puesto.dueno === puesto.de && !enemigos.some((e) => distancia(b, e) <= PUESTO_HASTA)) return poner(b, mide(b, v.puesto) > IA.tolerancia ? { mover: copia(v.puesto), rumbo: v.rumbo } : { quieto: true });
+  const lider = v.sigue ? batalla.bloques.find((x) => x.id === v.sigue) : undefined, atras = batalla.huida[b.lado];
+  if (lider && activo(lider) && !enemigos.some((e) => distancia(lider, e) < SIGUE_HASTA)) return poner(b, { mover: { x: lider.x + atras.x * DETRAS, y: lider.y + atras.y * DETRAS } });
   const e = mejorPor(v.guarda === undefined ? enemigos : enemigos.filter((x) => mide(v.puesto, x) <= v.guarda!), (x) => distancia(b, x));
-  if (e) return poner(b, { atacar: e.id, correr: true });
+  if (e) return poner(b, { atacar: e.id, correr: v.sale === undefined || distancia(b, e) < ANDA_HASTA });
   if (v.guarda === undefined) return;
   poner(b, mide(b, v.puesto) > IA.tolerancia || angulo(b.rumbo - v.rumbo) > 0.3 ? { mover: copia(v.puesto), rumbo: v.rumbo } : { quieto: true });
+}
+
+/** Anda tras su carro, a 6 m, mientras huye. */
+function escoltar(batalla: Batalla, b: Bloque, id: string): void {
+  const c = batalla.carros?.find((x) => x.id === id), q = c?.huye?.[0];
+  if (!c || !q || c.dueno !== c.de) return;
+  const n = mide(c, q) || 1, u = { x: (q.x - c.x) / n, y: (q.y - c.y) / n };
+  poner(b, { mover: { x: c.x - u.x * 6, y: c.y - u.y * 6 }, rumbo: Math.atan2(u.y, u.x) });
 }
 
 /** La tarea de cada escuadra de cuerpo a cuerpo de `lado`: con carros, escoltarlos o ir a por los ajenos; con banderas, guardar las propias y, el
@@ -271,7 +344,7 @@ function reponer(batalla: Batalla, b: Bloque): boolean {
 /** Sale del reposo con el enemigo cerca. Muro de escudos si le tiran mucho (y la tropa lo permite); de vuelta a línea cuando ya no hay tiradores enemigos a su alcance. El resto del tiempo
  * no cambia de formación: cambiar cuesta 3 s recibiendo más daño. */
 function formacion(b: Bloque, enemigos: Bloque[]): void {
-  if ((b.cambiando ?? 0) > 0) return;
+  if ((b.cambiando ?? 0) > 0 || b.vigia?.fija) return;
   // en reposo no hay brace ni habilidades: forma en línea (o dispersa, si no la tiene) con un enemigo cerca o al ir a atacarle; las levas, que
   // solo tienen reposo, se quedan en él
   if (b.formacion === 'reposo') {

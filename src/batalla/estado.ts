@@ -23,11 +23,11 @@ export function entre(antes: Toma | null, ahora: Toma, t: number): BloqueVisto[]
   });
 }
 
-/** Cómo llama el jugador de `lado` a un suministro: el de su bando o el del enemigo. */
-const nombreDelSuministro = (s: SuministroVisto, lado: Lado) => (s.de === lado ? 'tu suministro' : 'el suministro enemigo');
+/** Cómo llama el jugador de `lado` a un suministro: el de su bando, el del enemigo o uno que empieza sin dueño (los de un campamento y las afueras de una aldea). */
+export const nombreDelSuministro = (s: SuministroVisto, lado: Lado) => (/^(carro|afueras)-/.test(s.id) ? 'un suministro' : s.de === lado ? 'tu suministro' : 'el suministro enemigo');
 
 /** Cómo llama el jugador de `lado` a una bandera: la base de uno de los dos bandos, la del centro de un pueblo o la bandera con su letra. */
-export const nombreDeLaBandera = (b: BanderaVisto, lado: Lado) => (b.base ? (b.de === lado ? 'tu base' : 'la base enemiga') : b.centro ? 'la bandera del centro' : `la bandera ${b.id.slice(-1)}`);
+export const nombreDeLaBandera = (b: BanderaVisto, lado: Lado) => (b.hoguera ? 'una hoguera' : b.base ? (b.de === lado ? 'tu base' : 'la base enemiga') : b.centro ? 'la bandera del centro' : `la bandera ${b.id.slice(-1)}`);
 
 /** Los avisos de los puntos que se toman (suministros y banderas), de un paso al siguiente: el que cambia de dueño y el que el enemigo empieza a tomarte. */
 function avisosDePuntos<T extends { id: string; dueno: Lado | null; tomando: Lado | null }>(antes: T[], ahora: T[], lado: Lado, nombreDe: (p: T) => string): string[] {
@@ -44,30 +44,34 @@ function avisosDePuntos<T extends { id: string; dueno: Lado | null; tomando: Lad
 /** Los avisos de los suministros, de un paso al siguiente. */
 export const avisosDeSuministros = (antes: SuministroVisto[], ahora: SuministroVisto[], lado: Lado): string[] => avisosDePuntos(antes, ahora, lado, (s) => nombreDelSuministro(s, lado));
 
-/** Los avisos de las banderas, de un paso al siguiente: los de un suministro y, además, el que bloquea o desbloquea la base del defensor. */
+/** Los avisos de las banderas, de un paso al siguiente: los de un suministro y, además, el que bloquea o desbloquea la base del defensor; las
+ * hogueras, la que se apaga y cuántas quedan. */
 export function avisosDeBanderas(antes: BanderaVisto[], ahora: BanderaVisto[], lado: Lado): string[] {
-  const previo = new Map(antes.map((b) => [b.id, b])), avisos = avisosDePuntos(antes, ahora, lado, (b) => nombreDeLaBandera(b, lado));
+  const previo = new Map(antes.map((b) => [b.id, b])), avisos = avisosDePuntos(antes.filter((b) => !b.hoguera), ahora.filter((b) => !b.hoguera), lado, (b) => nombreDeLaBandera(b, lado));
+  const encendidas = ahora.filter((b) => b.hoguera && b.dueno === b.de).length;
   for (const b of ahora) {
     const p = previo.get(b.id);
+    if (b.hoguera && p && b.dueno !== p.dueno) avisos.push(`${b.dueno === lado ? 'Has apagado' : 'El enemigo ha apagado'} una hoguera. ${['No queda ninguna.', 'Queda una.'][encendidas] ?? `Quedan ${encendidas}.`}`);
     if (p && b.bloqueada !== p.bloqueada) avisos.push(`${b.de === lado ? 'Tu base' : 'La base enemiga'} ${b.bloqueada ? 'vuelve a estar bloqueada' : 'ya se puede tomar'}.`);
   }
   return avisos;
 }
 
-/** Lo que pasó de un paso al siguiente, para el jugador de `lado`: tus bloques que vacilan, huyen, se rehacen o caen, y los enemigos que huyen. */
-export function avisosDe(antes: BloqueVisto[], ahora: BloqueVisto[], lado: Lado): string[] {
+/** Lo que pasó de un paso al siguiente, para el jugador de `lado`: tus bloques que vacilan, huyen, se rehacen o caen, y los enemigos que huyen;
+ * con `aparece`, ese aviso (una vez) si sale un enemigo que no se veía cuando ya se veía alguno (en un campamento de bandidos, los escondidos). */
+export function avisosDe(antes: BloqueVisto[], ahora: BloqueVisto[], lado: Lado, aparece?: string): string[] {
   const previo = new Map(antes.map((b) => [b.id, b])), avisos: string[] = [];
   for (const b of ahora) {
     const p = previo.get(b.id);
+    if (!p && aparece && b.lado !== lado && antes.some((x) => x.lado !== lado) && !avisos.includes(aparece)) avisos.push(aparece);
     if (!p || p.estado === b.estado) continue;
-    const quien = `${b.heroe ? '★ ' : ''}${b.nombre}`;
     if (b.lado !== lado) {
-      if (b.estado === 'desbandada') avisos.push(`¡El enemigo huye! (${quien})`);
-    } else if (b.estado === 'muerto') avisos.push(`${quien} ha caído.`);
-    else if (b.estado === 'fuera') avisos.push(`${quien} ha salido del campo.`);
-    else if (b.estado === 'desbandada') avisos.push(`¡${quien} huye!`);
-    else if (p.estado === 'desbandada') avisos.push(`${quien} se rehace.`);
-    else if (b.estado === 'vacilante') avisos.push(`${quien} vacila.`);
+      if (b.estado === 'desbandada') avisos.push(`¡El enemigo huye! (${b.nombre})`);
+    } else if (b.estado === 'muerto') avisos.push(`${b.nombre} ha caído.`);
+    else if (b.estado === 'fuera') avisos.push(`${b.nombre} ha salido del campo.`);
+    else if (b.estado === 'desbandada') avisos.push(`¡${b.nombre} huye!`);
+    else if (p.estado === 'desbandada') avisos.push(`${b.nombre} se rehace.`);
+    else if (b.estado === 'vacilante') avisos.push(`${b.nombre} vacila.`);
   }
   return avisos;
 }
@@ -78,7 +82,8 @@ export function avisosDeCarros(antes: CarroVisto[], ahora: CarroVisto[], lado: L
   for (const c of ahora) {
     const p = previo.get(c.id);
     if (!p) continue;
-    if (c.asegurado && !p.asegurado) avisos.push(c.asegurado === lado ? 'Has asegurado un carro.' : 'El enemigo ha asegurado un carro.');
+    if (c.escapado && !p.escapado) avisos.push('Se ha escapado un carro.');
+    else if (c.asegurado && !p.asegurado) avisos.push(c.asegurado === lado ? 'Has asegurado un carro.' : 'El enemigo ha asegurado un carro.');
     else if (c.dueno !== p.dueno) avisos.push(c.dueno === lado ? 'Has tomado un carro.' : 'El enemigo te ha quitado un carro.');
     else if (c.dueno === lado && c.tomando && !p.tomando) avisos.push('El enemigo está tomando uno de tus carros.');
   }
@@ -120,18 +125,22 @@ export function fuerzas(bloques: BloqueVisto[], lado: Lado): { tuyos: { quedan: 
 }
 
 /** La pantalla de fin para el jugador de `lado`: el título (victoria, derrota o empate), por qué acabó y, en una caravana, cuántos carros se
- * queda cada bando. */
-export function textoDelFin(f: Fin, lado: Lado, caidos: number): { titulo: string; detalle: string } {
+ * queda cada bando. `rescate`: en un campamento de bandidos, los carros tomados son el robado, que ha vuelto a casa. */
+export function textoDelFin(f: Fin, lado: Lado, rescate = false): { titulo: string; detalle: string } {
   const razon = {
-    aniquilacion: 'Un bando quedó deshecho.',
+    aniquilacion: !f.ganador ? 'Los dos bandos quedaron deshechos.' : f.ganador === lado ? 'Habéis deshecho al enemigo.' : 'El enemigo os ha deshecho.',
     tiempo_agotado: f.carros.length ? 'Se acabó el tiempo: cada carro se queda con el último bando que lo controló.' : 'Se acabó el tiempo: el defensor aguanta.',
     rendicion: f.ganador === lado ? 'El enemigo se rindió.' : 'Tu bando se rindió.',
     todos_asegurados: 'Todos los carros están asegurados.',
     bandera_base: f.ganador === lado ? 'Has tomado la bandera base del enemigo.' : 'El enemigo ha tomado tu bandera base.',
+    carros_tomados: rescate ? 'El carro está a salvo.' : 'Has tomado sus carros.',
+    carros_escapados: 'Se han escapado dos carros.',
+    caudillo: 'El caudillo ha huido.',
+    hogueras: 'Has apagado las tres hogueras.',
   }[f.razon];
   const tuyos = f.carros.filter((c) => c.lado === lado).length;
   const carros = f.carros.length ? ` Te quedas con ${tuyos} ${tuyos === 1 ? 'carro' : 'carros'}; el enemigo, con ${f.carros.length - tuyos}.` : '';
-  return { titulo: !f.ganador ? 'Empate' : f.ganador === lado ? 'Victoria' : 'Derrota', detalle: `${razon}${carros} Caídos: ${caidos}.` };
+  return { titulo: !f.ganador ? 'Empate' : f.ganador === lado ? 'Victoria' : 'Derrota', detalle: `${razon}${carros}` };
 }
 
 /** Un clic de elegir sobre la escuadra `id` (o sobre nada): sin tecla, solo esa; con Mayús, la suma; con Ctrl (⌘ en Mac), la suma o la

@@ -24,7 +24,7 @@ const CULTIVOS: Record<string, string> = { trigo: 'trigo', cebada: 'cebada', vid
 const lista = (ids: string[]) => ids.map((id) => [id, id] as const);
 
 /** La clave de `MESAS` del tipo del ticket. */
-export const tipoDe = (t: BattleTicket) => Object.keys(MESAS).find((k) => MESAS[k]!.contexto.case === t.contextoEstrategico?.tipo.case) ?? 'campamento';
+export const tipoDe = (t: BattleTicket) => Object.keys(MESAS).find((k) => MESAS[k]!.contexto.case === t.contextoEstrategico?.tipo.case) ?? 'bandidos-1';
 
 export function montarPanel(caja: HTMLElement, inicial: BattleTicket, alCambiar: (t: BattleTicket) => void, alAbrir: () => void, alVolverALaMuestra: (tipo: string) => void): void {
   let t = inicial;

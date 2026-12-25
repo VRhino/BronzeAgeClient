@@ -8,7 +8,7 @@ import type { ContextoPlaza } from '../src/ui/ganchos';
 vi.stubGlobal('location', { protocol: 'http:', host: 'localhost' });
 const { htmlGuarnicion } = await import('../src/ui/panelGuarnicion');
 
-const plaza = { id: 'as-1', nombre: 'Tirinto', faccionId: 'f-1', posicion: { x: 100, y: 100 }, nivel: 2, heroesFundadoresIds: [], casasCompradas: [], guarnicionIds: ['s2'], guarnicion: [{ heroeId: 'h', tropaId: 'lanceros' }], cupoGuarnicion: 40 } as unknown as Asentamiento;
+const plaza = { id: 'as-1', nombre: 'Tirinto', faccionId: 'f-1', posicion: { x: 100, y: 100 }, nivel: 2, edificios: [], heroesFundadoresIds: [], casasCompradas: [], guarnicionIds: ['s2'], guarnicion: [{ heroeId: 'h', tropaId: 'lanceros' }], cupoGuarnicion: 40 } as unknown as Asentamiento;
 
 function proyeccion(columnaEn: { x: number; y: number }): ProyeccionJugador {
   return {

@@ -14,7 +14,7 @@ await new Promise<void>((listo) => { if (bloqueDeDatos('MURALLA', listo)) listo(
 /** Un anillo de 6×6 celdas, con las de `puertas` («col,row») como puerta. */
 const anillo = (puertas: string[], x: Partial<Recinto> = {}): Recinto => {
   const celdas = Array.from({ length: 36 }, (_, i) => ({ col: i % 6, row: Math.floor(i / 6) })).filter(({ col, row }) => [0, 5].includes(col) || [0, 5].includes(row));
-  return { id: 'r1', nivel: 1, celdas: celdas.map((c) => ({ ...c, clase: puertas.includes(`${c.col},${c.row}`) ? 'puerta' : 'muro' })), avance: celdas.length - 1, ...x };
+  return { id: 'r1', nivel: 1, celdas: celdas.map((c) => ({ ...c, clase: puertas.includes(`${c.col},${c.row}`) ? 'puerta' : 'muro' })), avance: celdas.length, ...x };
 };
 
 describe('la muralla', () => {
@@ -30,5 +30,14 @@ describe('la muralla', () => {
     expect(texto(html)).toContain('1 puerta');
     expect(html).toContain('data-cambiar-muro="r1"');
     expect(htmlMuralla(contextoDe(plaza, {}, { cargo: null })).html).not.toMatch(/data-(cambiar-muro|trazar|dejar-muro)/);
+  });
+
+  test('a falta de un tramo sigue en obra, y sin empezar no hay nada en pie', () => {
+    const con = (avance: number): string => htmlMuralla(contextoDe({ nivel: 5, nivelActual: 5, recintos: [anillo(['2,0'], { avance })] })).html;
+    expect(texto(con(19))).toContain('Se está levantando');
+    expect(con(19)).not.toContain('data-cambiar-muro');
+    expect(con(19).match(/stroke="#ffd23f"/g)).toHaveLength(1);
+    expect(con(0).match(/stroke-dasharray/g)).toHaveLength(19);
+    expect(texto(con(20))).toContain('Cerrada');
   });
 });

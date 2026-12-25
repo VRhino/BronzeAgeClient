@@ -3,7 +3,6 @@ import { beforeAll, describe, expect, test, vi } from 'vitest';
 import { create } from '@bufbuild/protobuf';
 import { contextoDe, texto } from './plaza/contexto';
 import datos from './plaza/datos.json';
-import type { ProyeccionJugador } from '../src/apiCliente';
 import type { ObraDeMapa, PuebloDeMapa } from '../src/tiposDominio';
 import { PuebloSchema } from '../src/contrato/gen/bronzeage/v1/entities_pb';
 import { ExistenciaSchema } from '../src/contrato/gen/bronzeage/v1/common_pb';
@@ -13,14 +12,12 @@ vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => datos })
 
 const { bloqueDeDatos } = await import('../src/apiCliente');
 const { puebloDeContrato } = await import('../src/motor/proyeccion');
-const { htmlCuerpoPueblo } = await import('../src/ui/pueblos');
+const { htmlLugar } = await import('../src/ui/lugarDeFuera');
 const { fichaDeObra, fichaDePueblo } = await import('../src/ui/fichaTerritorio');
 
 beforeAll(async () => {
   await new Promise<void>((listo) => { if (bloqueDeDatos('PUEBLOS_EXTRACTORES', listo)) listo(); });
 });
-
-const esc = (s: string): string => s;
 
 describe('lo que rinde un pueblo por minuto', () => {
   test('llega de produccion_por_minuto: la aldea recurso a recurso y el extractor en su almacén local', () => {
@@ -36,11 +33,9 @@ describe('lo que rinde un pueblo por minuto', () => {
 
   const lleno: PuebloDeMapa = { id: 'pueblo-1', tipo: 'minaCobre', madreId: 'as-1', propio: true, posicion: { x: 55, y: 50 }, almacen: { cobre: 1000 }, capacidad: 1000, nivelAldea: 1, produccion: { cobre: 10 } } as PuebloDeMapa;
 
-  test('en el resumen de dentro, con el aviso del almacén lleno', () => {
-    const p = { heroeId: 'h', faccionId: 'f-1', facciones: [], asentamientos: [], asentamientosAvistados: [], asentamientosConocidos: [], pueblos: [lleno], obrasDeMapa: [], caravanas: [], ejercitos: [] } as unknown as ProyeccionJugador;
-    const html = htmlCuerpoPueblo(p, lleno, 'resumen', esc);
-    expect(html).toContain('Produce');
-    expect(html).toMatch(/Cobre 10\/min\. Con el almacén lleno no entra nada/);
+  test('por dentro, con el aviso del almacén lleno', () => {
+    const c = contextoDe({ posicion: { x: 50, y: 50 } }, { pueblos: [lleno] });
+    expect(texto(htmlLugar({ ...c, lugar: lleno }).html)).toMatch(/10 por minuto 1\.?000 de 1\.?000 Lleno: no entra más/);
   });
 
   test('en su ficha de Territorio, y la obra arrancada enseña sus materiales', () => {

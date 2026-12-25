@@ -14,7 +14,7 @@ import { textoDeEspera, vueltaABase } from './volverABase';
 
 export type PanelMundo = 'columna' | 'ejercito' | 'fundar' | 'vista' | 'cercar' | PanelDeCerco;
 /** Las ventanas de dentro de un campamento de cerco. */
-export type PanelDeCerco = 'cerco' | 'asalto' | 'gente' | 'almacen';
+export type PanelDeCerco = 'cerco' | 'asalto' | 'gente' | 'almacen' | 'tablon';
 
 export const esLider = (p: ProyeccionJugador, c: Ejercito): boolean => !c.liderId || c.liderId === p.heroeId;
 
@@ -83,7 +83,7 @@ export function htmlBarraMundo(p: ProyeccionJugador, c: Ejercito, porHeroe: numb
 export function htmlSinViveres(p: ProyeccionJugador, c: Ejercito, porHeroe: number): string {
   const v = viveresDe(p, c, porHeroe);
   if (v.hay >= 1) return '';
-  return `<span>${dibujo('hambre')}<span><strong>Sin víveres</strong>Tu tropa empieza a desertar.</span>${v.motivo ? '' : acto('Llenar del carro', 'data-mundo="llenar"', { id: 'r-trigo' })}</span>`;
+  return `<span>${dibujo('hambre')}<span><strong>Sin víveres</strong>Tu tropa pierde el ánimo y acabará desertando.</span>${v.motivo ? '' : acto('Llenar del carro', 'data-mundo="llenar"', { id: 'r-trigo' })}</span>`;
 }
 
 const REPISA: [PanelMundo, string, string][] = [['columna', 'Lo que llevas', 'caravana'], ['ejercito', 'Ejército', 'ejercito'], ['cercar', 'Cercar', 'cerco'], ['fundar', 'Fundar', 'ciudad1'], ['vista', 'Vista', 'relieve']];

@@ -1,27 +1,26 @@
 // Los cercos en el mundo (maqueta aprobada por Víctor): el HUD de quien está dentro de un campamento, y su carta y su clic en el mapa. Las ventanas están en `cerco.ts`.
-import { radioDeEncuentro, type ProyeccionJugador } from '../apiCliente';
+import { bloqueDeDatos, radioDeEncuentro, type ProyeccionJugador } from '../apiCliente';
 import { dibujo } from '../dibujos/dibujos';
 import { sitioDeCerco } from '../mundo/cercos';
 import { relacionCon } from '../mundo/relacion';
 import { faccionColor } from '../paletas';
-import type { CercoDeMapa } from '../tiposDominio';
+import type { CercoDeMapa, PlazaAbandonada, Reconquista } from '../tiposDominio';
 import type { AccionPuerta } from './accionesPuerta';
 import { agarre } from './agarre';
 import { faccionAmiga } from './avanzadas';
 import { partesDelCampamento } from './cerco';
-import { cabenEnElAsalto, cercable, cercosDe, ciudadDe, columnasDentro, cuando, cuandoToca, esNuestro, mandaEn, minutosDeComida, reglasCerco, textoDeComida, topeDelAlmacen, type ReglasCerco } from './cercoReglas';
+import { arrasadaAun, cabenEnElAsalto, cercable, cercosDe, ciudadDe, columnasDentro, cuando, cuandoToca, diaDe, esNuestro, mandaEn, minutosDeComida, reconquistaHasta, reglasCerco, textoDeComida, topeDelAlmacen, type ReglasCerco } from './cercoReglas';
 import { confirmar } from './dialogo';
 import { miColumna } from './ejercitos';
-import { escudoDe, htmlFicha, lejania, rasgo, rasgos, selloDe } from './fichaMundo';
+import { soyRecluta } from './faccionLogica';
+import { escudoDe, htmlFicha, lejania, linea, rasgo, rasgos, selloDe } from './fichaMundo';
 import type { ContextoFicha, FichaMapaExtra, ObjetoBajoElClic } from './ganchos';
 import type { PanelMundo } from './hudMundo';
 import { nombreDeFaccion } from './interaccionAjena';
-import { miles } from './juegoVisual';
+import { cuentaAtras, miles } from './juegoVisual';
 import { nombreDeHeroe } from './nombres';
 import { acto, escapar, heroe, hueco, letrero } from './piezas';
 import { aLaPuerta, distanciaAlBorde } from './puerta';
-
-const linea = (d: string, texto: string): string => `<p class="cerco-linea">${dibujo(d)}<span>${texto}</span></p>`;
 
 export const laCercais = (p: ProyeccionJugador, plazaId: string): boolean => cercosDe(p, plazaId).some((c) => c.atacanteId === p.faccionId);
 
@@ -31,10 +30,24 @@ export const alPieDe = (p: ProyeccionJugador): string | undefined => {
   return col && !col.dentroDe ? p.asentamientosAvistados.find((a) => cercable(p, a.faccionId) && !laCercais(p, a.id) && distanciaAlBorde(p, col.posicionActual, a.posicion) <= radioDeEncuentro() + 1e-9)?.id : undefined;
 };
 
+/** Lo que dice la carta de una ciudad a la que no vuelve nadie de su Facción. */
+export function htmlAbandono(p: ProyeccionJugador, a: { nivel: number; abandonada?: PlazaAbandonada }): string {
+  if (!a.abandonada) return '';
+  const dias = ((bloqueDeDatos<{ abandonoHoras?: number }>('CIUDADANIA')?.abandonoHoras ?? 240) * 3_600_000 + p.instante - a.abandonada.desde) / 86_400_000, falta = cuentaAtras(a.abandonada.pierdeNivelEn);
+  return linea('ruinas', `<b>Abandonada: ${a.nivel > 1 ? 'pierde un nivel' : 'cae en ruinas'}${falta ? ` en ${falta}` : ''}</b><br>Nadie de su Facción vuelve desde hace ${Math.floor(dias)} días. Solo conserva la tierra pegada a sus muros.`);
+}
+
+/** Lo que dice la carta de una ciudad arrasada, o de una que su dueño de antes puede reconquistar. */
+function htmlTrasElCerco(p: ProyeccionJugador, a: { faccionId: string; arrasadaHasta?: number; reconquista?: Reconquista }): string {
+  const arrasada = arrasadaAun(p, a), re = reconquistaHasta(p, a), quien = a.reconquista?.faccionId;
+  return `${arrasada === undefined ? '' : linea('ruinas', `<b>Nadie puede asaltarla hasta ${diaDe(arrasada)}</b><br>La arrasaron y se está rehaciendo.`)}${re !== undefined ? linea('territorio', `<b>Podéis reconquistarla</b><br>Hasta ${diaDe(re)}, cercarla cuesta la mitad y vais primeros en el turno.`, faccionColor(p.faccionId!, p.facciones))
+    : quien && a.faccionId === p.faccionId && a.reconquista!.hasta > p.instante ? linea('territorio', `<b>${escapar(nombreDeFaccion(p, quien))} puede reconquistarla</b><br>Con ventaja, hasta ${diaDe(a.reconquista!.hasta)}.`, faccionColor(quien, p.facciones)) : ''}`;
+}
+
 /** Lo que dice de los cercos la carta de una ciudad: quién la cerca y a qué hora se la asalta. */
-export function htmlCercosDeCiudad(p: ProyeccionJugador, a: { id: string; faccionId: string }): string {
+export function htmlCercosDeCiudad(p: ProyeccionJugador, a: { id: string; faccionId: string; arrasadaHasta?: number; reconquista?: Reconquista }): string {
   const cercos = cercosDe(p, a.id), hora = [...p.facciones, ...(p.directorioFacciones ?? [])].find((f) => f.id === a.faccionId && f.horaDeAsalto)?.horaDeAsalto?.hora;
-  return `${cercos.map((c) => linea('cerco', `La cerca <b>${c.atacanteId === p.faccionId ? 'tu Facción' : escapar(nombreDeFaccion(p, c.atacanteId))}</b>${c.cita ? `: asalta ${cuando(c.cita.en)}` : ''}`)).join('')}${hora !== undefined && (cercos.length || cercable(p, a.faccionId)) ? linea('avisos', `Se la asalta a las <b>${hora}:00</b>`) : ''}`;
+  return `${htmlTrasElCerco(p, a)}${cercos.map((c) => linea('cerco', `La cerca <b>${c.atacanteId === p.faccionId ? 'tu Facción' : escapar(nombreDeFaccion(p, c.atacanteId))}</b>${c.cita ? `: asalta ${cuando(c.cita.en)}` : ''}`)).join('')}${hora !== undefined && (cercos.length || cercable(p, a.faccionId)) ? linea('avisos', `Se la asalta a las <b>${hora}:00</b>`) : ''}`;
 }
 
 /** La cinta roja de tu ciudad cercada. */
@@ -85,6 +98,7 @@ function impideAtacarlo(p: ProyeccionJugador, c: CercoDeMapa, r: ReglasCerco, im
   if (miColumna(p)?.tipo !== 'ejercito') return 'Solo un ejército ataca un campamento.';
   if (c.eleccionHasta || c.batallaId) return 'Ahora no: hay una batalla o están decidiendo su suerte.';
   if (c.cita && c.cita.en - r.bloqueoMinutos * 60_000 <= p.instante) return 'El asalto está a punto de empezar: ya no se le puede atacar.';
+  if (soyRecluta(p) && relacionCon(p, c.atacanteId) !== 'guerra') return 'Sería empezar una guerra, y un Recluta no puede.';
   if (c.sinSalidasHasta && c.sinSalidasHasta > p.instante) return `Ya se le ganó una salida. Se le puede volver a atacar ${cuando(c.sinSalidasHasta)}.`;
   return impide;
 }

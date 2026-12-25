@@ -6,7 +6,7 @@ import { MensajeDeServidorSchema } from '../src/contrato/gen/bronzeage/v1/sessio
 import { Almacen } from '../src/contrato/almacen';
 import { leerSocial } from '../src/contrato/social';
 import { BienvenidaSchema } from '../src/contrato/gen/bronzeage/v1/session_pb';
-import { heroePropioId } from '../src/motor/proyeccion';
+import { heroePropioId, proyectar } from '../src/motor/proyeccion';
 
 
 function almacen(heroe: object, grupo?: object): Almacen {
@@ -75,5 +75,16 @@ describe('heroePropioId', () => {
 
   test('con héroe en la Bienvenida, manda ese', () => {
     expect(heroePropioId(create(BienvenidaSchema, { heroeId: 'h-7' }), almacen({}))).toBe('h-7');
+  });
+});
+
+describe('la clase de los que no se ven', () => {
+  test('la de los de tu grupo y la de los de tu Facción llegan a `clasesDeCompaneros`; con un motor que no la manda, no', () => {
+    const a = almacen({ faccionId: 'f-1', grupoId: 'grupo-1' }, { id: 'grupo-1', jefeId: 'h-2', miembros: [{ heroeId: 'h-2', clase: 'dagas' }, { heroeId: 'h-4' }] });
+    const faccion = { cuerpo: { case: 'faccion', value: { id: 'f-1', miembros: [{ heroeId: 'h-3', clase: 'arco_lanza' }, { heroeId: 'h-5' }] } } };
+    a.aplicar(create(MensajeDeServidorSchema, { cuerpo: { case: 'foto', value: { ambito: { tipo: AmbitoTipo.AMBITO_FACCION, id: 'f-1' }, version: 1n, entidades: [faccion] } } } as never).cuerpo);
+    const p = proyectar({ almacen: a, bienvenida: { heroeId: 'h-1', faccionId: 'f-1' } as never, ahora: 0, gameId: 'x', mapaId: 'm' });
+    expect(p).toMatchObject({ clasesDeCompaneros: { 'h-2': 'dagas', 'h-3': 'arco_lanza' } });
+    expect(Object.keys((p as { clasesDeCompaneros: object }).clasesDeCompaneros)).toEqual(['h-2', 'h-3']);
   });
 });

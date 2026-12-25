@@ -18,12 +18,12 @@ Fuente, en el repositorio del **backend**: `src/session/comandos/registro.ts` (e
 
 > **Sync 2026-10-07 — batallas con héroes y ejércitos en campo (backend `101c035`):** +`organizarEjercito { heroeId, politicaDeUnion:
 > 'aceptar' | 'preguntar' }`, +`cancelarFormacion { heroeId }` y +`admitirOtrasFacciones { faccionId, admitir }`; `unirseABatalla` acepta `lado`
-> (obligatorio en una persecución). Cableados en `src/ui/panelBatalla.ts` y `src/ui/panelAdmision.ts`, junto con `unirseEnCampo` y
+> (obligatorio en una persecución). Cableados en `src/ui/panelBatalla.ts` y `src/ui/faccionGente.ts`, junto con `unirseEnCampo` y
 > `separarseDelEjercito`. Solo un ejército abre un asedio (`atacar` una plaza con una columna personal se rechaza). Rechazos de dominio:
 > `batalla.invalida`, `movilizacion.invalida`.
 
 > **Sync 2026-10-05 — taberna e intel (backend `c6dda58`):** +`comprarMirada { origen, centro }` y +`comprarInformePlaza { origen,
-> asentamientoId }` (`origen = { tipo: 'asentamiento' | 'campamento', id }`). Los cablea `src/ui/panelIntel.ts`. Rechazo de dominio:
+> asentamientoId }` (`origen = { tipo: 'asentamiento' | 'campamento', id }`). Los cablea `src/ui/tabernaMapa.ts`. Rechazo de dominio:
 > `intel.invalida`. Esta tabla sigue contando los comandos de la revisión del 2026-09-26: desde entonces el backend ha añadido
 > los de los campamentos de mercenarios, los Aedas y estos dos (el esquema publicado trae 102).
 
@@ -102,17 +102,29 @@ Los cinco siguientes no llevan `heroeId`: el actor es su propio héroe. Los mand
 
 ### Facción y ciudadanía
 
-- [x] `crearFaccion` — `nombre`, `sigilo` (campo, emblema y dos colores del catálogo; no se cambia nunca) · pestaña Facción
+- [x] `crearFaccion` — `nombre`, `sigilo` (campo, emblema y dos colores del catálogo; no se cambia nunca) · ventana de Facción sin tener ninguna › Crear la tuya (`ui/faccionNueva.ts`)
 - [x] `unirseAFaccion` — `faccionId` · pestaña Facción, lista buscable
-- [x] `dejarFaccion` — `{}` · Facción › Abandonar (`ui/panelCargos.ts`)
+- [x] `dejarFaccion` — `{}` · Facción › Reino, al pie (`ui/faccionReino.ts`)
 - [x] `cambiarResidencia` — `destinoId`, `heroeId` (nuevo 2026-09-08, Doc 2.5) · atómico: deja la residencia actual (libera vivienda, vacía cargos locales viejos) + toma una nueva en otra plaza de tu Facción con hueco y permiso; tu campamento se muda contigo y tu guarnición se suelta (2026-09-14). Prerrequisito de consolidar una conquista · botón «Hacer de esta plaza mi base» en la barra de la plaza (solo en una plaza de tu Facción donde no resides)
 
-### Cargos y políticas
+### Cargos y decisiones
 
-- [x] `asignarRey` — `{ faccionId, heroeId }` · Facción › Cargos › Traspasar el trono (`ui/panelCargos.ts`)
-- [x] `asignarEmbajador` — `{ faccionId, heroeId }` · Facción › Cargos › Designar Embajador (`ui/panelCargos.ts`)
-- [x] `asignarCargoLocal` — `asentamientoId`, `cargo`, `heroeId` · Gobierno › Cargos (`ui/panelGobierno.ts`; el Rey nombra Gobernador; el Gobernador, el resto)
-- [x] `activarPolitica` — `asentamientoId`, `cargo`, `politicaId` · Gobierno › Políticas (cada cargo, las de su lista; el Gobernador, todas)
+- [x] `asignarRey` — `{ faccionId, heroeId }` · Facción › Gente › Ceder el trono (`ui/faccionGente.ts`)
+- [x] `asignarEmbajador` — `{ faccionId, heroeId }` · Facción › Gente, en la silla del Embajador o en la ficha del ciudadano (`ui/faccionGente.ts`)
+- [x] `asignarCargoLocal` — `asentamientoId`, `cargo`, `heroeId` · Gobierno › Cargos (`ui/panelGobierno.ts`; el Rey nombra Gobernador; el Gobernador, el resto) y Facción › Ciudades, donde el Rey nombra Gobernador de cualquiera (`ui/faccionCiudades.ts`)
+- [x] `elegirDecision` — `asentamientoId`, `decisionId` · Gobierno › Decisiones (el Gobernador, desde dentro y con su base en la ciudad; una por nivel y para siempre)
+
+### La guía de quien llega (`ui/capitulos.ts`, `ui/guia.ts`)
+
+- [x] `elegirRama` — `rama` (`unirse` o `fundar`) · las cartas de «Elige casa» (`ui/eligeCasa.ts`), solas al acabar el segundo capítulo, desde el libro de Misiones y en el tablón del campamento
+- [x] `saltarCapitulo` — `capitulo` · Misiones › Las tuyas, en el libro, después de preguntarlo
+
+### Encargos (`ui/tablon.ts`)
+
+- [x] `colgarEncargo` — `duenoId` (ciudad, Facción o cerco), `objetivo` (`tipo`, `objetivoId`, `recurso?`), `cantidad`, `puestos`, `plazoMs`, `paga`, `texto` · Misiones › tu ciudad y Facción › Tablón, «Colgar un encargo»; mapa grande, «Pedir ayuda en el tablón» (cada cargo, lo de su oficio); campamento del cerco › Tablón, «Pedir ayuda» (el Rey, un General o quien lo plantó)
+- [x] `aceptarEncargo` · `dejarEncargo` · `cobrarEncargo` — `encargoId` · en su papel y, los tuyos, en Misiones › Las tuyas
+- [x] `retirarEncargo` — `encargoId` · en su papel (quien lo colgó, el Gobernador o el Rey, si nadie lo ha aceptado)
+- [x] `premiarEncargo` — `encargoId`, `premio` · en el papel de otro cargo (el Gobernador, con medallas o planos)
 
 ### Construcción y gestión local
 
@@ -133,23 +145,21 @@ Los cinco siguientes no llevan `heroeId`: el actor es su propio héroe. Los mand
 
 ### Diplomacia
 
-- [x] `proponerRelacion` — `{ tipo: 'alianza'|'vasallaje', faccionAId, faccionBId, tributoRecurso?, tributoCantidad? }` (ahora deja una propuesta pendiente) · `ui/panelDiplomacia.ts`
-- [x] `romperRelacion` — `{ relacionId, iniciadorFaccionId }` · Facción › Diplomacia (romper alianza / liberar vasallo)
-- [x] `rebelionVasallo` — `{ relacionId }` · Facción › Diplomacia (solo la vasalla)
-- [x] `proponerAnexion` — `faccionAId` (absorbente), `faccionBId`: Rey o Embajador (pestaña Facción, `ui/panelAnexion.ts`)
+- [x] `proponerRelacion` — `{ tipo: 'alianza'|'vasallaje', faccionAId, faccionBId, tributoRecurso?, tributoCantidad? }` (ahora deja una propuesta pendiente) · Facción › Diplomacia, en la ficha de ese reino (`ui/faccionDiplomacia.ts`)
+- [x] `romperRelacion` — `{ relacionId, iniciadorFaccionId }` · Facción › Diplomacia, en la ficha de ese reino (romper alianza / liberar vasalla)
+- [x] `rebelionVasallo` — `{ relacionId }` · Facción › Diplomacia, en la ficha de la señora (solo la vasalla)
+- [x] `proponerAnexion` — `faccionAId` (absorbente), `faccionBId`: Rey o Embajador (Facción › Diplomacia, `ui/faccionDiplomacia.ts`)
 - [x] `responderAnexion` — `propuestaId`, `aceptar`: solo el Rey de la absorbida
 - [x] `retirarAnexion` — `propuestaId`: Rey o Embajador de la absorbente
-- [x] `proponerFusion` — `faccionAId`, `faccionBId`, `nuevoNombre`, `nuevoReyId` (el Rey de A o el de B): solo el Rey de A (pestaña Facción, `ui/panelFusion.ts`)
+- [x] `proponerFusion` — `faccionAId`, `faccionBId`, `nuevoNombre`, `nuevoReyId` (el Rey de A o el de B): solo el Rey de A (Facción › Diplomacia, `ui/faccionDiplomacia.ts`)
 - [x] `responderFusion` — `propuestaId`, `aceptar`: solo el Rey de B
 - [x] `retirarFusion` — `propuestaId`: solo el Rey de A
 
 ### Comercio
 
-- [x] `proponerTrueque` — `{ asentamientoAId, lineasA: [{recurso, cantidad}], asentamientoBId, lineasB }` · Mercado › Trueques (`src/ui/panelTrueques.ts`)
-- [x] `aceptarTrueque` — `{ acuerdoId }` · Mercado › Trueques
-- [x] `rechazarTrueque` — `{ acuerdoId }` · Mercado › Trueques
-- [x] `colocarOrdenMercado` — `asentamientoId`, `tipo` (`compra` \| `venta`), `recurso`, `cantidad`; opcional: `precio` · pestaña Mercado › Órdenes de la plaza (solo residentes); lista las órdenes en pie de la plaza
-- [x] `comerciarEnPlaza` — `{ heroeId, asentamientoId, ordenId, cantidad }` → `{ cantidad, valor, comision }` · ficha de plaza del mapa (`src/ui/mercadoDePlaza.ts`)
+- [x] `colocarOrdenMercado` — `asentamientoId`, `tipo` (`compra` \| `venta`), `recurso`, `cantidad`; opcionales: `precio`, `aCambio` (solo en una compra: no paga con oro) y `duracionMs` (de mundo) · pestaña Mercado › Órdenes de la plaza (solo residentes); lista las órdenes en pie de la plaza
+- [x] `comerciarEnPlaza` — `{ heroeId, asentamientoId, ordenId, cantidad }` → `{ cantidad, valor, comision }` · Mercado de una plaza donde no vives, dentro o a su puerta (`src/ui/mercadoMostrador.ts`)
+- [x] `comerciarACambio` — `{ heroeId, asentamientoId, ordenVentaId, ordenCompraId, cantidad }` (lo que te llevas de la de venta) · la misma ventana, «Pagas con» y «A cambio de»
 
 ### Caravanas — revamp del backend 2026-09-08 (`Revamp_Caravanas_Definicion.md`)
 
@@ -159,16 +169,15 @@ Una caravana ya no nace lista: se crea un casco vacío, se le montan carros y an
 - [x] `agregarCarroCaravana`, `comprarAnimalCaravana` — Plaza → Mercado → Caravanas (ahora con precio y motivo)
 - [x] `comprarAnimalCaravana` — `caravanaId`, `carroIndice`, `tipoAnimal` (`buey` \| `caballo` \| `camello`) — el buey cuesta oro (economía del oro, 2026-09-08) · Mercado › Caravanas
 - [x] `moverCarroCaravana` — `desdeCaravanaId`, `haciaCaravanaId`, `carroIndice` · Mercado › Caravanas
-- [x] `reservarCaravana` — `caravanaId`, `reservada` (boolean) · Mercado › Caravanas
-- [x] `renombrarCaravana` — `caravanaId`, `nombre` (vacío = sin nombre; hasta 32 caracteres, `caravana.nombre_largo`; motor e4923d4d) · Mercado › Caravanas, lápiz ✎ junto al nombre (quien reside en su origen y está dentro). El nombre (`Caravana.nombre`, solo en las propias) sale también en «Lo que llevas» y en la escolta
-- [x] `asignarEscolta` — `caravanaId`, `heroeId`, `escuadronIds` · panel «Escolta» de la plaza: cede escuadras a una caravana comercial parada en su origen; cupo en puntos de Liderazgo (`caravanas[].escoltaLiderazgo`), `comercio.caravana_invalida` si no cabe (nuevo 2026-10-08, Doc 3.13.4)
-- [x] `quitarEscolta` — `caravanaId`, `heroeId`, `escuadronIds?` · mismo panel: retira las tuyas, vuelven al campamento
+- [x] `renombrarCaravana` — `caravanaId`, `nombre` (vacío = sin nombre; hasta 32 caracteres, `caravana.nombre_largo`; motor e4923d4d) · Mercado › Caravanas, junto al nombre (quien reside en su origen y está dentro). El nombre (`Caravana.nombre`, solo en las propias) sale también en «Lo que llevas» y en la escolta
+- [x] `asignarEscolta` — `caravanaId`, `heroeId`, `escuadronIds` · Mercado › Caravanas: cede escuadras a una caravana comercial parada en su origen; cupo en puntos de Liderazgo (`caravanas[].escoltaLiderazgo`), `comercio.caravana_invalida` si no cabe (nuevo 2026-10-08, Doc 3.13.4)
+- [x] `quitarEscolta` — `caravanaId`, `heroeId`, `escuadronIds?` · allí mismo: retira las tuyas, vuelven al campamento
 - [x] `pasarAViveres` — `cantidad` · responde `{ movido }` · botón «＋ desde el carro» de la barra de víveres del mundo abierto: pasa trigo del carro a TUS víveres, solo lo que cabe (350 por héroe); solo el Líder de la columna (nuevo 2026-10-08, Doc 5.13)
-- [x] `prepararCaravana` — `caravanaId`, `heroeId`, `destinoAsentamientoId`, `carga` (recurso→cantidad); opcional: `escoltaEscuadronIds` — lanzamiento manual con preparación (escolta sin héroe, Doc 3.13.4) · Mercado › Caravanas: destino y carga del almacén (la escolta se cede en Mercado › Escolta)
+- [x] `prepararCaravana` — `caravanaId`, `heroeId`, `destinoAsentamientoId`, `carga` (recurso→cantidad); opcional: `escoltaEscuadronIds` — lanzamiento manual con preparación (escolta sin héroe, Doc 3.13.4) · Mercado › Caravanas: destino y carga del almacén (la escolta se cede en el taller)
 - [x] `cancelarCaravana` — `caravanaId` · Mercado › Caravanas, solo en `preparando`
-- [x] `moverCargaCaravanaAparcada` — `{ heroeId, caravanaId, asentamientoId, recurso, cantidad, sentido: 'cargar'|'descargar' }` · Mercado › Aparcadas (`src/ui/panelAparcadas.ts`) · descargar también la comercial en casa (0.141.0, Caravanas)
-- [x] `detenerEncargo` — `{ caravanaId }` · «⏹ Detener ruta» en Caravanas y Mercado › Rutas (`src/ui/encargoCaravana.ts`, 0.141.0)
-- [x] `enviarCaravanaAlOrigen` — `{ heroeId, caravanaId, asentamientoId }` · Mercado › Aparcadas
+- [x] `moverCargaCaravanaAparcada` — `{ heroeId, caravanaId, asentamientoId, recurso, cantidad, sentido: 'cargar'|'descargar' }` · Mercado › Caravanas (`src/ui/mercadoFlota.ts`) · en casa, solo descargar
+- [x] `detenerEncargo` — `{ caravanaId }` · Mercado › Rutas (`src/ui/mercadoRutas.ts`)
+- [x] `enviarCaravanaAlOrigen` — `{ heroeId, caravanaId, asentamientoId }` · Mercado › Caravanas, en una aparcada
 
 ### Militar
 
@@ -177,25 +186,25 @@ Una caravana ya no nace lista: se crea un casco vacío, se le montan carros y an
 
 ### Ejército en preparación (backend 2026-10-08, Doc 5.14.5)
 
-Panel «Salir» de un campamento y «Salir al mundo» de la plaza (`ui/convocatoria.ts`, `ui/salidaComoEjercito.ts`):
+Ventana «Salir al mundo» de la plaza y del campamento, pestaña «Quién viene» (`ui/ventanaSalida.ts`, `ui/salidaGente.ts`):
 
 - [x] `convocarEjercito` — `heroeId`, `politicaDeUnion` (`aceptar` | `preguntar`), `escuadronIds`, `carga` · convoca dentro del lugar; espera sin caducidad
 - [x] `unirseAConvocatoria` — `heroeId`, `convocatoriaId`, `escuadronIds`, `carga` · misma Facción y mismo lugar
 - [x] `responderPeticionDeConvocatoria` — `heroeId` (Líder), `convocatoriaId`, `solicitanteId`, `aceptar`
 - [x] `separarseDeConvocatoria` — `heroeId` · un integrante no Líder; sigue dentro
 - [x] `cancelarConvocatoria` — `heroeId` · solo el Líder; nadie se mueve
-- [x] `cambiarSeleccionDeConvocatoria` — `heroeId`, `escuadronIds` (en orden de combate), `carga` · «Tu tropa» del panel de preparación: casillas y flechas, solo la propia
+- [x] `cambiarSeleccionDeConvocatoria` — `heroeId`, `escuadronIds` (en orden de combate), `carga` · «Tu tropa» y «La carga» con el ejército ya convocado, solo lo propio
 - [x] `partirConvocatoria` — `heroeId` · solo el Líder; salen todos juntos como UN ejército quieto en la puerta, que dirige el Líder con `marcharA`
 
 ### Ejércitos y logística de campaña
 
 - [x] `movilizarEjercito` — `asentamientoId`, `heroeId`, `escuadronIds`, `objetivo`: `{ tipo: 'asentamiento', id }` o `{ tipo: 'punto', punto: { x, y } }`; opcional: `politicaDeUnion` (`rechazar` \| `aceptar` \| `preguntar`, Doc 5.14.1 — qué hacer con quien pida unirse en campo) · `objetivo` opcional desde 2026-10-08 (sin él sale quieto); la UI usa la convocatoria + `partirConvocatoria`
-- [x] `unirseAEjercito` — `ejercitoId`, `asentamientoId`, `heroeId`, `escuadronIds` · icono «Unirse a un ejército» del riel de la plaza (solo sale cuando se puede, desde 0.114.0): sumarte con tropa de tu campamento a un ejército de tu Facción que pasa a ≤ 60 de la plaza
+- [x] `unirseAEjercito` — `ejercitoId`, `asentamientoId`, `heroeId`, `escuadronIds` · «Salir al mundo» › Quién viene › Ya en marcha, y el icono «Unirse» de la repisa, que lleva allí (solo salen cuando se puede): sumarte con tropa de tu campamento a un ejército de tu Facción que pasa a ≤ 60 de la plaza
 - ~~`replegarEjercito`~~ — retirada por el motor (los ejércitos no vuelven solos); el cliente quitó su botón en 0.255.2. Parar la marcha es `estacionarEjercito`
 - [x] `estacionarEjercito` — `ejercitoId` · ventana ⚑ Ejército del mapa (Líder, en marcha)
 - [x] `alternarReabastecerAliados` — `{ asentamientoId, permitido }` · Defensa › Puerta
-- [x] `adjuntarCaravana` — `{ ejercitoId, caravanaId, heroeId }` · al salir: con el ejército de la convocatoria (`src/ui/convocatoria.ts`) y, de visita, las aparcadas marcadas en «Salir al mundo» (`src/ui/caravanasDeSalida.ts`, 0.237.0); acepta también `aparcada`. El flujo de la Caravana de Fundación del panel `fundar` sigue igual.
-- [x] `soltarCaravana` — `{ ejercitoId, caravanaId, heroeId }` · «Salir al mundo» › Caravanas de tu columna › Dejarla aquí / Devolver a la flota (solo dentro; desde 0.237.0, antes en «Lo que llevas», donde el motor siempre la rechazaba). Sustituye a `aparcarCaravana`, retirada en el contrato 0.35.0
+- [x] `adjuntarCaravana` — `{ ejercitoId, caravanaId, heroeId }` · de visita, al salir: las aparcadas marcadas en «Salir al mundo» › La carga (`src/ui/salidaLogica.ts`); acepta también `aparcada`. El flujo de la Caravana de Fundación del panel `fundar` sigue igual.
+- [x] `soltarCaravana` — `{ ejercitoId, caravanaId, heroeId }` · «Salir al mundo» › La carga › Dejarla aquí / Devolver a la flota (solo dentro). Sustituye a `aparcarCaravana`, retirada en el contrato 0.35.0
 - [x] `cargarCaravana` — `{ ejercitoId, caravanaId, asentamientoId, recurso, cantidad }` · «Lo que llevas» › caravana enganchada › Cargar
 - [x] `entregarDeCaravana` — `{ ejercitoId, caravanaId, acuerdoId }` · «Lo que llevas» › caravana enganchada › Entregar
 - [x] `guarnecer` — `asentamientoId`, `heroeId` (nuevo 2026-09-09, Doc 5.12.4 / Ocupacion §2.3) · un ejército en la puerta de una plaza de su Facción donde residen todos los que van en él se deshace: la tropa vuelve a sus campamentos y el carro al almacén; los héroes quedan DENTRO (2026-09-14). Las caravanas adjuntas pasan a `'aparcada'` en esa plaza · botón «Entrar con el ejército» de la ficha de una plaza propia (backend 2026-10-08: el ejército se desarma; residentes entran normal, el resto de visita; las caravanas adjuntas deben ser del lugar)
@@ -220,7 +229,7 @@ El menú de clic sobre algo en marcha. Los encuentros ya no son automáticos por
 decidido acercarse (`inspeccionar`) o ir a por algo (`atacar`/`perseguir`) para que pase cualquier cosa.
 
 - [x] `inspeccionar` — `{ heroeId, objetivo: { tipo: 'asentamiento', id } }` (además de ejército y caravana) · ficha de plaza ajena del mapa (`main.ts`) + `ui/interaccionAjena.ts`
-- [x] `atacar` — `heroeId`, `objetivo`: la misma forma que `inspeccionar`, `{ tipo: 'campamento', id }` para un campamento de bandidos (Doc 1.9) · panel de Selección del mapa, **campamentos**; desde el contrato 0.82.0 una plaza no se ataca: se cerca (`plantarCerco`), y el cliente aún no lo tiene; columnas y caravanas pendientes (`Features_Pendientes.md` §1.4). Con servidores de batalla devuelve `{ battleId }`
+- [x] `atacar` — `heroeId`, `objetivo`: la misma forma que `inspeccionar`, `{ tipo: 'campamento', id }` para un campamento de bandidos (Doc 1.9) · panel de Selección del mapa, **campamentos**; desde el contrato 0.82.0 una plaza no se ataca: se cerca (`plantarCerco`, `ui/cerco.ts`). A una columna de otra Facción sin caravanas se la ataca sin declarar la guerra, por 2 de reputación; con caravanas, y a una caravana suelta, hace falta `declaraGuerra` (`ui/interaccionAjena.ts`). Con servidores de batalla devuelve `{ battleId }`
 - [x] `perseguir` — `{ heroeId, objetivo: { tipo: 'ejercito'|'caravana', id } }` · ficha de columna/caravana ajena
 - [x] `dejarDePerseguir` — `{ heroeId }` · ficha de la presa que persigues
 
@@ -229,7 +238,7 @@ decidido acercarse (`inspeccionar`) o ir a por algo (`atacar`/`perseguir`) para 
 Varios jugadores pueden compartir una columna. La política de quién entra la fija el Líder al parir la columna
 (`movilizarEjercito.politicaDeUnion`, arriba); estos comandos gestionan la vida de esa composición después.
 
-- [x] `unirseEnCampo` — `ejercitoId`, `heroeId` · pedir unirse a una columna que ya está en marcha · pestaña «Ejércitos» de la Facción y ficha del ejército en el mapa
+- [x] `unirseEnCampo` — `ejercitoId`, `heroeId` · pedir unirse a una columna que ya está en marcha · Facción › Gente, los ejércitos que están fuera, y ficha del ejército en el mapa
 - [x] `responderPeticionDeUnion` — `ejercitoId`, `heroeId`, `solicitanteId`, `aceptar` (boolean) · solo el Líder, y solo si su política es `preguntar` · ventana ⚑ Ejército del mapa (Líder, política «decide el Líder»)
 - [x] `separarseDelEjercito` — `heroeId` (sin `ejercitoId`: se sale de la columna en la que vas, y solo puedes ir en una) · ventana ⚑ Ejército
 - [x] `cederLiderazgo` — `ejercitoId`, `heroeId`, `sucesorId` · el Líder es quien formó la columna y el único que puede cancelar la marcha; para irse tiene que ceder antes · ventana ⚑ Ejército del mapa (Líder)
@@ -245,17 +254,17 @@ Solo tienen efecto si el backend declara `SERVIDORES_BATALLA` (en Render, hoy no
 
 ### Campamentos de mercenarios y almacén personal (Doc 1.9b)
 
-- [x] `residirEnCampamento` — `heroeId`, `campamentoId` · pestaña Resumen del campamento, solo si no resides
+- [x] `residirEnCampamento` — `heroeId`, `campamentoId` · ventana Campamento, solo si no resides
 - [x] `reclutarEnCampamento` — `{ tropaId, pagarCon }` · Campamento → Tropa → Reclutar (ahora con precio y bloqueos reales)
 - [x] `pedirPrestamo` — `tropaIds` · pestaña Tropa del campamento (leva comunal prestada)
 - [x] `reponerPrestamo` — sin `params` · pestaña Tropa
 - [x] `abrirAlijo` — `alijoId` · ficha del alijo en el mapa
-- [x] `comprarEnCampamento` — `recurso`, `cantidad`; opcional: `campamentoId`, `pagarCon` (`almacenPersonal` \| `carro`, motor e4923d4d) · pestaña Mercado del campamento: el residente elige «Pagar con» su almacén personal o el carro que lleva (el de su columna o, dentro y sin columna, el suyo); con el carro no se vende trigo y lo comprado va al carro
-- [x] `aportarARefundacion` — `recurso`, `cantidad`, `lado` (`almacen` \| `carro`) · pestaña Fondo (el lado `carro` vale también dentro del campamento, con el carro que llevas; motor e4923d4d)
-- [x] `retirarDeRefundacion` — `recurso`, `cantidad`, `lado` · pestaña Fondo
-- [x] `comprarCaravanaDeRefundacion` — sin `params` · pestaña Fondo
+- [x] `comprarEnCampamento` — `recurso`, `cantidad`; opcional: `campamentoId`, `pagarCon` (`almacenPersonal` \| `carro`, motor e4923d4d) · Mercado del campamento (`src/ui/campamentoMercado.ts`): el residente paga con su almacén personal o con el carro que lleva (el de su columna o, dentro y sin columna, el suyo); con el carro no se vende trigo y lo comprado va al carro
+- [x] `aportarARefundacion` — `recurso`, `cantidad`, `lado` (`almacen` \| `carro`) · campamento › Para fundar (el lado `carro` vale también dentro del campamento, con el carro que llevas; motor e4923d4d)
+- [x] `retirarDeRefundacion` — `recurso`, `cantidad`, `lado` · campamento › Para fundar
+- [x] `comprarCaravanaDeRefundacion` — sin `params` · campamento › Para fundar
 - [x] `entrarEnCampamento` — `campamentoId`, `heroeId` · ficha del campamento (también con un ejército entero)
-- [x] `salirDelCampamento` — `campamentoId`, `heroeId`, `escuadronIds`, `carga` · pestaña Salir
+- [x] `salirDelCampamento` — `campamentoId`, `heroeId`, `escuadronIds`, `carga` · «Salir al mundo»
 - [x] `guardarEnAlmacenPersonal` / `sacarDelAlmacenPersonal` — `recurso`, `cantidad` · panel del Carro
 - [x] `ordenarEscuadras` — `escuadronIds` (orden de combate) · panel de la columna del mapa
 - [x] `elegirFormacion` — `escuadronId`, `formacion` (id de `FORMACIONES`) · Base › Tropas, en cada escuadra (0.205.0): la de reposo y las abiertas siempre, las cerradas con Disciplina de formación; mientras la escuadra combate no sale el selector (`batalla.bloqueado`). Rechazos traducidos: `formacion.desconocida`, `formacion.sin_tecnologia`, `escuadra.ajena`
@@ -268,29 +277,33 @@ Solo tienen efecto si el backend declara `SERVIDORES_BATALLA` (en Render, hoy no
 - [x] `venderObjeto` — `casilla`, `cantidad` · Armería › Tienda, columna Vender: cualquier cosa de la mochila, a `ventaPct` de su ficha
 - [x] `forjarObjeto` — `objeto` · Armería › Forja, si la forja está abierta a tu grupo (tu Facción, siempre): las recetas de los tiers que abre la Era, con plano, crisoles, materiales a mano (residencia: almacén personal y carro; fuera: el carro de la columna) e impuesto con el recargo; lo que falta, plegado y dicho
 - [x] `configurarForja` — `asentamientoId`, `grupo` (`aliados` \| `neutrales` \| `enemigos`), `abierta`, `recargoPct` (de `OBJETOS.forja.recargosPct`) · Armería › Abrir la forja, solo el Tesorero o el Gobernador, residentes y dentro, con el fondo a la vista. Rechazos traducidos: `armeria.*`, `forja.*`, `sin_cambios`
-- [x] `contratarMercenario` — `mercenarioId`, `trabajo`, `objetivo` y `plazoDias` (o, el permanente, `residenciaAsentamientoId`); opcional: `pagarCon` (`almacenPersonal` \| `carro`, motor 2b2c2a58; en la Taberna de tu plaza, también `almacenPlaza` y `fondoPlaza`, el fondo de la forja a la tarifa en monedas, 0.207.0) · tablón de mercenarios del campamento: quien reside allí elige «Pagar con» su almacén personal o el carro que lleva (el de su columna o, dentro y sin columna, el que trajo); de visita, el carro de su columna
-- [x] `prorrogarContrato` — `mercenarioId`, `plazoDias` · Facción › Mercenarios; sin `pagarCon`, el motor cobra del carro de la columna o, dentro del campamento donde resides y sin columna, del almacén personal
+- [x] `contratarMercenario` — `mercenarioId`, `trabajo`, `objetivo` y `plazoDias` (o, el permanente, `residenciaAsentamientoId`); opcional: `pagarCon` (`almacenPersonal` \| `carro`, motor 2b2c2a58; en la ventana Mercenarios de tu plaza, también `almacenPlaza` y `fondoPlaza`, el fondo de la forja a la tarifa en monedas, 0.207.0) · ventana Mercenarios del campamento o de la plaza: quien reside en el campamento elige con qué paga: su almacén personal o el carro que lleva (el de su columna o, dentro y sin columna, el que trajo); de visita, el carro de su columna
+- [x] `prorrogarContrato` — `mercenarioId`, `plazoDias` · Tu base › Séquito y la ventana Mercenarios de la plaza; sin `pagarCon`, el motor cobra del carro de la columna o, dentro del campamento donde resides y sin columna, del almacén personal
 
 ### Residencia, capital y Facción
 
 - [x] `dejarResidencia` — `{ heroeId }` · la carta de tu base
 - [x] `designarCapital` — `{ faccionId, asentamientoId }` · la carta de tu base (`ui/cartaBase.ts`)
-- [x] `solicitarIngreso` — `faccionId` · pestaña Facción (la Facción puede exigir solicitud)
-- [x] `responderSolicitud` — `faccionId`, `heroeId`, `aceptar` · pestaña Facción (quien tiene el cargo)
-- [x] `admitirOtrasFacciones` — `faccionId`, `admitir` · `ui/panelAdmision.ts`
+- [x] `solicitarIngreso` — `faccionId` · ventana de Facción sin tener ninguna › Entrar en una (`ui/faccionNueva.ts`); con la puerta abierta entra al momento
+- [x] `responderSolicitud` — `faccionId`, `heroeId`, `aceptar` · Facción › Gente, los que piden entrar (el Rey, el Embajador y los Gobernadores; `ui/faccionPuerta.ts`)
+- [x] `fijarPuertaDeFaccion` — `faccionId`, `puerta` (`abierta`, `con_permiso`, `cerrada`) · Facción › Gente (el Rey; `ui/faccionPuerta.ts`)
+- [x] `fijarBuscaDeFaccion` — `faccionId`, `texto` · Facción › Gente, a quién buscáis (el Rey; `ui/faccionPuerta.ts`)
+- [x] `ascenderRecluta` — `faccionId`, `heroeId` · Facción › Gente, la ficha del Recluta (el Rey, el Embajador y el Gobernador de donde vive; `ui/faccionGente.ts`)
+- [x] `expulsarDeFaccion` — `faccionId`, `heroeId` · la misma ficha y, para el Rey, la de cualquier ciudadano (`ui/faccionGente.ts`)
+- [x] `admitirOtrasFacciones` — `faccionId`, `admitir` · Facción › Gente (`ui/faccionGente.ts`)
 
 ### Diplomacia (Doc 2.4)
 
-- [x] `declararGuerra` — `{ faccionAId, faccionBId }` · Facción › Diplomacia (`ui/panelDiplomacia.ts`)
-- [x] `proponerPaz` — `{ relacionId, faccionId }` · Facción › Diplomacia, en cada guerra (`ui/panelDiplomacia.ts`)
+- [x] `declararGuerra` — `{ faccionAId, faccionBId }` · Facción › Diplomacia, en la ficha de ese reino (`ui/faccionDiplomacia.ts`)
+- [x] `proponerPaz` — `{ relacionId, faccionId }` · Facción › Diplomacia, en cada guerra (`ui/faccionDiplomacia.ts`)
 
 ### Gestión local
 
 - [x] `alternarReceta` — `asentamientoId`, `recurso`, `pausada` · Almacén › Talleres (`ui/panelAlmacen.ts`)
 - [x] `elegirReceta` — `asentamientoId`, `cargo`, `edificioId`, `insumo` (`uva` \| `cebada` \| `aceituna` \| `sesamo`) · ficha de la bodega o la prensa, solo
   las recetas que caben en el tope de la plaza (`ui/vistaCiudad.ts`, `ui/recetasUnicas.ts`; motor b55e90f)
-- [x] `comprarMirada` — `origen` (`{ tipo: 'asentamiento' \| 'campamento', id }`), `centro` · pestaña Taberna (Doc 5.12.10)
-- [x] `comprarInformePlaza` — `origen`, `asentamientoId` · pestaña Taberna
+- [x] `comprarMirada` — `origen` (`{ tipo: 'asentamiento' \| 'campamento', id }`), `centro` · Taberna › El mapa (Doc 5.12.10)
+- [x] `comprarInformePlaza` — `origen`, `asentamientoId` · Taberna › El mapa
 
 ### Ejércitos en campo
 
@@ -301,7 +314,7 @@ Solo tienen efecto si el backend declara `SERVIDORES_BATALLA` (en Render, hoy no
 
 Sin ninguna interfaz. La proyección trae `tecnologia` (era, logros y `propias`: `aparecidas`, `adoptadas`, `reveladas`); hoy solo se lee `adoptadas` para filtrar el reclutamiento.
 
-- [x] `adoptarTecnologia` — `{ faccionId, tecnologiaId }` · panel «Tecnología» (`src/ui/panelTecnologia.ts`)
+- [x] `adoptarTecnologia` — `{ faccionId, tecnologiaId }` · Facción › Saber (`ui/faccionSaber.ts`)
 - [x] `comprarTecnologiaAeda` — `{ asentamientoId, tecnologiaId }` · ventana «Aedas» del riel de la plaza (`src/ui/ventanaAedas.ts`, 0.170.0; antes en Tecnología), y desde la ficha del Aeda en el mapa (`src/ui/aedas.ts`, 0.169.0)
 - [x] `empezarEpica` — `{ asentamientoId, aedaId, tecnologiaId }` · ventana «Aedas» del riel de la plaza, solo con `epicasPosibles`
 - [x] `abandonarEpica` — `{ asentamientoId, aedaId }` · ídem, con confirmación
@@ -312,8 +325,8 @@ Sin ninguna interfaz. La proyección trae `tecnologia` (era, logros y `propias`:
 
 ### Cableados en 0.28.0 que no estaban listados
 
-- [x] `responderRelacion` — `{ propuestaId, aceptar }` · `ui/panelDiplomacia.ts` (Propuestas recibidas)
-- [x] `retirarRelacion` — `{ propuestaId }` · `ui/panelDiplomacia.ts` (Propuestas enviadas)
+- [x] `responderRelacion` — `{ propuestaId, aceptar }` · Facción › Diplomacia, propuestas recibidas (`ui/faccionDiplomacia.ts`)
+- [x] `retirarRelacion` — `{ propuestaId }` · Facción › Diplomacia, propuestas enviadas (`ui/faccionDiplomacia.ts`)
 
 ### Grupos, amigos y bloqueados (contrato 0.76.0, motor `638268a`; diseño: `Docs/Mechanics/Grupos_Y_Chat.md` del motor)
 

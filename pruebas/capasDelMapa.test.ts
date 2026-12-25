@@ -6,7 +6,7 @@ import type { ProyeccionJugador } from '../src/apiCliente';
 (globalThis as Record<string, unknown>).location = { protocol: 'http:', host: 'x', hostname: 'x', search: '' };
 const { clasificadorDeParcelas } = await import('../src/ui/pestanaAsentamientos');
 
-// Las capas del mapa que se ponen y quitan (Víctor, 2026-11-03): nombres de los nodos, fertilidad y parcelas de bosque, solo sobre lo explorado.
+// Lo que se pone y se quita en el mundo (Víctor, 2026-11-03): nombres de los nodos y fertilidad, solo sobre lo explorado.
 
 describe('capas puestas', () => {
   it('por defecto, solo los nombres; sin almacenamiento, vale para la sesión', () => {

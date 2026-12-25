@@ -59,7 +59,7 @@ export class Etiquetas {
       puestas.add(e.id);
       const viva = this.vivas.get(e.id) ?? this.nueva(e);
       viva.posicion = e.posicion;
-      const clave = JSON.stringify([e.dibujo, e.trato, e.texto, e.subtexto, e.hay, e.color, e.tenue, e.elegida, e.sigilo?.length]);
+      const clave = JSON.stringify([e.dibujo, e.trato, e.texto, e.subtexto, e.hay, e.color, e.tenue, e.elegida, e.guia, e.sigilo?.length]);
       if (viva.clave !== clave) this.pinta(viva, e, clave);
       const x = ((v.x + 1) / 2) * ancho, y = ((1 - v.y) / 2) * alto, m = viva.medalla / 2, y0 = asta ? y : y - viva.alto - 8, y1 = y0 + viva.alto;
       const derecha: Caja = asta ? [x - viva.ancho, y0, x, y1] : [x - m, y0, x - m + viva.ancho, y1], izquierda: Caja = asta ? derecha : [x + m - viva.ancho, y0, x + m, y1], sola: Caja = asta ? [x - viva.medalla, y0, x, y1] : [x - m, y0, x + m, y1];
@@ -86,7 +86,7 @@ export class Etiquetas {
 
   private pinta(viva: Viva, e: EtiquetaEnVista, clave: string): void {
     const { el } = viva;
-    el.className = `marca marca-${e.tipo} es-${e.trato}${e.tenue ? ' es-tenue' : ''}${e.elegida ? ' es-elegida' : ''}${this.alPulsar && PULSABLES.has(e.tipo) ? ' es-pulsable' : ''}`;
+    el.className = `marca marca-${e.tipo} es-${e.trato}${e.tenue ? ' es-tenue' : ''}${e.elegida ? ' es-elegida' : ''}${e.guia ? ' es-guia' : ''}${this.alPulsar && PULSABLES.has(e.tipo) ? ' es-pulsable' : ''}`;
     el.style.setProperty('--faccion', e.color ?? '');
     el.innerHTML = html(e);
     Object.assign(viva, { clave, clase: '', ancho: el.offsetWidth, alto: el.offsetHeight, medalla: el.querySelector<HTMLElement>('.marca-med')?.offsetWidth ?? 0 });

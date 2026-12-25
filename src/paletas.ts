@@ -134,27 +134,6 @@ export const RECURSO_COLOR: Record<string, string> = {
 /** Las materias raras: se marcan en morado allí donde salen (almacén, mercado, recetas). */
 export const RECURSOS_RAROS: ReadonlySet<string> = new Set(['alumbre', 'cobreArsenical', 'casiteritaPura', 'hierroMeteorico', 'pielDeToro']);
 
-const BIOMA_COLOR: Record<string, string> = {
-  agua: '#3a6ea5',
-  costa: '#c9b98a',
-  estepa: '#b0a15a',
-  llanuraFertil: '#5a8f4a',
-  colina: '#7a6b4a',
-  montana: '#6b6b6b',
-  cima: '#e9edf0',
-};
-
-const BIOMA_TIERRA_PLANA = '#93c26b';
-export const BIOMA_COLOR_SIMPLE: Record<string, string> = {
-  agua: BIOMA_COLOR.agua!,
-  costa: BIOMA_TIERRA_PLANA,
-  estepa: BIOMA_TIERRA_PLANA,
-  llanuraFertil: BIOMA_TIERRA_PLANA,
-  colina: BIOMA_TIERRA_PLANA,
-  montana: BIOMA_COLOR.montana!,
-  cima: BIOMA_COLOR.cima!,
-};
-
 export const EDIFICIO_COLOR: Record<string, string> = {
   centroUrbano: '#9b59b6',
   vivienda: '#e8e2d0',
@@ -240,6 +219,9 @@ export const EDIFICIO_NOMBRE: Record<string, string> = {
   estatua: 'Estatua',
 };
 
+/** El color de lo que no tiene quien lo cuide: una ciudad abandonada, un pueblo saqueado u ocupado. */
+export const APAGADO = '#8b8478';
+
 /** El color de una Facción en el mapa: el primario de su sigilo; sin sigilo, uno de la paleta fija por orden. */
 export function faccionColor(faccionId: string, facciones: { id: string; sigilo?: Sigilo }[]): string {
   const idx = facciones.findIndex((f) => f.id === faccionId);
@@ -248,20 +230,12 @@ export function faccionColor(faccionId: string, facciones: { id: string; sigilo?
   return FACCION_COLORES[Math.max(0, idx) % FACCION_COLORES.length]!;
 }
 
-/**
- * La niebla de guerra se pinta con el MISMO color del fondo de la página (`--bg-primary`), no con negro: así
- * lo no explorado no se lee como un agujero quemado en el mapa sino como mapa que todavía no está, que es lo
- * que es.
- *
- * Tres opacidades para los tres estados. La del recuerdo (62%) se eligió para que el terreno siga
- * reconociéndose —la forma de la costa, dónde había bosque— pero nadie confunda esa zona con lo que está
- * mirando: es "de noche", no "apagado".
- */
+/** La niebla de guerra del mundo en 3D, en tres opacidades. */
 export const NIEBLA = {
   /** `--bg-primary` del tema, en RGB. */
   color: [10, 14, 23] as const,
-  /** Nunca visto: opaco. */
-  alfaSinVer: 255,
+  /** Nunca visto: a media luz, entre lo recordado y lo opaco (Víctor, 2026-11-02). */
+  alfaSinVer: 206,
   /** Visto antes: filtro oscuro, como si fuera de noche. */
   alfaRecordado: 158,
   /** Viéndolo: sin filtro. */
