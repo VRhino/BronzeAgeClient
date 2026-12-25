@@ -3,8 +3,11 @@
 // `pruebas/plaza/datos.json`). El héroe que llevas es siempre `yo`; los demás los lleva la IA del servidor de batallas.
 // shortcut: todos en campo llano (sin recorte del mundo); con un recorte de muestra del mundo real (como la mesa `campo3d`), el relieve de verdad
 import { create, type MessageInitShape } from '@bufbuild/protobuf';
-import { BattleTicketSchema, ClaseCaravana, LadoId, ModalidadCaravana, TipoEstructuraOcupable, type BattleTicket } from '../../src/contrato/gen/bronzeage/v1/battle_pb';
+import { BattleTicketSchema, ClaseCaravana, RecorteDelLugarSchema, FaseDeAsalto, LadoId, ModalidadCaravana, SettlementBattleSnapshotSchema, TipoEstructuraOcupable, type BattleTicket, type SettlementBattleSnapshot } from '../../src/contrato/gen/bronzeage/v1/battle_pb';
+import { AmbitoEdificio, ClaseCelda, EstadoEdificio, type Asentamiento } from '../../src/contrato/gen/bronzeage/v1/entities_pb';
+import plazas from './plazas.json';
 import { trazadoDeMina } from '../../src/batalla/campo/mina';
+import type { TicketDelLugar } from '../../src/batalla/campo/generador';
 
 type Init = MessageInitShape<typeof BattleTicketSchema>;
 type Bando = NonNullable<Init['atacante']>;
@@ -43,6 +46,8 @@ const carros = (prefijo: string, n: number) => Array.from({ length: n }, (_, i) 
 export interface Mesa {
   nombre: string;
   contexto: Contexto;
+  /** La foto de la plaza (el asedio). */
+  mapa?: () => SettlementBattleSnapshot;
   atacante: () => Bando;
   defensor: () => Bando;
 }
@@ -220,8 +225,9 @@ export const MESAS: Record<string, Mesa> = {
     defensor: () => ({ participantes: [rival(), heroe('rival-2', 'Muwatalli', 'hacha_dos_manos', [['hacheros_ligeros', 30], ['arqueros_compuesto', 20], ['carros_guerra', 6]])], escuadrasSinHeroe: guarnicion() }),
   },
   asedio: {
-    nombre: 'Asedio (sin murallas aún)',
-    contexto: { case: 'asedio', value: { asentamientoId: 'plaza-mesa' } },
+    nombre: 'Asedio de una plaza (con &plaza=1..5 y &brechas=0..3)',
+    contexto: { case: 'asedio', value: { asentamientoId: 'plaza-mesa', cercoId: 'cerco-mesa', fase: FaseDeAsalto.UNICA, conMuralla: true, puertaAbierta: false, armas: { escalas: 4, arietes: 1, torres: 1 } } },
+    mapa: () => fotoDePlaza(3),
     atacante: () => ({ capacidadMaxima: 15, participantes: [tu()] }),
     defensor: () => ({ capacidadMaxima: 15, participantes: [rival()], escuadrasSinHeroe: [escuadra(undefined, 1, 'milicia_lanceros', 40)] }),
   },
@@ -230,9 +236,19 @@ export const MESAS: Record<string, Mesa> = {
     contexto: { case: 'saqueoPueblo', value: { puebloId: 'pueblo-mesa', punto, pueblo: { tipo: TipoEstructuraOcupable.ESTRUCTURA_EXTRACTOR, nivel: 2, recurso: 'cobre' } } },
     atacante: () => ({ participantes: [tu()] }), defensor: () => ({ escuadrasSinHeroe: guarnicion() }),
   },
-  avanzada: {
-    nombre: 'Avanzada',
+  atalaya: {
+    nombre: 'Asalto a una atalaya (plano v1)',
     contexto: { case: 'avanzada', value: { avanzadaId: 'avanzada-mesa', etapa: 1, punto } },
+    atacante: () => ({ participantes: [tu()] }), defensor: () => ({ participantes: [rival()] }),
+  },
+  fuerte: {
+    nombre: 'Asalto a un fuerte (plano v2)',
+    contexto: { case: 'avanzada', value: { avanzadaId: 'fuerte-mesa', etapa: 2, punto } },
+    atacante: () => ({ participantes: [tu()] }), defensor: () => ({ participantes: [rival()] }),
+  },
+  ciudadela: {
+    nombre: 'Asalto a una ciudadela (plano v2)',
+    contexto: { case: 'avanzada', value: { avanzadaId: 'ciudadela-mesa', etapa: 3, punto } },
     atacante: () => ({ participantes: [tu()] }), defensor: () => ({ participantes: [rival()] }),
   },
   'saqueo-caravana': {
@@ -270,7 +286,66 @@ export function ticketDe(tipo: string, battleId = 'mesa'): BattleTicket {
   if (!m) throw new Error(`no hay mesa «${tipo}»: ${Object.keys(MESAS).join(', ')}`);
   return create(BattleTicketSchema, {
     battleId, ticketRevision: 1, atacante: m.atacante(), defensor: m.defensor(),
-    contextoEstrategico: { tipo: m.contexto }, reglas: { duracionMaximaSegundos: 1800 },
+    contextoEstrategico: { tipo: m.contexto }, reglas: { duracionMaximaSegundos: 1800 }, ...(m.mapa && { mapa: { case: 'mapaAsentamiento' as const, value: m.mapa() } }),
+  });
+}
+
+const CLASE: Record<string, ClaseCelda> = { m: ClaseCelda.CELDA_MURO, p: ClaseCelda.CELDA_PUERTA, t: ClaseCelda.CELDA_TORRE };
+/** La foto de la plaza de muestra de nivel `nivel` (1 a 5, `plazas.json`: ciudades de las pruebas del crate `trazado` del motor, con su
+ * recinto: ninguno, empalizada, piedra, adarve y adarve), con `brechas` brechas de 4 celdas repartidas por el anillo, en celdas seguidas que
+ * se tocan y sin puertas; un edificio de cada once, dañado. */
+export function fotoDePlaza(nivel: number, brechas = 0): SettlementBattleSnapshot {
+  const p = plazas[String(Math.min(5, Math.max(1, nivel))) as keyof typeof plazas] as { nivelRecinto: number; edificios: [string, number, number, number, number][]; muro: [number, number, string][] };
+  const celdas = p.muro.map(([col, fila, c]) => ({ col, fila, clase: CLASE[c]! })), n = celdas.length;
+  const sirve = (d: number) => [0, 1, 2, 3].every((i) => celdas[(d + i) % n]!.clase !== ClaseCelda.CELDA_PUERTA && d + i < n)
+    && [0, 1, 2].every((i) => Math.max(Math.abs(celdas[d + i]!.col - celdas[d + i + 1]!.col), Math.abs(celdas[d + i]!.fila - celdas[d + i + 1]!.fila)) === 1);
+  const tramos: { desde: number; celdas: number }[] = [];
+  for (let i = 0; i < brechas && n; i++) {
+    let d = Math.floor(((i + 0.5) * n) / brechas);
+    while (d < n - 4 && !sirve(d)) d++;
+    if (sirve(d)) tramos.push({ desde: d, celdas: 4 });
+  }
+  const mil = (v: number) => BigInt(Math.round(v * 1000));
+  return create(SettlementBattleSnapshotSchema, {
+    settlementId: 'plaza-mesa', layoutVersion: 1, unidadesPorCelda: 3,
+    edificios: p.edificios.map(([tipo, u, v, ancho, alto], i) => ({ edificioId: `edificio-${i}`, tipo, posicion: { x: mil(u), y: mil(v) }, ancho, alto, nivelInterno: 1, estado: EstadoEdificio.EDIFICIO_ACTIVO, danado: i % 11 === 5 })),
+    recintos: p.nivelRecinto ? [{ recintoId: 'recinto-mesa', nivel: p.nivelRecinto, celdas, brechas: tramos }] : [],
+  });
+}
+
+/** La foto de la plaza `a` (la proyección de su interior, `pb.Asentamiento`) como la hace el motor (`mapa_de_plaza`, contrato 0.84.0): sus
+ * edificios en celdas, lo levantado de cada recinto, lo que falta por levantar, su trazado, su nivel, su época y su ascenso (`avance`, en
+ * milésimas, el que le dé el motor al abrir). Sin brechas ni recorte. */
+export function fotoDeAsentamiento(a: Asentamiento, avance = 0): SettlementBattleSnapshot {
+  const T = a.trazado?.unidadesPorCelda || 3;
+  return create(SettlementBattleSnapshotSchema, {
+    settlementId: a.id, layoutVersion: a.trazado?.layoutVersion ?? 1, unidadesPorCelda: T,
+    edificios: a.edificios.filter((e) => e.ancho && e.alto && e.ambito !== AmbitoEdificio.MAPA).map((e) => ({
+      edificioId: e.id, tipo: e.tipo, posicion: e.posicion, ancho: e.ancho / T, alto: e.alto / T, nivelInterno: e.nivelInterno, estado: e.estado, danado: e.danado,
+      receta: e.receta, buey: e.buey, mejorando: !!e.mejora,
+    })),
+    recintos: a.recintos.filter((r) => r.avance > 0).map((r) => ({ recintoId: r.id, nivel: r.nivel, celdas: r.celdas.slice(0, r.avance) })),
+    trazado: a.trazado, nivel: a.nivel, estiloEpoca: a.estiloEpoca, porLevantar: a.recintos.flatMap((r) => r.celdas.slice(r.avance)),
+    ...(a.ascenso && { ascenso: { nivelObjetivo: a.ascenso.nivelObjetivo, avance } }),
+  });
+}
+
+/** El recorte del JSON de la mesa (`crearTicket`) como lo manda el motor en el protobuf del ticket (`RecorteDelLugar`, en milésimas). */
+export function recorteDelLugar(t: TicketDelLugar): NonNullable<SettlementBattleSnapshot['recorte']> {
+  const r = t.recorte, a = r.alturas, mil = (v: number) => BigInt(Math.round(v * 1000)), punto = (q: { x: number; y: number }) => ({ x: mil(q.x), y: mil(q.y) });
+  const alturas = new Uint8Array(a.valores.length * 2);
+  a.valores.forEach((v, k) => alturas.set([v & 0xff, v >> 8], 2 * k));
+  const agua = new Uint8Array(Math.ceil(r.agua.length / 4));
+  [...r.agua].forEach((c, k) => (agua[k >> 2]! |= Number(c) << (2 * (k & 3))));
+  const rejilla = (g: TicketDelLugar['recorte']['bosque']) => ({ origen: punto(g.origen), paso: Math.round(g.paso * 1000), columnas: g.columnas, filas: g.filas, valores: Uint8Array.from(g.valores) });
+  return create(RecorteDelLugarSchema, {
+    lado: Math.round(r.lado_recorte * 1000),
+    relieve: { origen: punto(a.origen), paso: Math.round(a.paso * 1000), columnas: a.columnas, filas: a.filas, alturas, agua },
+    bosque: rejilla(r.bosque),
+    fertilidad: rejilla(r.fertilidad),
+    rios: r.rios.map((rio) => ({ puntos: rio.puntos.map(punto), vados: rio.vados.map(punto), navegable: rio.navegable, anchos: [] })),
+    procedenciaAtacante: { punto: punto(r.procedencia_atacante.punto), quieto: r.procedencia_atacante.quieto },
+    procedenciaDefensor: { punto: punto(r.procedencia_defensor.punto), quieto: r.procedencia_defensor.quieto },
   });
 }
 

@@ -3,7 +3,7 @@
 // del hilo del campo (`campoAparte.ts`) por `postMessage`. Un índice por cubos dice qué cajas y tramos tocan cada cubo, y `choca` solo mira los cercanos.
 import type { BattleTicket } from '../src/contrato/gen/bronzeage/v1/battle_pb';
 import { ZONA, type Campo } from '../src/batalla/campo/generador';
-import { estampar, refinar, SUELO, trazadoDelTicket, type Caja, type Rejilla, type Trazado, type Tramo } from '../src/batalla/campo/pueblo';
+import { abrirCalles, estampar, refinar, SUELO, trazadoDelTicket, type Caja, type Rejilla, type Trazado, type Tramo } from '../src/batalla/campo/pueblo';
 
 interface P {
   x: number;
@@ -31,7 +31,7 @@ export interface Solidos {
 const CUBO = 8;
 
 /** La distancia de `p` a la caja `c` (0 dentro). */
-function aCaja(c: Caja, p: P): number {
+export function aCaja(c: Caja, p: P): number {
   const cg = Math.cos(c.giro), sg = Math.sin(c.giro), dx = p.x - c.x, dy = p.y - c.y;
   const u = Math.abs(dx * cg + dy * sg) - c.ancho / 2, v = Math.abs(-dx * sg + dy * cg) - c.fondo / 2;
   return Math.hypot(Math.max(u, 0), Math.max(v, 0));
@@ -47,12 +47,19 @@ function aTramo(t: Tramo, p: P): number {
 export function solidosDe(trazado: Trazado | null, noSePisa: Rejilla): Solidos {
   const cajas = trazado ? [...trazado.casas, ...(trazado.extraccion ? [trazado.extraccion] : [])] : [];
   const tramos = trazado ? [...trazado.cerca, ...trazado.campamentos.atacante.tramos, ...trazado.campamentos.defensor.tramos] : [];
-  const n = Math.ceil(noSePisa.lado / CUBO), semi = CUBO * Math.SQRT1_2 + 1e-6;
+  return armar(cajas, tramos, noSePisa.lado, noSePisa.celdas.includes(SUELO.noSePisa) ? noSePisa : null);
+}
+
+/** Los sólidos `s` y, además, las cajas `mas` (las puertas cerradas). */
+export const conCajas = (s: Solidos, mas: Caja[]): Solidos => armar([...s.cajas, ...mas], s.tramos, 2 * s.cubos.medio, s.rejilla);
+
+function armar(cajas: Caja[], tramos: Tramo[], lado: number, rejilla: Rejilla | null): Solidos {
+  const n = Math.ceil(lado / CUBO), semi = CUBO * Math.SQRT1_2 + 1e-6;
   const listas: number[][] = Array.from({ length: n * n }, () => []);
   const meter = (id: number, dist: (p: P) => number, x0: number, y0: number, x1: number, y1: number) => {
-    const rango = (v: number) => Math.min(n - 1, Math.max(0, Math.floor((v + noSePisa.lado / 2) / CUBO)));
+    const rango = (v: number) => Math.min(n - 1, Math.max(0, Math.floor((v + lado / 2) / CUBO)));
     for (let j = rango(y0); j <= rango(y1); j++) for (let i = rango(x0); i <= rango(x1); i++) {
-      if (dist({ x: (i + 0.5) * CUBO - noSePisa.lado / 2, y: (j + 0.5) * CUBO - noSePisa.lado / 2 }) <= semi) listas[j * n + i]!.push(id);
+      if (dist({ x: (i + 0.5) * CUBO - lado / 2, y: (j + 0.5) * CUBO - lado / 2 }) <= semi) listas[j * n + i]!.push(id);
     }
   };
   cajas.forEach((c, id) => {
@@ -63,7 +70,7 @@ export function solidosDe(trazado: Trazado | null, noSePisa: Rejilla): Solidos {
   const ini = new Int32Array(n * n + 1);
   listas.forEach((l, k) => { ini[k + 1] = ini[k]! + l.length; });
   // sin agua ni acantilados, sin rejilla: así `choca` y `despejado` no la recorren
-  return { cajas, tramos, rejilla: noSePisa.celdas.includes(SUELO.noSePisa) ? noSePisa : null, cubos: { celda: CUBO, n, medio: noSePisa.lado / 2, ini, ids: Int32Array.from(listas.flat()) } };
+  return { cajas, tramos, rejilla, cubos: { celda: CUBO, n, medio: lado / 2, ini, ids: Int32Array.from(listas.flat()) } };
 }
 
 /** El lado de celda (m) del A*: todo hueco del trazado de 3 m o más queda abierto (docs/Batallas_Por_Individuos.md §5.1). */
@@ -75,6 +82,8 @@ export function sueloDe(t: BattleTicket, c: Campo): { noSePisa: Rejilla; solidos
   const zonas = { lado: c.lado, celda: c.celdaZonas, n: c.nZonas, celdas: c.zonas.map((z) => (z === ZONA.honda || z === ZONA.acantilado ? SUELO.noSePisa : SUELO.libre)) };
   const pueblo = c.spawns && trazadoDelTicket(t, c.spawns);
   const noSePisa = refinar(zonas, CELDA_CAMINO);
+  abrirCalles(pueblo, noSePisa);
+  abrirCalles(pueblo, zonas, zonas.celda / 2);
   if (pueblo) estampar(pueblo, noSePisa);
   return { noSePisa, solidos: solidosDe(pueblo, zonas) };
 }

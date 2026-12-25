@@ -6,6 +6,7 @@ import { describe, expect, test } from 'vitest';
 import { anillosDe, ciudadEnVista } from '../src/ciudad3d/estado';
 import { idDeCeldaDeMuro, montarMurallas, vecinasDeMuro } from '../src/ciudad3d/murallas';
 import { Piezas } from '../src/ciudad3d/piezas';
+import { alzarPiezas } from '../src/batalla/vistaCampo';
 import type { Asentamiento, TrazadoAsentamiento } from '../src/tiposDominio';
 
 const T = 3;
@@ -71,5 +72,42 @@ describe('una muralla con un rincón grueso y una celda que sobresale', () => {
     const arriba = (j: number) => Math.max(...p.lista.filter((q) => q.de === idDeCeldaDeMuro(r.id, j)).map((q) => q.y + q.alto));
     expect(arriba(i(9, 3))).toBeGreaterThan(arriba(i(6, 0)) + 0.5);
     expect(arriba(i(9, 5))).toBeGreaterThan(arriba(i(6, 0)) + 0.5);
+  });
+});
+
+// Las puertas tapiadas (Víctor, 2026-12-24): el muro de 12,6 m de grueso llenaba el paso de la puerta, y del todo donde dobla a su lado.
+describe('el paso de una puerta de piedra queda libre de muro', () => {
+  const FORMAS: Record<string, [number, number, C['clase']][]> = {
+    'en un tramo recto': [[12, 0, 'muro'], [12, 1, 'muro'], [12, 2, 'puerta'], [12, 3, 'muro'], [12, 4, 'muro']],
+    'junto a un quiebro (la de `ciudad.bin`)': [[14, -1, 'muro'], [13, 0, 'torre'], [13, 1, 'muro'], [12, 2, 'puerta'], [12, 3, 'muro'], [12, 4, 'muro']],
+    'de dos celdas': [[12, 0, 'muro'], [12, 1, 'puerta'], [12, 2, 'puerta'], [12, 3, 'muro'], [12, 4, 'muro']],
+  };
+  for (const [forma, lista] of Object.entries(FORMAS)) test(forma, () => {
+    for (const nivel of [2, 3]) for (const epoca of [1, 2, 3, 4, 5]) {
+      const p = new Piezas(), celdas = lista.map(([c, f, clase]) => ({ x: (c + 0.5) * T, y: (f + 0.5) * T, clase, enPie: true, nivel }));
+      montarMurallas(p, [{ id: 'r', nivel, lado: T, epoca, cerrado: true, celdas }], undefined, false, true);
+      const macizo = p.lista.filter((q) => q.forma === 'caja' && q.y < 1 && q.y + q.alto > 1);
+      const pisa = (x: number, z: number) => macizo.some((q) => {
+        const dx = x - q.x, dz = z - q.z, c = Math.cos(q.giro), s = Math.sin(q.giro);
+        return Math.abs(dx * c + dz * s) < q.ancho / 2 && Math.abs(-dx * s + dz * c) < q.fondo / 2;
+      });
+      for (const g of celdas.filter((q) => q.clase === 'puerta')) for (let n = -4; n <= 4; n += 0.25) for (const t of [-1.1, -0.6, 0, 0.6, 1.1]) {
+        expect(pisa(g.x + n, g.y + t), `nivel ${nivel}, Era ${epoca}: a ${n} ul de la puerta, ${t} de su eje`).toBe(false);
+      }
+    }
+  });
+
+  test('en cuesta, la torre de la puerta va entera a la altura de su centro: sus almenas no quedan en el aire', () => {
+    for (const nivel of [2, 3]) {
+      const c = ciudad(nivel), p = new Piezas();
+      montarMurallas(p, c.recintos);
+      const llanas = p.lista, alzadas = alzarPiezas(llanas, c, (x, z) => 0.1 * (x + z)), sube = new Map<object, number[]>();
+      llanas.forEach((q, i) => { if (q.pie && q.y > 0) sube.set(q.pie, [...(sube.get(q.pie) ?? []), alzadas[i]!.y - q.y]); });
+      expect(sube.size).toBeGreaterThan(1);
+      for (const hs of sube.values()) {
+        expect(hs.length).toBeGreaterThanOrEqual(6); // las almenas
+        expect(Math.max(...hs) - Math.min(...hs)).toBeLessThan(1e-9);
+      }
+    }
   });
 });
