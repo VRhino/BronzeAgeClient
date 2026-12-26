@@ -43,16 +43,29 @@ function abrir(pestana: PestanaDeBase, p: ProyeccionJugador) {
 }
 
 describe('Tropas', () => {
-  test('la formación elegida, marcada; la que tu Facción no conoce, a la vista y apagada; en batalla no se cambia', async () => {
+  test('la formación elegida, marcada; en batalla no se cambia', async () => {
     const p = proy({ escuadrones: [escuadra('e1', { formacion: 'linea' })] }), t = abrir(PESTANA_TROPAS, p);
     t.tocar('data-tropa', 'e1');
     expect(t.mira().ficha).toMatch(/data-forma="linea" aria-pressed="true"(?! disabled)/);
-    expect(t.mira().ficha).toMatch(/data-forma="testudo" aria-pressed="false" disabled/);
     expect(texto(t.mira().ficha!)).toContain('Nivel 5, 35 de 150. Al 7, una habilidad.');
-    await t.tocar('data-forma', 'columna');
-    expect(t.ejecutar).toHaveBeenCalledWith('elegirFormacion', { escuadronId: 'e1', formacion: 'columna' });
+    await t.tocar('data-forma', 'dispersa');
+    expect(t.ejecutar).toHaveBeenCalledWith('elegirFormacion', { escuadronId: 'e1', formacion: 'dispersa' });
     p.heroe.escuadrones[0]!.enBatalla = true;
     expect(t.mira().ficha).not.toContain('data-forma');
+  });
+
+  test('cada tropa enseña solo las formaciones que toma en batalla; la que tu Facción no conoce, apagada', () => {
+    const formas = (tropaId: string, formacion: string, adoptadas: string[] = []): string[] => {
+      const t = abrir(PESTANA_TROPAS, proy({ escuadrones: [escuadra('e1', { tropaId, formacion })] }, { tecnologia: { propias: { adoptadas, aparecidas: [] } } }));
+      t.tocar('data-tropa', 'e1');
+      return [...t.mira().ficha!.matchAll(/data-forma="(\w+)" aria-pressed="(\w+)"( disabled)?.*?<small>([^<]+)/g)].map(([, orden, puesta, no, nombre]) => `${nombre}>${orden}${puesta === 'true' ? '*' : ''}${no ? ' no' : ''}`);
+    };
+    expect(formas('granjeros', 'linea')).toEqual(['En reposo>reposo*']);
+    expect(formas('milicia_lanceros', '')).toEqual(['En reposo>reposo*', 'Línea>linea']);
+    expect(formas('hoplitas_ciudadanos', 'linea')).toEqual(['En reposo>reposo', 'Línea>linea*', 'Dispersa>dispersa', 'Muro de escudos>muro_escudos no']);
+    expect(formas('hoplitas_ciudadanos', 'muro_escudos', ['disciplina_formacion'])).toContain('Muro de escudos>muro_escudos*');
+    expect(formas('companeros', 'reposo')).toEqual(['Dispersa>dispersa', 'Compacta>reposo*', 'Cuña>cuna no']);
+    expect(formas('falangitas', 'reposo', ['disciplina_formacion'])).toEqual(['Dispersa>dispersa', 'Línea>linea*', 'Cuadro>cuadro']);
   });
 
   test('el orden de combate: la que se elige cambia el sitio con la de al lado', async () => {

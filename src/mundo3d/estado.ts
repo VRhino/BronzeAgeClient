@@ -174,8 +174,6 @@ const FRACCION_CIUDAD = 0.1;
  * degradado ocupa tres veces su ancho (`trazos.ts`). */
 export const ANCHOS = { caminos: [0.4, 0.65], frontera: 0.8, zona: 0.8, provincia: 0.06, anillo: 0.1 } as const;
 const COLOR_AJENO = '#9a927f', COLOR_CAMINO = '#8b5a2b', COLOR_ANILLO = '#2e5e8c';
-/** La tropa de quien aún no tiene Facción. */
-const COLOR_SIN_FACCION = '#c0392b';
 
 /** Héroes a caballo que se pintan, como mucho; y carros de una caravana suelta y escuadras de su escolta. */
 const MAX_JINETES = 4, MAX_CARROS_CARAVANA = 3, MAX_ESCOLTA = 3;
@@ -208,7 +206,7 @@ export function algoSeMueve(p: ProyeccionJugador): boolean {
 
 export function estadoDesdeProyeccion(p: ProyeccionJugador, reglas: ReglasDeVista, dondeEsta: Punto | null, extra: ExtraDeVista = {}): EstadoVista {
   const radios = reglas.vision;
-  const color = (faccionId: string | null | undefined) => (faccionId ? faccionColor(faccionId, p.facciones) : COLOR_SIN_FACCION);
+  const color = (faccionId: string | null | undefined) => (faccionId ? faccionColor(faccionId, p.facciones) : COLOR_AJENO), mio = (faccionId: string | undefined) => faccionColor(faccionId ?? p.faccionId ?? '', p.facciones);
   // la columna en la que marcha el héroe (como `miColumna` de `ui/ejercitos.ts`, sin traerse la interfaz)
   const mia = p.ejercitos.find((c) => c.participantes.some((x) => x.heroeId === p.heroeId));
   // escuadras de cada héroe: las mías por mis escuadrones, las de los demás por su ficha pública (`escuadrasQueLleva`)
@@ -248,7 +246,7 @@ export function estadoDesdeProyeccion(p: ProyeccionJugador, reglas: ReglasDeVist
       ruta: e.estado !== 'estacionado' ? e.ruta ?? [] : [],
       jinetes: Math.max(1, Math.min(MAX_JINETES, e.participantes.length)),
       tropa: tropaPropia(e),
-      color: color(e.faccionId ?? p.faccionId),
+      color: mio(e.faccionId),
       faccionId: e.faccionId ?? p.faccionId ?? undefined,
       ...conNombre(e.liderId ?? e.participantes[0]?.heroeId),
       carros: { carga: deCarga.length, fundacion, ...(lleno ? { propio: true as const } : {}), ...conAnimales(animales) },
@@ -275,7 +273,7 @@ export function estadoDesdeProyeccion(p: ProyeccionJugador, reglas: ReglasDeVist
       const animales = fundacion ? [] : animalesDe(c, MAX_CARROS_CARAVANA);
       return {
         id: c.id, posicion: c.posicionActual, ruta: (c.ruta?.length ?? 0) >= 2 ? c.ruta! : [], fundacion,
-        color: color(p.asentamientos.find((a) => a.id === c.origenAsentamientoId)?.faccionId ?? p.faccionId),
+        color: mio(p.asentamientos.find((a) => a.id === c.origenAsentamientoId)?.faccionId),
         faccionId: p.asentamientos.find((a) => a.id === c.origenAsentamientoId)?.faccionId ?? c.faccionId ?? p.faccionId ?? undefined,
         ...(escolta ? { escolta } : {}), ...(animales.length ? { animales } : {}),
       };

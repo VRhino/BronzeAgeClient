@@ -303,7 +303,7 @@ Cada escuadra es **un bloque**: un rectángulo con centro, rumbo, columnas × fi
   | cuadro | 6 | 1,0 × 1,0 m | solo la falange; ver «La falange» en §3.5 |
   | dispersa | 4 | 2,0 × 2,0 m | acierto a distancia recibido ×0,5; cuerpo a cuerpo ×0,7 |
 
-  **Qué toma cada tropa** (Víctor, 2026-12-21; `bloque()` en `servidor-batalla/batalla.ts`, aunque la tecnología del motor traiga otras):
+  **Qué toma cada tropa** (Víctor, 2026-12-21; `formacionesEnBatalla` en `src/batalla/formasDeTropa.ts`, aunque la tecnología del motor traiga otras):
   nadie tiene testudo (romano, fuera de época) ni columna (formaba igual que la línea). La cuña, compacta y dispersa son las únicas de la
   caballería y los carros (`FORMACIONES_CABALLERIA`). Los falangitas, dispersa, línea y cuadro (`FORMACIONES_FALANGE`). El muro de escudos, solo
   las 11 tropas de escudo mediano o grande (`MURO_DE_ESCUDOS`: lanceros pesados y de mimbre, hoplitas, epilektoi, espartiatas, hipaspistas,

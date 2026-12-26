@@ -267,7 +267,7 @@ Solo tienen efecto si el backend declara `SERVIDORES_BATALLA` (en Render, hoy no
 - [x] `salirDelCampamento` — `campamentoId`, `heroeId`, `escuadronIds`, `carga` · «Salir al mundo»
 - [x] `guardarEnAlmacenPersonal` / `sacarDelAlmacenPersonal` — `recurso`, `cantidad` · panel del Carro
 - [x] `ordenarEscuadras` — `escuadronIds` (orden de combate) · panel de la columna del mapa
-- [x] `elegirFormacion` — `escuadronId`, `formacion` (id de `FORMACIONES`) · Base › Tropas, en cada escuadra (0.205.0): la de reposo y las abiertas siempre, las cerradas con Disciplina de formación; mientras la escuadra combate no sale el selector (`batalla.bloqueado`). Rechazos traducidos: `formacion.desconocida`, `formacion.sin_tecnologia`, `escuadra.ajena`
+- [x] `elegirFormacion` — `escuadronId`, `formacion` (id de `FORMACIONES`) · Base › Tropas, en cada escuadra (0.205.0), solo las que esa tropa toma en batalla (0.271.180): la de reposo y las abiertas siempre, las cerradas con Disciplina de formación; mientras la escuadra combate no sale el selector (`batalla.bloqueado`). Rechazos traducidos: `formacion.desconocida`, `formacion.sin_tecnologia`, `escuadra.ajena`
 - [x] `pasarAViveres` — ver Caravanas
 - [x] `equiparObjeto` — `casilla` (de la mochila) · Base › Equipo, ficha de la pieza: «Ponérsela» dentro de una plaza, un pueblo o un campamento y sin escuadras en batalla (D2), si lo que vuelve cabe en la mochila (0.206.0)
 - [x] `desequiparObjeto` — `hueco` (casco \| torso \| guantes \| pantalones \| botas \| montura; el arma no) · Base › Equipo, con sitio en la mochila

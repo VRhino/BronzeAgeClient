@@ -12,7 +12,7 @@ import { miColumna, nombreDeTropa } from './ejercitos';
 import { minutosHerido } from './panelHeroe';
 import { nombreDeCaravana } from './flotaLogica';
 import { acto, cinta, cuantos, escapar, letrero, tier } from './piezas';
-import { dibujoDeFormacion, familiasDeFormacion, formacionesPermitidas, nombreDeFormacion, progresoDeEscuadra, siguienteHabilidad } from './progresionEscuadra';
+import { dibujoDeFormacion, formacionesDeTropa, nombreDeFormacion, progresoDeEscuadra, siguienteHabilidad } from './progresionEscuadra';
 import { nombreDePueblo } from './pueblos';
 import { aLaPuerta as aLaPuertaDe } from './puerta';
 import { rarezaDeTropa } from './tropaConColor';
@@ -146,11 +146,11 @@ function huestes(p: ProyeccionJugador): string {
 }
 
 function filaDeTropa(p: ProyeccionJugador, s: Escuadron, i: number, dentro: readonly string[] | null, libre: number): string {
-  const tope = topeDe(s), faltan = Math.max(0, tope - s.cantidad), va = dentro?.includes(s.id) ?? false, cabe = !borrador || va || s.costeLiderazgo <= libre, [dib, sitio] = sitioDe(p, s), id = escapar(s.id);
+  const tope = topeDe(s), faltan = Math.max(0, tope - s.cantidad), va = dentro?.includes(s.id) ?? false, cabe = !borrador || va || s.costeLiderazgo <= libre, [dib, sitio] = sitioDe(p, s), id = escapar(s.id), forma = formacionesDeTropa(s.tropaId, s.formacion, null).actual;
   return `<button type="button" class="bp-tro con-ti ${rarezaDeTropa(s.tropaId)}${dentro && !va ? ' bp-apa' : ''}" ${borrador ? `data-mete="${id}" aria-pressed="${va}"` : `data-tropa="${id}" aria-pressed="${elegida === s.id}"`}${cabe ? '' : ' disabled'}>
     <span class="bp-fig${s.cantidad ? '' : ' bp-nadie'}">${figura(`t-${s.tropaId}`, 66)}<i>${i + 1}</i></span>
     <span class="bp-dt"><b>${escapar(s.nombre)}</b><span class="bp-hom">${barra(s.cantidad / tope, s.cantidad < tope / 2 ? 'r' : '')}<em>${s.cantidad}<small>/${tope}</small></em></span>
-      <span class="bp-dat"><u class="bp-n"${letrero(`Nivel ${s.nivel}`)}>${s.nivel}</u>${moral(s.moral)}<span${letrero(nombreDeFormacion(s.formacion), ['Así forman en batalla'])}>${dibujoDeFormacion(s.formacion, 18)}</span>${liderazgo(s.costeLiderazgo)}</span>
+      <span class="bp-dat"><u class="bp-n"${letrero(`Nivel ${s.nivel}`)}>${s.nivel}</u>${moral(s.moral)}<span${letrero(nombreDeFormacion(forma), ['Así forman en batalla'])}>${dibujoDeFormacion(forma, 18)}</span>${liderazgo(s.costeLiderazgo)}</span>
       <span class="bp-lug">${borrador ? (va ? '<strong class="bp-verde">Dentro</strong>' : cabe ? 'Fuera' : '<strong class="bp-rojo">No cabe</strong>') : `${dibujoA(dib, 18)}${escapar(sitio)}${s.enBatalla ? '<strong class="bp-rojo">En batalla</strong>' : faltan ? `<strong class="bp-rojo">${s.cantidad ? `Faltan ${faltan}` : 'Aniquilada'}</strong>` : defiende(p, s) && !s.enGuarnicion ? '<strong class="bp-verde">Defiende</strong>' : ''}`}</span></span></button>`;
 }
 
@@ -170,13 +170,10 @@ function reponer(p: ProyeccionJugador, s: Escuadron): string {
 function ficha(p: ProyeccionJugador): string | undefined {
   const h = p.heroe, i = h.escuadrones.findIndex((x) => x.id === elegida), s = h.escuadrones[i];
   if (!s || borrador) { elegida = null; return undefined; }
-  const x = progresoDeEscuadra(s), habilidad = siguienteHabilidad(s.nivel), permitidas = formacionesPermitidas(p.faccionId ? adoptadasDe(p) ?? [] : null).map((f) => f.id), cabe = s.costeLiderazgo <= h.cupoGuarnicion - h.guarnicionOcupada, actual = s.formacion || familiasDeFormacion()[0]?.id;
+  const x = progresoDeEscuadra(s), habilidad = siguienteHabilidad(s.nivel), { actual, lista } = formacionesDeTropa(s.tropaId, s.formacion, p.faccionId ? adoptadasDe(p) ?? [] : null), cabe = s.costeLiderazgo <= h.cupoGuarnicion - h.guarnicionOcupada;
   return `<div class="bp-fc"><span class="bp-fig">${figura(`t-${s.tropaId}`, 78)}</span><span><b>${escapar(s.nombre)}</b>${tier(s.tropaId)}<small>${escapar(sitioDe(p, s)[1])}. ${s.nombre === nombreDeTropa(s.tropaId) ? '' : `${escapar(nombreDeTropa(s.tropaId))}. `}Moral ${Math.round(s.moral)}.</small>
       <span class="bp-xp">${x ? barra(x.pct / 100, 'o') : ''}<small>Nivel ${s.nivel}${x ? `, ${x.lleva} de ${x.pide}` : ', el más alto'}${habilidad ? `. Al ${habilidad}, una habilidad.` : ''}</small></span></span></div>
-    <h4 class="bp-h4">Cómo forma</h4>${s.enBatalla ? `<p class="vp-pista">En batalla no se cambia: forma en ${escapar(nombreDeFormacion(s.formacion).toLowerCase())}.</p>` : `<div class="bp-fors">${familiasDeFormacion().map((f) => {
-      const puede = permitidas.includes(f.id);
-      return `<button type="button" data-forma="${escapar(f.id)}" aria-pressed="${actual === f.id}"${puede ? '' : ' disabled'}${letrero(f.nombre, puede ? [] : ['Tu Facción no conoce la tecnología que la enseña'])}>${dibujoDeFormacion(f.id, 26)}<small>${escapar(f.nombre)}</small>${puede ? '' : dibujoA('candado', 15)}</button>`;
-    }).join('')}</div>`}
+    <h4 class="bp-h4">Cómo forma</h4>${s.enBatalla ? `<p class="vp-pista">En batalla no se cambia: forma en ${escapar(nombreDeFormacion(actual).toLowerCase())}.</p>` : `<div class="bp-fors">${lista.map(({ id, orden, puede, enBatalla }) => `<button type="button" data-forma="${escapar(orden)}" aria-pressed="${actual === id}"${puede ? '' : ' disabled'}${letrero(nombreDeFormacion(id), puede ? [] : ['Tu Facción no conoce la tecnología que la enseña', enBatalla ? 'En batalla sí puedes ponerla' : ''].filter(Boolean))}>${dibujoDeFormacion(id, 26)}<small>${escapar(nombreDeFormacion(id))}</small>${puede ? '' : dibujoA('candado', 15)}</button>`).join('')}</div>`}
     ${reponer(p, s)}
     <div class="bp-act">${acto('Pelea antes', 'data-mover="-1"', { apagado: i === 0 })}${acto('Pelea después', 'data-mover="1"', { apagado: i === h.escuadrones.length - 1 })}${
       s.contenedor.tipo !== 'campamento' ? '' : s.enGuarnicion ? acto('Sacar de la guarnición', 'data-guarnicion="retirarGuarnicion"') : h.cupoGuarnicion ? acto(cabe ? 'A la guarnición' : 'No cabe en la guarnición', 'data-guarnicion="asignarGuarnicion"', { apagado: !cabe }) : ''}</div>`;

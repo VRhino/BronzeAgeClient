@@ -1757,8 +1757,8 @@ function montarMapa(): void {
 
 // --- VENTANA «SALIR AL MUNDO» (ui/ventanaSalida.ts): la misma en la plaza, el campamento y el pueblo ---------------------------
 
-/** El color de tu Facción, o el pardo de quien no tiene. */
-const colorMio = (p: ProyeccionJugador): string => (p.faccionId ? faccionColor(p.faccionId, p.facciones) : '#8a7a5c');
+/** El color de tu Facción, o el azul de quien no tiene. */
+const colorMio = (p: ProyeccionJugador): string => faccionColor(p.faccionId ?? '', p.facciones);
 
 const HTML_SALIDA = '<section class="losa mu-ventana pz-losa vp st-salir" role="dialog" aria-label="Salir al mundo" hidden></section>';
 let ventanaSalidaAbierta = false;

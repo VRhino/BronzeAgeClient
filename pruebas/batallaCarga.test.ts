@@ -3,7 +3,8 @@
 // escuadra que se mete en el enemigo apartando a los que pilla y se reparte a pegar; las lanzas afianzadas la paran en seco.
 import { describe, expect, test } from 'vitest';
 import { taponar, vecinosDe } from '../servidor-batalla/pelea';
-import { CATEGORIA, columnasPara, danoCuerpoACuerpo, fondo, FORMACIONES_CABALLERIA, frente, paso, ponerModo, recargar, REGLAS, trabados, type Batalla, type Bloque, type Tropa } from '../servidor-batalla/reglas';
+import { CATEGORIA, columnasPara, danoCuerpoACuerpo, fondo, frente, paso, ponerModo, recargar, REGLAS, trabados, type Batalla, type Bloque, type Tropa } from '../servidor-batalla/reglas';
+import { FORMACIONES_CABALLERIA } from '../src/batalla/formasDeTropa';
 import { sitiosDe } from '../src/batalla/soldados';
 
 const cero = { perforante: 0, cortante: 0, contundente: 0 };

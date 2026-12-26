@@ -3,7 +3,7 @@
 // servidor de batallas. Fase 0: mover, contacto, cuerpo a cuerpo, moral, desbandada y final, en línea y andando. Fase 1: correr y cargar,
 // desengancharse con castigo, el tiro, las formaciones, el aura del héroe, el terreno que no se pisa (agua honda y acantilado), los puntos de suministro, las banderas y la retirada.
 // Caravana (§3.10.1): los carros, que se conquistan como banderas, se mueven, se aseguran en el círculo de llegada de su bando y deciden el final.
-import { formaDe } from '../src/batalla/formasDeTropa';
+import { formaDe, MURO_DE_ESCUDOS } from '../src/batalla/formasDeTropa';
 import { ARCO_ALTO, ESCUDOS, escudoDe, lanzamientosDe, tiraYCarga, tiroDe } from '../src/batalla/tirosDeTropa';
 import { limitesDeColumnas, type Pieza } from '../src/batalla/trazo';
 import { SUELO, type Caja, type Rejilla } from '../src/batalla/campo/pueblo';
@@ -554,14 +554,6 @@ const FORMACIONES = {
   // el cuadro de la falange (Víctor, 2026-12-20): 6 filas de fondo (0.271.67) y más lento; pegan las 4 primeras; su brace, `REGLAS.braceCuadro`
   cuadro: { columnas: (n: number) => n / 6, lateral: 1.0, filas: 1.0, velocidad: 0.8, bloqueo: 1, tiro: 1, cuerpo: 1, carga: 1 },
 };
-/** Las formaciones de la caballería y los carros (Víctor, 2026-12-20: la línea o el cuadro no tienen sentido en ellas): dispersa, compacta y cuña. */
-export const FORMACIONES_CABALLERIA = ['dispersa', 'compacta', 'cuna'];
-/** Las formaciones de los falangitas (Víctor, 2026-12-20): dispersa, línea (3 filas) y cuadro (6 filas), las dos últimas con su brace. Cómo se
- * colocan, en `src/batalla/formasDeTropa.ts`. */
-export const FORMACIONES_FALANGE = ['dispersa', 'linea', 'cuadro'];
-/** Las que forman muro de escudos (Víctor, 2026-12-21): solo las de escudo mediano o grande (torre, aspis, en ocho, redondo y el de mimbre de
- * los lanceros y los inmortales), aunque su tecnología lo traiga; las demás, no. */
-export const MURO_DE_ESCUDOS = new Set(['lanceros_pesados', 'hoplitas_ciudadanos', 'epilektoi', 'espartiatas', 'hipaspistas', 'hequetai', 'espadachines_bronce', 'shardana', 'guerreros_filisteos', 'lanceros_mimbre', 'inmortales']);
 /** El brace de `b`: el mejorado del cuadro de la falange, o el de siempre. */
 const braceDe = (b: Bloque) => (b.formacion === 'cuadro' ? REGLAS.braceCuadro : REGLAS.brace);
 /** Por el tier, lo entrenada que está la caballería (Víctor, 2026-12-20): `separacion`, × lo que se separan los jinetes (la mejor, más

@@ -74,7 +74,7 @@ Los de la interfaz nueva, de barro y bronce, están en `:root` de `src/estilos/p
 | `--bronce-placa` | el fondo de lo que se pulsa (la barra, la repisa, las obras) |
 | `--marco` | el marco doble de bronce de toda pieza nueva; sustituye a `--placa` |
 | `--espirales` | la banda de espirales de las ventanas |
-| `--faccion` | el color de la Facción en los dibujos; lo pone la pantalla en su raíz |
+| `--faccion` | el color de la Facción en los dibujos, azul si aún no tienes (el rojo es del enemigo); lo pone la pantalla en su raíz |
 
 Se conservan los tokens viejos (`--accent-gold`, `--radius-*`, `--transition`, …); los nuevos los
 complementan.
@@ -278,7 +278,7 @@ remata cabeceras y paneles con la moldura clásica. `opacity: .5` para que sea s
   - **Héroe** (`panelHeroe.ts`): tu figura, los atributos con sus puntos, tus cargos, dónde estás y dónde vives, y al pie la Crónica y los ajustes;
   - **Equipo** (`baseEquipo.ts`): lo que llevas puesto alrededor de tu figura, lo que pegas y aguantas, la mochila y el almacén. Un objeto es siempre la casilla de `casillaObjeto.ts`: el color
     es su tier, los puntos también, y el dibujo se tiñe del metal;
-  - **Tropas** (`baseTropas.ts`): tus huestes en estandartes (los loadouts) y tus escuadras en su orden de combate; al tocar una, cómo forma, cómo se repone y su sitio en la guarnición;
+  - **Tropas** (`baseTropas.ts`): tus huestes en estandartes (los loadouts) y tus escuadras en su orden de combate; al tocar una, cómo forma (solo las formaciones que esa tropa toma en batalla, `formacionesEnBatalla`), cómo se repone y su sitio en la guarnición;
   - **Séquito** (`sequito.ts`): el Mando, una tienda por mercenario y, del que se mira, su contrato, sus órdenes, su equipo y sus tropas;
   - **Bienes** (`baseBienes.ts`): tu almacén y tu carro, para pasar cosas de uno a otro si están a mano, y los víveres de tu columna;
   - **Hazañas** (`baseHazanas.ts`): lo que has hecho, tus combates y las plazas que conoces por dentro.

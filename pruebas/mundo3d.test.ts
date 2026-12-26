@@ -65,6 +65,12 @@ const proyeccion = (ejercitos: Ejercito[], resto: Record<string, unknown> = {}) 
   ({ heroeId: 'heroe-1', faccionId: 'f-1', facciones: [{ id: 'f-1', nombre: 'Troya' }, { id: 'f-2', nombre: 'Micenas' }], asentamientos: [], caravanas: [], heroe: { escuadrones: [] }, heroesVisibles: [], instante: 0, ejercitos, exploracion: undefined, ...resto }) as unknown as ProyeccionJugador;
 const REGLAS = { vision: { solo: 15, ejercito: 30 }, techos: [6, 8, 15], radioProteccion: 10 };
 
+test('sin Facción, tu columna va de azul y la del héroe que ves, de gris: el rojo es del enemigo', () => {
+  const avistado = { id: 'ej-9', heroeIds: ['heroe-9'], participantes: 1, posicionActual: { x: 5, y: 5 }, caravanasAdjuntasIds: [], tipo: 'personal' };
+  const e = estadoDesdeProyeccion(proyeccion([columna({ faccionId: undefined })], { faccionId: null, ejercitosAvistados: [avistado] }), REGLAS, null);
+  expect(e.columnas.map((c) => c.color)).toEqual(['#4f8fe8', '#9a927f']);
+});
+
 describe('la formación de la tropa', () => {
   test('columna personal: dos filas de tres por escuadra; ejército: una fila de cuatro por escuadra, un bloque por héroe', () => {
     expect(bloquesDeTropa({ porHeroe: [2], ejercito: false })).toEqual([{ filas: 2, ancho: 3 }, { filas: 2, ancho: 3 }]);

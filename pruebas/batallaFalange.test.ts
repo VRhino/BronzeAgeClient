@@ -5,7 +5,8 @@ import { expect, test } from 'vitest';
 import datos from './plaza/datos.json';
 import { ticketDe, YO } from './batalla/tickets';
 import { alSeco, crearBatalla, datosDe } from '../servidor-batalla/batalla';
-import { combatientes, danoCuerpoACuerpo, FORMACIONES_FALANGE, formar, paso, REGLAS, type Bloque } from '../servidor-batalla/reglas';
+import { FORMACIONES_FALANGE } from '../src/batalla/formasDeTropa';
+import { combatientes, danoCuerpoACuerpo, formar, paso, REGLAS, type Bloque } from '../servidor-batalla/reglas';
 import type { Batalla } from '../servidor-batalla/reglas';
 
 const spawns = { atacante: { x: -150, y: 0 }, defensor: { x: 150, y: 0 }, eje: { x: -1, y: 0 }, radio: 30 };

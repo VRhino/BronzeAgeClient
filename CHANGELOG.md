@@ -3,6 +3,15 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.180] — 2026-12-26 · Cada tropa, con sus formaciones
+
+Novedades:
+- En Tu base, cada tropa enseña solo las formaciones que de verdad toma en batalla: los granjeros, leñadores y mineros, en reposo; la milicia, también en línea; la caballería, dispersa, compacta y cuña.
+- Mientras no tienes Facción, tus tropas y tu héroe van de azul. Antes iban de rojo, como el enemigo.
+- En el mapa, los héroes sin Facción que te cruzas van de gris, no de rojo.
+
+La regla de qué toma cada tropa (`formacionesEnBatalla`, `src/batalla/formasDeTropa.ts`) sale de `servidor-batalla/batalla.ts` y la usan los dos. `faccionColor` sin Facción devolvía el primer color de la paleta, el rojo.
+
 ## [0.271.179] — 2026-12-25 · El minimapa enseña el campo de batalla
 
 Novedades:
