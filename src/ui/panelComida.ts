@@ -8,7 +8,7 @@ import { duracion, miles } from './juegoVisual';
 import { textoEnTiempoReal } from './estadoCliente';
 import { acto, cinta, escapar, lacre, letrero } from './piezas';
 import { COLOR_ESTADO, coberturaDeMortalidad, coma, htmlCuenco, NOMBRE_POLITICA, NOMBRE_TRAMO, ordenPoliticas, reglasEstado, reglasPoliticas, svgCuenco } from './raciones';
-import { alTocar, cifra, cuantoHay, DURA_POCO_MIN, efecto, fila, mandar } from './ventanaPlaza';
+import { alTocar, candado, cifra, cuantoHay, DURA_POCO_MIN, efecto, fila, mandar } from './ventanaPlaza';
 
 const CORTO: Record<string, string> = { bien: 'Bien', leve: 'Leve', moderada: 'Falta', grave: 'Hambre', hambruna: 'Hambruna' };
 const COLOR_DE_SALUD = ['bien', 'leve', 'moderada', 'grave', 'hambruna'].map((x) => COLOR_ESTADO[x]!);
@@ -33,9 +33,9 @@ export function htmlMesa(c: ContextoPlaza): { html: string } {
   const plato = (r: string): string => {
     const hay = cuantoHay(a, r), come = (a.comidaPoblacion?.[r] ?? 0) + (a.comidaGuarnicion?.[r] ?? 0), guardado = a.consumoPausado?.includes(r), nombre = RECURSO_NOMBRE[r] ?? r;
     // shortcut: «dura» es lo que hay entre lo que se come ahora, sin lo que entra; mejorar cuando el motor mande la autonomía de cada alimento
-    const dura = come > 0 ? `Dura ${duracion(hay / come)}` : 'No se come', pie = guardado ? 'Guardado' : hay < 1 ? 'No hay' : come > 0 && hay / come < DURA_POCO_MIN ? `<em class="vp-mal">${dura}</em>` : dura;
-    const detalle = [guardado ? 'Nadie lo come: se guarda.' : hay < 1 ? 'No hay en el almacén.' : `Hay ${miles(hay)}.${come > 0 ? ` Se comen ${cifra(come)} por minuto.` : ''}`, ...(manda ? [guardado ? 'Toca para volver a servirlo.' : 'Toca para guardarlo.'] : [])];
-    return `<button type="button" class="vp-sitio${guardado || hay < 1 ? ' vp-apaga' : ''}" data-plato="${escapar(r)}" aria-pressed="${!guardado}"${manda ? '' : ' disabled'}${letrero(nombre, detalle)}><span class="vp-plato">${dibujoA(`r-${r}`, 40)}</span><b>${escapar(nombre)}</b><small>${pie}</small></button>`;
+    const dura = come > 0 ? `Dura ${duracion(hay / come)}` : 'No se come', pie = guardado ? (hay < 1 ? 'Guardado, no hay' : 'Guardado') : hay < 1 ? 'No hay' : come > 0 && hay / come < DURA_POCO_MIN ? `<em class="vp-mal">${dura}</em>` : dura;
+    const detalle = [guardado ? `Nadie lo come: se guarda. ${hay < 1 ? 'Ahora no hay.' : `Hay ${miles(hay)}.`}` : hay < 1 ? 'No hay en el almacén.' : `Hay ${miles(hay)}.${come > 0 ? ` Se comen ${cifra(come)} por minuto.` : ''}`, ...(manda ? [guardado ? 'Toca para volver a servirlo.' : 'Toca para guardarlo.'] : [])];
+    return `<button type="button" class="vp-sitio${hay < 1 ? ' vp-nohay' : ''}${guardado ? ' vp-guarda' : ''}" data-plato="${escapar(r)}" aria-pressed="${!guardado}"${manda ? '' : ' disabled'}${letrero(nombre, detalle)}><span class="vp-plato">${dibujoA(`r-${r}`, 40)}${guardado ? `<i>${candado(20)}</i>` : ''}</span><b>${escapar(nombre)}</b><small>${pie}</small></button>`;
   };
   const mesa = (basico: boolean): string => `<div class="vp-tabla">${bienesDeConsumo().filter((r) => (basicos[r]?.categoria === 'basico') === basico).map(plato).join('')}</div>`;
   const soldados = (a.guarnicion ?? []).reduce((t, s) => t + s.cantidad, 0), comen = Object.values(a.comidaGuarnicion ?? {}).reduce((t, n) => t + n, 0);

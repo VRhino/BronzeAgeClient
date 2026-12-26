@@ -75,7 +75,7 @@ const cono = (r: number, al: number, n = 6) => new THREE.ConeGeometry(r, al, n, 
 /** Un tronco tumbado a lo largo de x, de `l` m, con su centro en el origen y su base en y = 0. */
 const rollo = (r: number, l: number, n = 6) => new THREE.CylinderGeometry(r, r, l, n).rotateZ(Math.PI / 2).translate(0, r, 0);
 /** Un canto de pocas caras, de radios (rx, ry, rz), con su base algo por debajo de y = 0. */
-function canto(rx: number, ry: number, rz: number, semilla: number): G {
+export function canto(rx: number, ry: number, rz: number, semilla: number): G {
   const g = new THREE.IcosahedronGeometry(1, 0), p = g.getAttribute('position');
   for (let i = 0; i < p.count; i++) {
     const x = p.getX(i), y = p.getY(i), z = p.getZ(i), k = 0.75 + 0.45 * azar(Math.round(x * 9), Math.round(y * 9) + Math.round(z * 9) * 17, semilla);
@@ -575,6 +575,10 @@ function delaunay(ps: P[]): number[] {
   return tris.filter((t) => t.every((i) => i < n)).flat();
 }
 
+const TONOS_DE_ROCA = [COLOR.piedraOscura, COLOR.roca, COLOR.piedra, COLOR.piedraClara, COLOR.rocaClara].map((h) => new THREE.Color(h));
+/** El tono de una cara de roca: más claro cuanto más `llana` (0 a 1), y un poco a su `suerte` (0 a 1). */
+export const tonoDeRoca = (llana: number, suerte: number): THREE.Color => TONOS_DE_ROCA[Math.min(4, Math.max(0, Math.floor(llana * 4.2 - 0.6 + suerte * 1.2)))]!;
+
 /** La roca: una cáscara de caras planas encima del suelo del campo, que tapa su relieve liso: el pie, 2 m fuera del borde y bajo tierra; por
  * dentro, puntos cada unos 4,5 m algo por encima del campo; las caras, de tonos de piedra según lo empinadas y un poco al azar. Encima, unos
  * peñascos sueltos; al pie, cantos pequeños. */
@@ -609,13 +613,13 @@ export function roca(t: Taller, poligono: P[]): void {
     }
     if (falta > 0) for (const i of [a, b, c]) if (i >= pie.length) alto[i]! += falta;
   }
-  const pos: number[] = [], col: number[] = [], tonos = [COLOR.piedraOscura, COLOR.roca, COLOR.piedra, COLOR.piedraClara, COLOR.rocaClara].map((h) => new THREE.Color(h));
+  const pos: number[] = [], col: number[] = [];
   const v = (i: number) => new THREE.Vector3(ps[i]!.x, alto[i]!, ps[i]!.y);
   for (let k = 0; k < caras.length; k += 3) {
     let [A, B, C] = [v(caras[k]!), v(caras[k + 1]!), v(caras[k + 2]!)];
     const nrm = new THREE.Vector3().crossVectors(B.clone().sub(A), C.clone().sub(A));
     if (nrm.y < 0) { [B, C] = [C, B]; nrm.negate(); }
-    const llano = nrm.normalize().y, c = tonos[Math.min(4, Math.max(0, Math.floor(llano * 4.2 - 0.6 + az(A.x, A.z, 34) * 1.2)))]!;
+    const c = tonoDeRoca(nrm.normalize().y, az(A.x, A.z, 34));
     pos.push(A.x, A.y, A.z, B.x, B.y, B.z, C.x, C.y, C.z);
     for (let j = 0; j < 3; j++) col.push(c.r, c.g, c.b);
   }

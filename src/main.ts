@@ -63,7 +63,7 @@ import { cargarDibujos, ciudadDeNivel, dibujo, dibujoA } from './dibujos/dibujos
 import { edificioBajoCursor, pintarAsentamiento } from './render';
 import { arribaDe, caminoDe, enElMundo, letrero as letreroEnElMapa, rayado, sueloDeFundar as pintarSueloDeFundar } from './mapa/sitio';
 import { capasDelMapa, distanciaDeCarga } from './mundo/capasDelMapa';
-import { cablearVista, cultivoVisible, htmlVista } from './ui/capasMapa';
+import { cablearVista, cultivoVisible, htmlVista, nombreDeDistancia, pasarDeDistancia } from './ui/capasMapa';
 import { capasPuestas, cultivoPuesto } from './mapa/capas';
 import { rutasDe, type Ruta } from './mapa/rutas';
 import { abrirPaneles, ancha, bajoElPunto, cablearDeCargo, cablearLetrero, cablearMapaGrande, cerrarPanelDelMapa, dibujarMapa, htmlDeCargo, htmlMapaGrande, margenesDelMapa, pintarPaneles, sitioDe, tocarElSuelo, type MandosDelMapa } from './ui/mapaGrande';
@@ -1177,6 +1177,7 @@ function renderPanelJugador(forzar = false): void {
       ajustes: [
         { nombre: 'Pantalla completa', encendido: Boolean(document.fullscreenElement), hacer: () => void alternarPantallaCompleta() },
         { nombre: 'Rejilla de movimiento', encendido: rejillaVisible, hacer: () => { alternarRejilla(); repintar(); } },
+        { nombre: `Hasta dónde se ve el mundo: ${nombreDeDistancia().toLowerCase()}`, hacer: () => { pasarDeDistancia(); aplicarCapas(); repintar(); } },
         { nombre: 'Volver a cargar', hacer: () => void refrescarDatosJuego() },
         { nombre: 'Cambiar de partida', hacer: () => void volverALasPartidas() },
       ],

@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import type { ProyeccionJugador } from '../src/apiCliente';
 import type { Caravana } from '../src/tiposDominio';
+import medidas from '../src/dibujos/medidas.json';
 import { contextoDe, texto } from './plaza/contexto';
 
 vi.stubGlobal('location', { protocol: 'http:', host: 'localhost' });
@@ -15,6 +16,13 @@ const { tieneCargo } = await import('../src/ui/cargosPlaza');
 const { htmlDeCargo } = await import('../src/ui/mapaGrande');
 
 afterEach(() => ponerVista('Todo'));
+
+test('la aldea ganadera se pinta del tamaño de una cantera, aunque su dibujo sea mayor', () => {
+  const pueblo = (id: string, tipo: string, cultivo?: string): object => ({ id, tipo, cultivo, madreId: 'as-1', propio: true, posicion: { x: 1, y: 1 }, almacen: {}, capacidad: 1 });
+  const p = contextoDe({}, { pueblos: [pueblo('g', 'aldeaAgricola', 'ganado'), pueblo('c', 'cantera')] } as Partial<ProyeccionJugador>).proyeccion;
+  const [ganadera, cantera] = cosasDelMapa(p, new Set(['pueblos'])).map((c) => (medidas as unknown as Record<string, number[]>)[c.dibujo]![0]! * c.parte);
+  expect(ganadera! / cantera!).toBeCloseTo(1.1, 1);
+});
 
 describe('las capas', () => {
   test('sin cargo no salen las rutas, el Orden ni la comida, aunque estén puestas', () => {

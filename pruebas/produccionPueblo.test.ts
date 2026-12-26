@@ -38,10 +38,11 @@ describe('lo que rinde un pueblo por minuto', () => {
     expect(texto(htmlLugar({ ...c, lugar: lleno }).html)).toMatch(/10 por minuto 1\.?000 de 1\.?000 Lleno: no entra más/);
   });
 
-  test('en su ficha de Territorio, y la obra arrancada enseña sus materiales', () => {
-    const obra = { id: 'obra-1', tipo: 'aldea', madreId: 'as-1', propia: true, posicion: { x: 45, y: 50 }, requerido: { madera: 100 }, entregado: { madera: 100 }, terminaEn: 60_000 } as unknown as ObraDeMapa;
+  test('en su ficha de Territorio, y la obra arrancada enseña lo que le falta y ya no los materiales', () => {
+    const obra = { id: 'obra-1', tipo: 'aldea', madreId: 'as-1', propia: true, posicion: { x: 45, y: 50 }, requerido: { madera: 100 }, entregado: { madera: 100 }, terminaEn: Date.now() + 15 * 60_000 } as unknown as ObraDeMapa;
     const c = contextoDe({ posicion: { x: 50, y: 50 } }, { pueblos: [lleno], obrasDeMapa: [obra] });
     expect(texto(fichaDePueblo(c, lleno))).toMatch(/10 por minuto 1\.?000 de 1\.?000 Lleno: no entra más/);
-    expect(texto(fichaDeObra(c, obra))).toMatch(/100 de 100 Ya tiene todo: se está levantando\./);
+    expect(texto(fichaDeObra(c, obra))).toMatch(/Va por el (49|50) %\. Faltan 1[45] min/);
+    expect(fichaDeObra(c, obra)).not.toContain('vp-mats');
   });
 });

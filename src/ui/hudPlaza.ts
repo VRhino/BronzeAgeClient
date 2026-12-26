@@ -14,7 +14,7 @@ import { movimientoDePoblacion, textoRitmo, type MovimientoPob } from './crecimi
 import { letrero } from './piezas';
 import { lineaDeNutricion } from './consumoPausado';
 import { NOMBRE_ESTADO, coberturaDeMortalidad, htmlCuenco, lineasDeEstado } from './raciones';
-import { entregaDeObra, obraDeFuera } from './pueblos';
+import { avanceDeObraDeFuera, obraDeFuera } from './pueblos';
 import { gravedadDeOrden, htmlPlacaOrden, reglas } from './ordenPublico';
 import { htmlGravedad, textoDeRuina } from './incidentes';
 import { romano } from './ventanaHeroeAjeno';
@@ -373,9 +373,9 @@ const tablilla = (id: string, nombre: string, falta: string, avance: number | nu
 /** El tiempo que le queda, en tiempo real al ritmo del mundo, como en la tarjeta de Territorio (0.149.1); sin los materiales, cuánto le han llevado. */
 function tablillaDeMapa(o: ObraDeMapa, esc: Escapar): string {
   const { id, nombre } = obraDeFuera(o);
-  if (o.terminaEn !== undefined) return tablilla(id, nombre, textoEnTiempoReal(o.terminaEn - ahora()), null, esc);
-  const { pedido, hecho } = entregaDeObra(o), avance = pedido > 0 ? hecho / pedido : 1;
-  return tablilla(id, nombre, `${Math.floor(avance * 100)} %`, avance, esc, '<small>Esperando materiales en el mapa</small>');
+  const avance = avanceDeObraDeFuera(o);
+  if (o.terminaEn !== undefined) return tablilla(id, nombre, textoEnTiempoReal(o.terminaEn - ahora()), avance, esc);
+  return tablilla(id, nombre, `${Math.floor((avance ?? 1) * 100)} %`, avance, esc, '<small>Esperando materiales en el mapa</small>');
 }
 
 /** Las obras, bajo el blasón: las que están en marcha (las 4 que antes acaban; el resto, en un «N más»), la cola en casillas numeradas y las de fuera de la muralla.

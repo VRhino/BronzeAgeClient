@@ -22,6 +22,7 @@ import { arbol, montarAdornos, montarEdificio, montarFuerte, montarManzanas } fr
 import { ciudadDeFuerte } from '../ciudad3d/avanzada';
 import { enRampa, idDeCeldaDeMuro, ladoDe, montarMurallas, vecinasDeMuro } from '../ciudad3d/murallas';
 import { pintarBandidos } from './vistaBandidos';
+import { caraDelMacizo, enElRelieve, sueloSinRoca } from '../ciudad3d/macizo';
 import { coloresDeRelieve } from '../ciudad3d/relieve';
 import { CIUDAD3D, COLOR } from '../ciudad3d/config';
 import { hash3, type CiudadEnVista } from '../ciudad3d/estado';
@@ -320,6 +321,7 @@ export class Vista3D {
     if (franja) this.grupo.add(franja);
     const relieve = pueblo?.planta ?? pueblo?.fuerte;
     if (relieve?.relieve) pintarRelieve(c, relieve, terreno.suelo);
+    if (relieve?.relieve?.muros) this.grupo.add(pintarMacizo(c, relieve, terreno.suelo));
     if (pueblo?.bandidos) pintarRelieve(c, pueblo.bandidos, terreno.suelo);
 
     // la decoración del suelo: las geometrías y los colores de las matas del mapa de mundo, a su tamaño de verdad; las piedras, mayores en
@@ -622,7 +624,7 @@ export function enElPueblo(t: Trazado): (x: number, z: number) => boolean {
   const enLaRoca = (x: number, z: number) => {
     if (!p || !re) return false;
     const dx = (x - p.centro.x) / p.metrosPorUl, dy = (z - p.centro.y) / p.metrosPorUl, u = dx * cos + dy * sin, v = -dx * sin + dy * cos;
-    return [[0, 0], [3, 0], [-3, 0], [0, 3], [0, -3]].some(([a, b]) => re.clase(u + a!, v + b!) > 0);
+    return enElRelieve(re, u, v);
   };
   return (x, z) => Math.hypot(x - t.centro.x, z - t.centro.y) < r || enLaRoca(x, z) || campamentos.some((cm) => {
     const dx = x - cm.centro.x, dy = z - cm.centro.y;
@@ -699,8 +701,8 @@ function pintarFuerte(c: Campo, f: NonNullable<Trazado['fuerte']>): THREE.Group 
   return o;
 }
 
-/** El relieve de la aldea de mina, que el campo ya lleva (`aplanar`): sus vértices, del color de su clase (`coloresDeRelieve`, los de la
- * visita) y, en lo empinado (las paredes y su pie), de roca; sin hierba en las laderas ni malla aparte que se separe del campo. */
+/** El relieve que el campo ya lleva (`aplanar`): sus vértices, del color de su clase (`coloresDeRelieve`, los de la visita) y, en lo empinado
+ * (las paredes y su pie), de roca, menos en la aldea de mina; sin hierba en las laderas ni malla aparte que se separe del campo. */
 function pintarRelieve(c: Campo, a: Pick<NonNullable<Trazado['planta']>, 'relieve' | 'metrosPorUl' | 'giro' | 'centro' | 'mina'>, suelo: THREE.Mesh): void {
   const r = a.relieve!, k = a.metrosPorUl, cos = Math.cos(a.giro), sin = Math.sin(a.giro), n = c.nAlturas, p = c.pasoAlturas, H = c.alturas;
   const colores = coloresDeRelieve(COLOR.mina[a.mina ?? '']?.escombrera ?? COLOR.roca).map((h) => new THREE.Color().setHex(h, THREE.SRGBColorSpace));
@@ -709,11 +711,31 @@ function pintarRelieve(c: Campo, a: Pick<NonNullable<Trazado['planta']>, 'reliev
     const dx = (-c.lado / 2 + i * p - a.centro.x) / k, dy = (-c.lado / 2 + j * p - a.centro.y) / k, u = dx * cos + dy * sin, v = -dx * sin + dy * cos;
     if (u < u0 - 3 || u > u1 + 3 || v < v0 - 3 || v > v1 + 3) continue;
     const q = j * n + i, pendiente = Math.max(Math.abs(H[q + 1]! - H[q - 1]!), Math.abs(H[q + n]! - H[q - n]!)) / (2 * p), clase = r.clase(u, v);
-    if (pendiente > 0.45) roca.toArray(col, q * 3);
+    if (r.muros) { if (clase > 0 && (clase < 3 || sueloSinRoca(r, u, v) > 0)) colores[clase === 3 ? 1 : clase]!.toArray(col, q * 3); } // la roca la pone `pintarMacizo`
+    else if (pendiente > 0.45) roca.toArray(col, q * 3);
     else if (r.tinte) { const [hex, peso] = r.tinte(u, v); if (peso > 0) tinte.fromArray(col, q * 3).lerp(otro.setHex(hex, THREE.SRGBColorSpace), peso).toArray(col, q * 3); }
     else if (clase > 0) colores[clase]!.toArray(col, q * 3);
   }
   attr.needsUpdate = true;
+}
+
+/** La roca de la aldea de mina (`ciudad3d/macizo.ts`), la de su visita, a la altura del campo que hay debajo. El suelo pintado se baja donde ella lo
+ * tapa; el del campo, por el que se pisa y se tira, sigue igual. */
+function pintarMacizo(c: Campo, a: Pick<NonNullable<Trazado['planta']>, 'relieve' | 'metrosPorUl' | 'giro' | 'centro'>, suelo: THREE.Mesh): THREE.Mesh {
+  const r = a.relieve!, k = a.metrosPorUl, cos = Math.cos(a.giro), sin = Math.sin(a.giro), n = c.nAlturas, L = c.lado / 2, [u0, v0, u1, v1] = r.caja;
+  const sitio = suelo.geometry.getAttribute('position') as THREE.BufferAttribute, alturas = Float32Array.from(c.alturas);
+  for (let j = 0, q = 0; j < n; j++) for (let i = 0; i < n; i++, q++) {
+    const dx = (-L + i * c.pasoAlturas - a.centro.x) / k, dy = (-L + j * c.pasoAlturas - a.centro.y) / k, u = dx * cos + dy * sin, v = -dx * sin + dy * cos;
+    if (u < u0 || u > u1 || v < v0 || v > v1) continue;
+    alturas[q]! -= r.altura(u, v) * k;
+    sitio.setY(q, alturas[q]! + sueloSinRoca(r, u, v) * k);
+  }
+  sitio.needsUpdate = true;
+  suelo.geometry.computeVertexNormals();
+  const g = caraDelMacizo({ ...r, muros: r.muros! }).scale(k, k, k).rotateY(-a.giro).translate(a.centro.x, 0, a.centro.y), p = g.getAttribute('position') as THREE.BufferAttribute, debajo = { ...c, alturas };
+  for (let i = 0; i < p.count; i++) p.setY(i, p.getY(i) + alturaDelCampo(debajo, p.getX(i), p.getZ(i)));
+  g.computeVertexNormals();
+  return new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true }));
 }
 
 /** El color del campo (hex, sRGB) en el vértice de alturas más cercano a `q`; `col`, los colores de los vértices (lineales). */
