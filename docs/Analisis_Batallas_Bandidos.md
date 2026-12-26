@@ -317,7 +317,8 @@ Cada escuadra es **un bloque**: un rectángulo con centro, rumbo, columnas × fi
 
   **¡Empujad!** (0.271.72, botón y tecla P; `REGLAS.empuje`): solo en muro de escudos y contra la infantería trabada de frente con su 1.ª
   fila (la caballería no se deja). Echa atrás a esos hombres y a sus vecinos a 1,2 m (1 m los tier 1–3, 2 m los 4–5), que quedan
-  desequilibrados 1,5 / 2,5 s: no pegan, no bloquean y reciben ×1,5. El muro da ese paso adelante y golpea a la vez. Espera 25 / 15 s; se ve
+  desequilibrados 1,5 / 2,5 s: no pegan, no bloquean y reciben ×1,5. El muro da ese paso adelante, formado, y golpea a la vez; la tropa
+  empujada lo da atrás entera, con su bandera, y nadie se mete en el muro ni lo atraviesa (0.271.187, `docs/Batallas_Por_Individuos.md` §6.1). Espera 25 / 15 s; se ve
   en el botón y en la ficha. La IA empuja en cuanto puede.
 
   Las separaciones son las de Conquest (sus `*_Line`, `_ShieldWall`, `_Testudo`, `_Wedge` y `_Dispersed.asset`; Víctor, 2026-12-15).
@@ -393,7 +394,8 @@ bajas_B     = ⌊(daño acumulado en B) / vida_B⌋
     jinetes **arrollan**: apartan a los enemigos que pillan (pesan 10 contra 1 al separarse los que se pisan), y el golpe de impacto
     **despide** a su enemigo 2,5 m y a los suyos que tiene al lado (a 1,3 m o menos) 1,5 m, hacia donde va el jinete y hacia fuera, hasta 4 m
     cada uno; los despedidos se quedan donde caen 1,75 s antes de volver a su sitio (`Hombre.aturdido`), y el cliente los pinta
-    despedidos deprisa y ladeados (`BloqueVisto.derribados`; 0.271.38): la línea queda abollada.
+    despedidos deprisa y ladeados (`BloqueVisto.derribados`; 0.271.38): la línea queda abollada. Pega por el lado por el que entró, aunque la
+    atraviese (0.271.187, `docs/Batallas_Por_Individuos.md` §6.1).
   - **Se reparten a pegar:** trabada, cada jinete (no solo los de la primera fila) se acerca al enemigo más cercano, como mucho 4 m.
   - **Rebota** contra lanzas afianzadas o un muro de escudos de frente: ni se mete ni da golpe de impacto, y recibe el castigo de siempre.
   - **Categorías** (0.271.48, `CATEGORIA` en protocolo.ts, `REGLAS.categorias`): ligera (exploradores, jinetes asirios, pródromos, jinetes

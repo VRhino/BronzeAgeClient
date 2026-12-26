@@ -3,6 +3,15 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.187] — 2026-12-26 · El muro no se atraviesa, y las cargas
+
+Novedades:
+- El muro de escudos mantiene la formación, también al empujar: los enemigos ya no se meten entre sus hombres ni lo atraviesan, y la tropa empujada retrocede entera. Rodearlo sí pueden, así que cúbrele los flancos.
+- Las cargas de caballería cuentan por el lado por el que entras: por el costado o por la espalda hacen mucho más daño que de frente.
+- Cargar de frente contra una buena tropa de a pie sale más caro que antes, sobre todo con la caballería ligera y la media.
+
+`sacarDelMuro`, `fijarLaFila`, `aplicarEmpuje` y `entradas` (`servidor-batalla/reglas.ts`). `docs/Batallas_Por_Individuos.md` §6.1.
+
 ## [0.271.185] — 2026-12-26 · El flanco, al entrar
 
 Novedades:

@@ -3,7 +3,7 @@
 // escuadra que se mete en el enemigo apartando a los que pilla y se reparte a pegar; las lanzas afianzadas la paran en seco.
 import { describe, expect, test } from 'vitest';
 import { taponar, vecinosDe } from '../servidor-batalla/pelea';
-import { CATEGORIA, columnasPara, danoCuerpoACuerpo, fondo, frente, paso, ponerModo, recargar, REGLAS, trabados, type Batalla, type Bloque, type Tropa } from '../servidor-batalla/reglas';
+import { CATEGORIA, columnasPara, danoCuerpoACuerpo, fondo, frente, ladoRecibido, paso, ponerModo, recargar, REGLAS, trabados, type Batalla, type Bloque, type Tropa } from '../servidor-batalla/reglas';
 import { sitiosDe } from '../src/batalla/soldados';
 
 const cero = { perforante: 0, cortante: 0, contundente: 0 };
@@ -50,6 +50,19 @@ describe('la carga se mete en el enemigo', () => {
     expect(linea.arrollados).toBeGreaterThanOrEqual(5);
     expect(cuna.golpean).toBeGreaterThan(2 * Math.max(1, cuna.golpeanAlChocar));
     expect(cuna.golpean).toBeGreaterThanOrEqual(10);
+  });
+
+  test('el golpe cuenta por donde entró, aunque los caballos atraviesen la tropa (Víctor, 2026-12-26)', () => {
+    for (const [rumbo, lado] of [[Math.PI, 'frente'], [0, 'retaguardia'], [Math.PI / 2, 'flanco']] as const) {
+      const c = bloque('c', 'atacante', TESALIA, -60, 0, { atacar: 'd', correr: true }, 20), d = bloque('d', 'defensor', ESPADA, 0, rumbo, { quieto: true }, 40), bt = campo(c, d);
+      while (!(c.carga! > 0) && bt.t < 60) paso(bt);
+      const lados = new Set<string>();
+      while (c.carga! > 0) {
+        for (const h of c.hombres!) lados.add(ladoRecibido(d, c, h));
+        paso(bt);
+      }
+      expect([...lados], lado).toEqual([lado]);
+    }
   });
 
   test('las lanzas afianzadas la paran en seco: ni se mete ni da golpe de impacto', () => {
