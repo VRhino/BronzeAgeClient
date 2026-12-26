@@ -3,6 +3,18 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.193] — 2026-12-26 · El resultado entero de la batalla y sugerir dónde va la aldea
+
+Novedades:
+- Al acabar una batalla se ven todas las tropas, las tuyas, las aliadas y las enemigas: cuántos quedan, cuántos perdió y a cuántos abatió cada una. La pantalla espera 30 segundos antes de volver sola al mapa.
+- Al colocar una aldea, los colores distinguen de un vistazo la tierra peor de la mejor, y el botón «Sugerir sitio» la pone en el mejor: solo queda marcarlo.
+- Al entrar en una ciudad, un pueblo, un campamento o una avanzada, la pantalla de carga espera a que esté también el relieve de alrededor.
+- El mapa se abre y se cierra con la tecla M, y ya no saca el panel de avisos por su cuenta.
+- Los yacimientos salen de serie en el mapa grande.
+- En Hazañas se ve cuántas batallas ganaste y cuántas perdiste.
+
+`htmlFinal` (`src/batalla/final.ts`), `sitioSugerido` (`src/ui/elegirSitio.ts`), `colorDelSitio` (`src/mundo/capasDelMapa.ts`), `asentada` (`src/ciudad3d/vista.ts`), `src/mapa/capas.ts`.
+
 ## [0.271.192] — 2026-12-26 · Más sitio en pantallas grandes y obras que dicen cómo van
 
 Novedades:

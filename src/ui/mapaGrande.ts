@@ -85,8 +85,8 @@ export function margenesDelMapa(raiz: HTMLElement): { izq: number; der: number; 
   return { izq: ancha() ? 100 : 80, der: abierta ? W - t.offsetLeft + 20 : 90, arriba: 60, abajo: 100 };
 }
 
-/** El mapa recién abierto: en una pantalla grande, con las noticias al lado. */
-export function abrirPaneles(): void { vista.grupo = -1; vista.abierta = ancha(); vista.estandarte = 'noticias'; }
+/** El mapa recién abierto: sin la tablilla, que espera en las noticias. */
+export function abrirPaneles(): void { vista.grupo = -1; vista.abierta = false; vista.estandarte = 'noticias'; }
 /** Para Esc: cierra la hoja de capas o suelta lo elegido; `false` si no había nada que cerrar. */
 export function cerrarPanelDelMapa(sel: Seleccion | null, m: MandosDelMapa): boolean {
   if (sel) m.elegir(null);

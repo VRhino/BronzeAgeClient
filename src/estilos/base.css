@@ -337,6 +337,8 @@
 .vp .bp-ficha .datos { margin: 6px 14px; }
 .vp .bp-ti.bp-gana { background: #477a2a; }
 .vp .bp-ti.bp-pierde { background: #a3281a; }
+.vp .bp-gp { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; margin-top: 6px; }
+.vp .bp-gp .bp-ti { margin: 0; }
 .vp .bp-plas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; padding: 0 14px; }
 .vp .bp-plas button { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding: 9px 5px 8px; text-align: center; background: var(--barro-claro); box-shadow: 0 0 0 1px #8a5a34; }
 .vp .bp-plas button:hover { background: #fff3d0; }

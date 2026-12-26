@@ -13,7 +13,7 @@ const { bloqueDeDatos } = await import('../src/apiCliente');
 const { estadoCliente } = await import('../src/ui/estadoCliente');
 const { sitioDeAldea, sitiosDeAldea } = await import('../src/mundo/fertilidad');
 const { loQueCambia } = await import('../src/mundo/fronteras');
-const { htmlCartaDeAldea, htmlCartaDeAtalaya, pegaDeAtalaya } = await import('../src/ui/elegirSitio');
+const { htmlCartaDeAldea, htmlCartaDeAtalaya, pegaDeAtalaya, sitioSugerido } = await import('../src/ui/elegirSitio');
 
 beforeAll(async () => {
   await new Promise<void>((listo) => { if (bloqueDeDatos('PUEBLOS_EXTRACTORES', listo)) listo(); });
@@ -77,6 +77,15 @@ describe('la carta de la aldea en el punto tocado', () => {
     expect(html).toContain('Deja 7,5 de distancia. Aquí hay 3.');
     expect(html).not.toContain('data-eleccion="marcar"');
     expect(html).toContain('Otro punto');
+    expect(html).toContain('data-eleccion="sugerir"');
+  });
+
+  test('sugiere la tierra más fértil, y para el ganado el sitio más cercano a la ciudad; lo que el motor rechazó, no', () => {
+    const cerca = { x: 20, y: 0, f: 0.5 }, fertil = { x: 40, y: 0, f: 0.9 }, alLado = { x: 41, y: 0, f: 0.8 }, ciudad = { x: 0, y: 0 };
+    expect(sitioSugerido([cerca, fertil, alLado], 'trigo', ciudad)).toBe(fertil);
+    expect(sitioSugerido([cerca, fertil, alLado], 'ganado', ciudad)).toBe(cerca);
+    expect(sitioSugerido([cerca, fertil, alLado], 'trigo', ciudad, [fertil])).toBe(cerca);
+    expect(sitioSugerido([], 'trigo', ciudad)).toBeUndefined();
   });
 
   test('si el servidor lo rechaza, la carta lo dice y ya no se puede marcar ahí', () => {

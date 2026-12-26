@@ -3,7 +3,7 @@ import { fronteraPrevista, type ProyeccionJugador } from '../apiCliente';
 import { dibujoA } from '../dibujos/dibujos';
 import { pintarFertilidad } from '../mapa/cultivos';
 import { arribaDe, caminoDe, dentroDelCamino, enElMundo, letrero, maqueta, mirada, penumbra, raya, rayaComun, rayado, veto } from '../mapa/sitio';
-import { colorDeFertilidad } from '../mundo/capasDelMapa';
+import { colorDelSitio, type Tramo } from '../mundo/capasDelMapa';
 import { capaDeCultivo, firme, pegadoAlRio, sitioDeAldea, type Aro, type Cultivo, type MotivoDeSitio, type SitiosDeAldea } from '../mundo/fertilidad';
 import { bordeComun, dentroDe, loQueCambia, zonasConocidas, type Contornos } from '../mundo/fronteras';
 import { radioDelMapa } from '../mundo/tamanos';
@@ -32,6 +32,8 @@ export interface Eleccion {
   suelo(ctx: Ctx, escala: number): void;
   encima(ctx: Ctx, escala: number): void;
   carta(punto: Point): string;
+  /** El sitio que pone «Sugerir sitio»; `undefined`, si no hay ninguno. */
+  sugerido?(): Point | undefined;
   /** Las capas del mapa mientras se elige; sin ellas, las de construir. */
   capas?: ReadonlySet<string>;
   /** Al elegirlo o dejarlo, con el mapa ya cerrado. */
@@ -46,7 +48,7 @@ export const selectorDePunto: { abrir: (e: Eleccion) => void; repintar: () => vo
 
 /** Lo que pasa, por qué y el color de quien estorba. */
 type Pega = { titulo: string; texto: string; color?: string };
-const ORO = '#ffd23f', LINDE = '#d9c7a0', FUERA = '#120c06a8', CERCA = 3;
+const ORO = '#ffd23f', LINDE = '#d9c7a0', FUERA = '#120c06a8', CERCA = 3, LEJOS_DE_LO_RECHAZADO = 4;
 const deja = (radio: number, d: number): string => `Deja ${cifra(radio)} de distancia. Aquí hay ${n0(d)}.`;
 const miColor = (p: ProyeccionJugador): string => faccionColor(p.faccionId ?? '', p.facciones);
 const alDia = (c: ContextoPlaza): { p: ProyeccionJugador; a: Asentamiento } => {
@@ -54,8 +56,10 @@ const alDia = (c: ContextoPlaza): { p: ProyeccionJugador; a: Asentamiento } => {
   return { p, a: p.asentamientos.find((x) => x.id === c.asentamiento.id) ?? c.asentamiento };
 };
 const estorbo = (pega: Pega): string => fila(dibujoA('territorio', 38, pega.color ?? ''), pega.titulo, escapar(pega.texto), '', 'mal');
-const carta = (titulo: string, dibujo: string, cabe: boolean, cuerpo: string, pagar: string): string => `<header><h2>${escapar(titulo)}</h2></header>${banda}<div class="losa-cuerpo"><div class="escena">${dibujoA(dibujo, 88)}${lacre(cabe ? 'Aquí sí' : 'Aquí no', cabe ? 'v' : 'r')}</div>${cuerpo}</div>
-  ${cabe ? `<div class="vp-pagar">${pagar}</div>` : ''}<div class="losa-pie">${cabe ? acto('Marcar aquí', 'data-eleccion="marcar"', { id: dibujo, clase: 'fuerte' }) : ''}${acto('Otro punto', 'data-eleccion="otro"')}</div>`;
+/** El botón «Sugerir sitio», en la tira de arriba y en la carta de un sitio donde no cabe. */
+export const SUGERIR = acto('Sugerir sitio', 'data-eleccion="sugerir"', { id: 'objetivo', clase: 'fuerte' });
+const carta = (titulo: string, dibujo: string, cabe: boolean, cuerpo: string, pagar: string, sugerir = ''): string => `<header><h2>${escapar(titulo)}</h2></header>${banda}<div class="losa-cuerpo"><div class="escena">${dibujoA(dibujo, 88)}${lacre(cabe ? 'Aquí sí' : 'Aquí no', cabe ? 'v' : 'r')}</div>${cuerpo}</div>
+  ${cabe ? `<div class="vp-pagar">${pagar}</div>` : ''}<div class="losa-pie">${cabe ? acto('Marcar aquí', 'data-eleccion="marcar"', { id: dibujo, clase: 'fuerte' }) : sugerir}${acto('Otro punto', 'data-eleccion="otro"')}</div>`;
 
 // ---------------------------------------------------------------- la aldea: en la tierra que la ciudad ganó con el nivel que le toca
 
@@ -75,20 +79,23 @@ function pegaDeAldea(p: ProyeccionJugador, a: Asentamiento, m: MotivoDeSitio, f:
   }
 }
 
+/** Entre qué fertilidades van los colores: lo peor y lo mejor de donde cabe, sin exagerar una tierra casi igual. Al ganado le da lo mismo: toda del mejor color. */
+const tramoDe = (s: SitiosDeAldea, id: Cultivo): Tramo => (id === 'ganado' ? { peor: -1, mejor: 0 } : { peor: Math.min(s.peor, s.mejor - 0.12), mejor: s.mejor });
+
 /** La carta de la aldea en el punto tocado: cómo es la tierra, lo que daría, lo que vigila y lo que cuesta; si no cabe, por qué. */
 export function htmlCartaDeAldea(p: ProyeccionJugador, a: Asentamiento, cultivoId: Cultivo, punto: Point, rechazo?: string): string {
   const cult = cultivo(cultivoId), pr = reglasDePueblos(), mapa = estadoCliente.mapaCache?.mapa, { fertilidadMinima } = reglasDeAldea();
   const sitio = mapa ? sitioDeAldea(mapa, zonaDeAldeaNueva(p, a), ocupadosParaAldea(p), fertilidadMinima, capaDeCultivo(cult.id), punto) : null, motivo = sitio?.motivo;
   const pega = rechazo ? { titulo: 'No se puede', texto: rechazo } : motivo && pegaDeAldea(p, a, motivo, sitio.f);
-  const mejor = sitiosDeLaPlaza(p, a, cult.id)?.mejor ?? 0, n1 = pr?.aldea?.niveles?.['1'], porGranja = pr?.aldea?.cultivos?.[cult.id]?.produccion, cien = (f: number): number => Math.round(f * 100);
-  const enBarra = (x: number): string => `${(Math.max(0, Math.min(1, (x - fertilidadMinima) / (1 - fertilidadMinima))) * 100).toFixed(1)}%`;
-  const rampa = Array.from({ length: 8 }, (_, i) => `rgb(${colorDeFertilidad(fertilidadMinima + ((1 - fertilidadMinima) * i) / 7, fertilidadMinima).slice(0, 3).join(',')})`).join(',');
+  const sitios = sitiosDeLaPlaza(p, a, cult.id), mejor = sitios?.mejor ?? 0, tramo = mejor ? tramoDe(sitios!, cultivoId) : { peor: fertilidadMinima, mejor: 1 }, n1 = pr?.aldea?.niveles?.['1'], porGranja = pr?.aldea?.cultivos?.[cult.id]?.produccion, cien = (f: number): number => Math.round(f * 100);
+  const enBarra = (x: number): string => `${(Math.max(0, Math.min(1, (x - tramo.peor) / (tramo.mejor - tramo.peor))) * 100).toFixed(1)}%`;
+  const rampa = Array.from({ length: 8 }, (_, i) => `rgb(${colorDelSitio(tramo.peor + ((tramo.mejor - tramo.peor) * i) / 7, -1, tramo).slice(0, 3).join(',')})`).join(',');
   const tierra = sitio && (!pega || motivo?.tipo === 'pobre') ? `<div class="vp-suelo"><b>Tierra de ${cien(sitio.f)} de 100</b><span style="background:linear-gradient(90deg,${rampa})">${mejor ? `<i style="left:${enBarra(mejor)}"></i>` : ''}<u style="left:${enBarra(sitio.f)}"></u></span>${mejor ? `<small>${sitio.f >= mejor - 0.005 ? 'La mejor de las que valen.' : `La mejor de las que valen tiene ${cien(mejor)}.`}</small>` : ''}</div>` : '';
   const da = !n1 ? '' : !cult.granjas ? fila(dibujoA('vaca', 40), 'Piel, carne y leche', 'El rebaño crece solo.')
     : sitio && porGranja ? fila(dibujoA(`r-${cult.produce}`, 40), `Daría ${cifra(Math.round(n1.granjas * porGranja * sitio.f * 10) / 10)} por minuto`, `${piezasDeAldea(cult, n1)}, con toda la gente.`) : '';
   return carta(cult.aldea, cult.id === 'ganado' ? 'o-aldeaGanado' : 'o-aldea', !pega,
     `${pega ? estorbo(pega) : `<p class="vp-pista">La ${siguienteAldea(p, a).numero}.ª de ${escapar(a.nombre ?? 'la ciudad')}, a ${n0(distancia(punto, a.posicion))} u de la ciudad.</p>`}${tierra}${pega ? '' : `${da}${fila(dibujoA('ojo', 34), `Vigila ${reglasDeVision().pueblo} a su alrededor`, 'Y sujeta la frontera si algún rival se acerca.')}`}`,
-    `${precio(a, costeDeAldeaNueva() ?? {})}${n1 ? reloj(duracion(n1.obraMinutos)) : ''}<small>Con su carro</small>`);
+    `${precio(a, costeDeAldeaNueva() ?? {})}${n1 ? reloj(duracion(n1.obraMinutos)) : ''}<small>Con su carro</small>`, SUGERIR);
 }
 
 /** El sitio más ancho de lo que cumple `vale`, alrededor de `centro`: allí se lee su letrero. */
@@ -105,13 +112,19 @@ function dondeRotular(centro: Point, vale: (q: Point) => boolean): Point | null 
   return mejor?.q ?? null;
 }
 
+/** El mejor sitio para la aldea: el de tierra más fértil (al ganado le da lo mismo) y, a igualdad, el más cercano a la ciudad; lejos de lo que el motor ya rechazó. */
+export function sitioSugerido(validos: SitiosDeAldea['validos'], id: Cultivo, ciudad: Point, rechazados: readonly Point[] = []): Point | undefined {
+  const vale = (q: Point & { f: number }): number => (id === 'ganado' ? 0 : q.f) - distancia(q, ciudad) / 1e5;
+  return validos.filter((q) => rechazados.every((r) => distancia(q, r) > LEJOS_DE_LO_RECHAZADO)).reduce<(Point & { f: number }) | undefined>((x, y) => (x && vale(x) >= vale(y) ? x : y), undefined);
+}
+
 /** Abre el mapa para elegir dónde va la aldea. */
 export function elegirSitioDeAldea(c: ContextoPlaza, id: Cultivo): void {
   const { a } = alDia(c), { numero, nivel } = siguienteAldea(alDia(c).p, a), zona = a.zonaReal ?? [], bases = a.basePorNivel ?? [], suya = bases[nivel - 1] ?? zona, anterior = bases[nivel - 2] ?? [];
   const cult = cultivo(id), dibujo = id === 'ganado' ? 'o-aldeaGanado' : 'o-aldea', en = dentroDe(zona), cada = bases.map(dentroDe), nombre = a.nombre ?? 'la ciudad';
   const letreros = bases.flatMap((_, i) => { const q = i === nivel - 1 ? null : dondeRotular(a.posicion, (x) => en(x) && cada[i]!(x) && !cada[i - 1]?.(x)); return q ? [{ q, texto: `Nivel ${romano(i + 1)}` }] : []; });
-  let sitios: SitiosDeAldea | null = null, caminos: { suya: Path2D; zona: Path2D; bases: Path2D[] } | null = null;
-  const losSitios = (): SitiosDeAldea | null => (sitios ??= sitiosDeLaPlaza(alDia(c).p, a, id));
+  let sitios: SitiosDeAldea | null = null, tramo: Tramo | undefined, caminos: { suya: Path2D; zona: Path2D; bases: Path2D[] } | null = null;
+  const losSitios = (): SitiosDeAldea | null => (sitios ??= sitiosDeLaPlaza(alDia(c).p, a, id)), rechazados: Point[] = [];
   const eleccion: Eleccion = {
     dibujo,
     pregunta: `¿Dónde va la ${numero}.ª aldea de ${nombre}?`,
@@ -120,25 +133,31 @@ export function elegirSitioDeAldea(c: ContextoPlaza, id: Cultivo): void {
     suelo(ctx, escala) {
       const mapa = estadoCliente.mapaCache?.mapa, { p } = alDia(c);
       caminos ??= { suya: caminoDe(suya, anterior), zona: caminoDe(zona), bases: bases.map((b) => caminoDe(b)) };
-      const k = caminos;
+      const k = caminos, s = losSitios();
+      if (s?.mejor) tramo ??= tramoDe(s, id);
       enElMundo(ctx, escala, () => {
         penumbra(ctx, k.suya, FUERA);
-        if (mapa) dentroDelCamino(ctx, k.suya, () => dentroDelCamino(ctx, k.zona, () => pintarFertilidad(ctx, mapa, p.exploracion, reglasDeAldea().fertilidadMinima, 1, capaDeCultivo(cult.id))));
+        if (mapa) dentroDelCamino(ctx, k.suya, () => dentroDelCamino(ctx, k.zona, () => pintarFertilidad(ctx, mapa, p.exploracion, reglasDeAldea().fertilidadMinima, 1, capaDeCultivo(cult.id), tramo)));
         dentroDelCamino(ctx, k.suya, () => penumbra(ctx, k.zona, FUERA));
         for (const b of k.bases) raya(ctx, b, escala, LINDE, 1.6, [6, 6]);
         rayaComun(ctx, k.suya, k.zona, escala, ORO, 4.6);
-        for (const o of losSitios()?.aros ?? []) veto(ctx, o.centro, o.radio, escala);
+        for (const o of s?.aros ?? []) veto(ctx, o.centro, o.radio, escala);
         if (eleccion.punto) mirada(ctx, eleccion.punto, reglasDeVision().pueblo, escala);
       });
     },
     encima(ctx, escala) {
-      const { p } = alDia(c), mapa = estadoCliente.mapaCache?.mapa, q = eleccion.punto, validos = losSitios()?.validos ?? [];
+      const { p } = alDia(c), mapa = estadoCliente.mapaCache?.mapa, q = eleccion.punto, mejor = q ? undefined : eleccion.sugerido!();
       if (escala > CERCA) for (const l of letreros) letrero(ctx, l.texto, l.q, escala, '#1b1209cc', '#cdbb94');
       if (q) maqueta(ctx, dibujo, miColor(p), q, escala, !eleccion.rechazo && Boolean(mapa && !sitioDeAldea(mapa, zonaDeAldeaNueva(p, a), ocupadosParaAldea(p), reglasDeAldea().fertilidadMinima, capaDeCultivo(cult.id), q)?.motivo), selectorDePunto.repintar);
-      else if (validos.length) letrero(ctx, `Aquí va la ${numero}.ª aldea`, validos.reduce((x, y) => (y.f > x.f ? y : x)), escala, '#6b4a08f2');
+      else if (mejor) letrero(ctx, `Aquí va la ${numero}.ª aldea`, mejor, escala, '#6b4a08f2');
     },
+    sugerido: () => sitioSugerido(losSitios()?.validos ?? [], id, a.posicion, rechazados),
     carta: (q) => { const d = alDia(c); return htmlCartaDeAldea(d.p, d.a, id, q, eleccion.rechazo); },
-    mandar: (punto) => c.ejecutar('marcarAldea', { asentamientoId: a.id, heroeId: c.proyeccion.heroeId, punto, cultivo: id }),
+    mandar: async (punto) => {
+      const rechazo = await c.ejecutar('marcarAldea', { asentamientoId: a.id, heroeId: c.proyeccion.heroeId, punto, cultivo: id });
+      if (rechazo) rechazados.push(punto);
+      return rechazo;
+    },
   };
   selectorDePunto.abrir(eleccion);
 }

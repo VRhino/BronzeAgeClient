@@ -129,9 +129,19 @@ export function colorDeFertilidad(f: number, minima: number): [number, number, n
   return [Math.round(rgb[0]), Math.round(rgb[1]), Math.round(rgb[2]), R.alfa];
 }
 
+/** Lo peor y lo mejor (0..1) de la tierra donde cabe una aldea. */
+export interface Tramo { peor: number; mejor: number }
+const PASOS: Rgb[] = [[196, 84, 38], [236, 158, 52], [250, 226, 96], [150, 206, 62], [22, 128, 44]];
+/** El color al elegir el sitio de una aldea: de teja (lo peor de donde cabe) a verde hondo (lo mejor), y pardo oscuro donde no cabe. */
+export function colorDelSitio(f: number, minima: number, { peor, mejor }: Tramo): [number, number, number, number] {
+  if (f < minima) return [52, 34, 26, 200];
+  const t = entre(f, peor, mejor) * (PASOS.length - 1), i = Math.min(PASOS.length - 2, Math.floor(t)), [r, g, b] = mezcla(PASOS[i]!, PASOS[i + 1]!, t - i);
+  return [Math.round(r), Math.round(g), Math.round(b), 215];
+}
+
 /** Los píxeles RGBA de la capa de fertilidad, uno por celda del raster: transparentes en el agua y en lo que no se ha explorado. */
-export function pixelesDeFertilidad(f: RasterU8, terreno: RasterU8 | undefined, explorado: Explorado, minima: number): Uint8ClampedArray {
-  const tabla = Array.from({ length: 256 }, (_, v) => colorDeFertilidad(v / 255, minima));
+export function pixelesDeFertilidad(f: RasterU8, terreno: RasterU8 | undefined, explorado: Explorado, minima: number, tramo?: Tramo): Uint8ClampedArray {
+  const tabla = Array.from({ length: 256 }, (_, v) => (tramo ? colorDelSitio(v / 255, minima, tramo) : colorDeFertilidad(v / 255, minima)));
   const out = new Uint8ClampedArray(f.columnas * f.filas * 4);
   const mismo = !!terreno && terreno.columnas === f.columnas && terreno.filas === f.filas && terreno.celda === f.celda;
   for (let j = 0; j < f.filas; j++) {

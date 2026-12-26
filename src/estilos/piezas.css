@@ -48,6 +48,7 @@
 .losa .acto { color: #fff0cc; font: 600 14px/1.25 Inter, sans-serif; }
 .acto.fuerte, .losa .acto.fuerte { background: linear-gradient(#e0b565, #a06f30); color: #2a1206; }
 .acto.peligroso { background: linear-gradient(#c8432b, #7f1f10); color: #fff3dc; }
+.acto[hidden] { display: none; }
 .acto:hover { filter: brightness(1.13); }
 .acto:active { transform: translateY(1px); }
 .acto:disabled, .losa .acto:disabled { background: #8d7a5c; color: #3d2a16; filter: none; transform: none; box-shadow: inset 0 0 0 1px #6b553a; }

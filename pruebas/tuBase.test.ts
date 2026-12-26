@@ -150,3 +150,12 @@ test('las escuadras llegan en el orden de combate del héroe, no en el que las m
   const p = proyectar({ almacen, bienvenida: { heroeId: 'h' } as never, ahora: 0, gameId: 'x', mapaId: 'm' }) as ProyeccionJugador;
   expect(p.heroe.escuadrones.map((s) => s.id)).toEqual(['e2', 'e1']);
 });
+
+test('Hazañas dice cuántas batallas ganaste y cuántas perdiste', async () => {
+  const avisos = await import('../src/ui/avisos'), { PESTANA_HAZANAS } = await import('../src/ui/baseHazanas');
+  const lado = { poder: 1, heroesIds: ['h'], bajas: [] };
+  const combate = (version: number, resultado: 'victoria' | 'derrota') => ({ informe: { version, tipo: 'bandidos', resultado, titulo: 'Bandidos', resumen: '', rivalNombre: 'Bandidos', propio: lado, rival: null } });
+  vi.spyOn(avisos, 'historialDeAvisos').mockReturnValue([combate(1, 'victoria'), combate(2, 'derrota'), combate(3, 'victoria')] as never);
+  const { mira } = abrir(PESTANA_HAZANAS, proy({}, { informesPlaza: [] }));
+  expect(texto(mira().html)).toContain('3 batallas desde que entraste 2 ganadas 1 perdida');
+});

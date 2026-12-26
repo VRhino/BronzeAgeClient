@@ -26,9 +26,9 @@ const dibujoDeCombate = (x: InformeDeCombate, alto: number): string => dibujoA(x
 const cuando = (p: ProyeccionJugador, ms: number): string => `Hace ${hace(p.instante - ms)}`;
 
 function trofeos(p: ProyeccionJugador): string {
-  const destruidos = p.heroe.bandidosDestruidos ?? [], c = cupoDeBandidos(destruidos, p.instante), n = combates().length;
-  const uno = (id: string, cuenta: number, texto: string, detalle: string[] = []): string => `<div${detalle.length ? `${letrero(texto, detalle)} tabindex="0"` : ''}>${dibujoA(id, 62)}<b>${miles(cuenta)}</b><span>${texto}</span></div>`;
-  return `<div class="bp-tros2">${uno('bandidos3', destruidos.length, 'campamentos de bandidos', destruidos.length ? [`El último, hace ${hace(p.instante - Math.max(...destruidos))}`] : [])}${uno('alijo', p.heroe.alijosAbiertos?.length ?? 0, 'alijos abiertos')}${uno('batalla', n, 'batallas desde que entraste')}</div>
+  const destruidos = p.heroe.bandidosDestruidos ?? [], c = cupoDeBandidos(destruidos, p.instante), n = combates().length, ganadas = combates().filter((x) => x.resultado === 'victoria').length;
+  const uno = (id: string, cuenta: number, texto: string, detalle: string[] = [], pie = ''): string => `<div${detalle.length ? `${letrero(texto, detalle)} tabindex="0"` : ''}>${dibujoA(id, 62)}<b>${miles(cuenta)}</b><span>${texto}</span>${pie}</div>`;
+  return `<div class="bp-tros2">${uno('bandidos3', destruidos.length, 'campamentos de bandidos', destruidos.length ? [`El último, hace ${hace(p.instante - Math.max(...destruidos))}`] : [])}${uno('alijo', p.heroe.alijosAbiertos?.length ?? 0, 'alijos abiertos')}${uno('batalla', n, 'batallas desde que entraste', [], n ? `<span class="bp-gp"><em class="bp-ti bp-gana">${cuantos(ganadas, 'ganada')}</em><em class="bp-ti bp-pierde">${cuantos(n - ganadas, 'perdida')}</em></span>` : '')}</div>
     ${cinta('Botín entero de hoy')}<div class="bp-hoy"><span role="img" aria-label="${c.usadas} de ${c.completas}">${Array.from({ length: c.completas }, (_, i) => `<i${i < c.usadas ? ' class="si"' : ''}>${dibujoA('calavera', 26)}</i>`).join('')}</span><small>Llevas ${c.usadas} de ${c.completas}. ${c.usadas < c.completas ? 'Después, solo monedas.' : 'Hoy ya solo monedas.'}${c.usadas >= c.completas && c.liberaEnMin !== null ? ` Vuelve en ${textoEnTiempoReal(c.liberaEnMin * 60_000)}.` : ''}</small></div>`;
 }
 

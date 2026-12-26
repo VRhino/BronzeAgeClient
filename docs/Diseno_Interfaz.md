@@ -261,7 +261,7 @@ remata cabeceras y paneles con la moldura clásica. `opacity: .5` para que sea s
   - la carta de lo que tocas (`.mu-carta`), a la derecha: todas pasan por `htmlFicha` (`ui/fichaMundo.ts`): su dibujo con el color de su Facción, el lacre de lo que es para ti, lo que
     se sabe y lo que puedes hacer. Si es un sitio y tu columna está lejos, la primera acción es «Marchar»;
   - de pie (hasta 760 px) la barra baja sobre la repisa y las cartas y ventanas van a lo ancho; hasta 960 px la barra baja también, y en el móvil apaisado la repisa se queda en dibujos.
-- **El mapa grande** (`.mapa-interior`, `src/estilos/mapa.css`, clases `mg-…`; pasado de la maqueta el 2026-12-24): el mundo en 2D, dibujado, para leerlo de un vistazo y mandar desde él.
+- **El mapa grande** (`.mapa-interior`, `src/estilos/mapa.css`, clases `mg-…`; pasado de la maqueta el 2026-12-24): el mundo en 2D, dibujado, para leerlo de un vistazo y mandar desde él. Se abre y se cierra con la tecla M, con las noticias plegadas; al elegir dónde va una aldea, los colores van de lo peor a lo mejor de la tierra donde cabe y «Sugerir sitio» la pone en el mejor.
   Lo pinta `src/mapa/` y las piezas de alrededor son de `ui/mapaGrande.ts`:
   - el suelo es el terreno real (`suelo.ts`: montes, bosques, ríos y mar), con la niebla encima (`niebla.ts`) y la tierra de cada Facción con su borde (`tierras.ts`);
   - cada cosa es una miniatura en el color de su Facción (`cosas.ts` dice qué hay y dónde; `pintar.ts` lo pinta). Un fuego, un cuenco vacío o unas espadas al lado cuentan lo que le pasa. De

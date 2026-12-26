@@ -111,7 +111,11 @@ export class VistaCiudad3D {
   private natural: { campo: Campo; sitio: P } | null = null;
   private mundoMandado: MundoConFuente | null = null;
   private destruida = false;
-  private readonly aplanar = enSerie((e: PedidoDeTerreno) => this.rehacerTerreno(e).catch((x: unknown) => { this.terrenoPedido = ''; throw x; }));
+  private readonly aplanar = enSerie((e: PedidoDeTerreno) => this.rehacerTerreno(e).catch((x: unknown) => { this.terrenoPedido = ''; throw x; })
+    .finally(() => { if (e.clave === this.terrenoPedido || !this.terrenoPedido) this.alAsentar(); }));
+  private alAsentar!: () => void;
+  /** Se cumple con el terreno de alrededor ya puesto, o si no va a haberlo. */
+  readonly asentada = new Promise<void>((listo) => { this.alAsentar = listo; });
   /** Donde acaba lo que se ve (x0, x1, y0, y1 en ul), para la niebla del terreno de alrededor (`nieblaHaciaElBorde`). */
   private readonly bordeNiebla = new THREE.Vector4();
   /** La textura del suelo ya difuminada hacia el terreno (se rehace cuando cambia el suelo). */
@@ -251,8 +255,9 @@ export class VistaCiudad3D {
     this.cortarEnElBorde();
   }
 
-  /** El mundo de las batallas (`batalla/campo/mundo.ts`): con él, alrededor, el terreno de verdad en vez del llano (Víctor, 2026-12-19). */
-  fijarTerreno(m: MundoConFuente): void {
+  /** El mundo de las batallas (`batalla/campo/mundo.ts`): con él, alrededor, el terreno de verdad en vez del llano (Víctor, 2026-12-19); `null`, no lo hay. */
+  fijarTerreno(m: MundoConFuente | null): void {
+    if (!m) return this.alAsentar();
     if (m === this.mundoDeBatalla) return;
     this.mundoDeBatalla = m;
     this.fijar(this.ciudad);
@@ -683,6 +688,7 @@ export class VistaCiudad3D {
 
   destruir(): void {
     this.destruida = true;
+    this.alAsentar();
     this.trabajador?.terminate();
     cancelAnimationFrame(this.fotograma);
     this.observador.disconnect();

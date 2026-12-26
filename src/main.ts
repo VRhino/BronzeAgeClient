@@ -145,7 +145,7 @@ import { nombreDeHeroe } from './ui/nombres';
 import { pintarEfectos } from './ui/efectosHeroe';
 import { rasgoDeProteccion } from './ui/proteccionPlaza';
 import { cultivosDesbloqueados, hayTerritorioQueVer, nombreSinNivel, obraSobre, puebloActual, reglasDeAldea, repintarConDatos, tierraEnPeligro } from './ui/pueblos';
-import { selectorDePunto, type Eleccion } from './ui/elegirSitio';
+import { selectorDePunto, SUGERIR, type Eleccion } from './ui/elegirSitio';
 import type { Cultivo } from './mundo/fertilidad';
 import { ascensoPosible } from './ui/panelCentro';
 import { hayAedasEnPlaza } from './ui/ventanaAedas';
@@ -423,6 +423,7 @@ function montarInterior3D(contenedor: HTMLElement): void {
     });
     plano.parentElement?.addEventListener('click', (evento) => vista.centrar(minimapa.puntoLocal(evento)));
     interior3d = { vista, minimapa, plano: '', suelo: false };
+    listoDeLaVista = vista.asentada;
   } catch (error) {
     console.warn('Sin WebGL para la vista en 3D; queda la planta en 2D.', error);
     minimapa.destruir();
@@ -458,9 +459,9 @@ function pintarInterior3D(p: ProyeccionJugador, i: Interior): void {
     void sincronizarMapa(p.mapaId).then((mapa) => {
       const suelo = colorDelSueloEn(mapa, i.posicion);
       if (interior3d === c3) c3.vista.fijarMundo(i.posicion, mapa.config.ancho, mapa.config.alto);
-      void mundoDeBatalla(mapa).then((w) => { if (w && interior3d === c3) c3.vista.fijarTerreno(w); });
+      void mundoDeBatalla(mapa).then((w) => { if (interior3d === c3) c3.vista.fijarTerreno(w); });
       if (suelo && interior3d === c3) c3.vista.fijarSuelo((suelo[0] << 16) | (suelo[1] << 8) | suelo[2]);
-    }).catch(() => {});
+    }).catch(() => c3.vista.fijarTerreno(null));
   }
 }
 
@@ -1303,12 +1304,13 @@ function alternarBase(abrir = panelJugador !== 'base'): void {
   panelJugador = abrir ? 'base' : null;
   renderPanelJugador(true);
 }
-// B abre o cierra la Base y Esc la cierra (o cierra el modo mapa); nunca mientras se escribe ni con un diálogo encima.
+// B abre o cierra la Base, M el mapa y Esc los cierra; nunca mientras se escribe ni con un diálogo encima.
 document.addEventListener('keydown', (ev) => {
   const t = ev.target as HTMLElement | null;
   if (t && (t.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(t.tagName))) return;
   if (ev.ctrlKey || ev.metaKey || ev.altKey || document.querySelector('.dialogo-velo')) return;
   if ((ev.key === 'b' || ev.key === 'B') && !ev.repeat) { ev.preventDefault(); alternarBase(); }
+  else if ((ev.key === 'm' || ev.key === 'M') && !ev.repeat) { ev.preventDefault(); alternarVistaMapa(); }
   else if (ev.key === 'Escape' && panelJugador === 'base' && !document.querySelector('.ta-ficha:not([hidden])')) { ev.stopImmediatePropagation(); alternarBase(false); }
   // con una ventana de la puerta abierta, Esc la cierra
   else if (ev.key === 'Escape' && ventanaPuertaAbierta() && !vistaMapaAbierta && panelJugador === null) { ev.stopImmediatePropagation(); cerrarVentanaPuerta(); renderSeleccionMapa(); }
@@ -1357,7 +1359,7 @@ function alternarVistaMapa(abrir: boolean = !vistaMapaAbierta, centro?: { x: num
     cerrarChat();
     pantalla.insertAdjacentHTML('beforeend', `<div class="mapa-screen mapa-interior">
       <div class="mapa-lienzo"><canvas id="mapa-interior"></canvas></div>
-      ${eleccionEnMapa ? `<div class="mapa-eleccion" role="status">${dibujoA(eleccionEnMapa.dibujo, 48)}<span><b>${escaparHtml(eleccionEnMapa.pregunta)}</b>${escaparHtml(eleccionEnMapa.pista)}</span><button type="button" class="losa-x" data-mg-cerrar aria-label="Dejarlo">✕</button></div><aside class="eleccion-carta losa vp" hidden></aside>` : htmlMapaGrande(enModoMundo ? 'Volver al mundo' : 'Volver dentro')}
+      ${eleccionEnMapa ? `<div class="mapa-eleccion" role="status">${dibujoA(eleccionEnMapa.dibujo, 48)}<span><b>${escaparHtml(eleccionEnMapa.pregunta)}</b>${escaparHtml(eleccionEnMapa.pista)}</span>${eleccionEnMapa.sugerido ? SUGERIR : ''}<button type="button" class="losa-x" data-mg-cerrar aria-label="Dejarlo">✕</button></div><aside class="eleccion-carta losa vp" hidden></aside>` : htmlMapaGrande(enModoMundo ? 'Volver al mundo' : 'Volver dentro')}
     </div>`);
     const interior = pantalla.querySelector<HTMLElement>('.mapa-interior')!;
     abrirPaneles();
@@ -1365,6 +1367,7 @@ function alternarVistaMapa(abrir: boolean = !vistaMapaAbierta, centro?: { x: num
     // lo que abre algo del mundo de debajo cierra el mapa y sigue allí, con su carta
     interior.addEventListener('click', (ev) => { if ((ev.target as Element).closest('[data-puerta-ventana], [data-puerta="cercar"], [data-puerta="caravanas"]')) { alternarVistaMapa(false); renderSeleccionMapa(); } }, true);
     interior.querySelector('.eleccion-carta')?.addEventListener('click', tocarCartaDeEleccion);
+    interior.addEventListener('click', (ev) => { if ((ev.target as Element).closest('[data-eleccion="sugerir"]')) sugerirSitio(interior); });
     const alClicar = (evento: PointerEvent): void => {
       const eleccion = eleccionEnMapa;
       if (!controlVistaMapa) return;
@@ -1429,6 +1432,17 @@ function pintarCartaDeEleccion(): void {
   if (!carta || !e) return;
   carta.hidden = !e.punto;
   if (e.punto) pintar(carta, e.carta(e.punto));
+  const nada = !e.sugerido?.();
+  document.querySelectorAll<HTMLButtonElement>('[data-eleccion="sugerir"]').forEach((b) => { b.hidden = nada; });
+}
+/** Pone la elección en el sitio que sugiere y lo centra en lo que la carta deja libre. */
+function sugerirSitio(interior: HTMLElement): void {
+  const e = eleccionEnMapa, q = e?.sugerido?.();
+  if (!e || !q) return;
+  e.punto = { x: q.x, y: q.y };
+  e.rechazo = undefined;
+  selectorDePunto.repintar();
+  controlVistaMapa?.encuadrar([e.punto], margenesDelMapa(interior), 0);
 }
 /** Marcar el sitio, elegir otro o lo que la carta tenga de suyo. Si el motor lo rechaza, la carta dice por qué. */
 function tocarCartaDeEleccion(ev: Event): void {
@@ -2250,6 +2264,7 @@ function montarCiudad3D(contenedor: HTMLElement): void {
     });
     lienzo.addEventListener('click', (evento) => vista.centrar(minimapa.puntoLocal(evento)));
     ciudad3d = { vista, minimapa };
+    listoDeLaVista = vista.asentada;
   } catch (error) {
     console.warn('Sin WebGL para la plaza en 3D; queda la vista 2D.', error);
     minimapa.destruir();
@@ -2395,7 +2410,7 @@ async function dibujarPantallaSegunModo(proyeccion: ProyeccionJugador): Promise<
       const suelo = mapa ? colorDelSueloEn(mapa, asentamiento.posicion) : null;
       if (suelo) c3.vista.fijarSuelo((suelo[0] << 16) | (suelo[1] << 8) | suelo[2]);
       if (mapa) c3.vista.fijarMundo(asentamiento.posicion, mapa.config.ancho, mapa.config.alto);
-      if (mapa) void mundoDeBatalla(mapa).then((w) => { if (w && ciudad3d === c3) c3.vista.fijarTerreno(w); });
+      void (mapa ? mundoDeBatalla(mapa) : Promise.resolve(null)).then((w) => { if (ciudad3d === c3) c3.vista.fijarTerreno(w); });
       c3.vista.fijar(plazaEnVista(asentamiento, trazado, { instante: proyeccion.instante, minutosDeObra: (e) => minutosDeObra(asentamiento, e), epoca: asentamiento.estiloEpoca, sigilo: faccionDuena(proyeccion, asentamiento)?.sigilo }));
       c3.vista.seleccionar(edificioSeleccionado());
       c3.minimapa.fijarTrazado(trazado);
@@ -2560,7 +2575,7 @@ function refrescarPantalla(pantalla: Pantalla): void {
 // Entre el mundo y las vistas de dentro (plaza, campamento, pueblo) y al entrar en la partida (Víctor, 2026-11-02; `ui/pantallaCarga.ts`).
 const EN_PARTIDA = new Set<Pantalla>(['mapa', 'asentamiento', 'campamento', 'pueblo', 'avanzada']);
 const VISTA_DE_PANTALLA: Partial<Record<Pantalla, VistaDeCarga>> = { mapa: 'mundo', asentamiento: 'asentamiento', campamento: 'campamento', pueblo: 'pueblo', avanzada: 'avanzada' };
-/** La promesa de la vista que se acaba de montar, si pinta algo que tarda (el mundo en 3D baja el relieve y arma el terreno). */
+/** La promesa de la vista que se acaba de montar, si pinta algo que tarda (el mundo en 3D baja el relieve y arma el terreno; las de dentro, el suyo de alrededor). */
 let listoDeLaVista: Promise<unknown> | null = null;
 
 /** Hay pantalla de carga al pasar de una vista de la partida a otra y al entrar en ella: desde la lista de partidas, la espera de «cargando» o recién nacido. */

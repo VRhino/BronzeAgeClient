@@ -10,8 +10,8 @@ Maqueta aprobada por Víctor (2026-12-23):
 - La **imagen** del consejo, a pantalla completa, con un acercamiento lento (sin él si el sistema pide menos movimiento).
 - Abajo, **adónde vas** («Entrando en Pesinunte», «Saliendo al mundo», «Entrando en la atalaya», «Cargando la partida») y el **consejo** en un rollo.
 - Al pie, la **barra de carga** es un camino: tu héroe lo recorre hasta un dibujo del sitio al que vas.
-- Dura lo que tarde la vista nueva en pintarse (el mundo en 3D baja el relieve y arma el terreno), y **como poco 2,2 s**, para que dé tiempo a
-  leer el consejo. Como mucho 15 s, por si una vista no avisa. El héroe avanza solo hacia el 90 % mientras espera y llega al terminar.
+- Dura lo que tarde la vista nueva en pintarse (el mundo en 3D baja el relieve y arma el terreno; las de dentro esperan a tener puesto el suyo de alrededor, `asentada` de `ciudad3d/vista.ts`), y **como poco 2,2 s**, para que dé tiempo a
+  leer el consejo. Como mucho 30 s, por si una vista no avisa. El héroe avanza solo hacia el 90 % mientras espera y llega al terminar.
 - Al **entrar en una batalla**, en el sitio de la imagen van los dos bandos frente a frente (`batalla/entrar.ts`, tercer dato de `abrirCarga`), con el mismo consejo debajo.
 - No repite el mismo consejo dos veces seguidas, tampoco al recargar la página.
 
