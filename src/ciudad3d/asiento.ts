@@ -24,8 +24,9 @@ export interface Planta {
 /** El campo sin asentar: las alturas naturales, su detalle fractal (que dentro de la ciudad no va) y su agua. */
 export type Natural = Pick<Campo, 'alturas' | 'detalle' | 'lamina' | 'aAgua' | 'nAlturas' | 'pasoAlturas' | 'nZonas' | 'celdaZonas' | 'lado'>;
 
-/** Pendientes más fuertes (m/m) entre dos celdas vecinas: calle mayor (y de un puesto a otro), calle de casas (en escalones) y muralla. */
-const MAYOR = 0.25, CALLE = 0.6, MURO = 0.4;
+/** Pendientes más fuertes (m/m) entre dos celdas vecinas: calle mayor (y de un puesto a otro), calle de casas (en escalones) y
+ * muralla (un escalón de su adarve por celda, `ESCALON` de `batalla/campo/plaza.ts`: las escalas y las torres cuentan con él). */
+const MAYOR = 0.25, CALLE = 0.6, MURO = 0.25;
 /** Lo que tarda el terreno en volver al suyo fuera de lo construido (m) y, en celdas, desde dónde y en cuánto vuelve su detalle. */
 const VUELTA = 40, DETALLE_DESDE = 2, DETALLE_EN = 9;
 /** El suelo abierto: se anda por él, llano, a la altura que piden las calles de alrededor. */
@@ -93,12 +94,18 @@ export function asentarCiudad(n: Natural, c: Planta, sitio: P, k: number): Float
     const s = tipo[a]!, t = tipo[b]!;
     if (!s || !t) return -1;
     if (s >= MURALLA && t >= MURALLA) return s === MURALLA && t === MURALLA ? MURO : 0;
-    if (s >= MURALLA || t >= MURALLA) return s === PUERTA || t === PUERTA ? MAYOR : -1; // una calle solo se une al muro en su puerta
+    if (s >= MURALLA || t >= MURALLA) return s === PUERTA || t === PUERTA ? MAYOR / 2 : -1; // una calle solo se une al muro en su puerta
     if (s === SUELTO && t === SUELTO) return pieza[a] === pieza[b] ? 0 : MAYOR;
-    if (s === SUELTO || t === SUELTO) return CALLE / 2; // lo sube en media celda: la otra media ya es el llano
+    if (s === SUELTO || t === SUELTO) return CALLE / 2; // lo sube en su media celda (como a la puerta): la otra media ya es el llano
     return s === CAMINO && t === CAMINO ? MAYOR : CALLE;
   };
-  const z = rasantes(nat, nodos, tope, C);
+  // con qué celdas se une cada una y a qué pendiente como mucho; el muro, también en diagonal donde no lo une una de lado (`vecinasDeMuro`)
+  const uniones = new Map(nodos.map((i) => {
+    const u = VECINAS.filter((d) => tope(i, i + d) >= 0).map((d) => i + d);
+    if (tipo[i]! >= MURALLA) for (const dx of [1, -1]) for (const dy of [V, -V]) if (tipo[i + dx + dy]! >= MURALLA && tipo[i + dx]! < MURALLA && tipo[i + dy]! < MURALLA) u.push(i + dx + dy);
+    return [i, u.map((j) => [j, tope(i, j)] as const)];
+  }));
+  const z = rasantes(nat, uniones, (i) => tipo[i]! < MURALLA, C);
 
   // cada casa, a la altura de la calle de su fachada; sin ella, a la de la que más toca; y la de las afueras, a la media de su suelo
   const cota = c.edificios.map((e) => {
@@ -123,15 +130,16 @@ export function asentarCiudad(n: Natural, c: Planta, sitio: P, k: number): Float
       fijo[q] = 1;
     }
   };
+  const llana = (i: number) => tipo[i] === SUELTO || tipo[i]! >= MURALLA;
   for (const i of nodos) {
-    const x = (col(i) + 0.5) * C, y = (fila(i) + 0.5) * C, zi = z[i]!, llana = tipo[i] === MURALLA || tipo[i] === TORRE || tipo[i] === SUELTO;
+    const x = (col(i) + 0.5) * C, y = (fila(i) + 0.5) * C, zi = z[i]!;
+    if (llana(i)) { poner(x - C / 2, y - C / 2, x + C / 2, y + C / 2, () => zi); continue; }
     // del centro de la celda al medio de sus lados y a sus esquinas, a medias con las celdas con las que se une (con una llana, hasta su altura)
-    const unidas = (celdas: number[]) => { const u = celdas.filter((j) => tope(i, j) >= 0), l = u.find((j) => tipo[j] === SUELTO); return l === undefined ? media([zi, ...u.map((j) => z[j]!)]) : z[l]!; };
+    const unidas = (celdas: number[]) => { const u = celdas.filter((j) => tope(i, j) >= 0), l = u.find(llana); return l === undefined ? media([zi, ...u.map((j) => z[j]!)]) : z[l]!; };
     const lado = (d: number) => (tope(i, i + d) >= 0 ? unidas([i + d]) : zi);
     const esquina = (dx: number, dy: number) => { const u = tope(i, i + dx) >= 0, v = tope(i, i + dy) >= 0, w = i + dx + dy; return u && v && tope(i + dx, w) >= 0 && tope(i + dy, w) >= 0 ? unidas([i + dx, i + dy, w]) : u && v ? unidas([i + dx, i + dy]) : u ? lado(dx) : v ? lado(dy) : zi; };
     const [e, o, s, n1] = VECINAS.map(lado), [se, so, ne, no] = [esquina(1, V), esquina(-1, V), esquina(1, -V), esquina(-1, -V)];
     poner(x - C / 2, y - C / 2, x + C / 2, y + C / 2, (a, b) => {
-      if (llana) return zi;
       const u = Math.abs(a - x) / (C / 2), v = Math.abs(b - y) / (C / 2), alLado = a > x ? e! : o!, enFrente = b > y ? s! : n1!, enEsquina = a > x ? (b > y ? se : ne) : b > y ? so : no;
       return (zi * (1 - u) + alLado * u) * (1 - v) + (enFrente * (1 - u) + enEsquina * u) * v;
     });
@@ -165,17 +173,17 @@ function lejosDeLoConstruido(tipo: Uint8Array, pieza: Int32Array, grandes: reado
   return d;
 }
 
-/** La altura de cada celda de `nodos` con lo justo para no pasar de `tope` entre vecinas, rebajando y rellenando a partes iguales, y sin quiebros. */
-function rasantes(nat: Float32Array, nodos: readonly number[], tope: (a: number, b: number) => number, C: number): Float32Array {
+/** La altura de cada celda con lo justo para no pasar de la pendiente de sus `uniones`, rebajando y rellenando a partes iguales; y las que `suaves`
+ * dice, sin quiebros. */
+function rasantes(nat: Float32Array, uniones: ReadonlyMap<number, readonly (readonly [number, number])[]>, suaves: (i: number) => boolean, C: number): Float32Array {
   const envolvente = (s: 1 | -1): Float32Array => {
     const u = nat.slice(), en = new Uint8Array(V * V);
-    for (let cola = [...nodos]; cola.length; ) {
+    for (let cola = [...uniones.keys()]; cola.length; ) {
       const siguiente: number[] = [];
       for (const i of cola) {
         en[i] = 0;
-        for (const v of VECINAS) {
-          const j = i + v, l = tope(i, j);
-          if (l < 0 || s * (u[i]! + s * l * C - u[j]!) > -1e-3) continue;
+        for (const [j, l] of uniones.get(i)!) {
+          if (s * (u[i]! + s * l * C - u[j]!) > -1e-3) continue;
           u[j] = u[i]! + s * l * C;
           if (!en[j]) { en[j] = 1; siguiente.push(j); }
         }
@@ -184,15 +192,12 @@ function rasantes(nat: Float32Array, nodos: readonly number[], tope: (a: number,
     }
     return u;
   };
-  const alta = envolvente(-1), baja = envolvente(1);
+  const alta = envolvente(-1), baja = envolvente(1), quiebran = [...uniones].filter(([i, u]) => suaves(i) && u.length && u.every(([, l]) => l > 0));
   let z = nat.slice();
-  for (const i of nodos) z[i] = (alta[i]! + baja[i]!) / 2;
+  for (const i of uniones.keys()) z[i] = (alta[i]! + baja[i]!) / 2;
   for (let vuelta = 0; vuelta < 4; vuelta++) {
     const s = z.slice();
-    for (const i of nodos) {
-      const alLado = VECINAS.filter((v) => tope(i, i + v) > 0).map((v) => z[i + v]!);
-      if (alLado.length && VECINAS.every((v) => tope(i, i + v) !== 0)) s[i] = (z[i]! + media(alLado)) / 2;
-    }
+    for (const [i, u] of quiebran) s[i] = (z[i]! + media(u.map(([j]) => z[j]!))) / 2;
     z = s;
   }
   return z;
