@@ -1,6 +1,6 @@
 // Los encargos de un tablón: quién pide qué, a dónde apuntan, la orden de colgarlos, lo que enseña cada papel y los avisos.
 import { beforeAll, describe, expect, test, vi } from 'vitest';
-import { contextoDe, texto } from './plaza/contexto';
+import { contextoDe, enUso, texto } from './plaza/contexto';
 import datos from './plaza/datos.json';
 import type { ProyeccionJugador } from '../src/apiCliente';
 import type { AceptacionEncargo, EncargoDeTablon, TablonDeEncargos } from '../src/tiposDominio';
@@ -11,7 +11,8 @@ vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => datos })
 const { bloqueDeDatos } = await import('../src/apiCliente');
 const { traducirOrden } = await import('../src/motor/ordenes');
 const l = await import('../src/ui/tablonLogica');
-const { papel, pintarTablon } = await import('../src/ui/tablon');
+const { cablearTablon, papel, pedirAyuda, pintarTablon } = await import('../src/ui/tablon');
+const { BIENES } = await import('../src/ui/mercadoComun');
 const { laSemana } = await import('../src/ui/tablonSemana');
 const { ayudaPara } = await import('../src/ui/tablonMapa');
 
@@ -65,6 +66,17 @@ describe('colgar uno', () => {
     expect(por(2)).toBe('Solo quedan 4 medallas del héroe hoy.');
     const lleno = proy([encargo()], 'gobernador', {}, { abiertosMaximo: 1 });
     expect(l.noSeCuelga(suTablon(lleno), x)).toBe('No queda sitio en el tablón.');
+  });
+  test('lo que falta sale lo primero, y entre todas las familias está cada bien', async () => {
+    const borradores = [{ objetivo: { tipo: 'material', objetivoId: 'as-1', recurso: 'cuero' }, cantidad: 30, puestos: 2 }] as never, p = proy([], 'gobernador', {}, { borradores }), d = suTablon(p);
+    pedirAyuda(p, d, 'material', 'as-1');
+    const { ve, toca } = enUso(() => pintarTablon(p, d, ''), (c) => cablearTablon(c as never, d), { ...contextoDe({}), proyeccion: p, repintar: () => {} } as never), bienes = (): string[] => [...ve().matchAll(/bien:(\w+)/g)].map((m) => m[1]!);
+    expect(bienes()).toEqual(['cuero']);
+    const todos: string[] = [];
+    for (const f of ['Materias', 'Comida', 'Taller', 'Guerra']) { await toca('data-tablon', `familia:${f}`); todos.push(...bienes()); }
+    expect(todos.sort()).toEqual([...BIENES].sort());
+    await toca('data-tablon', 'bien:carroGuerra');
+    expect(texto(ve())).toContain('Carro de guerra para Micenas');
   });
   test('desde el mapa se pide lo de tu oficio, y nada si no tienes', () => {
     const de = (cargo: string): string | undefined => ayudaPara(proy([], cargo, { campamentosBandidos: bandidos }), { tipo: 'campamento', id: 'band-1' })?.tipo;

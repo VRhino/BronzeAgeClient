@@ -3,6 +3,14 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.190] — 2026-12-26 · Colgar un encargo, a todo el ancho
+
+Novedades:
+- Al colgar un encargo, el papel va arriba y todo lo que eliges ocupa la ventana entera: casi siempre se ve de una vez, sin bajar.
+- Lo que pides está ordenado en Materias, Comida, Taller y Guerra. Si a la ciudad le falta algo, sale lo primero.
+
+`htmlEditor` y `queBien` (`src/ui/tablon.ts`), `src/estilos/tablon.css`. «¿A dónde?» solo sale si hay más de un sitio.
+
 ## [0.271.189] — 2026-12-26 · El muro no se atraviesa, y las cargas
 
 Novedades:
