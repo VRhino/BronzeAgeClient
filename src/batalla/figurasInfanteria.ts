@@ -53,6 +53,8 @@ const MEDIA = new THREE.Shape().moveTo(0, 3).bezierCurveTo(-8, 4, -9, 12, -13, 1
   .getPoints(3).map((p): [number, number] => [p.x * 1.2, (p.y + 0.5) * 1.2]);
 /** Un hacha: el mango desde la mano y la hoja de media luna arriba, hacia fuera. */
 const hacha = (m: V, dir: V, l: number, color: number): G[] => [tubo(mas(m, dir, -5), mas(m, dir, l), 1.2, 1.2, MA, 4), apuntar(lamina(MEDIA, 1.6, color), mas(m, dir, l - 5), dir), tubo(mas(m, dir, l - 9), mas(m, dir, l + 0.5), 1.7, 1.7, BRO, 4)];
+/** El hacha de dos hojas. */
+export const dobleHacha = (m: V, dir: V, l: number, color: number): G[] => [...hacha(m, dir, l, color), apuntar(lamina(MEDIA, 1.6, color).rotateY(Math.PI), mas(m, dir, l - 5), dir)];
 /** El escudo redondo de cuero o madera, con su borde, clavos y bollón. */
 const rodela = (r: number, fondo: number, borde: number, clavos: number, n: number) => ({
   con: [disco(ESCUDO, r, 2.2, borde, n + 2), disco(ESCUDO, r - 1.6, 2.6, fondo, n + 2), bola([ESCUDO[0], ESCUDO[1], ESCUDO[2] + 1.4], r * 0.2, BR, n)],

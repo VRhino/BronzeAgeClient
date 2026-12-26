@@ -3,12 +3,13 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { K, unir, type Pieza, type Postura, type Tropa } from './figurasComun';
+import { HEROES } from './figurasHeroes';
 import { INFANTERIA } from './figurasInfanteria';
 import { MONTADAS } from './figurasMontadas';
 import { TIRADORES } from './figurasTiradores';
 import { REPOSO_ARMA } from './figurasTropa';
 
-const TROPAS = { ...INFANTERIA, ...TIRADORES, ...MONTADAS };
+const TROPAS = { ...INFANTERIA, ...TIRADORES, ...MONTADAS, ...HEROES };
 export const DIBUJO: Record<string, Tropa['tipo']> = Object.fromEntries(Object.entries(TROPAS).map(([id, t]) => [id, t.tipo]));
 
 const CONTORNO = { cerca: 1.1, lejos: 1.8 };

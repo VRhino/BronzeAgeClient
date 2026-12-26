@@ -183,9 +183,13 @@ suelo, luego el paisaje, los árboles y la vegetación baja. Lo que se aleja se 
     buey), y al final el de fundación, con su lona y su buey. Los carros de caravana van a 1,5 veces el tamaño de las figuras para que no se
     confundan con el carrito.
 
-  Las avistadas van sin ruta y sin tropa, porque ni la una ni la otra viajan en la proyección: se pintan sus héroes y sus carros de caravana
-  (de ellas no se sabe si llevan algo en el carro). Túnicas y penachos van del color de su Facción; quien aún no tiene Facción, en rojo. Una
-  columna en formación lleva un anillo discontinuo de su color.
+  Delante van sus **héroes a caballo** (0.271.186), cada uno con la figura de su clase, y el mercenario, encapuchado
+  (`src/batalla/figurasHeroes.ts`, de los dibujos `h-` y `hm-`); detrás, cada **escuadra con la figura de su tropa**, la de las batallas
+  (`src/batalla/figurasTropa.ts`), en su versión de lejos, de una sola pieza. De una escuadra cuya tropa no se sabe, el soldado de siempre.
+
+  Las avistadas van sin ruta, porque no viaja en la proyección: se pintan sus héroes, la tropa que dice la ficha pública de cada uno y sus
+  carros de caravana (no se sabe si llevan algo en el carro). Túnicas y penachos van del color de su Facción; sin Facción, los tuyos en azul y
+  los ajenos en gris. Una columna en formación lleva un anillo discontinuo de su color.
 - **Caravanas sueltas.** Su **escolta** delante (0.93.0): las escuadras cedidas de la propia (`escoltaIds`, hasta tres), de dos filas de tres
   como la tropa de una columna personal; de la avistada solo se sabe si va escoltada, y se pinta una. Detrás, sus carros: uno por carro de la
   caravana con su animal (hasta tres; la que no dice sus carros, uno con buey), a 1,5 veces, y el de fundación con lona. Las propias llevan su
@@ -433,6 +437,8 @@ fotogramas a mano (`bucle`): mismos ms de CPU, de tarjeta (`EXT_disjoint_timer_q
   dos veces (escena y sombra). No la tarjeta: bajar la resolución a la cuarta parte no cambiaba nada. Ahora van en `Tropel`: una malla
   instanciada por pieza y material para todas las columnas, rellenada en cada fotograma (≈1 ms de CPU con 50 columnas, dentro de
   `columnasYMarcas`).
+- **Con las figuras de las tropas** (0.271.186): 40 ejércitos de tres héroes y 24 hombres son 82 llamadas y 0,98 M de triángulos sin contar la
+  sombra, y 1,5 ms de CPU por fotograma en la nube; sin medir en el PC.
 - **Lo que queda:** tirones sueltos de 15-25 ms (p99) que caen en cualquier fase (estado, cámara, suelo, dibujo), con saltos de 15-18 MB en el
   montón: recogida de basura. La vista reserva unos 0,7 MB por fotograma, la mayor parte dentro de `renderer.render` y del estado con los bots
   marchando. La tarjeta tiene picos de 15-20 ms (p95) con la escena quieta, que apuntan a otra cosa usando la misma tarjeta.
