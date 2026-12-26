@@ -13,13 +13,13 @@ import { plazaEnVista } from '../src/ciudad3d/manzanas';
 import { AsentamientoSchema, type Asentamiento } from '../src/contrato/gen/bronzeage/v1/entities_pb';
 import { BattleTicketSchema } from '../src/contrato/gen/bronzeage/v1/battle_pb';
 import { plazaDeContrato } from '../src/motor/proyeccion';
-import { CIUDADES_NUEVAS } from './batalla/ciudadesNuevas';
+import { CIUDADES_NUEVAS, ficheroDe } from './batalla/ciudadesNuevas';
 import { fotoDeAsentamiento, MESAS } from './batalla/tickets';
 import datosJson from './plaza/datos.json';
 
 const datos = datosDe(datosJson as never);
 
-const ciudad = (id: string) => fromBinary(AsentamientoSchema, readFileSync(`pruebas/ciudad3d/ciudades/nueva-${id}.bin`));
+const ciudad = (id: string) => fromBinary(AsentamientoSchema, readFileSync(`pruebas/ciudad3d/ciudades/${ficheroDe(id)}.bin`));
 const asedioDe = (a: Asentamiento) => create(BattleTicketSchema, { contextoEstrategico: { tipo: MESAS.asedio!.contexto as never }, mapa: { case: 'mapaAsentamiento', value: fotoDeAsentamiento(a) } });
 
 test.each(Object.keys(CIUDADES_NUEVAS))('%s: las cercas y los espacios de la batalla son los de la visita', (id) => {

@@ -6,7 +6,7 @@ import { fromBinary } from '@bufbuild/protobuf';
 import { MANZANAS, manzanasDe, plazaEnVista, SE_PISAN, type Celda, type Manzanas, type PlantaDeCiudad } from '../src/ciudad3d/manzanas';
 import { AsentamientoSchema } from '../src/contrato/gen/bronzeage/v1/entities_pb';
 import { plazaDeContrato } from '../src/motor/proyeccion';
-import { CIUDADES_NUEVAS } from './batalla/ciudadesNuevas';
+import { CIUDADES_NUEVAS, ficheroDe } from './batalla/ciudadesNuevas';
 
 /** Una planta dibujada: `#` muro, `P` puerta, `.` calle, `c` casa, `a` almacén, `~` agua y espacio, sin nada; una celda por letra. */
 function planta(filas: string[]): PlantaDeCiudad {
@@ -99,7 +99,7 @@ describe('los espacios grandes', () => {
 
 describe('en las ciudades de prueba', () => {
   test.each(Object.keys(CIUDADES_NUEVAS))('%s: de dos a cuatro entradas por espacio, y se llega a todo lo que se anda', (id) => {
-    const { asentamiento, trazado } = plazaDeContrato(fromBinary(AsentamientoSchema, readFileSync(`pruebas/ciudad3d/ciudades/nueva-${id}.bin`)), 0);
+    const { asentamiento, trazado } = plazaDeContrato(fromBinary(AsentamientoSchema, readFileSync(`pruebas/ciudad3d/ciudades/${ficheroDe(id)}.bin`)), 0);
     const c = plazaEnVista(asentamiento, trazado, { instante: 0 })!, m = c.manzanas!, clave = (col: number, fila: number) => `${col},${fila}`;
     for (const e of m.espacios) {
       expect(e.celdas.length).toBeGreaterThanOrEqual(MANZANAS.espacio);
