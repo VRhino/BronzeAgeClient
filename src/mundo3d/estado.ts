@@ -43,9 +43,9 @@ export interface ColumnaEnVista {
   posicion: Punto;
   /** Lo que queda por andar (vacío si está quieta o es ajena). */
   ruta: Punto[];
-  /** Héroes a caballo al frente. */
-  jinetes: number;
-  /** La tropa detrás: escuadras por héroe y si es un ejército (cambia la formación, `bloquesDeTropa`). */
+  /** Los héroes a caballo al frente: la figura de cada uno (`figurasHeroes.ts`). */
+  jinetes: string[];
+  /** La tropa detrás: las escuadras de cada héroe y si es un ejército (cambia la formación, `bloquesDeTropa`). */
   tropa: TropaDeColumna;
   /** El de su Facción: túnicas y penachos. */
   color: string;
@@ -59,9 +59,9 @@ export interface ColumnaEnVista {
 
 /** Una caravana suelta en el mapa (las enganchadas van detrás de su columna): la propia con su ruta, la avistada sin ella. */
 export interface CaravanaEnVista { id: string; posicion: Punto; ruta: Punto[]; fundacion: boolean; color: string; faccionId?: string;
-  /** Las escuadras de su escolta, que marchan delante del carro: las cedidas de la propia (`escoltaIds`); de la avistada solo se sabe si va
-   * escoltada (`escoltada`), y se pinta una. */
-  escolta?: number;
+  /** Las escuadras de su escolta, que marchan delante del carro: las cedidas de la propia (`escoltaIds`), con la tropa de
+   * cada una; de la avistada solo se sabe si va escoltada (`escoltada`), y se pinta una sin tropa conocida. */
+  escolta?: string[];
   /** Lo que tira de cada uno de sus carros (`carros[].animal`, solo en las comerciales propias): un carro por animal. Sin él, un carro con buey. */
   animales?: AnimalDeTiro[] }
 /** Un Aeda itinerante de camino: él a pie y su burro (`figurasDeAeda`). */
@@ -209,20 +209,26 @@ export function estadoDesdeProyeccion(p: ProyeccionJugador, reglas: ReglasDeVist
   const color = (faccionId: string | null | undefined) => (faccionId ? faccionColor(faccionId, p.facciones) : COLOR_AJENO), mio = (faccionId: string | undefined) => faccionColor(faccionId ?? p.faccionId ?? '', p.facciones);
   // la columna en la que marcha el héroe (como `miColumna` de `ui/ejercitos.ts`, sin traerse la interfaz)
   const mia = p.ejercitos.find((c) => c.participantes.some((x) => x.heroeId === p.heroeId));
-  // escuadras de cada héroe: las mías por mis escuadrones, las de los demás por su ficha pública (`escuadrasQueLleva`)
-  const escuadrasDe = (heroeId: string) => p.heroesVisibles?.find((h) => h.heroeId === heroeId)?.escuadrasQueLleva.length ?? 0;
-  const misEscuadrones = new Set((p.heroe?.escuadrones ?? []).map((x) => x.id));
+  // la tropa de cada escuadra de un héroe: las mías por mis escuadrones, las de los demás por su ficha pública (`escuadrasQueLleva`)
+  const publico = (heroeId: string | undefined) => p.heroesVisibles?.find((h) => h.heroeId === heroeId);
+  const escuadrasDe = (heroeId: string) => publico(heroeId)?.escuadrasQueLleva.map((x) => x.tropaId) ?? [];
+  const misEscuadrones = new Map((p.heroe?.escuadrones ?? []).map((x) => [x.id, x.tropaId]));
   const tropaPropia = (e: (typeof p.ejercitos)[number]): TropaDeColumna => {
-    const porHeroe = e.participantes.map((x) => (x.heroeId === p.heroeId ? e.escuadronIds.filter((id) => misEscuadrones.has(id)).length : escuadrasDe(x.heroeId)));
+    const porHeroe = e.participantes.map((x) => (x.heroeId === p.heroeId ? e.escuadronIds.flatMap((id) => misEscuadrones.get(id) ?? []) : escuadrasDe(x.heroeId)));
     // lo que no se sabe de quién es (sin ficha a la vista) va con el último héroe: el total es el de la columna
-    const faltan = e.escuadronIds.length - porHeroe.reduce((s, n) => s + n, 0);
-    if (faltan > 0) { if (porHeroe.length === 0) porHeroe.push(0); porHeroe[porHeroe.length - 1]! += faltan; }
+    const faltan = e.escuadronIds.length - porHeroe.flat().length;
+    if (faltan > 0) { if (porHeroe.length === 0) porHeroe.push([]); porHeroe[porHeroe.length - 1]!.push(...Array<string>(faltan).fill('')); }
     return { porHeroe, ejercito: e.tipo === 'ejercito' };
   };
+  // la figura de cada héroe por su clase, encapuchada la de un mercenario
+  const jinetesDe = (heroeIds: string[], cuantos: number): string[] => Array.from({ length: Math.max(1, Math.min(MAX_JINETES, cuantos)) }, (_, k) => {
+    const h = heroeIds[k] === p.heroeId ? undefined : publico(heroeIds[k]), clase = heroeIds[k] === p.heroeId ? p.heroe?.classDefinitionId : h?.classDefinitionId;
+    return `${h?.fichaMercenario || h?.contratado ? 'hm' : 'h'}-${clase ?? ''}`;
+  });
   const enElMapa = mia && !mia.dentroDe && !mia.enBatalla ? mia : undefined;
   // el nombre del héroe que lleva una columna: el tuyo de tu ficha, el de otro de su ficha pública (si se ve)
   const conNombre = (heroeId: string | undefined): { heroe?: string } => {
-    const nombre = heroeId === undefined ? undefined : heroeId === p.heroeId ? p.heroe?.displayName : p.heroesVisibles?.find((h) => h.heroeId === heroeId)?.displayName;
+    const nombre = heroeId === undefined ? undefined : heroeId === p.heroeId ? p.heroe?.displayName : publico(heroeId)?.displayName;
     return nombre ? { heroe: nombre } : {};
   };
   const columnas: ColumnaEnVista[] = [];
@@ -244,7 +250,7 @@ export function estadoDesdeProyeccion(p: ProyeccionJugador, reglas: ReglasDeVist
       propia: true,
       posicion: e.posicionActual,
       ruta: e.estado !== 'estacionado' ? e.ruta ?? [] : [],
-      jinetes: Math.max(1, Math.min(MAX_JINETES, e.participantes.length)),
+      jinetes: jinetesDe(e.participantes.map((x) => x.heroeId), e.participantes.length),
       tropa: tropaPropia(e),
       color: mio(e.faccionId),
       faccionId: e.faccionId ?? p.faccionId ?? undefined,
@@ -257,7 +263,7 @@ export function estadoDesdeProyeccion(p: ProyeccionJugador, reglas: ReglasDeVist
   // (`escuadrasQueLleva`) y detrás, las caravanas que arrastra
   for (const a of p.ejercitosAvistados ?? []) {
     columnas.push({
-      id: a.id, mia: false, propia: false, posicion: a.posicionActual, ruta: [], jinetes: Math.max(1, Math.min(MAX_JINETES, a.participantes)),
+      id: a.id, mia: false, propia: false, posicion: a.posicionActual, ruta: [], jinetes: jinetesDe(a.heroeIds, a.participantes),
       tropa: { porHeroe: a.heroeIds.map(escuadrasDe), ejercito: a.tipo === 'ejercito' },
       color: color(a.faccionId), faccionId: a.faccionId, ...conNombre(a.heroeIds[0]),
       carros: { carga: Math.min(2, a.caravanasAdjuntasIds.length), fundacion: !!a.caravanaFundacionId }, formacion: !!a.enFormacion,
@@ -269,17 +275,17 @@ export function estadoDesdeProyeccion(p: ProyeccionJugador, reglas: ReglasDeVist
   const caravanas: CaravanaEnVista[] = (p.caravanas ?? [])
     .filter((c) => !adjuntas.has(c.id) && caravanaEnElMapa(c))
     .map((c) => {
-      const fundacion = c.tipo === 'construccion', escolta = Math.min(MAX_ESCOLTA, c.escoltaIds?.length ?? 0);
+      const fundacion = c.tipo === 'construccion', escolta = (c.escoltaIds ?? []).slice(0, MAX_ESCOLTA).map((_, k) => c.escolta?.[k]?.tropaId ?? '');
       const animales = fundacion ? [] : animalesDe(c, MAX_CARROS_CARAVANA);
       return {
         id: c.id, posicion: c.posicionActual, ruta: (c.ruta?.length ?? 0) >= 2 ? c.ruta! : [], fundacion,
         color: mio(p.asentamientos.find((a) => a.id === c.origenAsentamientoId)?.faccionId),
         faccionId: p.asentamientos.find((a) => a.id === c.origenAsentamientoId)?.faccionId ?? c.faccionId ?? p.faccionId ?? undefined,
-        ...(escolta ? { escolta } : {}), ...(animales.length ? { animales } : {}),
+        ...(escolta.length ? { escolta } : {}), ...(animales.length ? { animales } : {}),
       };
     });
   for (const c of (p.caravanasAvistadas ?? []).filter((x) => !adjuntas.has(x.id)))
-    caravanas.push({ id: c.id, posicion: c.posicionActual, ruta: [], fundacion: false, color: c.faccionId ? color(c.faccionId) : COLOR_AJENO, ...(c.faccionId ? { faccionId: c.faccionId } : {}), ...(c.escoltada ? { escolta: 1 } : {}) });
+    caravanas.push({ id: c.id, posicion: c.posicionActual, ruta: [], fundacion: false, color: c.faccionId ? color(c.faccionId) : COLOR_AJENO, ...(c.faccionId ? { faccionId: c.faccionId } : {}), ...(c.escoltada ? { escolta: [''] } : {}) });
   const miradas = (p.miradasIntel ?? []).map((m) => {
     const abierta = m.expiraEn > p.instante;
     return { id: m.id, centro: m.centro, radio: m.radio, abierta, minutos: Math.max(0, Math.ceil(((abierta ? m.expiraEn : m.libreEn) - p.instante) / 60_000)) };

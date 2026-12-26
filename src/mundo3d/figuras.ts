@@ -3,6 +3,8 @@
 // de la cabeza.
 // Las mismas de la mesa de escalas 3D, a la escala `MUNDO3D.tropa`. Una caravana suelta es una columna sin héroes: su escolta y sus carros.
 import * as THREE from 'three';
+import { DIBUJO, verDeLejos } from '../batalla/figurasDibujo';
+import { escalaDeTropa, figuraDeTropa } from '../batalla/figurasTropa';
 import { MUNDO3D } from './config';
 import type { AnimalDeTiro, Carros } from './estado';
 
@@ -20,21 +22,12 @@ const PIEZAS = (() => {
   const escudo = new THREE.CylinderGeometry(0.032, 0.032, 0.008, 10);
   escudo.rotateZ(Math.PI / 2);
   escudo.translate(-0.034, 0.06, 0);
-  const cuello = new THREE.BoxGeometry(0.035, 0.07, 0.04);
-  cuello.rotateX(-0.5);
-  cuello.translate(0, 0.13, 0.075);
   return {
     cuerpo: caja(0.055, 0.1, 0.045, 0, 0.05, 0),
     cabeza: caja(0.036, 0.036, 0.036, 0, 0.118, 0),
     lanza: caja(0.008, 0.24, 0.008, 0.034, 0.11, 0),
     escudo,
     bandera: caja(0.004, 0.07, 0.1, 0.034, 0.2, -0.05),
-    lomo: caja(0.05, 0.055, 0.16, 0, 0.085, 0),
-    cuello,
-    patas: caja(0.04, 0.06, 0.12, 0, 0.03, 0),
-    jinete: caja(0.045, 0.07, 0.035, 0, 0.145, -0.01),
-    yelmo: caja(0.032, 0.034, 0.032, 0, 0.197, -0.01),
-    penacho: caja(0.008, 0.03, 0.05, 0, 0.225, -0.015),
     caja: caja(0.1, 0.05, 0.16, 0, 0.075, 0),
     lona: caja(0.1, 0.06, 0.13, 0, 0.13, -0.01),
     rueda: (() => { const g = new THREE.CylinderGeometry(0.032, 0.032, 0.012, 10); g.rotateZ(Math.PI / 2); return g; })(),
@@ -91,16 +84,25 @@ const tunica = (color: number) => {
   return mat;
 };
 
-function heroe(color: number): THREE.Group {
-  const p = PIEZAS, g = new THREE.Group();
-  g.add(new THREE.Mesh(p.lomo, p.pelaje), new THREE.Mesh(p.cuello, p.pelaje), new THREE.Mesh(p.patas, p.pelaje), new THREE.Mesh(p.jinete, p.bronce), new THREE.Mesh(p.yelmo, p.bronce), new THREE.Mesh(p.penacho, tunica(color)));
-  return g;
-}
-
 export function soldado(color: number, abanderado: boolean): THREE.Group {
   const p = PIEZAS, g = new THREE.Group();
   g.add(new THREE.Mesh(p.cuerpo, tunica(color)), new THREE.Mesh(p.cabeza, p.piel), new THREE.Mesh(p.lanza, p.madera), new THREE.Mesh(p.escudo, p.bronce));
   if (abanderado) g.add(new THREE.Mesh(p.bandera, tunica(color)));
+  return g;
+}
+
+/** Un hombre de `tropaId` en su figura de lejos, de una sola pieza (en el mapa mide unos píxeles); sin figura propia, el soldado. El primero, con el
+ * estandarte a la espalda. */
+function deTropa(tropaId: string, color: number, abanderado: boolean): THREE.Group {
+  const g = figuraDeTropa(tropaId, color);
+  if (!g) return soldado(color, abanderado);
+  verDeLejos(g, true);
+  g.remove(...g.children.filter((o) => !o.visible));
+  if (abanderado) {
+    const p = PIEZAS, asta = [new THREE.Mesh(p.lanza, p.madera), new THREE.Mesh(p.bandera, tunica(color))];
+    for (const o of asta) o.position.set(-0.034, DIBUJO[tropaId] === 'pie' ? 0.02 : 0.08, -0.04);
+    g.add(...asta);
+  }
   return g;
 }
 
@@ -167,16 +169,20 @@ const HUECO_ENTRE_BLOQUES = 0.08;
 /** Como mucho, escuadras que se pintan: 6 en una columna personal (36 figuras), 12 en un ejército (48). */
 const MAX_ESCUADRAS = { personal: 6, ejercito: 12 } as const;
 
-/** La tropa de una columna: cuántas escuadras lleva cada héroe, en el orden en que van, y si es un ejército. */
-export interface TropaDeColumna { porHeroe: number[]; ejercito: boolean }
+/** Lo que ocupa cada figura a lo largo y lo que se aparta de su vecina (×0,1), en unidades de figura. */
+const SITIO = { pie: { largo: 0.15, lado: 1 }, montada: { largo: 0.2, lado: 1 }, carro: { largo: 0.3, lado: 1.6 } } as const;
+const sitioDe = (id: string) => SITIO[DIBUJO[id] ?? 'pie'];
 
-/** Los bloques de tropa (Víctor, 2026-10-31). En una columna personal, un bloque por escuadra de dos filas de tres; en un ejército, un bloque
- * por héroe con una fila de cuatro por cada una de sus escuadras. Entre bloques, un hueco algo mayor que entre filas. */
-export function bloquesDeTropa(t: TropaDeColumna): { filas: number; ancho: number }[] {
+/** La tropa de una columna: la de cada escuadra (`tropaId`; vacía, no se sabe) de cada héroe, en el orden en que van, y si es un ejército. */
+export interface TropaDeColumna { porHeroe: string[][]; ejercito: boolean }
+
+/** Los bloques de tropa (Víctor, 2026-10-31), con la tropa de cada fila. En una columna personal, un bloque por escuadra de dos filas de tres; en
+ * un ejército, un bloque por héroe con una fila de cuatro por cada una de sus escuadras. Entre bloques, un hueco algo mayor que entre filas. */
+export function bloquesDeTropa(t: TropaDeColumna): { filas: string[]; ancho: number }[] {
   let quedan = MAX_ESCUADRAS[t.ejercito ? 'ejercito' : 'personal'];
-  const recorta = (n: number) => { const m = Math.max(0, Math.min(n, quedan)); quedan -= m; return m; };
-  if (!t.ejercito) return Array.from({ length: recorta(t.porHeroe.reduce((s, n) => s + n, 0)) }, () => ({ filas: 2, ancho: 3 }));
-  return t.porHeroe.map(recorta).filter((n) => n > 0).map((n) => ({ filas: n, ancho: 4 }));
+  const recorta = (e: string[]) => { const r = e.slice(0, quedan); quedan -= r.length; return r; };
+  if (!t.ejercito) return recorta(t.porHeroe.flat()).map((id) => ({ filas: [id, id], ancho: 3 }));
+  return t.porHeroe.map(recorta).filter((e) => e.length > 0).map((filas) => ({ filas, ancho: 4 }));
 }
 
 /** Las figuras de todas las columnas, en una malla instanciada por pieza y material: con decenas de columnas a la vista, cada pieza de cada
@@ -234,7 +240,7 @@ export class Tropel {
 }
 
 /** Las figuras de un Aeda itinerante (`FigurasDeColumna` con él y su burro). */
-export const figurasDeAeda = (): FigurasDeColumna => new FigurasDeColumna(0, { porHeroe: [], ejercito: false }, 0, { carga: 0, fundacion: false }, true);
+export const figurasDeAeda = (): FigurasDeColumna => new FigurasDeColumna([], { porHeroe: [], ejercito: false }, 0, { carga: 0, fundacion: false }, true);
 
 export class FigurasDeColumna {
   /** Cada figura, con sus piezas como hijas: no van a la escena, las pinta `Tropel`. */
@@ -247,9 +253,9 @@ export class FigurasDeColumna {
   /** Cuánto va cada figura detrás de la cabeza y a qué lado (−1, 0, 1), en unidades de figura (×`MUNDO3D.tropa`). */
   private readonly sitios: { atras: number; lado: number }[] = [];
 
-  /** `jinetes`: héroes de la columna (al frente, a caballo); `tropa`: las escuadras detrás, por bloques (`bloquesDeTropa`; la primera figura
-   * lleva el estandarte; en una caravana, su escolta); `carros`: lo que arrastra al final. */
-  constructor(readonly jinetes: number, tropa: TropaDeColumna, color: number, readonly carros: Carros = { carga: 0, fundacion: false }, deAeda = false) {
+  /** `jinetes`: la figura de cada héroe de la columna (al frente, a caballo; sin la suya, la de lanza); `tropa`: las escuadras
+   * detrás, por bloques (`bloquesDeTropa`; la primera figura lleva el estandarte; en una caravana, su escolta); `carros`: lo que arrastra al final. */
+  constructor(jinetes: readonly string[], tropa: TropaDeColumna, color: number, readonly carros: Carros = { carga: 0, fundacion: false }, deAeda = false) {
     const poner = (f: THREE.Group, atras: number, lado: number, escala = 1) => {
       f.scale.setScalar(MUNDO3D.tropa * escala);
       for (const o of f.children) o.updateMatrix();
@@ -258,18 +264,24 @@ export class FigurasDeColumna {
     };
     // un Aeda itinerante: él delante y su burro a su lado, un paso por detrás
     if (deAeda) { poner(aeda(), 0, 0); poner(burro(), 0.1, 0.9); return; }
-    for (let k = 0; k < jinetes; k++) poner(heroe(color), k * 0.15, 0);
-    // entre filas de un bloque, el paso de siempre; entre un bloque y el siguiente, un poco más
-    let ultima = jinetes * 0.15 - 0.15, fila = jinetes, soldados = 0;
-    bloquesDeTropa(tropa).forEach((b, i) => {
-      for (let f = 0; f < b.filas; f++, fila++) {
-        ultima = fila * 0.15 + i * HUECO_ENTRE_BLOQUES;
-        for (let k = 0; k < b.ancho; k++) poner(soldado(color, soldados++ === 0), ultima, k - (b.ancho - 1) / 2);
-      }
-    });
+    // cada fila, tras la de delante, con el largo de las dos; entre un bloque y el siguiente, un poco más
+    let ultima = 0, largo = 0, soldados = 0;
+    const siguiente = (id: string, hueco = 0) => {
+      if (this.figuras.length) ultima += (largo + sitioDe(id).largo) / 2 + hueco;
+      largo = sitioDe(id).largo;
+    };
+    for (const j of jinetes) {
+      const id = DIBUJO[j] ? j : 'h-lanza_escudo_redondo';
+      siguiente(id);
+      poner(figuraDeTropa(id, color)!, ultima, 0);
+    }
+    bloquesDeTropa(tropa).forEach((b, i) => b.filas.forEach((id, f) => {
+      siguiente(id, i > 0 && f === 0 ? HUECO_ENTRE_BLOQUES : 0);
+      for (let k = 0; k < b.ancho; k++) poner(deTropa(id, color, soldados++ === 0), ultima, (k - (b.ancho - 1) / 2) * sitioDe(id).lado, escalaDeTropa(id));
+    }));
     // los carros detrás de la última fila (sin nadie delante, el primero va en la cabeza): el carrito y luego los de las caravanas, cada uno con
     // su animal, de dos en dos (Víctor, 2026-11-04); si son impares, el último solo, en el centro
-    let detras = jinetes + soldados ? ultima + 0.1 : null;
+    let detras = this.figuras.length ? ultima + largo / 2 + 0.025 : null;
     const enganchar = (fila: THREE.Group[], largo: { frente: number; cola: number }, escala: number) => {
       const atras = detras === null ? 0 : detras + largo.frente * escala;
       detras = atras + largo.cola * escala + 0.04;

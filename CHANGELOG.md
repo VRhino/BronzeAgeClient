@@ -3,6 +3,14 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.186] — 2026-12-26 · Cada tropa, con su figura en el mapa
+
+Novedades:
+- En el mapa del mundo, cada tropa marcha con su propia figura: leñadores, honderos, falangitas, jinetes, carros de guerra… También las de los demás y las escoltas de tus caravanas.
+- Los héroes van delante a caballo, cada uno con las armas de su clase. Los mercenarios, encapuchados.
+
+`TropaDeColumna` y `ColumnaEnVista.jinetes` (`src/mundo3d/`) llevan la tropa de cada escuadra y la clase de cada héroe. Las tropas, con la pieza de lejos de las figuras de batalla; los héroes, en `src/batalla/figurasHeroes.ts`. `docs/Mundo_3D.md`, «Cómo se pinta».
+
 ## [0.271.185] — 2026-12-26 · El flanco, al entrar
 
 Novedades:

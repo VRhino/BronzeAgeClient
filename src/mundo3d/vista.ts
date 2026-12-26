@@ -399,10 +399,10 @@ export class VistaMundo3D {
   /** Las figuras de cada columna (de la Facción y avistadas) y de cada caravana suelta; se rehacen si cambia lo que llevan o su color. */
   private ponerColumnas(lista: readonly ColumnaEnVista[], caravanas: readonly CaravanaEnVista[], aedas: readonly AedaEnVista[] = []): void {
     const vivas = new Set<string>();
-    const poner = (id: string, jinetes: number, tropa: TropaDeColumna, color: string, carros: Carros, posicion: Punto) => {
+    const poner = (id: string, jinetes: readonly string[], tropa: TropaDeColumna, color: string, carros: Carros, posicion: Punto) => {
       vivas.add(id);
       const hex = new THREE.Color(color).getHex();
-      const clave = `${jinetes}:${tropa.ejercito ? 'E' : 'P'}${tropa.porHeroe.join(',')}:${hex}:${carros.carga}:${carros.fundacion}:${carros.propio ? 'p' : ''}:${carros.animales?.join(',') ?? ''}`;
+      const clave = `${jinetes.join()}:${tropa.ejercito ? 'E' : 'P'}${JSON.stringify(tropa.porHeroe)}:${hex}:${carros.carga}:${carros.fundacion}:${carros.propio ? 'p' : ''}:${carros.animales?.join(',') ?? ''}`;
       let f = this.columnas.get(id);
       if (!f || f.clave !== clave) {
         f = { figuras: new FigurasDeColumna(jinetes, tropa, hex, carros), clave };
@@ -415,7 +415,7 @@ export class VistaMundo3D {
     for (const c of caravanas) {
       const tropa = c.escolta ? { porHeroe: [c.escolta], ejercito: false } : SIN_TROPA;
       const carros: Carros = c.fundacion ? { carga: 0, fundacion: true } : { carga: Math.max(1, c.animales?.length ?? 0), fundacion: false, ...(c.animales ? { animales: c.animales } : {}) };
-      poner(`caravana:${c.id}`, 0, tropa, c.color, carros, c.posicion);
+      poner(`caravana:${c.id}`, [], tropa, c.color, carros, c.posicion);
     }
     // un Aeda de camino: él a pie y su burro detrás
     for (const a of aedas) {

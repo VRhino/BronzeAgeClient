@@ -126,7 +126,7 @@ async function arrancar(): Promise<void> {
       a.caravana.ruta = ida ? [a.caravana.posicion, ...a.trazado.slice(k)] : [a.caravana.posicion, ...a.trazado.slice(0, k).reverse()];
     }
     const mia: ColumnaEnVista = {
-      id: 'mia', mia: true, propia: true, posicion: cabeza, ruta: ruta.length ? [cabeza, ...ruta] : [], jinetes: 1, tropa: { porHeroe: [soldados ? 1 : 0], ejercito: false },
+      id: 'mia', mia: true, propia: true, posicion: cabeza, ruta: ruta.length ? [cabeza, ...ruta] : [], jinetes: ['h-espada_escudo_mediano'], tropa: { porHeroe: [soldados ? ['milicia_lanceros', 'honderos'] : []], ejercito: false },
       color: '#c0392b', carros: { carga: soldados ? 1 : 0, fundacion: !!fundacion, propio: true, animales: ['caballo'] }, formacion: false, faccionId: 'f-propia', heroe: 'Héctor',
     };
     // los carteles de columnas, ejércitos y caravanas, como en el juego (se mueven con ellas)
@@ -223,10 +223,10 @@ function mundoDePrueba(c: Punto, vacio: boolean): { mundo: MundoEnVista; ajenas:
   // un sendero que llega al héroe, donde nace el camino de tierra (0.251.1: el camino se estrecha y se funde al salir del sendero)
   camino([en(-14, 9), en(-9, 6), en(-5, 2), c], 0);
   // lo ajeno: una columna en formación junto a la plaza ajena, bandidos, un alijo y una batalla; caravanas propia y ajena; dos Miradas
-  ajenas.push({ id: 'ajena', mia: false, propia: false, posicion: en(-6, 4, ajena), ruta: [], jinetes: 2, tropa: { porHeroe: [0, 0], ejercito: false }, color: AJENO, carros: { carga: 0, fundacion: true }, formacion: true, faccionId: 'f-ajena', heroe: 'Agamenón' });
-  ajenas.push({ id: 'ejercito', mia: false, propia: false, posicion: en(4, 5), ruta: [], jinetes: 3, tropa: { porHeroe: [2, 2, 1], ejercito: true }, color: AJENO, carros: { carga: 1, fundacion: false }, formacion: false, faccionId: 'f-ajena' });
+  ajenas.push({ id: 'ajena', mia: false, propia: false, posicion: en(-6, 4, ajena), ruta: [], jinetes: ['h-lanza_escudo_redondo', 'hm-arco_lanza'], tropa: { porHeroe: [], ejercito: false }, color: AJENO, carros: { carga: 0, fundacion: true }, formacion: true, faccionId: 'f-ajena', heroe: 'Agamenón' });
+  ajenas.push({ id: 'ejercito', mia: false, propia: false, posicion: en(4, 5), ruta: [], jinetes: ['h-hacha_dos_manos', 'h-dagas', 'h-arco_lanza'], tropa: { porHeroe: [['lenadores', 'mineros'], ['falangitas', 'arqueros'], ['jinetes_asirios']], ejercito: true }, color: AJENO, carros: { carga: 1, fundacion: false }, formacion: false, faccionId: 'f-ajena' });
   // `?aliada`: una columna de otro miembro de tu Facción, en marcha, con su ruta (capturas de las rutas punteadas)
-  if (parametros.has('aliada')) ajenas.push({ id: 'aliada', mia: false, propia: true, posicion: en(-3, -3), ruta: [en(-3, -3), en(-10, -14), en(-8, -24)], jinetes: 2, tropa: { porHeroe: [1, 1], ejercito: true }, color: PROPIO, carros: { carga: 0, fundacion: false }, formacion: false, faccionId: 'f-propia', heroe: 'Patroclo' });
+  if (parametros.has('aliada')) ajenas.push({ id: 'aliada', mia: false, propia: true, posicion: en(-3, -3), ruta: [en(-3, -3), en(-10, -14), en(-8, -24)], jinetes: ['h-lanza_escudo_redondo', 'hm-dagas'], tropa: { porHeroe: [['granjeros'], ['carros_guerra']], ejercito: true }, color: PROPIO, carros: { carga: 0, fundacion: false }, formacion: false, faccionId: 'f-propia', heroe: 'Patroclo' });
   m.bandidos.push({ id: 'bandidos', posicion: en(-4, 12), nivel: 2 });
   m.alijos.push({ id: 'alijo', posicion: en(3, 6) });
   m.batallas.push({ id: 'batalla', posicion: en(18, -10), propia: false });

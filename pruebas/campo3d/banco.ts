@@ -465,7 +465,7 @@ async function arrancar(): Promise<void> {
     }
     ponerAreaDeBatalla();
     const mia: ColumnaEnVista = {
-      id: 'mia', mia: true, propia: true, posicion: heroe, ruta: [], jinetes: 1, tropa: { porHeroe: [0], ejercito: false },
+      id: 'mia', mia: true, propia: true, posicion: heroe, ruta: [], jinetes: ['h-lanza_escudo_redondo'], tropa: { porHeroe: [], ejercito: false },
       color: '#c0392b', carros: { carga: 0, fundacion: false }, formacion: false, heroe: 'Héroe',
     };
     return { heroe, radioVision: 15, columnas: [mia], caravanas: [], niebla: null, mundo: vacio, miradas: [], etiquetas: [], seleccion: null, fundacion: null };

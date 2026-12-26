@@ -42,23 +42,23 @@ function funda(secciones: V[], bajo: number, color: (i: number, j: number, borde
 }
 const BARDA: V[] = [[-0.84, 0.92, 0.12], [-0.73, 0.92, 0.27], [-0.48, 0.92, 0.33], [-0.1, 0.88, 0.32], [0.2, 0.88, 0.32], [0.48, 0.9, 0.34], [0.68, 0.9, 0.27], [0.8, 0.9, 0.09]];
 /** La manta: `color` con el ribete del dueño y los flecos crema. */
-function mantilla(color: number, t: number, n: number): G[] {
+export function mantilla(color: number, t: number, n: number): G[] {
   const flecos = lejos(n) ? [] : [-1, 1].flatMap((s) => [-0.38, -0.18, 0.02, 0.22].map((z) => caja(0.03, 0.09, 0.05, [s * 0.34, 0.6, z], PAJA)));
   return [funda([[-0.48, 0.92, 0.33], [-0.2, 0.88, 0.335], [0.15, 0.88, 0.33], [0.34, 0.89, 0.34]], 0.65, (_, __, borde) => (borde ? t : color), n), ...flecos];
 }
 
 /** El tronco del jinete: `bajo` hasta el cinto (o hasta `corte`) y `alto` de ahí a los hombros. */
-const torso = (bajo: number, alto: number, n: number, corte = 29.5, cinto = LI) => tronco([[9.5, 20, bajo], [7.6, 26.5, corte > 29.5 ? bajo : cinto], [8, corte, alto], [9.4, 38, alto], [10.2, 42.5, alto], [7.5, 46.5, PI], [3.8, 48, PI]], n);
+export const torso = (bajo: number, alto: number, n: number, corte = 29.5, cinto = LI) => tronco([[9.5, 20, bajo], [7.6, 26.5, corte > 29.5 ? bajo : cinto], [8, corte, alto], [9.4, 38, alto], [10.2, 42.5, alto], [7.5, 46.5, PI], [3.8, 48, PI]], n);
 /** El jinete (en las medidas del dibujo): tronco, cabeza, piernas y la mano de las riendas; lo suyo va en `encima`. */
-const hombre = (t: number, n: number, encima: G[], o: { tronco?: G; cabeza?: G[]; muslo?: number; canilla?: number; riendas?: boolean } = {}): G[] => [
+export const hombre = (t: number, n: number, encima: G[], o: { tronco?: G; cabeza?: G[]; muslo?: number; canilla?: number; riendas?: boolean } = {}): G[] => [
   o.tronco ?? torso(t, t, n), ...(o.cabeza ?? cara(n)), ...piernaJinete(-1, o.muslo ?? t, n, o.canilla), ...piernaJinete(1, o.muslo ?? t, n, o.canilla),
   ...(o.riendas === false ? [] : brazo(HOMBRO_I, [13, 36, 4], [8, 34, 12], t, PI, n)), ...encima,
 ].map(jinete);
 /** La capa al viento: la mitad de arriba de `arriba` y la de abajo de `abajo`. */
-const vuela = (arriba: number, abajo: number, n: number): G[] => [capa(32, 46, 10.8, 9, arriba, n, 1.8), capa(18, 32, 12.5, 10.8, abajo, n, 1.8)].map((g) => g.translate(0, -46, 0).rotateX(1.05).translate(0, 46, -1));
+export const vuela = (arriba: number, abajo: number, n: number): G[] => [capa(32, 46, 10.8, 9, arriba, n, 1.8), capa(18, 32, 12.5, 10.8, abajo, n, 1.8)].map((g) => g.translate(0, -46, 0).rotateX(1.05).translate(0, 46, -1));
 
 /** La montada: caballo con su jinete encima, el arma en la derecha y las patas. */
-const montada = (pelaje: number, crin: number, calza: number, n: number, encima: G[], jinetes: G[], arma: Pieza, sin: G[] = []): Pieza[] => [
+export const montada = (pelaje: number, crin: number, calza: number, n: number, encima: G[], jinetes: G[], arma: Pieza, sin: G[] = []): Pieza[] => [
   { nombre: 'monta', pivote: [0, 0, 0], con: [...caballo(pelaje, crin, n, encima), ...jinetes], sin },
   arma,
   ...patas(pelaje, calza, n),
@@ -83,7 +83,7 @@ function tiro(manga: number, n: number): G[] {
   ];
 }
 /** La pieza del tiro: en la de lejos, ya bajada. `donde` la lleva de las medidas del dibujo a su sitio. */
-function arquero(nombre: string, manga: number, n: number, donde: (g: G) => G, pivote: V): Pieza {
+export function arquero(nombre: string, manga: number, n: number, donde: (g: G) => G, pivote: V): Pieza {
   const con = tiro(manga, n).map((g) => (lejos(n) ? g.translate(0, -45, 0).rotateX(BAJADO).translate(0, 45, 0) : g)).map(donde);
   return { nombre, pivote, con };
 }
@@ -199,7 +199,7 @@ function carro(t: number, n: number): Pieza[] {
 }
 
 /** El arco: bajado en reposo y tendido al tirar. */
-function tira(nombre: string, reposo: () => number) {
+export function tira(nombre: string, reposo: () => number) {
   return (g: THREE.Group, p: Postura) => {
     const o = g.getObjectByName(nombre)!;
     o.rotation.x = reposo() + (p.volteo === null ? BAJADO : 0) + 0.2 * p.golpe;
