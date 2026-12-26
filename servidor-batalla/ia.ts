@@ -92,7 +92,7 @@ function pensarBando(batalla: Batalla, lado: Lado): void {
     if (tareas.get(b)?.asalto) continue;
     const toca = contacto.get(b)!;
     if (toca.length) {
-      if ('quieto' in b.orden) b.orden = { atacar: toca[0]!.id };
+      if ('quieto' in b.orden && !b.afianzada) b.orden = { atacar: toca[0]!.id };
       continue;
     }
     formacion(b, enemigos);
@@ -180,7 +180,7 @@ function vigilar(batalla: Batalla, b: Bloque, enemigos: Bloque[]): void {
   formacion(b, enemigos);
   const toca = trabados(batalla, b);
   if (toca.length) {
-    if (!('atacar' in b.orden)) poner(b, { atacar: toca[0]!.id });
+    if (!('atacar' in b.orden) && !b.afianzada) poner(b, { atacar: toca[0]!.id });
     return;
   }
   if (v.ruta && enemigos.some((e) => distancia(b, e) < RUTA_HASTA)) delete v.ruta;

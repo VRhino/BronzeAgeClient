@@ -154,10 +154,9 @@ describe('el movimiento por hombre', () => {
       if (m.soldados === 30) continue;
       expect(m.soldados).toBe(29);
       expect(m.hombres).toHaveLength(29);
-      // en su sitio está ahora el que era el último; y era de los heridos, de la primera fila (sitios 0 a 9)
+      // en su sitio está ahora el que era el último; y era de los heridos
       const cayo = m.hombres!.findIndex((h) => Math.hypot(h.x - antes[29]!.x, h.y - antes[29]!.y) < 0.6);
       expect(cayo).toBeGreaterThanOrEqual(0);
-      expect(cayo).toBeLessThan(10);
       expect(heridas[cayo]).toBeGreaterThan(0);
     }
     expect(m.soldados).toBe(29);

@@ -90,11 +90,11 @@ export interface Meta {
  * falta (m, `metaDe`): por un paso estrecho, los que siguen el rastro junto al ancla no la frenan (contado hasta su sitio, el rezago era siempre
  * grande y pasaba a un cuarto de su paso); los que se quedan atrás, sí (con el percentil 80, un grupo de 4 o 5 que rodeaba un redil por el otro
  * lado se quedaba atrás). `rodeo`, para el que no ve ni su sitio ni el rastro (el que entra en un redil por su portillo sale por él); `lados`,
- * lo que aparta a cada uno su sitio a lo ancho, para su carril (`carril`).
+ * lo que aparta a cada uno su sitio a lo ancho, para su carril (`carril`); `hombro`, el radio para apartarse de sus compañeros, si no es `radio`.
  * `rastro` son las posiciones recientes del ancla, de la más vieja a la más nueva (la última es donde está ahora).
  * Separación O(n²) por parejas de la misma escuadra: con ≤ ~100 hombres (~5000 parejas) cuesta menos que armar un índice cada paso.
  * shortcut: el empuje entre compañeros no es exacto en filas muy apretadas (3 vueltas), cuando haga falta más, subir VUELTAS_SEPARACION. */
-export function moverHombres(hombres: Hombre[], destinos: P[], rastro: P[], s: Solidos, o: { velocidad: number; radio: number; dt: number; rodeo?: (h: P) => P; lados?: number[]; hasta?: (h: Hombre, meta: P, paso: number, suSitio: boolean) => number; libre?: (x0: number, y0: number, x1: number, y1: number) => boolean; metas?: Meta[] }): number {
+export function moverHombres(hombres: Hombre[], destinos: P[], rastro: P[], s: Solidos, o: { velocidad: number; radio: number; hombro?: number; dt: number; rodeo?: (h: P) => P; lados?: number[]; hasta?: (h: Hombre, meta: P, paso: number, suSitio: boolean) => number; libre?: (x0: number, y0: number, x1: number, y1: number) => boolean; metas?: Meta[] }): number {
   const { radio, dt } = o, vmax = o.velocidad < 0.05 ? ANDAR : o.velocidad * ALCANCE, n = hombres.length, falta: number[] = [];
   // en campo abierto (nada sólido entre todos ellos y sus sitios) cada uno va derecho a su sitio: lo mismo que abajo sin mirar sólidos, que es lo que
   // más cuesta (casi todas las escuadras, casi siempre)
@@ -137,7 +137,7 @@ export function moverHombres(hombres: Hombre[], destinos: P[], rastro: P[], s: S
     falta.push(m.falta);
     if (o.metas) o.metas[i] = { x: m.meta.x, y: m.meta.y, rastro: m.meta !== d };
   }
-  const minimo = 2 * radio;
+  const minimo = 2 * (o.hombro ?? radio);
   for (let v = 0, junto = true; v < VUELTAS_SEPARACION && junto; v++) {
     // una vuelta sin nadie que se toque no cambia nada: las siguientes tampoco
     junto = false;

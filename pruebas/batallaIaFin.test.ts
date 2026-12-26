@@ -24,8 +24,9 @@ const ticketGrande = () => create(BattleTicketSchema, {
 });
 const jugables = Object.keys(MESAS);
 /** Las mesas en las que se quitan las tropas de tiro (Víctor, 2026-12-20: la de tiro sin munición va a por más y vuelve, y eso está bien): el
- * asedio, que desde 0.271.51 (arco cada 6 s) acababa con unos arqueros y unos honderos tirándose sin llegar al plazo; y `modelos-tanda2`, casi toda de tiro, que acaba en dos o tres arqueros tirándose de lejos. */
-const SIN_TIRO = new Set(['asedio', 'modelos-tanda2']);
+ * asedio, que desde 0.271.51 (arco cada 6 s) acababa con unos arqueros y unos honderos tirándose sin llegar al plazo; y `modelos-tanda2`, casi toda de tiro, que acaba en dos o tres arqueros tirándose de lejos; y
+ * desde 0.271.184 (vida doble) el levantamiento y la retoma, que acaban igual. */
+const SIN_TIRO = new Set(['asedio', 'modelos-tanda2', 'levantamiento', 'retoma']);
 
 describe('la IA sola acaba la batalla', () => {
   test.each([...jugables, 'grande-15x15'])('%s', { timeout: 120_000 }, (tipo) => {

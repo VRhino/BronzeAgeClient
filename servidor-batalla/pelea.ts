@@ -8,8 +8,8 @@ export interface P { x: number; y: number; piso?: number }
 export const mismoPiso = (a: P, b: P) => ((a.piso ?? 1) & (b.piso ?? 1)) !== 0;
 
 /** Un grupo de hombres (los de una escuadra): sus posiciones, su bando y su radio; lo que empuja al apartarse (`taponar`; 1 si no) a los enemigos
- * (`peso`) y a los aliados (`paso`). */
-export interface Grupo { hombres: P[]; lado: number; radio: number; peso?: number; paso?: number }
+ * (`peso`) y a los aliados (`paso`), y el radio que ocupa para los enemigos (`hombro`; el suyo si no). */
+export interface Grupo { hombres: P[]; lado: number; radio: number; hombro?: number; peso?: number; paso?: number }
 
 const CUBO = 2;
 const clave = (cx: number, cy: number) => cx * 65536 + cy;
@@ -83,7 +83,7 @@ export function taponar(v: Vecinos, vueltas = 2): Set<number> {
       cerca(v, h, yo.radio + RADIO_MAX, (k, j) => {
         const o = v.grupos[k]!;
         if (k <= g) return; // cada par una vez; los de su escuadra ya se apartan en `moverHombres`
-        const e = o.hombres[j]!, dx = e.x - h.x, dy = e.y - h.y, d = Math.hypot(dx, dy), min = yo.radio + o.radio;
+        const e = o.hombres[j]!, dx = e.x - h.x, dy = e.y - h.y, d = Math.hypot(dx, dy), min = o.lado === yo.lado ? yo.radio + o.radio : (yo.hombro ?? yo.radio) + (o.hombro ?? o.radio);
         if (d >= min || !mismoPiso(h, e)) return;
         // encima del todo: se apartan de lado; el de más peso (la caballería que carga) aparta al otro más de lo que se aparta él
         const [ux, uy] = d > 1e-6 ? [dx / d, dy / d] : [Math.cos(g + i), Math.sin(g + i)], [py, po] = o.lado === yo.lado ? [yo.paso ?? 1, o.paso ?? 1] : [yo.peso ?? 1, o.peso ?? 1];

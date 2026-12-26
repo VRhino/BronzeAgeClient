@@ -140,6 +140,7 @@ export class Tropa {
   private sitios: Sitio[] = [];
   private clave = '';
   private previo: { x: number; y: number } | null = null;
+  private rumbo = 0;
   private v = { x: 0, y: 0 };
   /** El bloque está parado (sus hombres, en su sitio o llegando). */
   quieto = true;
@@ -168,6 +169,7 @@ export class Tropa {
       this.v.y += ((b.y - this.previo.y) / dt - this.v.y) * k;
     }
     this.previo = { x: b.x, y: b.y };
+    this.rumbo = b.rumbo;
     const vb = Math.hypot(this.v.x, this.v.y), tope = TOPE * Math.max(vb, ANDAR);
     if (this.quieto && vb > 0.05) for (const s of this.soldados) s.espera = this.sitios[s.sitio]!.fila * ONDA_FILA_S + azar(b.id, s.sitio, 4) * ONDA_AZAR_S;
     this.quieto = vb < 0.05;
@@ -196,9 +198,12 @@ export class Tropa {
     }
   }
 
-  /** La fila del sitio de `s` (0, la primera). */
+  /** La fila en la que está `s` (0, la primera): la de los sitios que tiene a su altura (el que tapa un hueco ya no está en la del suyo). */
   filaDe(s: Soldado): number {
-    return this.sitios[s.sitio]?.fila ?? 0;
+    const p = this.previo, sitio = this.sitios[s.sitio];
+    if (!p || !sitio) return 0;
+    const delante = (s.x - p.x) * Math.cos(this.rumbo) + (s.y - p.y) * Math.sin(this.rumbo);
+    return this.sitios.reduce((m, q) => (Math.abs(q.delante - delante) < Math.abs(m.delante - delante) ? q : m), sitio).fila;
   }
 
   /** Los sitios nuevos. El soldado `i` es el hombre `i` del servidor (el sitio `i`). Al caer el hombre `k`, el servidor pone en su sitio al último

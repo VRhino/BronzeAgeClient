@@ -42,7 +42,7 @@ export function datosDe(json: { documentos: Record<string, Record<string, unknow
     // las de jabalinas como habilidad (su munición, sus lanzamientos), las que tiran aunque el motor no lo traiga y la velocidad (los carros)
     tropas: (d.Heroe_Y_Tropa!.TROPAS_RECLUTABLES as Tropa[]).map((t) => {
       const c = combateDe(t.id, t.combate), carro = CARROS.has(t.id);
-      return c === t.combate && !carro ? t : { ...t, combate: c, ...(carro ? { velocidad: VELOCIDAD_CARRO } : {}) };
+      return { ...t, combate: c, ...(carro ? { velocidad: VELOCIDAD_CARRO } : {}) };
     }),
     varianza: militar.varianzaCombate,
     poderPorHeroe: militar.poderPorHeroe,
