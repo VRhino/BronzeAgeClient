@@ -168,3 +168,14 @@ test('quien se queda sin conexión 15 s sale derrotado con sus tropas: el relé 
   expect(vuelve.yo.error).toBe(EXPULSADO);
   for (const ws of [ana.yo.ws, vuelve.yo.ws, rele]) ws.close();
 }, 40_000);
+
+test('una batalla que no se puede abrir: el relé la da por perdida y al jugador se le dice en el acto', async () => {
+  const rele = new WebSocket(`ws://127.0.0.1:${servidor.puerto}/rele/rota`, { headers: { 'x-secreto-rele': 'secreto' } });
+  await new Promise((r) => rele.on('open', r));
+  const cierre = new Promise<number>((r) => rele.on('close', r));
+  rele.send(JSON.stringify({ ticket: b64(Uint8Array.of(0xff)), asignacion: '', datos: datosDe(datosJson as never) }));
+  expect(await cierre).toBe(PERDIDA);
+  const { yo } = jugador('t', 'rota');
+  await hasta(() => yo.error, 'el error', 2000);
+  expect(yo.error).toBe('no_existe');
+});

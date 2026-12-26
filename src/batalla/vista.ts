@@ -47,7 +47,7 @@ import { ALTO as ALTO_ESTANDARTE, ANCHO as ANCHO_ESTANDARTE, claveDe, dibujarEst
 import { losDosBandos, sinHeroe, TITULO } from './entrar';
 import { botonJabalinas, conCaballeria, conJabalinas, empujeDe, enMuro, FORMACION, htmlCarta, htmlCartaCarro, htmlCeder, htmlCima, htmlDetalle, htmlEstera, htmlMandos, htmlMetas, htmlPestanas, htmlRiel, htmlVarias, modosDe, sinEmpezar, vaADisparar, type Bandos, type DelTicket } from './hud';
 import { htmlTeclas } from './panelTeclas';
-import { htmlFinal, htmlFuera } from './final';
+import { htmlFinal, htmlFuera, htmlSinBatalla } from './final';
 import { bajoElDedo, botonDelToque, TEMBLOR } from './tacto';
 import { htmlTab } from './tab';
 import { Gizmos } from './gizmos';
@@ -378,6 +378,7 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     if ('error' in m && m.error === EXPULSADO) return sinConexion();
     // al volver a entrar, otro error (la batalla ya no está) cuenta como un reintento fallido
     if ('error' in m && fallos) return ws.close();
+    if ('error' in m && m.error === 'no_existe') return sinConexion(htmlSinBatalla());
     if ('campo' in m && fallos) {
       fallos = 0;
       aviso('');
@@ -1828,12 +1829,13 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
   }
 
   /** Se agotaron los reintentos: si la batalla seguía, sales derrotado, herido y con tus tropas; si se perdió para todos, queda anulada. */
-  function sinConexion(): void {
+  function sinConexion(pagina = htmlFuera()): void {
     cerrada = true;
     ws.onclose = null;
     ws.close();
-    $('.batalla-fin').innerHTML = htmlFuera();
+    $('.batalla-fin').innerHTML = pagina;
     $('.batalla-fin').hidden = false;
+    op.alListo?.();
     $('.batalla-volver').onclick = () => { cerrar(); op.alSalir(); };
   }
 

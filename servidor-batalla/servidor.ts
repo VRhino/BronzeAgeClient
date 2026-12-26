@@ -119,6 +119,8 @@ const empaquetar = (m: DelServidor): string | Buffer => {
  * mesa de pruebas, porque enseñan el camino y las metas de las escuadras enemigas (Víctor, 2026-12-16). */
 export async function arrancarServidor(puerto: number, secreto: string, registro: (s: string) => void = console.log, conGizmos = false): Promise<{ puerto: number; cerrar: () => Promise<void> }> {
   const salas = new Map<string, Sala>();
+  /** Las que no se pudieron abrir: a sus jugadores se les dice en el acto, sin esperar a que lleguen. */
+  const fallidas = new Set<string>();
   const campos = hiloDeCampos();
   /** Lo del relé de cada batalla, en orden: abrir una sala espera a su campo y lo que llega mientras va detrás. */
   const colas = new Map<string, Promise<void>>();
@@ -198,7 +200,17 @@ export async function arrancarServidor(puerto: number, secreto: string, registro
     if ('ticket' in m) {
       // el relé que vuelve a por una batalla que este servidor no tiene (se reinició): perdida, y el relé sale sin resultado
       if (!sala && m.retomar) return ws.close(PERDIDA, 'perdida');
-      if (!sala) sala = await abrir(id, m, ws);
+      if (!sala) {
+        try {
+          sala = await abrir(id, m, ws);
+        } catch (e) {
+          // el relé saca a los héroes sin castigo
+          salas.delete(id);
+          fallidas.add(id);
+          ws.close(PERDIDA, 'perdida');
+          throw e;
+        }
+      }
       sala.rele = ws;
       // un relé que vuelve a entrar con la batalla ya acabada: su resultado otra vez
       if (sala.resultado) enviar(ws, { resultado: b64(toBinary(BattleResultSchema, sala.resultado)) });
@@ -224,7 +236,7 @@ export async function arrancarServidor(puerto: number, secreto: string, registro
       return;
     }
     if (!sala) {
-      if (espera < ESPERA_SALA_MS) setTimeout(() => delJugador(id, ws, texto, quien, espera + 250), 250);
+      if (!fallidas.has(id) && espera < ESPERA_SALA_MS) setTimeout(() => delJugador(id, ws, texto, quien, espera + 250), 250);
       else enviar(ws, { v: VERSION, error: 'no_existe' });
       return;
     }
