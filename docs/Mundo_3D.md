@@ -307,8 +307,8 @@ mapa tarda lo mismo que sin ellas.
 
 ## Distancia de carga (0.111.0)
 
-Pedido de Víctor del 2026-11-03: que el mundo no se cargue entero, sino hasta una distancia que se pueda ajustar. Está en el botón de capas del
-modo mundo, apartado «Vista»: un deslizador de 100 a 480 u, de 20 en 20, que se recuerda en el navegador (`bronzeage.distanciaCarga`). De serie,
+Pedido de Víctor del 2026-11-03: que el mundo no se cargue entero, sino hasta una distancia que se pueda ajustar. Está en la ventana
+«Vista» del mundo y en Ajustes, en tu base: Cerca (100 u), Media (320 u) o Lejos (480 u), y se recuerda en el navegador (`bronzeage.distanciaCarga`). De serie,
 320 u, lo que se cargaba antes (`DISTANCIA_CARGA` en `mundo3d/config.ts`).
 
 - Lo que se construye llega hasta `min(carga, 7·d)`: suelo, paisaje, árboles y rayas como antes (estos tres, con sus topes de 200 y 240 u en

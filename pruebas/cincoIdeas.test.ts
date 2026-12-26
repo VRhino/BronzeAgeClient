@@ -173,6 +173,14 @@ describe('pausar el consumo', () => {
     expect(texto(otro)).toContain('Aceite de oliva Guardado');
   });
 
+  test('lo que no hay y lo guardado no se ven igual, y lo guardado que no hay lleva las dos marcas', () => {
+    const html = htmlMesa(contextoDe({ ...tesorero, comida: COMIDA, consumoPausado: ['carne', 'pan'] }, proy(tesorero))).html;
+    const de = (r: string): [string, string] => { const m = html.match(new RegExp(`class="vp-sitio([^"]*)" data-plato="${r}".*?<small>(.*?)</small>`))!; return [m[1]!.trim(), m[2]!]; };
+    expect(de('carne')).toEqual(['vp-guarda', 'Guardado']);
+    expect(de('vino')).toEqual(['vp-nohay', 'No hay']);
+    expect(de('pan')).toEqual(['vp-nohay vp-guarda', 'Guardado, no hay']);
+  });
+
   test('la pausa se lee en el letrero de la Nutrición', () => {
     const a = plaza({ consumoPausado: ['carne', 'pan', 'queso'], nutricionPoblacion: 80, comida: COMIDA });
     expect(textoPausados(a)).toBe('Carne, Pan y Queso');

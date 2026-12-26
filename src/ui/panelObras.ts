@@ -12,7 +12,7 @@ import type { ContextoPlaza } from './ganchos';
 import { ahora, cuentaAtras, duracion, miles } from './juegoVisual';
 import { adobes, cinta, escapar, lacre, letrero } from './piezas';
 import { faltaVivienda } from './hudPlaza';
-import { entregaDeObra, obraDeFuera } from './pueblos';
+import { avanceDeObraDeFuera, entregaDeObra, obraDeFuera } from './pueblos';
 import { admitePuente } from './rejilla';
 import { recetaActiva, maximoPorPlaza, topeDeEdificiosLleno } from './recetasUnicas';
 import { atributoTip } from './tipFicha';
@@ -189,7 +189,7 @@ function htmlObrasDeFuera(a: Asentamiento, obras: readonly ObraDeMapa[]): string
   const lista = obras.filter((o) => o.madreId === a.id && o.propia);
   return lista.length ? `${cinta('Fuera de la muralla')}${lista.map((o) => {
     const { pedido, hecho } = entregaDeObra(o), { id, nombre } = obraDeFuera(o);
-    return `<button type="button" class="vp-fila" data-obra-de-fuera="${escapar(o.id)}">${dibujoA(id, 40)}<span><b>${escapar(nombre)}</b>${adobes(pedido ? hecho / pedido : 1)}</span>${lacre(o.terminaEn !== undefined ? textoEnTiempoReal(o.terminaEn - ahora()) : `Faltan ${miles(pedido - hecho)}`, o.terminaEn !== undefined ? 'v' : 'a')}</button>`;
+    return `<button type="button" class="vp-fila" data-obra-de-fuera="${escapar(o.id)}">${dibujoA(id, 40)}<span><b>${escapar(nombre)}</b>${adobes(avanceDeObraDeFuera(o) ?? 1)}</span>${lacre(o.terminaEn !== undefined ? textoEnTiempoReal(o.terminaEn - ahora()) : `Faltan ${miles(pedido - hecho)}`, o.terminaEn !== undefined ? 'v' : 'a')}</button>`;
   }).join('')}` : '';
 }
 

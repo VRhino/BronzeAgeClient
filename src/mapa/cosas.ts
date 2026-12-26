@@ -100,7 +100,7 @@ export function cosasDelMapa(p: ProyeccionJugador, capas: ReadonlySet<string>): 
 
   if (capas.has('pueblos')) for (const x of p.pueblos ?? []) {
     const ocupado = x.incidente?.tipo === 'ocupacion', saqueado = !x.incidente && saqueadoAun(p, x), da = x.tipo === 'aldeaAgricola' ? (esCultivo(x.cultivo) ? NOMBRE_DE_CULTIVO[x.cultivo].nombre : 'Aldea') : RECURSO_NOMBRE[RECURSO_DE[x.tipo] ?? ''];
-    out.push({ sel: { tipo: 'puebloMapa', id: x.id }, donde: x.posicion, dibujo: dibujoDePueblo(x), color: ocupado || saqueado ? APAGADO : deLaMadre(x.madreId), parte: 0.74, menuda: true,
+    out.push({ sel: { tipo: 'puebloMapa', id: x.id }, donde: x.posicion, dibujo: dibujoDePueblo(x), color: ocupado || saqueado ? APAGADO : deLaMadre(x.madreId), parte: x.cultivo === 'ganado' ? 0.42 : 0.74, menuda: true,
       ...(x.incidente ? { tono: 'mal', texto: ocupado ? 'Ocupada' : 'Resistencia', deLejos: ocupado ? 'Ocupada' : 'Resistencia', tenue: ocupado } : saqueado ? { tono: 'mal', texto: palabraDeSaqueo(x), deLejos: palabraDeSaqueo(x) } : { texto: x.nombre || da }) });
   }
   if (capas.has('avanzadas')) for (const x of p.avanzadas ?? []) out.push({ sel: { tipo: 'avanzadaMapa', id: x.id }, donde: x.posicion, dibujo: x.enRuinas ? 'ruinas' : dibujoDeAvanzada(x.etapa), color: deLaMadre(x.madreId), parte: 0.92, texto: x.enRuinas ? 'En ruinas' : nombreDeEtapa(x.etapa),

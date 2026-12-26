@@ -209,10 +209,10 @@ remata cabeceras y paneles con la moldura clásica. `opacity: .5` para que sea s
     - **Gobierno** (`panelGobierno.ts`): las cinco sillas del consejo con quien se sienta y los vecinos en un podio; y las decisiones de la ciudad
       (`panelDecisiones.ts`, `decisiones.ts`, `estilos/decisiones.css`) en cinco estelas, una por nivel, con las cartas entre las que se elige;
     - **Defensa** (`panelMuralla.ts`, `panelGuarnicion.ts`, `panelPuerta.ts`): el plano de la muralla, la tropa sobre las almenas y a quién deja pasar la puerta;
-    - **Territorio** (`panelTerritorio.ts`, `fichaTerritorio.ts`): el trozo de mundo de la plaza con su suelo de verdad, y la ficha de lo que se toca o de lo que se va a marcar;
+    - **Territorio** (`panelTerritorio.ts`, `fichaTerritorio.ts`): el trozo de mundo de la plaza con su suelo de verdad, más alto cuanto más alta es la pantalla y siempre a la misma escala, y la ficha de lo que se toca o de lo que se va a marcar;
     - **La ciudad** (`panelCentro.ts`, `panelGente.ts`, `panelFundacionDePlaza.ts`): subir de nivel, la gente en friso y fundar otra. Se abre por el nivel o por la gente del blasón;
     - **Almacén** (`panelAlmacen.ts`): lo guardado en estantes con lo que entra y sale, los talleres, la raya de la reserva y tu carro;
-    - **La comida** (`panelComida.ts`), **Mantenimiento** (`panelMantenimiento.ts`) y **El Orden** (`panelOrden.ts`), desde su pieza de la barra. En El Orden, lo que suma y lo que resta tiran de una soga;
+    - **La comida** (`panelComida.ts`), **Mantenimiento** (`panelMantenimiento.ts`) y **El Orden** (`panelOrden.ts`), desde su pieza de la barra. En La comida, lo guardado lleva candado y conserva su color; lo que no hay es un plato vacío. En El Orden, lo que suma y lo que resta tiran de una soga;
     - **Reclutar** (`reclutar.ts`, `fichaTropa.ts`, `estilos/reclutar.css`): un patio por edificio con su tropa de pie; la ficha de cada una dice lo que cuesta, cómo pelea, de dónde sale su
       equipo y a qué tropas lleva. Solo salen las que se pueden reclutar y las que ya tienes; reponer está en Tu base;
     - **Armería** (`armeriaTienda.ts`, `armeriaForja.ts`; las reglas, en `armeria.ts`): el puesto con lo que vende y tu mochila para vender; la forja con su yunque y las recetas en un estante por

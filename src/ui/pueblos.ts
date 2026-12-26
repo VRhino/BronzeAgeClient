@@ -26,7 +26,8 @@ import { radioDelMapa } from '../mundo/tamanos';
 import { NOMBRE_DE_CULTIVO } from './capasMapa';
 import type { ContextoFicha, FichaMapaExtra, ObjetoBajoElClic } from './ganchos';
 import { confirmar } from './dialogo';
-import { miles } from './juegoVisual';
+import { factorDeObra } from './decisiones';
+import { ahora, miles } from './juegoVisual';
 import { claveDeEtapa, dibujoDeAvanzada, faccionAmiga, madreDe, puertaDeAvanzada, reglasDeObra as reglasDeAvanzadas, reglasDeVision, reglasDeZona, sinDueno } from './avanzadas';
 import type { AccionPuerta, VentanaPuerta } from './accionesPuerta';
 import { cablearOrden, htmlFicha, lejania, linea, rasgo, rasgos, selloDe } from './fichaMundo';
@@ -313,6 +314,22 @@ export const entregaDeObra = (o: ObraDeMapa): { pedido: number; hecho: number } 
   pedido: Object.values(o.requerido).reduce((t, n) => t + n, 0),
   hecho: Object.entries(o.requerido).reduce((t, [r, n]) => t + Math.min(n, o.entregado[r] ?? 0), 0),
 });
+
+/** Lo que dura una obra de fuera, en minutos, según los datos de juego; 0 si no se sabe. */
+function minutosDeObraDeFuera(p: ProyeccionJugador, o: ObraDeMapa): number {
+  const avanzadas = reglasDeAvanzadas()?.obras, etapa = (p.avanzadas ?? []).find((x) => x.id === o.destinoId)?.etapa ?? 1, x = (p.pueblos ?? []).find((y) => y.id === o.destinoId);
+  const nodo = estadoCliente.mapaCache?.mapa.nodos.find((n) => n.id === o.nodoId)?.tipo, aldea = (n: number): number | undefined => reglasDePueblos()?.aldea?.niveles?.[String(n)]?.obraMinutos;
+  return (o.tipo === 'avanzada' ? avanzadas?.atalaya?.minutos : o.tipo === 'mejoraAvanzada' ? avanzadas?.[claveDeEtapa(etapa + 1)]?.minutos : o.tipo === 'reparacion' ? avanzadas?.[claveDeEtapa(etapa)]?.minutos
+    : o.tipo === 'aldea' ? aldea(1) : o.tipo === 'pueblo' ? nodo && costeDeExtractorNuevo(nodo).minutos : x && (esAldea(x) ? aldea(nivelDePueblo(x) + 1) : nivelDeExtractor(nivelDePueblo(x) + 1)?.obraMinutos)) || 0;
+}
+/** El avance (0 a 1) de una obra de fuera: levantándose, el del tiempo (`null` si no se sabe lo que dura); si no, lo que le han llevado. */
+export function avanceDeObraDeFuera(o: ObraDeMapa, p: ProyeccionJugador | null | undefined = estadoCliente.proyeccionUltima): number | null {
+  const { pedido, hecho } = entregaDeObra(o);
+  if (o.terminaEn === undefined) return pedido ? hecho / pedido : 1;
+  if (!p) return null;
+  const madre = p.asentamientos.find((a) => a.id === o.madreId), minutos = minutosDeObraDeFuera(p, o) * (madre ? factorDeObra(madre) : 1);
+  return minutos ? Math.max(0, Math.min(1, 1 - (o.terminaEn - ahora()) / (minutos * 60_000))) : null;
+}
 
 /** El mayor nivel ALCANZADO (no el operativo) entre las plazas que la Facción de `a` tiene ahora, como el motor (`nivel_maximo_de_plazas`, b55e90f):
  * lo que desbloquea los cultivos de las aldeas. Las plazas propias llegan todas en FACCION (como avistadas, con su nivel) y la de dentro, en

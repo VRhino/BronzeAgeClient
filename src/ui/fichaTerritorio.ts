@@ -14,7 +14,7 @@ import { reglas as reglasDelOrden, textoDeOrden } from './ordenPublico';
 import { puntosDeEscoltaDelCarro } from './flotaLogica';
 import { acto, adobes, cinta, cuantos, dato, escapar, lacre, letrero, tropa, tropitas } from './piezas';
 import {
-  NOMBRE_DE_NODO, costeCarro, costeDeExtractorNuevo, cultivo, cultivoDe, cupo, dibujoDePueblo, distancia, esAldea, factorDeExtractor, faltan, fichaDelCarro, madreQueFaltaParaSubir, nivelDePueblo, nombreDeObra, nombreSinNivel,
+  NOMBRE_DE_NODO, avanceDeObraDeFuera, costeCarro, costeDeExtractorNuevo, cultivo, cultivoDe, cupo, dibujoDePueblo, distancia, esAldea, factorDeExtractor, faltan, fichaDelCarro, madreQueFaltaParaSubir, nivelDePueblo, nombreDeObra, nombreSinNivel,
   obraSobre, ofertaMejoraDeCarro, piezasDeAldea, puebloDeObra, rebanoDe, reglasDePueblos, siguienteDeExtractor, textoDeSaqueo, textoMadreQueFalta, textoMedia, tipoSinNivel, veces, type NodoLibre } from './pueblos';
 import { rarezaDeTropa } from './tropaConColor';
 import { FLECHA, alTocar, cablearNombre, campoDeNombre, cartaDeEscuadra, cifra, cuantoHay, cupoDeTropa, enPuntos, fila, liderazgo, mandar, nombre, persona, precio, reloj } from './ventanaPlaza';
@@ -57,12 +57,11 @@ export const atacada = (c: ContextoPlaza, x: PuebloDeMapa | AvanzadaDeMapa, dent
 
 /** Los materiales de una obra, con lo que ya le han llevado, y cómo va. */
 export function obra(c: ContextoPlaza, o: ObraDeMapa): string {
-  const falta = Object.entries(faltan(o)), levanta = o.terminaEn !== undefined;
+  const falta = Object.entries(faltan(o)), avance = avanceDeObraDeFuera(o, c.proyeccion);
+  const dejar = manda(c) ? `<div class="vp-linea2">${liso(`data-dejar-obra="${escapar(o.id)}"`, 'Dejar la obra', 'mal')}</div>` : '';
+  if (o.terminaEn !== undefined) return `<div class="vp-mejo vp-alzando">${avance === null ? '' : adobes(avance)}<p>${avance === null ? '' : `Va por el ${Math.floor(avance * 100)} %. `}Faltan ${cuentaAtras(o.terminaEn)}.${o.tipo === 'mejoraAldea' ? ' Mientras tanto sigue dando lo mismo.' : ''}</p></div>${dejar}`;
   const mats = Object.entries(o.requerido).map(([r, n]) => { const hay = Math.min(n, o.entregado[r] ?? 0); return `<span class="${hay >= n ? 'si' : ''}" style="--l:${n ? Math.round((hay / n) * 100) : 100}%"${letrero(RECURSO_NOMBRE[r] ?? r)}>${dibujoA(`r-${r}`, 30)}<b>${miles(hay)}</b><small>de ${miles(n)}</small></span>`; }).join('');
-  const hecho = Object.entries(o.requerido).reduce((t, [r, n]) => t + Math.min(n, o.entregado[r] ?? 0), 0) / Math.max(1, Object.values(o.requerido).reduce((t, n) => t + n, 0));
-  return `<div class="vp-mats">${mats}</div><div class="vp-mejo">${levanta ? `<p>Ya tiene todo: se está levantando. Acaba en ${cuentaAtras(o.terminaEn)}.</p>`
-    : `${adobes(hecho)}<p>${falta.length ? `<em>Falta ${falta.map(([r, n]) => `${miles(n)} de ${(RECURSO_NOMBRE[r] ?? r).toLowerCase()}`).join(' y ')}.</em> Lo lleva una columna de tu Facción.` : 'Tiene todo: empieza enseguida.'}</p>`}</div>
-    ${manda(c) ? `<div class="vp-linea2">${liso(`data-dejar-obra="${escapar(o.id)}"`, 'Dejar la obra', 'mal')}</div>` : ''}`;
+  return `<div class="vp-mats">${mats}</div><div class="vp-mejo">${adobes(avance ?? 0)}<p>${falta.length ? `<em>Falta ${falta.map(([r, n]) => `${miles(n)} de ${(RECURSO_NOMBRE[r] ?? r).toLowerCase()}`).join(' y ')}.</em> Lo lleva una columna de tu Facción.` : 'Tiene todo: empieza enseguida.'}</p></div>${dejar}`;
 }
 const sello = (o: ObraDeMapa): string => (o.terminaEn !== undefined ? lacre(cuentaAtras(o.terminaEn), 'a') : lacre('Espera', 'r'));
 
