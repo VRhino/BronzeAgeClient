@@ -1,6 +1,6 @@
 # Créditos de los emblemas del sigilo
 
-Los emblemas (`emblemas.json`) son iconos de [game-icons.net](https://game-icons.net), con licencia
+Los emblemas (`emblemas.json`), menos los de `autor` «propio», son iconos de [game-icons.net](https://game-icons.net), con licencia
 [Creative Commons BY 3.0](https://creativecommons.org/licenses/by/3.0/). La licencia obliga a citar a sus autores en los
 créditos del juego:
 
@@ -10,6 +10,7 @@ créditos del juego:
 - **Cathelineau**
 - **Skoll**
 - **Willdabeast**
+- **Carl Olsen**
 
 Qué icono de quién va en cada emblema está en el propio `emblemas.json` (`autor`, `icono`). Los trazados salen tal cual del
 repositorio https://github.com/game-icons/icons (`<autor>/<icono>.svg`, lienzo de 512×512, sin el cuadrado de fondo).

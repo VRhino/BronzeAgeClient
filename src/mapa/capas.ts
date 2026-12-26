@@ -24,7 +24,7 @@ export const gruposDeCapas = (cultivos: readonly Cultivo[], cargo: boolean): Gru
     { id: 'levantamientos', nombre: 'Levantamientos', dibujo: 'levanta', deSerie: true }, { id: 'orden', nombre: 'Orden', dibujo: 'orden', deSerie: true, cargo: true }, { id: 'comida', nombre: 'Falta de comida', dibujo: 'hambre', deSerie: true, cargo: true },
   ] },
   { nombre: 'Tierra', dibujo: 'o-aldea', capas: [
-    { id: 'pueblos', nombre: 'Pueblos y aldeas', dibujo: 'o-aldea', deSerie: true }, { id: 'otros', nombre: 'Mercenarios, alijos y aedas', dibujo: 'mercenarios', deSerie: true }, { id: 'nodos', nombre: 'Yacimientos', dibujo: 'n-cobre' },
+    { id: 'pueblos', nombre: 'Pueblos y aldeas', dibujo: 'o-aldea', deSerie: true }, { id: 'otros', nombre: 'Mercenarios, alijos y aedas', dibujo: 'mercenarios', deSerie: true }, { id: 'nodos', nombre: 'Yacimientos', dibujo: 'n-cobre', deSerie: true },
     ...cultivos.map(deCultivo), { id: 'parcelas', nombre: 'Parcelas de bosque', dibujo: 'bosque' },
   ] },
   { nombre: 'Marcas', dibujo: 'objetivo', capas: [{ id: 'encargos', nombre: 'Encargos del tablón', dibujo: 'encargo', deSerie: true }] },
@@ -39,14 +39,16 @@ export const VISTAS: Record<string, { dibujo: string; capas: string[] | null }> 
   Limpio: { dibujo: 'relieve', capas: ['territorios'] },
 };
 
-const CLAVE = 'bronzeage.mapa.capas2';
+const CLAVE = 'bronzeage.mapa.capas3';
+/** Lo guardado de cuando los yacimientos no eran de serie: se lee con ellos encendidos. */
+const CLAVE_VIEJA = 'bronzeage.mapa.capas2';
 const DE_SERIE = gruposDeCapas([], true).flatMap((g) => g.capas).filter((c) => c.deSerie).map((c) => c.id);
 let puestas: Set<string> | null = null;
 
 function leer(): Set<string> {
   try {
-    const guardadas: unknown = JSON.parse(localStorage.getItem(CLAVE) ?? 'null');
-    if (Array.isArray(guardadas)) return new Set(guardadas.filter((x): x is string => typeof x === 'string'));
+    const nuevas = localStorage.getItem(CLAVE), guardadas: unknown = JSON.parse(nuevas ?? localStorage.getItem(CLAVE_VIEJA) ?? 'null');
+    if (Array.isArray(guardadas)) return new Set([...guardadas.filter((x): x is string => typeof x === 'string'), ...(nuevas ? [] : ['nodos'])]);
   } catch { /* sin almacenamiento */ }
   return new Set(DE_SERIE);
 }

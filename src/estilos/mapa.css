@@ -203,6 +203,7 @@ body:has(.mapa-interior) .chat-raiz.abierto { --chat-izq: 94px; --chat-abajo: 11
 .mapa-eleccion > .dibujo { flex: none; }
 .mapa-eleccion > span { flex: 1; }
 .mapa-eleccion b { display: block; font: 700 17px/1.25 var(--fuente-titulo); color: #4a1c0e; }
+.mapa-eleccion > .acto { flex: none; }
 .mapa-eleccion .losa-x { flex: none; color: #5a2412; }
 .eleccion-carta { position: absolute; z-index: 5; right: 12px; top: 12px; width: 348px; max-height: calc(100% - 24px); }
 .eleccion-carta[hidden] { display: none; }

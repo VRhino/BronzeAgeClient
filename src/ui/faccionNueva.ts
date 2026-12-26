@@ -74,7 +74,7 @@ function pintarCrear(p: ProyeccionJugador): string {
   return `<div class="fa-taller"><div class="fa-colg">${svgSigilo(s, 150, { canto: true })}</div><div class="fa-quien"><label for="fa-nombre">Cómo se llama</label><input id="fa-nombre" maxlength="32" value="${escapar(nombreNuevo)}" placeholder="Hasta 32 letras" autocomplete="off"><button type="button" class="vp-liso" data-fa-azar>Un escudo al azar</button><p>El escudo no se podrá cambiar.</p></div></div>
     <div class="bp-sub fa-pz">${(Object.entries(PIEZAS) as [Pieza, string][]).map(([q, t]) => `<button type="button" data-fa-pieza="${q}" aria-pressed="${pieza === q}">${q === 'colores' ? `<span class="fa-tin"><i style="background:${colorHex(s.colorPrimarioId)}"></i><i style="background:${colorHex(s.colorSecundarioId)}"></i></span>` : svgPiezaSigilo(q, s[DE_PIEZA[q][0]], 28)}${t}</button>`).join('')}</div>${muestras}
     ${motivos.length ? `<ul class="fa-males">${motivos.map((m) => `<li>${escapar(m)}</li>`).join('')}</ul>` : ''}
-    <p class="fa-pie"><small>Emblemas de game-icons.net (CC BY 3.0): Lorc, Delapouite, Caro Asercion, Cathelineau, Skoll y Willdabeast.</small></p>`;
+    <p class="fa-pie"><small>Casi todos los emblemas son de game-icons.net (CC BY 3.0): Lorc, Delapouite, Caro Asercion, Cathelineau, Skoll, Willdabeast y Carl Olsen.</small></p>`;
 }
 
 export function pintarSinFaccion(p: ProyeccionJugador): Pintado {

@@ -302,7 +302,7 @@ circle.st-duerme { fill: #2a12062b; stroke: #5a2412; stroke-dasharray: 3 5; }
 .vp .st-tarj b { flex: 1; display: grid; place-items: center; font: 700 13px/1.15 var(--fuente-titulo); }
 .vp .st-tarj .bp-bar { width: 88%; height: 8px; }
 .vp .st-tarj small { font-size: 12px; }
-.vp .st-tarj u { position: absolute; left: -5px; top: -6px; z-index: 1; display: grid; place-items: center; width: 25px; height: 25px; border-radius: 50%; background: #5a2412; color: #ffe9a8; font: 700 14px/1 var(--fuente-titulo); text-decoration: none; box-shadow: 0 0 0 2px #d8b878; }
+.vp .st-tarj u { position: absolute; left: -5px; top: -6px; z-index: 1; display: grid; place-items: center; width: 25px; height: 25px; border-radius: 50%; background: #5a2412; color: #ffe9a8; font: 700 14px/1 var(--fuente-titulo); text-decoration: none; box-shadow: 0 0 0 2px #d8b878; pointer-events: none; }
 .vp .st-tarj .vp-lid { position: absolute; right: 5px; top: 5px; }
 .vp .st-nocabe > button { opacity: 0.55; }
 .vp .st-nocabe small::after { content: ". No cabe"; color: #a3281a; font-weight: 600; }

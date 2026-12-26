@@ -118,7 +118,7 @@ body:has(:is(.bt-pedir, .bc-carta.arrastrada)) > .tip-ficha { display: none; }
 .bc-cartas.dos { --w: 58px; flex-wrap: wrap; }
 .bc-estera { display: flex; flex-direction: column; min-width: 0; }
 .bc-estera > .bc-dueno { align-self: center; max-width: 100%; box-sizing: border-box; padding: 0 14px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font: 700 13.5px/20px var(--fuente-titulo); color: #1a1008; background: var(--es); border-radius: 5px 5px 0 0; }
-.bc-estera.bt-aliado > .bc-dueno { color: #fff; }
+.bc-estera:is(.bt-aliado, .bt-enemigo) > .bc-dueno { color: #fff; }
 .bc-estera > button.bc-dueno:hover { filter: brightness(1.2); }
 .bc-estera > div { display: flex; justify-content: center; gap: 7px; padding-top: 9px; }
 .bc-cartas .bc-carta { position: relative; width: var(--w); min-width: 54px; display: flex; flex-direction: column; height: 108px; text-align: center; color: #fff; background: linear-gradient(var(--pa), var(--pb)); box-shadow: 0 0 0 1.5px #1a1008, 0 0 0 3px #a9793f, 0 5px 12px #000a; border-radius: 2px; user-select: none; }
@@ -239,7 +239,7 @@ body:has(:is(.bt-pedir, .bc-carta.arrastrada)) > .tip-ficha { display: none; }
 .bk-lista .bk-calidad [aria-pressed="true"] { background: #d9a63e; box-shadow: inset 0 0 0 2px var(--barniz); }
 .bk-lista .bk-restablecer { width: 100%; margin-top: 10px; }
 
-.bf { width: min(900px, 100%); max-height: 100%; align-items: center; text-align: center; background: radial-gradient(circle at 50% 0, #fff0c4, transparent 55%), var(--barro); border-top: 10px solid #a8690f; }
+.bf { width: min(1180px, 100%); max-height: 100%; align-items: center; text-align: center; background: radial-gradient(circle at 50% 0, #fff0c4, transparent 55%), var(--barro); border-top: 10px solid #a8690f; }
 .bf.v { border-color: #4c7a2c; }
 .bf.r { border-color: #8f2413; background: radial-gradient(circle at 50% 0, #d9a08a, transparent 55%), var(--barro); }
 .bf-cuerpo { box-sizing: border-box; width: 100%; overflow: auto; scrollbar-width: thin; padding: 14px 22px 4px; }
@@ -257,12 +257,14 @@ body:has(:is(.bt-pedir, .bc-carta.arrastrada)) > .tip-ficha { display: none; }
 .bf .mio .bt-escudos .ll { background: linear-gradient(#5f97e0, #2c5a9c); }
 .bf .suyo .bt-escudos .ll { background: linear-gradient(#d9583f, #8f2413); }
 .bf .bf-carros { gap: 3px; flex-wrap: wrap; }
-.bf-queda { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 14px; }
-.bf-queda .bc-estera > div { flex-wrap: wrap; gap: 5px; padding: 5px; border-radius: 3px; background: repeating-linear-gradient(90deg, #0000 0 5px, #0002 5px 6px), var(--es); box-shadow: inset 0 0 0 1px #0006; }
+.bf-queda { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 14px; padding: 6px 10px 0; }
+.bf-queda .bc-estera > div { flex: 1; flex-wrap: wrap; gap: 5px; padding: 5px; border-radius: 3px; background: repeating-linear-gradient(90deg, #0000 0 5px, #0002 5px 6px), var(--es); box-shadow: inset 0 0 0 1px #0006; }
 .bf-tropa { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; width: 70px; padding: 5px 2px 3px; background: var(--barro-claro); border-top: 4px solid var(--ti); box-shadow: 0 0 0 1px #1a100899; }
 .bf-tropa u { width: 88%; height: 6px; margin-top: 3px; border-radius: 3px; background: linear-gradient(90deg, #4c7a2c var(--v), #5a241233 0); }
 .bf-tropa b { font: 700 16px/1.2 var(--fuente-titulo); }
 .bf-tropa em { margin-left: 4px; font: 600 12px Inter, sans-serif; color: #a3281a; }
+.bf-tropa small { display: flex; align-items: center; gap: 3px; font: 600 13px Inter, sans-serif; }
+.bf-tropa small .dibujo { width: 15px; height: 15px; }
 .bf-tropa.caida { background: #cfc4ae; }
 .bf-tropa.caida svg { filter: grayscale(1); opacity: 0.5; }
 .bf .bf-herido { display: flex; align-items: center; justify-content: center; gap: 9px; margin-top: 12px; text-align: left; }
@@ -390,10 +392,7 @@ body:has(:is(.bt-pedir, .bc-carta.arrastrada)) > .tip-ficha { display: none; }
   .bt-detalle, .bt-detalle:has(~ .bt-abajo .dos) { bottom: 172px; }
   .bt-detalle :is(.bd-cuerpo, .bd-varias) { max-height: calc(100vh - 235px); }
   .bf h2 { font-size: 22px; }
-  .bf-cuerpo:has(.bf-queda) { display: grid; grid-template-columns: 1fr 1.32fr; gap: 0 10px; align-items: start; }
-  .bf-cuerpo > :is(h2, .bf-razon) { grid-column: 1 / -1; }
-  .bf-cuerpo > .bf-bandos { grid-row: 3 / 6; }
-  .bf-cuerpo > .cinta { margin: 0; }
+  .bf .bt-escudos { display: none; }
   .bf-tropa { width: 50px; }
   .bf-tropa .figura { zoom: 0.7; }
   .bf .batalla-volver { margin: 3px 0 6px; }

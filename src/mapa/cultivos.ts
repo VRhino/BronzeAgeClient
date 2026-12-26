@@ -1,6 +1,6 @@
 // La fertilidad del suelo y las parcelas de bosque: van encima de la niebla para leerse igual en lo que se ve y en lo que se recuerda, y solo sobre lo explorado.
 import type { ProyeccionJugador } from '../apiCliente';
-import { exploradoDe, pixelesDeFertilidad, RADIO_PARCELA } from '../mundo/capasDelMapa';
+import { exploradoDe, pixelesDeFertilidad, RADIO_PARCELA, type Tramo } from '../mundo/capasDelMapa';
 import { capaDe, type Cultivo } from '../mundo/fertilidad';
 import type { MapaGenerado } from '../terreno';
 import { clasificadorDeParcelas, type EstadoParcela } from '../ui/pestanaAsentamientos';
@@ -8,20 +8,20 @@ import { clasificadorDeParcelas, type EstadoParcela } from '../ui/pestanaAsentam
 type Punto = { x: number; y: number };
 interface Caja { x0: number; y0: number; x1: number; y1: number }
 
-let hecha: { mapa: MapaGenerado; celdas: string; minima: number; raster: object; capa: HTMLCanvasElement } | null = null;
+let hecha: { mapa: MapaGenerado; celdas: string; minima: number; raster: object; tramo?: Tramo; capa: HTMLCanvasElement } | null = null;
 
-/** `minima`: la fertilidad desde la que cabe una aldea. */
-export function pintarFertilidad(ctx: CanvasRenderingContext2D, mapa: MapaGenerado, niebla: ProyeccionJugador['exploracion'], minima: number, escala: number, cultivo: Cultivo): void {
+/** `minima`: la fertilidad desde la que cabe una aldea; `tramo`, para pintarla con los colores de elegir sitio. */
+export function pintarFertilidad(ctx: CanvasRenderingContext2D, mapa: MapaGenerado, niebla: ProyeccionJugador['exploracion'], minima: number, escala: number, cultivo: Cultivo, tramo?: Tramo): void {
   const f = capaDe(mapa, cultivo) ?? mapa.rasters?.fertilidad, celdas = niebla?.celdas ?? '*';
   if (!f) return;
-  if (hecha?.mapa !== mapa || hecha.celdas !== celdas || hecha.minima !== minima || hecha.raster !== f) {
+  if (hecha?.mapa !== mapa || hecha.celdas !== celdas || hecha.minima !== minima || hecha.raster !== f || hecha.tramo !== tramo) {
     const capa = document.createElement('canvas');
     capa.width = f.columnas;
     capa.height = f.filas;
     const cctx = capa.getContext('2d')!, imagen = cctx.createImageData(f.columnas, f.filas);
-    imagen.data.set(pixelesDeFertilidad(f, mapa.rasters?.terreno, exploradoDe(niebla), minima));
+    imagen.data.set(pixelesDeFertilidad(f, mapa.rasters?.terreno, exploradoDe(niebla), minima, tramo));
     cctx.putImageData(imagen, 0, 0);
-    hecha = { mapa, celdas, minima, raster: f, capa };
+    hecha = { mapa, celdas, minima, raster: f, tramo, capa };
   }
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = 'high';

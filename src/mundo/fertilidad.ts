@@ -42,8 +42,9 @@ export interface SitiosDeAldea {
   validos: (Point & { f: number })[];
   /** Fértiles, pero demasiado cerca de una plaza, un pueblo o un río. */
   cerca: Point[];
-  /** La mejor fertilidad (0..1) entre los válidos; 0 si no hay. */
+  /** La mejor y la peor fertilidad (0..1) entre los válidos; 0 si no hay. */
   mejor: number;
+  peor: number;
   paso: number;
   /** Los aros de separación que tocan la zona. */
   aros: Aro[];
@@ -120,11 +121,11 @@ export function sitiosDeAldea(mapa: MapaGenerado, zona: ZonaDeAldea, ocupados: r
   const s = prepararSitios(mapa, zona, ocupados, fertilidadMinima, cultivo);
   if (!s) return null;
   const { caja, aros, mirar } = s;
-  const r: SitiosDeAldea = { validos: [], cerca: [], mejor: 0, paso: PASO, aros };
+  const r: SitiosDeAldea = { validos: [], cerca: [], mejor: 0, peor: 0, paso: PASO, aros };
   for (let y = Math.ceil(caja.y0 / PASO) * PASO; y <= caja.y1; y += PASO) {
     for (let x = Math.ceil(caja.x0 / PASO) * PASO; x <= caja.x1; x += PASO) {
       const p = { x, y }, { f, motivo } = mirar(p);
-      if (!motivo) { r.validos.push({ ...p, f }); r.mejor = Math.max(r.mejor, f); }
+      if (!motivo) { r.peor = r.validos.length ? Math.min(r.peor, f) : f; r.validos.push({ ...p, f }); r.mejor = Math.max(r.mejor, f); }
       else if ('centro' in motivo || motivo.tipo === 'rio') r.cerca.push(p);
     }
   }

@@ -1794,6 +1794,11 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     }
     avisar('Despliegue de la última vez');
   }
+  /** Quién es cada uno, para el Tab y el final. */
+  const deLosHeroes = () => ({
+    heroes, bandos: losBandos(), sinHeroe: (lado: Lado): string => sinHeroe(info?.tipo ?? '', lado) ?? 'Sin héroe',
+    relacionDe: (h: HeroeVisto): Relacion => (h.lado !== info?.lado ? 'enemigo' : h.id === yo() ? 'tuyo' : delHeroe.get(h.id)?.comandanteId === yo() ? 'mercenario' : 'aliado'),
+  });
   function pintarTab(bloques: BloqueVisto[], quedan: number): void {
     if (!paso || !info) return;
     if (!grande) {
@@ -1803,18 +1808,15 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     }
     rehacer($('.bt-tab'), htmlTab({
       fase: paso.fase, lado: info.lado, yo: info.heroe,
-      titulo: TITULO[info.tipo] ?? 'Batalla', reloj: `${Math.floor(quedan / 60)}:${String(quedan % 60).padStart(2, '0')}`, heroes, bloques, carros, suministros, rendicion: paso.rendicion,
-      sinHeroe: (lado) => sinHeroe(info!.tipo, lado) ?? 'Sin héroe', bandos: losBandos(), nombreFaccion: op.nombreFaccion ?? (() => ''), nombreClase: (id) => nombreDeClase(id),
-      relacionDe: (h) => (h.lado !== info!.lado ? 'enemigo' : h.id === yo() ? 'tuyo' : delHeroe.get(h.id)?.comandanteId === yo() ? 'mercenario' : 'aliado'),
+      titulo: TITULO[info.tipo] ?? 'Batalla', reloj: `${Math.floor(quedan / 60)}:${String(quedan % 60).padStart(2, '0')}`, bloques, carros, suministros, rendicion: paso.rendicion,
+      ...deLosHeroes(), nombreFaccion: op.nombreFaccion ?? (() => ''), nombreClase: (id) => nombreDeClase(id),
     }));
     $('.bn-mapa')?.append(grande.lienzo);
   }
 
   function acabar(f: Fin): void {
-    // tuyas, también las que cediste; las que te prestaron, de su dueño
-    const mias = (paso?.bloques ?? []).filter((b) => !b.sinFuerza && b.lado === info?.lado && b.cedida?.a !== yo() && (info?.tuyos.includes(b.id) || b.cedida?.de === yo()));
     const fin = $('.batalla-fin');
-    fin.innerHTML = htmlFinal({ fin: f, lado: info?.lado ?? 'atacante', bloques: paso?.bloques ?? [], bandos: losBandos(), tuyas: porDueno(mias), rescate: !!escena?.casa }, VOLVER_EN_S);
+    fin.innerHTML = htmlFinal({ fin: f, lado: info?.lado ?? 'atacante', bloques: paso?.bloques ?? [], ...deLosHeroes(), rescate: !!escena?.casa }, VOLVER_EN_S);
     fin.hidden = false;
     // cuenta atrás, como la de entrar: al acabar, al mapa solo (Víctor, 2026-12-16)
     let quedan = VOLVER_EN_S;
@@ -1861,7 +1863,7 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
 }
 
 /** Lo que espera la pantalla del final antes de volver al mapa sola. */
-const VOLVER_EN_S = 10;
+const VOLVER_EN_S = 30;
 
 const RECHAZO = {
   no_es_tuyo: 'Ese bloque no es tuyo.',

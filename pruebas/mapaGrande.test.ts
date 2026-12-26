@@ -143,3 +143,16 @@ describe('el suelo', () => {
     expect([...m]).toEqual([1, 1, 0, 0, 1, 1, 0, 0, 1, 1, 0, 0]);
   });
 });
+
+test('los yacimientos vienen puestos, también para quien ya tenía guardadas sus capas; si luego los quita, se quedan quitados', async () => {
+  const guardado = new Map([['bronzeage.mapa.capas2', '["territorios"]']]);
+  vi.stubGlobal('localStorage', { getItem: (k: string) => guardado.get(k) ?? null, setItem: (k: string, v: string) => void guardado.set(k, v) });
+  const abrir = async (): Promise<typeof import('../src/mapa/capas')> => { vi.resetModules(); return import('../src/mapa/capas'); };
+  const antes = await abrir();
+  expect([...antes.capasPuestas(true)]).toEqual(['territorios', 'nodos']);
+  antes.cambiarCapa('nodos');
+  expect([...(await abrir()).capasPuestas(true)]).toEqual(['territorios']);
+  guardado.clear();
+  expect((await abrir()).capasPuestas(true).has('nodos')).toBe(true);
+  vi.unstubAllGlobals();
+});

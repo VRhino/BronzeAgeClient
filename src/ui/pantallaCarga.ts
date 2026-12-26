@@ -38,7 +38,7 @@ export interface CatalogoDeCarga {
 
 /** Lo que dura como poco (para leer el consejo) y como mucho (si la vista no avisa) una pantalla de carga, en ms. */
 const MINIMO_MS = 2200;
-const MAXIMO_MS = 15000;
+const MAXIMO_MS = 30000;
 const SALIDA_MS = 450;
 
 const CARPETA = `${import.meta.env.BASE_URL ?? '/'}carga/`;
