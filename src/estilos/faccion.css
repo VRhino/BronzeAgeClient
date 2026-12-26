@@ -394,6 +394,7 @@
 .vp .fa-rej button { display: grid; place-items: center; padding: 5px; border-radius: 5px; }
 .vp .fa-rej button:hover { background: #fff; }
 .vp .fa-rej [aria-pressed=true] { background: #fff0c0; box-shadow: 0 0 0 3px #c99a35; }
+.vp .fa-pint { grid-template-columns: repeat(12, 1fr); }
 .vp .fa-pint button { height: 50px; background: var(--c)!important; box-shadow: 0 0 0 1.5px #1a1008; }
 .vp .fa-pint [aria-pressed=true] { box-shadow: 0 0 0 1.5px #1a1008, 0 0 0 5px #ffd23f, 0 0 0 6.5px #1a1008; }
 .vp .fa-que { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 0 14px; padding: 12px 10px 0; background: #f0dcae; }
@@ -458,6 +459,7 @@
   .vp .fa-pz button { font-size: 11.5px; }
   .vp .fa-rej, .vp .fa-que { margin: 0 11px; }
   .vp .fa-que { grid-template-columns: 1fr 1fr; }
+  .vp .fa-pint { grid-template-columns: repeat(6, 1fr); }
 }
 
 @media (max-width: 560px) {

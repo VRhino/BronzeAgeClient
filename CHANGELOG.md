@@ -3,6 +3,16 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.195] — 2026-12-26 · Escudos con más colores y mejores emblemas
+
+Novedades:
+- Al crear tu Facción hay 48 colores para el escudo, ordenados de claro a oscuro; antes eran 12.
+- El león, la galera, la espada, la lanza, el arco, la pirámide, el papiro, el obelisco, el múrex y la corona doble tienen dibujo nuevo.
+- Hay 26 emblemas más, como la Puerta de los Leones, otros tres leones, la hidra, el centauro, el caballo de Troya o el laberinto.
+- El emblema ocupa más sitio en el escudo y se distingue mejor de lejos.
+
+Pide el motor con el catálogo de sigilos versión 5. `src/sigilo/catalogoSigilos.json`, `src/sigilo/emblemas.json`, `haloPara` (`src/sigilo/sigilo.ts`).
+
 ## [0.271.194] — 2026-12-26 · El resultado entero de la batalla y sugerir dónde va la aldea
 
 Novedades:

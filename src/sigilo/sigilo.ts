@@ -17,12 +17,12 @@ export function colorHex(colorId: string): string {
 
 /** Siluetas del escudo en un lienzo de 100×120, con el centro y la escala del emblema que cabe dentro. */
 const FORMAS: Record<string, { d: string; cx: number; cy: number; s: number }> = {
-  clasico: { d: 'M4 4H96V70Q96 105 50 116Q4 105 4 70Z', cx: 50, cy: 52, s: 0.62 },
-  aspis: { d: 'M2 60a48 48 0 1 0 96 0a48 48 0 1 0 -96 0Z', cx: 50, cy: 60, s: 0.62 },
-  ocho: { d: 'M50 4C28 4 18 18 22 34C25 45 32 50 32 60C32 70 25 75 22 86C18 102 28 116 50 116C72 116 82 102 78 86C75 75 68 70 68 60C68 50 75 45 78 34C82 18 72 4 50 4Z', cx: 50, cy: 60, s: 0.38 },
-  rombo: { d: 'M50 2L96 60L50 118L4 60Z', cx: 50, cy: 60, s: 0.42 },
-  ovalo: { d: 'M50 2C82 2 96 34 96 62C96 92 76 118 50 118C24 118 4 92 4 62C4 34 18 2 50 2Z', cx: 50, cy: 60, s: 0.6 },
-  torre: { d: 'M14 4H86L96 18V112H4V18Z', cx: 50, cy: 62, s: 0.62 },
+  clasico: { d: 'M4 4H96V70Q96 105 50 116Q4 105 4 70Z', cx: 50, cy: 52, s: 0.76 },
+  aspis: { d: 'M2 60a48 48 0 1 0 96 0a48 48 0 1 0 -96 0Z', cx: 50, cy: 60, s: 0.74 },
+  ocho: { d: 'M50 4C28 4 18 18 22 34C25 45 32 50 32 60C32 70 25 75 22 86C18 102 28 116 50 116C72 116 82 102 78 86C75 75 68 70 68 60C68 50 75 45 78 34C82 18 72 4 50 4Z', cx: 50, cy: 60, s: 0.5 },
+  rombo: { d: 'M50 2L96 60L50 118L4 60Z', cx: 50, cy: 60, s: 0.54 },
+  ovalo: { d: 'M50 2C82 2 96 34 96 62C96 92 76 118 50 118C24 118 4 92 4 62C4 34 18 2 50 2Z', cx: 50, cy: 60, s: 0.72 },
+  torre: { d: 'M14 4H86L96 18V112H4V18Z', cx: 50, cy: 62, s: 0.8 },
 };
 
 /** Cuñas de un abanico que sale de abajo en el centro: el campo `radiante`. */
@@ -88,7 +88,7 @@ function orla(orlaId: string, forma: string, color: string): string {
 /** Claro u oscuro según el color: el halo del emblema siempre contrasta con él. */
 export function haloPara(hex: string): string {
   const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
-  return 0.299 * r! + 0.587 * g! + 0.114 * b! > 140 ? '#1c1b1a' : '#f4efe4';
+  return 0.299 * r! + 0.587 * g! + 0.114 * b! > 80 ? '#1c1b1a' : '#f4efe4';
 }
 
 

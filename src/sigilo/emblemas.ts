@@ -1,10 +1,10 @@
-// Emblemas del sigilo de Facción: iconos de game-icons.net (CC BY 3.0, autores en `CREDITOS.md`), elegidos por su
+// Emblemas del sigilo de Facción: iconos de game-icons.net (CC BY 3.0, autores en `CREDITOS.md`) y algunos propios, elegidos por su
 // parecido con los símbolos documentados de cada civilización (backend `Identidad_Visual_Definicion.md` §7).
 // `emblemas.json` guarda el trazado de cada uno en un lienzo de 512×512; para cambiar un icono, ver `CREDITOS.md`.
 import emblemas from './emblemas.json';
 
 interface Emblema {
-  /** Autor en game-icons.net: hay que citarlo (CC BY 3.0). */
+  /** Autor en game-icons.net, que hay que citar (CC BY 3.0), o «propio». */
   autor: string;
   icono: string;
   d: string;
