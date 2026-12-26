@@ -73,9 +73,9 @@ test('sin Facción, tu columna va de azul y la del héroe que ves, de gris: el r
 
 describe('la formación de la tropa', () => {
   test('columna personal: dos filas de tres por escuadra; ejército: una fila de cuatro por escuadra, un bloque por héroe', () => {
-    expect(bloquesDeTropa({ porHeroe: [2], ejercito: false })).toEqual([{ filas: 2, ancho: 3 }, { filas: 2, ancho: 3 }]);
-    expect(bloquesDeTropa({ porHeroe: [3, 0, 3], ejercito: true })).toEqual([{ filas: 3, ancho: 4 }, { filas: 3, ancho: 4 }]);
-    expect(bloquesDeTropa({ porHeroe: [10, 10], ejercito: true })).toEqual([{ filas: 10, ancho: 4 }, { filas: 2, ancho: 4 }]); // como mucho 12 escuadras
+    expect(bloquesDeTropa({ porHeroe: [['mineros', 'honderos']], ejercito: false })).toEqual([{ filas: ['mineros', 'mineros'], ancho: 3 }, { filas: ['honderos', 'honderos'], ancho: 3 }]);
+    expect(bloquesDeTropa({ porHeroe: [['mineros', '', 'honderos'], [], ['mineros']], ejercito: true })).toEqual([{ filas: ['mineros', '', 'honderos'], ancho: 4 }, { filas: ['mineros'], ancho: 4 }]);
+    expect(bloquesDeTropa({ porHeroe: [Array(10).fill(''), Array(10).fill('')], ejercito: true }).map((b) => b.filas.length)).toEqual([10, 2]); // como mucho 12 escuadras
   });
 });
 
@@ -85,7 +85,7 @@ describe('el estado de la vista', () => {
     expect(e.heroe).toEqual({ x: 10, y: 20 });
     expect(e.radioVision).toBe(30);
     expect(e.columnas).toEqual([{
-      id: 'ej-1', mia: true, propia: true, posicion: { x: 10, y: 20 }, ruta: [{ x: 10, y: 20 }, { x: 30, y: 20 }], jinetes: 1, tropa: { porHeroe: [2], ejercito: false }, // dos escuadras de un solo héroe
+      id: 'ej-1', mia: true, propia: true, posicion: { x: 10, y: 20 }, ruta: [{ x: 10, y: 20 }, { x: 30, y: 20 }], jinetes: ['h-'], tropa: { porHeroe: [['', '']], ejercito: false }, // dos escuadras de un solo héroe
       color: e.columnas[0]!.color, faccionId: 'f-1', carros: { carga: 0, fundacion: false }, formacion: false,
     }]);
   });
@@ -153,13 +153,13 @@ describe('lo ajeno, los nombres y lo seleccionado', () => {
   test('las columnas de la Facción con su ruta y sus carros; las avistadas, sin ruta', () => {
     const [mia, faccion, ajena] = e.columnas;
     expect([mia!.mia, faccion!.mia, faccion!.propia, faccion!.ruta.length, faccion!.carros, faccion!.formacion]).toEqual([true, false, true, 2, { carga: 1, fundacion: true }, true]);
-    expect([ajena!.propia, ajena!.ruta, ajena!.jinetes, ajena!.tropa.porHeroe, ajena!.formacion]).toEqual([false, [], 3, [], true]);
+    expect([ajena!.propia, ajena!.ruta, ajena!.jinetes, ajena!.tropa.porHeroe, ajena!.formacion]).toEqual([false, [], ['h-', 'h-', 'h-'], [], true]);
     expect(ajena!.color).not.toBe(mia!.color);
   });
 
   test('una columna ajena con sus tropas (las escuadras de sus héroes públicos) y sus caravanas enganchadas detrás', () => {
     const conTropa = e.columnas.find((c) => c.id === 'av-2')!;
-    expect([conTropa.tropa, conTropa.carros]).toEqual([{ porHeroe: [2], ejercito: false }, { carga: 1, fundacion: false }]);
+    expect([conTropa.tropa, conTropa.carros]).toEqual([{ porHeroe: [['lanceros', 'arqueros']], ejercito: false }, { carga: 1, fundacion: false }]);
   });
 
   test('caravanas sueltas: ni las enganchadas ni la de fundación que espera en su plaza; las avistadas, sin ruta', () => {
@@ -171,7 +171,7 @@ describe('lo ajeno, los nombres y lo seleccionado', () => {
     const q = proyeccion([conCarga], {
       caravanas: [
         { id: 'ad-1', origenAsentamientoId: 'x', posicionActual: { x: 0, y: 0 }, tipo: 'comercial', estado: 'adjunta', carros: [{ tipoCarro: 'basico' }, { tipoCarro: 'basico', animal: 'camello' }] },
-        { id: 'su-1', origenAsentamientoId: 'x', posicionActual: { x: 5, y: 5 }, tipo: 'comercial', estado: 'en_transito', escoltaIds: ['e1', 'e2'], carros: [{ tipoCarro: 'basico', animal: 'caballo' }, { tipoCarro: 'reforzado' }] },
+        { id: 'su-1', origenAsentamientoId: 'x', posicionActual: { x: 5, y: 5 }, tipo: 'comercial', estado: 'en_transito', escoltaIds: ['e1', 'e2'], escolta: [{ tropaId: 'honderos', cantidad: 20, heroeId: 'heroe-1' }], carros: [{ tipoCarro: 'basico', animal: 'caballo' }, { tipoCarro: 'reforzado' }] },
         { id: 'su-2', origenAsentamientoId: 'x', posicionActual: { x: 6, y: 6 }, tipo: 'acarreo', estado: 'en_transito' },
       ],
       caravanasAvistadas: [{ id: 'cav-9', posicionActual: { x: 50, y: 50 }, faccionId: 'f-2', escoltada: true, recursos: [] }],
@@ -179,7 +179,7 @@ describe('lo ajeno, los nombres y lo seleccionado', () => {
     const v = estadoDesdeProyeccion(q, REGLAS, null);
     expect(v.columnas[0]!.carros).toEqual({ carga: 1, fundacion: false, propio: true, animales: ['camello'] });
     expect(estadoDesdeProyeccion(proyeccion([columna({ suministro: { trigo: 0 } })]), REGLAS, null).columnas[0]!.carros).toEqual({ carga: 0, fundacion: false });
-    expect(v.caravanas.map((c) => [c.id, c.escolta, c.animales])).toEqual([['su-1', 2, ['caballo', 'buey']], ['su-2', undefined, undefined], ['cav-9', 1, undefined]]);
+    expect(v.caravanas.map((c) => [c.id, c.escolta, c.animales])).toEqual([['su-1', ['honderos', ''], ['caballo', 'buey']], ['su-2', undefined, undefined], ['cav-9', [''], undefined]]);
   });
 
   test('Miradas: abierta con los minutos que le quedan, caducada con los que faltan para volver a comprar', () => {
@@ -502,9 +502,33 @@ describe('lo que se pone sobre el suelo se recoloca cuando el suelo cambia', () 
   });
 });
 
+describe('las figuras de una columna', () => {
+  test('cada escuadra con su tropa, la mía por mis escuadrones y la ajena por la ficha de su héroe; cada héroe con la figura de su clase', () => {
+    const ajeno = (heroeId: string, clase: string, extra = {}) => ({ heroeId, displayName: heroeId, classDefinitionId: clase, escuadrasQueLleva: [{ tropaId: 'falangitas', cantidad: 0, nivel: 0 }], ...extra });
+    const e = estadoDesdeProyeccion(proyeccion([columna({ participantes: [{ heroeId: 'heroe-1', unidoEn: 0 }, { heroeId: 'heroe-2', unidoEn: 0 }], escuadronIds: ['b', 'a', 'x', 'z'] })], {
+      heroe: { classDefinitionId: 'dagas', escuadrones: [{ id: 'a', tropaId: 'mineros' }, { id: 'b', tropaId: 'honderos' }] },
+      heroesVisibles: [ajeno('heroe-2', 'arco_lanza', { contratado: 'temporal' }), ajeno('heroe-9', 'otra')],
+      ejercitosAvistados: [{ id: 'av', faccionId: 'f-2', posicionActual: { x: 9, y: 9 }, participantes: 1, heroeIds: ['heroe-9'], caravanasAdjuntasIds: [] }],
+    }), REGLAS, null);
+    expect(e.columnas.map((c) => [c.jinetes, c.tropa.porHeroe])).toEqual([
+      [['h-dagas', 'hm-arco_lanza'], [['honderos', 'mineros'], ['falangitas', '']]],
+      [['h-otra'], [['falangitas']]],
+    ]);
+  });
+
+  test('héroes delante y detrás una pieza por hombre; sin tropa conocida, el soldado de siempre; un estandarte por columna', () => {
+    const f = new FigurasDeColumna(['h-dagas'], { porHeroe: [['mineros', 'jinetes_asirios', '']], ejercito: false }, 0x3366cc);
+    f.mover({ x: 10, y: 10 }, () => 0);
+    expect(f.figuras.map((g) => g.children.filter((o) => o.visible).length)).toEqual([6, 3, ...Array(11).fill(1), ...Array(6).fill(4)]);
+    const z = [0, 1, 4, 7, 10, 13, 16].map((k) => f.figuras[k]!.position.z);
+    expect(z).toEqual([...z].sort((a, b) => a - b));
+    expect(z[4]! - z[3]!).toBeGreaterThan(z[2]! - z[1]!); // los caballos, más separados
+  });
+});
+
 describe('los carros de las caravanas', () => {
   test('van de dos en dos, cada uno con su animal; si son impares, el último solo en el centro', () => {
-    const f = new FigurasDeColumna(0, { porHeroe: [], ejercito: false }, 0xffffff, { carga: 3, fundacion: false, animales: ['buey', 'camello', 'buey'] });
+    const f = new FigurasDeColumna([], { porHeroe: [], ejercito: false }, 0xffffff, { carga: 3, fundacion: false, animales: ['buey', 'camello', 'buey'] });
     f.mover({ x: 10, y: 10 }, () => 0); // la primera vez se forma detrás, hacia el sur (+y)
     const [a, b, c] = f.figuras.map((g) => g.position);
     expect(a!.y).toBeCloseTo(b!.y, 6); // la pareja, a la misma altura de la columna
@@ -517,7 +541,7 @@ describe('los carros de las caravanas', () => {
 
 describe('las marcas de columnas, ejércitos y caravanas', () => {
   const p = { heroe: {}, faccionId: 'f-3', relaciones: [{ tipo: 'guerra', estado: 'activa', faccionAId: 'f-2', faccionBId: 'f-3' }], facciones: [{ id: 'f-1', nombre: 'Casa de Minos' }], directorioFacciones: [{ id: 'f-2', nombre: 'Hititas' }], asentamientosAvistados: [], asentamientosConocidos: [], campamentosMercenarios: [], campamentosBandidos: [] } as unknown as ProyeccionJugador;
-  const columna = (id: string, ejercito: boolean, extra: Record<string, unknown>) => ({ id, mia: false, propia: false, posicion: { x: 1, y: 2 }, ruta: [], jinetes: 1, tropa: { porHeroe: [1], ejercito }, color: '#fff', carros: { carga: 0, fundacion: false }, ...extra });
+  const columna = (id: string, ejercito: boolean, extra: Record<string, unknown>) => ({ id, mia: false, propia: false, posicion: { x: 1, y: 2 }, ruta: [], jinetes: ['h-dagas'], tropa: { porHeroe: [['mineros']], ejercito }, color: '#fff', carros: { carga: 0, fundacion: false }, ...extra });
   const e = etiquetasDesdeProyeccion(p, [
     columna('c', false, { faccionId: 'f-1', heroe: 'Ariadna' }),
     columna('e', true, { faccionId: 'f-2', heroe: 'Mursili' }),

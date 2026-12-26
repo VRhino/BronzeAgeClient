@@ -113,7 +113,7 @@ export function etiquetasDesdeProyeccion(p: ProyeccionJugador, columnas: readonl
       const tierra = p.territorioPorEjercito?.[c.id], ajena = tierra !== undefined && tierra !== p.faccionId ? `en tierra de ${fichaDe(tierra)?.nombre ?? 'otra Facción'}` : '';
       const va = (p.heroe.viveres ?? 1) < 1 ? 'Sin víveres' : soldados ? `${soldados} soldados` : 'Sin tropa';
       out.push({ ...base, dibujo: 'casco', trato: 'tu', color: suya.color, texto: 'Tú', subtexto: junta(va, ajena) });
-    } else if (c.tropa.ejercito || c.formacion) out.push({ ...base, ...suya, texto: c.formacion ? 'Formación' : relacion === 'tuya' && c.heroe ? `Ejército de ${c.heroe}` : `Ejército de ${faccion}`, subtexto: junta(c.formacion && relacion !== 'tuya' && faccion, heroes(c.jinetes), DICHO[relacion]) });
+    } else if (c.tropa.ejercito || c.formacion) out.push({ ...base, ...suya, texto: c.formacion ? 'Formación' : relacion === 'tuya' && c.heroe ? `Ejército de ${c.heroe}` : `Ejército de ${faccion}`, subtexto: junta(c.formacion && relacion !== 'tuya' && faccion, heroes(c.jinetes.length), DICHO[relacion]) });
     else out.push({ ...base, ...suya, texto: c.heroe ?? faccion, subtexto: junta(c.heroe !== undefined && faccion, DICHO[relacion]) });
   }
   for (const a of p.aedasAvistados ?? []) if (!a.enAsentamientoId) out.push({ id: `aeda:${a.id}`, posicion: a.posicion, tipo: 'aeda', dibujo: 'aedaCanta', trato: 'neutral', texto: nombreDeAeda(a.id), subtexto: 'Aeda, de camino' });
