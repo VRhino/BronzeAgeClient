@@ -37,7 +37,7 @@ export interface ContextoTablon {
 
 let filtro: TipoEncargo | '' = '';
 /** La mesa de colgar de un tablón: cerrada, con lo que os falta o con un encargo a medias. */
-let mesa: { de: string; a?: PorColgar } | null = null;
+let mesa: { de: string; a?: PorColgar; familia?: string } | null = null;
 /** Lo que el Gobernador va a añadir a un encargo ajeno. */
 let premio: { id: string; paga: Partial<PagaEncargo> } | null = null;
 export const soltarTablon = (): void => { filtro = ''; mesa = premio = null; };
@@ -161,6 +161,18 @@ function htmlMesa(p: ProyeccionJugador, d: DuenoTablon): string {
 const masMenos = (que: string, dentro: string, n: number, minimo: number, maximo: number): string =>
   `<span class="en-num">${boton(`${que}:-1`, '−', '', `${apagado(n <= minimo)} aria-label="Menos"`)}<b>${dentro}</b>${boton(`${que}:1`, '+', '', `${apagado(n >= maximo)} aria-label="Más"`)}</span>`;
 const A_LA_VISTA = 12, PALABRAS = 90, PUESTOS = 10, PASO_MONEDAS = 10;
+const FALTA = 'Falta', FAMILIAS: Record<string, string[]> = {
+  Comida: ['trigo', 'harina', 'pan', 'carne', 'leche', 'queso', 'uva', 'vino', 'aceituna', 'aceite', 'cebada', 'cerveza', 'sesamo', 'aceiteSesamo'],
+  Taller: ['lingoteCobre', 'lingoteEstano', 'lingoteBronce', 'lingoteHierro', 'cuero', 'cueroCurtido', 'cueroCalidad', 'chatarraCobre', 'chatarraBronce', 'chatarraHierro'],
+  Guerra: ['armaMadera', 'armaCobre', 'armaBronce', 'armaBronceCalidad', 'armaHierro', 'armaHierroCalidad', 'armaduraBasica', 'armaduraIntermedia', 'armaduraBronce', 'armaduraBronceCalidad', 'carroGuerra'],
+};
+const familiaDe = (r: string): string => Object.keys(FAMILIAS).find((f) => FAMILIAS[f]!.includes(r)) ?? 'Materias';
+/** Qué se pide, por familias; delante, lo que le falta a quien se le lleva. */
+function queBien(b: Blanco, recurso: string, cerco: boolean): string {
+  const faltan = Object.keys(b.falta), hay = [...(faltan.length ? [FALTA] : []), ...(cerco ? [] : ['Materias', ...Object.keys(FAMILIAS)])];
+  const pedida = mesa?.familia ?? '', ve = hay.includes(pedida) ? pedida : cerco || faltan.includes(recurso) ? FALTA : familiaDe(recurso), bienes = ve === FALTA ? faltan : BIENES.filter((r) => familiaDe(r) === ve);
+  return `${cinta('¿Qué?')}${hay.length > 1 ? `<div class="en-dias en-familias">${hay.map((f) => boton(`familia:${f}`, f, '', elegido(f === ve))).join('')}</div>` : ''}<div class="en-fila en-bienes">${bienes.map((r) => boton(`bien:${r}`, `${dibujoA(`r-${r}`, 32)}<b>${escapar(nombreDeBien(r))}</b>${b.falta[r] ? `<small>Faltan ${miles(b.falta[r])}</small>` : ''}`, '', elegido(r === recurso))).join('')}</div>`;
+}
 /** Lo que hace falta en un cerco. */
 function queHaceFalta(p: ProyeccionJugador, d: DuenoTablon, a: PorColgar): string {
   const c = p.cercos!.find((x) => x.id === d.id)!, puede = tareasQuePides(p, d);
@@ -168,16 +180,14 @@ function queHaceFalta(p: ProyeccionJugador, d: DuenoTablon, a: PorColgar): strin
 }
 function htmlEditor(p: ProyeccionJugador, d: DuenoTablon, a: PorColgar): string {
   const { tipo, objetivoId, recurso } = a.objetivo, cerco = d.tipo === 'cerco', b = blancoDelEncargo(p, d, a.objetivo), gasto = enTotal(a.paga, a.puestos), todos = blancosDe(p, d, tipo), { paso, tope } = pasoDe(d, a);
-  const bienes = !recurso || recurso === 'trigo' && cerco ? [] : [...new Set([...Object.keys(b.falta), ...(cerco ? [] : BIENES)])];
   const ve = todos.slice(0, A_LA_VISTA), donde = ve.some((x) => x.id === objetivoId) ? ve : [b, ...ve.slice(1)], e: DePapel = { ...a, hasta: p.instante + a.dias * 86_400_000 }, juntos = a.puestos > 1;
-  const cada = recurso || tipo === 'guarnicion' ? `<span class="en-cada">${masMenos('cantidad', `${recurso ? dibujoA(`r-${recurso}`, 26) : ''}${enSuyo(a.objetivo, a.cantidad)}`, a.cantidad, paso, tope)}<small>cada uno${juntos && recurso ? `, ${miles(a.cantidad * a.puestos)} en total` : ''}</small></span>` : '';
-  const premios = premias(p, d) ? PREMIOS.map((k) => filaDePremio(k, a.paga[k], Math.max(a.paga[k], topeDe(d, k, a.puestos)), 'paga')).filter(Boolean).join('') : d.tipo === 'plaza' ? '<p>Las medallas y los planos los añade el Gobernador.</p>' : '';
+  const cada = recurso || tipo === 'guarnicion' ? `<span class="en-cada">${masMenos('cantidad', `${recurso ? dibujoA(`r-${recurso}`, 26) : ''}${enSuyo(a.objetivo, a.cantidad)}`, a.cantidad, paso, tope)}<small>cada uno${juntos && recurso ? `<br>${miles(a.cantidad * a.puestos)} en total` : ''}</small></span>` : '';
+  const premios = premias(p, d) ? (['medallasHeroe', 'planos2', 'medallasUnidad', 'planos3'] as const).map((k) => filaDePremio(k, a.paga[k], Math.max(a.paga[k], topeDe(d, k, a.puestos)), 'paga')).filter(Boolean).join('') : d.tipo === 'plaza' ? '<p>Las medallas y los planos los añade el Gobernador.</p>' : '';
   return `${paraPagar(p, d, gasto)}<div class="en-taller"><div class="en-muestra"><div class="en-corcho"><div class="en-papel">${cara(p, e, b)}<div class="en-gente">${'<i></i>'.repeat(Math.min(CABEN, a.puestos))}${a.puestos > CABEN ? `<small>y ${a.puestos - CABEN} más</small>` : ''}</div>${premioDe(p, d, e)}</div></div></div><div class="en-hace">
-    ${cerco ? queHaceFalta(p, d, a) : ''}${cerco && !todos.length ? '' : `${cinta(TIPO[tipo]!.pregunta)}<div class="en-fila">${donde.map((x) => boton(`donde:${x.id}`, `${dibujoDe(x, 44)}<b>${escapar(sinArticulo(x.nombre))}</b><small>${Object.values(x.falta).some(Boolean) ? 'Le falta material' : escapar(x.detalle)}</small>`, '', elegido(x.id === objetivoId))).join('')}</div>`}${todos.length > 1 ? boton('busca', `${dibujoA('mapa', 24)}Buscar en el mapa`, 'vp-liso en-busca') : ''}
-    ${bienes.length ? `${cinta('¿Qué?')}<div class="en-fila${cerco ? '' : ' en-bienes'}">${bienes.map((r) => boton(`bien:${r}`, `${dibujoA(`r-${r}`, 32)}<b>${escapar(nombreDeBien(r))}</b>${b.falta[r] ? `<small>Faltan ${miles(b.falta[r])}</small>` : ''}`, '', elegido(r === recurso))).join('')}</div>` : ''}
-    ${cinta('¿Entre cuántos?')}<div class="en-cuantos"><span>${Array.from({ length: PUESTOS }, (_, i) => boton(`puestos:${i + 1}`, dibujoA('casco', 24), '', `${elegido(i < a.puestos)} aria-label="${i + 1}"`)).join('')}</span>${cada}</div>
+    ${cerco ? queHaceFalta(p, d, a) : ''}${donde.length < 2 ? '' : `${cinta(TIPO[tipo]!.pregunta)}<div class="en-fila">${donde.map((x) => boton(`donde:${x.id}`, `${dibujoDe(x, 44)}<b>${escapar(sinArticulo(x.nombre))}</b><small>${Object.values(x.falta).some(Boolean) ? 'Le falta material' : escapar(x.detalle)}</small>`, '', elegido(x.id === objetivoId))).join('')}</div>`}${todos.length > 1 ? boton('busca', `${dibujoA('mapa', 24)}Buscar en el mapa`, 'vp-liso en-busca') : ''}
+    ${!recurso || cerco && (recurso === 'trigo' || !Object.keys(b.falta).length) ? '' : queBien(b, recurso, cerco)}
+    <div class="en-dos"><div>${cinta('¿Entre cuántos?')}<div class="en-cuantos"><span>${Array.from({ length: PUESTOS }, (_, i) => boton(`puestos:${i + 1}`, dibujoA('casco', 24), '', `${elegido(i < a.puestos)} aria-label="${i + 1}"`)).join('')}</span>${cada}</div></div>${cerco ? '' : `<div>${cinta('¿Qué se lleva cada uno?')}<div class="en-paga"><span class="en-cada">${masMenos('monedas', `${dibujoA('moneda', 24)}${a.paga.monedas}`, a.paga.monedas, 0, Math.min(500, Math.floor((d.tablon.fondo ?? Infinity) / a.puestos)))}${juntos && gasto.monedas ? `<small>${miles(gasto.monedas)} en total</small>` : ''}</span>${premios}</div></div>`}</div>
     ${cinta('¿Hasta cuándo?')}<div class="en-dias">${diasDe(p, d, tipo).map((n) => boton(`dias:${n}`, mayuscula(plazoDe(p, p.instante + n * 86_400_000).texto.replace(/^el /, '')), '', elegido(n === a.dias))).join('')}</div>
-    ${cerco ? '' : `${cinta('¿Qué se lleva cada uno?')}<div class="en-paga"><span class="en-cada">${masMenos('monedas', `${dibujoA('moneda', 24)}${a.paga.monedas}`, a.paga.monedas, 0, Math.min(500, Math.floor((d.tablon.fondo ?? Infinity) / a.puestos)))}${juntos && gasto.monedas ? `<small>${miles(gasto.monedas)} en total</small>` : ''}</span>${premios}</div>`}
     ${cinta('Unas palabras')}<textarea rows="2" maxlength="${PALABRAS}" data-tablon-texto aria-label="Unas palabras" placeholder="Si quieres decir algo más">${escapar(a.texto)}</textarea></div></div>`;
 }
 
@@ -246,6 +256,7 @@ export function pedirAyuda(p: ProyeccionJugador, d: DuenoTablon, tipo: TipoEncar
 /** Cambia a dónde apunta: si le falta algo, se pide eso. */
 function apunta(p: ProyeccionJugador, d: DuenoTablon, a: PorColgar, b: Blanco): void {
   const { objetivo } = porColgar(p, d, a.objetivo.tipo, b);
+  delete mesa?.familia;
   a.objetivo = a.objetivo.recurso && !Object.keys(b.falta).length ? { ...objetivo, recurso: a.objetivo.recurso } : objetivo;
 }
 
@@ -270,6 +281,7 @@ export function cablearTablon(c: ContextoTablon, d: DuenoTablon): void {
     cambia: (i) => { mesa = { de: d.id, a: borradoresDe(p, d)[Number(i)] }; c.repintar(); },
     tipo: (q) => { const tipo = q as TipoEncargo, b = blancosDe(p, d, tipo)[0]; if (b) mesa = { de: d.id, a: porColgar(p, d, tipo, b) }; c.repintar(); },
     donde: (id) => cambia((a) => apunta(p, d, a, blancoDe(p, id))),
+    familia: (f) => { if (mesa) mesa.familia = f; c.repintar(); },
     busca: () => { const a = mesa?.a; if (a) c.buscarEnMapa(enElMapa(p, d, a, (b) => apunta(p, d, a, b))); },
     bien: (r) => cambia((a) => { a.objetivo = { ...a.objetivo, recurso: r }; }),
     puestos: (n) => cambia((a) => { a.puestos = Number(n); }),
