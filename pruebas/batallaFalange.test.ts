@@ -5,7 +5,6 @@ import { expect, test } from 'vitest';
 import datos from './plaza/datos.json';
 import { ticketDe, YO } from './batalla/tickets';
 import { alSeco, crearBatalla, datosDe } from '../servidor-batalla/batalla';
-import { FORMACIONES_FALANGE } from '../src/batalla/formasDeTropa';
 import { combatientes, danoCuerpoACuerpo, formar, paso, REGLAS, type Bloque } from '../servidor-batalla/reglas';
 import type { Batalla } from '../servidor-batalla/reglas';
 
@@ -18,9 +17,8 @@ const falange = () => {
 
 test('solo dispersa, línea y cuadro; y el cuadro, solo ellos (0.271.68)', () => {
   const { b, f } = falange();
-  expect(f.permitidas).toEqual(FORMACIONES_FALANGE);
+  expect(f.permitidas).toEqual(['linea', 'dispersa', 'cuadro']);
   expect(b.bloques.find((x) => x.tropa.id === 'hoplitas_ciudadanos')!.permitidas).not.toContain('cuadro');
-  expect(FORMACIONES_FALANGE).toEqual(['dispersa', 'linea', 'cuadro']);
 });
 
 test('en línea, 3 filas de fondo; en cuadro, 4; y en las dos se afianzan quietos', () => {

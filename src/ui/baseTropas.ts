@@ -139,14 +139,14 @@ function huestes(p: ProyeccionJugador): string {
   const h = p.heroe, elegidaAhora = huesteElegida(p);
   return `<div class="bp-ests">${h.loadouts.map((l) => {
     const tropas = h.escuadrones.filter((s) => l.squadIds.includes(s.id));
-    return `<button type="button" class="bp-est${l.activo ? ' on' : ''}" data-hueste="${escapar(l.id)}" aria-pressed="${!borrador && l.id === hueste}"><span class="bp-pal"></span><b>${escapar(l.displayName)}</b>${liderazgo(`${l.liderazgoTotal}/${h.liderazgoBase}`)}<span class="bp-min">${tropas.slice(0, 4).map((s) => figura(`t-${s.tropaId}`, 30)).join('')}</span>${l.activo ? `<i${letrero('Defiende tu base', ['Estas tropas pelean si atacan la plaza contigo dentro'])}>${dibujoA('defensa', 24)}</i>` : ''}</button>`;
+    return `<button type="button" class="bp-est${l.activo ? ' on' : ''}" data-hueste="${escapar(l.id)}" aria-pressed="${!borrador && l.id === hueste}"><span class="bp-pal"></span><b>${escapar(l.displayName)}</b>${liderazgo(`${l.liderazgoTotal}/${h.liderazgoBase}`)}<span class="bp-min">${tropas.slice(0, 4).map((s) => figura(`t-${s.tropaId}`, 30)).join('')}</span>${l.activo ? `<i${letrero('Hueste activa', ['Sale elegida cuando sales al mundo', 'Pelea si atacan tu plaza contigo dentro'])}>Activa</i>` : ''}</button>`;
   }).join('')}<button type="button" class="bp-est bp-otra" data-hueste-nueva aria-pressed="${Boolean(borrador && !borrador.loadoutId)}"><span class="bp-pal"></span><b>+</b>${h.loadouts.length ? 'Otra' : 'Nueva hueste'}</button></div>
     ${borrador ? `<div class="bp-edi"><label for="bp-nombre">Nombre</label><input id="bp-nombre" maxlength="32" autocomplete="off" value="${escapar(borrador.displayName)}" data-hueste-nombre><p>Toca las tropas que quieres en ella.</p></div>`
-      : elegidaAhora ? `<div class="bp-lin">${elegidaAhora.activo ? `<span class="bp-si">${dibujoA('defensa', 22)}Defiende tu base</span>` : '<button type="button" class="vp-liso" data-hueste-activa>Que defienda tu base</button>'}<button type="button" class="vp-liso" data-hueste-cambia>Cambiar</button><button type="button" class="vp-liso mal" data-hueste-borra>Borrar</button></div>` : ''}`;
+      : elegidaAhora ? `<div class="bp-lin">${elegidaAhora.activo ? '<span class="bp-si">Activa</span>' : '<button type="button" class="vp-liso" data-hueste-activa>Activar</button>'}<button type="button" class="vp-liso" data-hueste-cambia>Cambiar</button><button type="button" class="vp-liso mal" data-hueste-borra>Borrar</button></div>` : ''}`;
 }
 
 function filaDeTropa(p: ProyeccionJugador, s: Escuadron, i: number, dentro: readonly string[] | null, libre: number): string {
-  const tope = topeDe(s), faltan = Math.max(0, tope - s.cantidad), va = dentro?.includes(s.id) ?? false, cabe = !borrador || va || s.costeLiderazgo <= libre, [dib, sitio] = sitioDe(p, s), id = escapar(s.id), forma = formacionesDeTropa(s.tropaId, s.formacion, null).actual;
+  const tope = topeDe(s), faltan = Math.max(0, tope - s.cantidad), va = dentro?.includes(s.id) ?? false, cabe = !borrador || va || s.costeLiderazgo <= libre, [dib, sitio] = sitioDe(p, s), id = escapar(s.id), forma = s.formacion;
   return `<button type="button" class="bp-tro con-ti ${rarezaDeTropa(s.tropaId)}${dentro && !va ? ' bp-apa' : ''}" ${borrador ? `data-mete="${id}" aria-pressed="${va}"` : `data-tropa="${id}" aria-pressed="${elegida === s.id}"`}${cabe ? '' : ' disabled'}>
     <span class="bp-fig${s.cantidad ? '' : ' bp-nadie'}">${figura(`t-${s.tropaId}`, 66)}<i>${i + 1}</i></span>
     <span class="bp-dt"><b>${escapar(s.nombre)}</b><span class="bp-hom">${barra(s.cantidad / tope, s.cantidad < tope / 2 ? 'r' : '')}<em>${s.cantidad}<small>/${tope}</small></em></span>
@@ -170,10 +170,10 @@ function reponer(p: ProyeccionJugador, s: Escuadron): string {
 function ficha(p: ProyeccionJugador): string | undefined {
   const h = p.heroe, i = h.escuadrones.findIndex((x) => x.id === elegida), s = h.escuadrones[i];
   if (!s || borrador) { elegida = null; return undefined; }
-  const x = progresoDeEscuadra(s), habilidad = siguienteHabilidad(s.nivel), { actual, lista } = formacionesDeTropa(s.tropaId, s.formacion, p.faccionId ? adoptadasDe(p) ?? [] : null), cabe = s.costeLiderazgo <= h.cupoGuarnicion - h.guarnicionOcupada;
+  const x = progresoDeEscuadra(s), habilidad = siguienteHabilidad(s.nivel), formas = formacionesDeTropa(s.tropaId, p.faccionId ? adoptadasDe(p) ?? [] : null), cabe = s.costeLiderazgo <= h.cupoGuarnicion - h.guarnicionOcupada;
   return `<div class="bp-fc"><span class="bp-fig">${figura(`t-${s.tropaId}`, 78)}</span><span><b>${escapar(s.nombre)}</b>${tier(s.tropaId)}<small>${escapar(sitioDe(p, s)[1])}. ${s.nombre === nombreDeTropa(s.tropaId) ? '' : `${escapar(nombreDeTropa(s.tropaId))}. `}Moral ${Math.round(s.moral)}.</small>
       <span class="bp-xp">${x ? barra(x.pct / 100, 'o') : ''}<small>Nivel ${s.nivel}${x ? `, ${x.lleva} de ${x.pide}` : ', el más alto'}${habilidad ? `. Al ${habilidad}, una habilidad.` : ''}</small></span></span></div>
-    <h4 class="bp-h4">Cómo forma</h4>${s.enBatalla ? `<p class="vp-pista">En batalla no se cambia: forma en ${escapar(nombreDeFormacion(actual).toLowerCase())}.</p>` : `<div class="bp-fors">${lista.map(({ id, orden, puede, enBatalla }) => `<button type="button" data-forma="${escapar(orden)}" aria-pressed="${actual === id}"${puede ? '' : ' disabled'}${letrero(nombreDeFormacion(id), puede ? [] : ['Tu Facción no conoce la tecnología que la enseña', enBatalla ? 'En batalla sí puedes ponerla' : ''].filter(Boolean))}>${dibujoDeFormacion(id, 26)}<small>${escapar(nombreDeFormacion(id))}</small>${puede ? '' : dibujoA('candado', 15)}</button>`).join('')}</div>`}
+    <h4 class="bp-h4">Cómo forma</h4>${s.enBatalla ? `<p class="vp-pista">En batalla no se cambia: forma en ${escapar(nombreDeFormacion(s.formacion).toLowerCase())}.</p>` : `<div class="bp-fors">${formas.map(({ id, puede }) => `<button type="button" data-forma="${escapar(id)}" aria-pressed="${s.formacion === id}"${puede ? '' : ' disabled'}${letrero(nombreDeFormacion(id), puede ? [] : ['Tu Facción no conoce la tecnología que la enseña'])}>${dibujoDeFormacion(id, 26)}<small>${escapar(nombreDeFormacion(id))}</small>${puede ? '' : dibujoA('candado', 15)}</button>`).join('')}</div>`}
     ${reponer(p, s)}
     <div class="bp-act">${acto('Pelea antes', 'data-mover="-1"', { apagado: i === 0 })}${acto('Pelea después', 'data-mover="1"', { apagado: i === h.escuadrones.length - 1 })}${
       s.contenedor.tipo !== 'campamento' ? '' : s.enGuarnicion ? acto('Sacar de la guarnición', 'data-guarnicion="retirarGuarnicion"') : h.cupoGuarnicion ? acto(cabe ? 'A la guarnición' : 'No cabe en la guarnición', 'data-guarnicion="asignarGuarnicion"', { apagado: !cabe }) : ''}</div>`;
@@ -197,11 +197,11 @@ export const PESTANA_TROPAS: PestanaDeBase = {
   cablear: (c) => {
     const { cuerpo, proyeccion: p, repintar } = c, s = p.heroe.escuadrones.find((x) => x.id === elegida), l = huesteElegida(p);
     alTocar(cuerpo, 'data-hueste', (id) => { hueste = hueste === id && !borrador ? null : id; borrador = null; elegida = null; repintar(); });
-    alTocar(cuerpo, 'data-hueste-nueva', () => { borrador = { displayName: '', squadIds: [], activo: !p.heroe.loadouts.length }; hueste = null; repintar(); });
+    alTocar(cuerpo, 'data-hueste-nueva', () => { borrador = { displayName: '', squadIds: [], activo: !p.heroe.loadouts.some((x) => x.activo) }; hueste = null; repintar(); });
     alTocar(cuerpo, 'data-hueste-cambia', () => { borrador = { loadoutId: l!.id, displayName: l!.displayName, squadIds: [...l!.squadIds], activo: l!.activo }; repintar(); });
     alTocar(cuerpo, 'data-hueste-activa', (_v, b) => void mandar(c, b, 'guardarLoadout', { loadoutId: l!.id, displayName: l!.displayName, squadIds: l!.squadIds, activo: true }));
     alTocar(cuerpo, 'data-hueste-borra', async (_v, b) => {
-      if (await confirmar(`Tus tropas no se pierden, solo la lista.${l!.activo ? ' Nadie defenderá tu base hasta que elijas otra.' : ''}`, { titulo: `¿Borrar «${l!.displayName}»?`, aceptar: 'Borrar', peligro: true }) && await mandar(c, b, 'borrarLoadout', { loadoutId: l!.id })) { hueste = null; repintar(); }
+      if (await confirmar(`Tus tropas no se pierden, solo la lista.${l!.activo ? ' Te quedas sin hueste activa hasta que elijas otra.' : ''}`, { titulo: `¿Borrar «${l!.displayName}»?`, aceptar: 'Borrar', peligro: true }) && await mandar(c, b, 'borrarLoadout', { loadoutId: l!.id })) { hueste = null; repintar(); }
     });
     alTocar(cuerpo, 'data-hueste-deja', () => { borrador = null; repintar(); });
     alTocar(cuerpo, 'data-hueste-guarda', async (_v, b) => {

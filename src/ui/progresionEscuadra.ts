@@ -3,11 +3,9 @@
 //    hasta el 10. La experiencia de la escuadra es la acumulada (`militar::escuadra::nivel_de_escuadra`), así que lo que lleva hacia el
 //    siguiente es lo acumulado menos lo que pidieron los niveles ya pasados. En los niveles de `nivelesHabilidadEscuadra` gana una habilidad
 //    de Conquest.
-//  - La formación (Heroe_Y_Tropa §10.4): la de reposo y las que no piden tecnología, siempre; las cerradas, con Disciplina de formación en
-//    la Facción; sin Facción, solo las que no piden nada. Se elige con `elegirFormacion` salvo mientras la escuadra combate (el ticket ya
-//    congeló la suya). De esas, cada tropa solo tiene las que toma en batalla (`formacionesEnBatalla`).
-import { bloqueDeDatos } from '../apiCliente';
-import { formacionesEnBatalla } from '../batalla/formasDeTropa';
+//  - La formación (Heroe_Y_Tropa §10.4): cada tropa tiene las suyas (`formaciones` de `TROPAS_RECLUTABLES`); el muro de escudos pide Disciplina de
+//    formación en la Facción. Se elige con `elegirFormacion` salvo mientras la escuadra combate (el ticket ya congeló la suya).
+import { bloqueDeDatos, tropasReclutables } from '../apiCliente';
 import type { Escuadron } from '../tiposDominio';
 
 interface Militar { experienciaParaSubirEscuadra?: number[]; nivelMaximoEscuadra?: number; nivelesHabilidadEscuadra?: number[] }
@@ -35,26 +33,17 @@ export function siguienteHabilidad(nivel: number): number | null {
 /** Las familias de `FORMACIONES`, la de reposo la primera. */
 export const familiasDeFormacion = (): FamiliaDeFormacion[] => bloqueDeDatos<{ familias?: FamiliaDeFormacion[] }>('FORMACIONES')?.familias ?? [];
 
-/** Las que puede elegir una escuadra de un héroe con estas tecnologías adoptadas en su Facción (`null`: sin Facción). */
-export function formacionesPermitidas(adoptadas: readonly string[] | null): FamiliaDeFormacion[] {
-  return familiasDeFormacion().filter((f) => !f.tecnologia || Boolean(adoptadas?.includes(f.tecnologia)));
-}
-
-/** Las formaciones que esta tropa toma en batalla y en cuál empieza (`actual`). `orden`: la familia que se manda al elegirla; `puede`: tu Facción la
- * conoce; `enBatalla`: se puede poner allí aunque no la conozca. */
-export function formacionesDeTropa(tropaId: string, formacion: string | undefined, adoptadas: readonly string[] | null) {
-  const todas = familiasDeFormacion().map((f) => f.id), conocidas = formacionesPermitidas(adoptadas).map((f) => f.id), elegida = formacion || 'reposo';
-  const suyas = formacionesEnBatalla(tropaId, todas, elegida), alli = formacionesEnBatalla(tropaId, conocidas, elegida).permitidas;
-  return {
-    actual: suyas.formacion,
-    // la compacta de la caballería no es una familia del motor: es como forma si va en reposo
-    lista: suyas.permitidas.map((id) => { const orden = todas.includes(id) ? id : 'reposo'; return { id, orden, puede: conocidas.includes(orden), enBatalla: alli.includes(id) }; }),
-  };
+/** Las formaciones de esta tropa y si la Facción, con estas tecnologías adoptadas (`null`: sin Facción), conoce cada una. */
+export function formacionesDeTropa(tropaId: string, adoptadas: readonly string[] | null): { id: string; puede: boolean }[] {
+  const familias = familiasDeFormacion();
+  return (tropasReclutables()?.find((t) => t.id === tropaId)?.formaciones ?? []).map((id) => {
+    const tec = familias.find((f) => f.id === id)?.tecnologia;
+    return { id, puede: !tec || Boolean(adoptadas?.includes(tec)) };
+  });
 }
 
 /** El nombre de una familia por su id; la de reposo si viene vacía. */
 export function nombreDeFormacion(id: string | undefined): string {
-  if (id === 'compacta') return 'Compacta';
   const fs = familiasDeFormacion();
   return (fs.find((f) => f.id === (id || fs[0]?.id)) ?? null)?.nombre ?? (id || 'En reposo');
 }

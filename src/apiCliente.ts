@@ -781,6 +781,8 @@ export interface TropaReclutable {
   velocidad?: number;
   /** Caballos por soldado: se pagan en oro. */
   caballos?: number;
+  /** Las que puede tomar, por su id de `FORMACIONES`; la primera, la que toma si no se elige otra (motor 0.146.0). */
+  formaciones: string[];
   /** De qué clase salen sus soldados si no es la de su escalón (los falangitas, de artesanos; motor c82d6ed). */
   poblacion?: 'pesants' | 'artesanos' | 'nobleza';
   /** La rareza de Conquest, del 1 al 5 (no es el escalón, que fija Liderazgo, oro y población; motor c82d6ed). */

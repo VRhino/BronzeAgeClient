@@ -3,7 +3,7 @@
 // servidor de batallas. Fase 0: mover, contacto, cuerpo a cuerpo, moral, desbandada y final, en línea y andando. Fase 1: correr y cargar,
 // desengancharse con castigo, el tiro, las formaciones, el aura del héroe, el terreno que no se pisa (agua honda y acantilado), los puntos de suministro, las banderas y la retirada.
 // Caravana (§3.10.1): los carros, que se conquistan como banderas, se mueven, se aseguran en el círculo de llegada de su bando y deciden el final.
-import { formaDe, MURO_DE_ESCUDOS } from '../src/batalla/formasDeTropa';
+import { formaDe } from '../src/batalla/formasDeTropa';
 import { ARCO_ALTO, ESCUDOS, escudoDe, lanzamientosDe, tiraYCarga, tiroDe } from '../src/batalla/tirosDeTropa';
 import { limitesDeColumnas, type Pieza } from '../src/batalla/trazo';
 import { SUELO, type Caja, type Rejilla } from '../src/batalla/campo/pueblo';
@@ -45,6 +45,8 @@ export interface Tropa {
   poderBase: number;
   /** Los hombres de una escuadra completa. */
   unidadesPorDefecto: number;
+  /** Las suyas, por su id de `FORMACIONES`; la primera, la que toma sin elegir otra. */
+  formaciones: string[];
   combate: Combate;
 }
 
@@ -870,7 +872,7 @@ export const empujeDe = (t: Tropa) => (t.tier >= 4 ? REGLAS.empuje.alto : REGLAS
 /** A quién empujaría `b` ahora (¡Empujad!, Víctor, 2026-12-21): en muro de escudos, sin cambiar de formación y sin espera, los hombres de infantería
  * enemiga que su 1.ª fila tiene trabados de frente. La caballería no se deja empujar. */
 export function empujables(batalla: Batalla, b: Bloque): { b: Bloque; i: number }[] {
-  if (!MURO_DE_ESCUDOS.has(b.tropa.id) || b.formacion !== 'muro_escudos' || !activo(b) || b.sinFuerza || (b.cambiando ?? 0) > 0 || (b.empujeEspera ?? 0) > 0) return [];
+  if (b.formacion !== 'muro_escudos' || !activo(b) || b.sinFuerza || (b.cambiando ?? 0) > 0 || (b.empujeEspera ?? 0) > 0) return [];
   const pe = pelea(batalla), filas = susSitios(b).map((s) => s.fila);
   // (el blanco puede ser de antes de una baja de su escuadra: ese hombre ya no está)
   return (pe.blancos.get(b) ?? []).flatMap((t, i) => {
@@ -909,7 +911,7 @@ export function empujar(batalla: Batalla, heroe: string, id: string): RechazoDeO
   if (!('humano' in b.mando) || b.mando.humano !== heroe) return 'no_es_tuyo';
   if (!activo(b)) return 'huyendo';
   if (b.sinFuerza) return 'solo_retirada';
-  if (!MURO_DE_ESCUDOS.has(b.tropa.id) || b.formacion !== 'muro_escudos') return 'formacion_no_permitida';
+  if (b.formacion !== 'muro_escudos') return 'formacion_no_permitida';
   if ((b.empujeEspera ?? 0) > 0) return 'en_espera';
   const objetivos = empujables(batalla, b);
   if (!objetivos.length) return 'sin_blanco';

@@ -7,7 +7,7 @@ import {
   type BattleParticipantSnapshot, type BattleResult, type SalidaBatalla, type BattleServerAssignment, type BattleTicket, type IncorporacionBatalla, type SquadSnapshot,
 } from '../src/contrato/gen/bronzeage/v1/battle_pb';
 import type { Spawns } from '../src/batalla/campo/generador';
-import { formacionesDe, formacionesEnBatalla, formaDe } from '../src/batalla/formasDeTropa';
+import { formaDe } from '../src/batalla/formasDeTropa';
 import { combateDe } from '../src/batalla/tirosDeTropa';
 import { esFuerte, etapaDePlano, sitiosDeFuerte } from '../src/batalla/campo/fuerte';
 import { plazaEnCampo, sitiosDePlaza } from '../src/batalla/campo/plaza';
@@ -163,7 +163,7 @@ function gruposDeBandidos(c: CampamentoDeBandidos, datos: DatosDeBatalla, azar: 
       id: `bandidos-${i + 1}`, squadId: null, lado: 'defensor', nombre: tropa.nombre, mando: { ia: 'defensor' }, tropa, nivel: 1, ...p, rumbo,
       // el caudillo: su aura y, si huye, el golpe a los suyos, como un héroe
       ...(i === c.escena.caudillo ? { heroe: 'caudillo', nombre: 'El caudillo' } : {}),
-      columnas: columnasPara(tropa.id, formacion, n, tropa.tier), formacion, permitidas: formacionesDe(tropa.id, SIN_TECNOLOGIA), soldados: n, iniciales: n, herida: 0, moral: 100, moralInicial: 100,
+      columnas: columnasPara(tropa.id, formacion, n, tropa.tier), formacion, permitidas: tropa.formaciones.filter((f) => SIN_TECNOLOGIA.includes(f)), soldados: n, iniciales: n, herida: 0, moral: 100, moralInicial: 100,
       estado: 'firme', rehecho: true, orden: { quieto: true }, ignorar: [], dia: 1 + (azar() * 2 - 1) * datos.varianza, vistos: [],
       vigia: {
         frente: g.frente, espalda: g.espalda, ...(g.guarda ? { guarda: g.guarda } : {}), puesto: { ...p }, rumbo, alerta: false,
@@ -200,7 +200,6 @@ function bloquesNuevos(t: BattleTicket, incorporaciones: IncorporacionBatalla[],
   const bloque = (lado: Lado, id: string, squadId: string | null, tropaId: string, n: number, nivel: number, moral: number, mando: Mando, formacion: string, permitidas: string[], de: string | undefined): void => {
     if (n <= 0) return;
     const tr = tropa(tropaId);
-    ({ permitidas, formacion } = formacionesEnBatalla(tropaId, permitidas, formacion));
     porLado[lado].push({
       id, squadId, lado, nombre: tr.nombre, mando, tropa: tr, nivel, de, x: 0, y: 0, rumbo: 0, columnas: columnasPara(tropaId, formacion, n, tr.tier), formacion, permitidas, soldados: n, iniciales: n, herida: 0,
       moral, moralInicial: moral, estado: 'firme', rehecho: false, orden: { quieto: true }, ignorar: [], dia: 1 + (azar() * 2 - 1) * datos.varianza, vistos: [],
@@ -215,8 +214,7 @@ function bloquesNuevos(t: BattleTicket, incorporaciones: IncorporacionBatalla[],
     const delComandante = comandante && !comandante.esBot && participantes.some((x) => x.p === comandante && x.lado === lado);
     const mando: Mando = p && !p.esBot ? { humano: p.heroeId } : delComandante ? { humano: comandante.heroeId } : { ia: lado };
     const moral = Number(e.moral) > 0 ? Math.min(100, Number(e.moral)) : 100;
-    const permitidas = e.formacionesPermitidas.length ? e.formacionesPermitidas : SIN_TECNOLOGIA;
-    bloque(lado, e.squadId, e.squadId, e.tropaId, e.efectivosAutorizados, e.nivel, moral, mando, permitidas.includes(e.formacion) ? e.formacion : permitidas[0]!, permitidas, e.heroeId || undefined);
+    bloque(lado, e.squadId, e.squadId, e.tropaId, e.efectivosAutorizados, e.nivel, moral, mando, e.formacion, e.formacionesPermitidas, e.heroeId || undefined);
     // el héroe va con su primera escuadra (§3.7)
     const b = porLado[lado].at(-1);
     if (p && b?.squadId === e.squadId && !conHeroe.has(p.heroeId)) {
@@ -227,7 +225,8 @@ function bloquesNuevos(t: BattleTicket, incorporaciones: IncorporacionBatalla[],
   // el héroe humano sin soldados vivos en su columna entra como un bloque mínimo, sin fuerza, que solo puede retirarse (§3.7): él solo
   for (const { lado, p } of participantes) {
     if (p.esBot || conHeroe.has(p.heroeId)) continue;
-    bloque(lado, `heroe-${p.heroeId}`, null, p.escuadras[0]?.tropaId ?? TROPA_BANDIDOS, 1, 0, 100, { humano: p.heroeId }, 'linea', SIN_TECNOLOGIA, p.heroeId);
+    const tropaId = p.escuadras[0]?.tropaId ?? TROPA_BANDIDOS, suyas = tropa(tropaId).formaciones;
+    bloque(lado, `heroe-${p.heroeId}`, null, tropaId, 1, 0, 100, { humano: p.heroeId }, suyas.includes('linea') ? 'linea' : suyas[0]!, suyas, p.heroeId);
     const b = porLado[lado].at(-1)!;
     [b.heroe, b.sinFuerza, b.nombre] = [p.heroeId, true, p.heroe?.displayName || 'Héroe'];
     conHeroe.add(p.heroeId);

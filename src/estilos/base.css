@@ -180,7 +180,7 @@
 .vp .bp-est:hover { filter: brightness(1.12); }
 .vp .bp-est[aria-pressed="true"] { background: linear-gradient(90deg, #a06f30, #f0c45a 45%, #a06f30); }
 .vp .bp-est[aria-pressed="true"] b, .vp .bp-est[aria-pressed="true"] .vp-lid { color: #2a1206 !important; }
-.vp .bp-est > i { margin-top: auto; }
+.vp .bp-est > i { margin-top: auto; padding: 0 9px; border-radius: 9px; font-size: 12px; font-style: normal; font-weight: 700; line-height: 18px; color: #fff3d4; background: #3d6120; }
 .vp .bp-est.on { padding-bottom: 17px; }
 .vp .bp-min { display: flex; align-items: flex-end; justify-content: center; flex-wrap: nowrap; }
 .vp .bp-min svg + svg { margin-left: -6px; }
