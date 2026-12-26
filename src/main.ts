@@ -70,7 +70,7 @@ import { abrirPaneles, ancha, bajoElPunto, cablearDeCargo, cablearLetrero, cable
 import { tenirEstandarte } from './dibujos/estandarte';
 import { APAGADO, EDIFICIO_NOMBRE, RECURSO_NOMBRE, faccionColor } from './paletas';
 import type { Alijo, Asentamiento, AsentamientoAvistado, CampamentoBandido, CampamentoMercenarios, CampamentoParaElegir, Edificio, Faccion, ParamsCrearHeroe, Point } from './tiposDominio';
-import { svgSigilo } from './sigilo/sigilo';
+import { svgFormas, svgSigilo } from './sigilo/sigilo';
 import { campamentoActual, htmlBarraCampamento, htmlBlasonCampamento, plazaDeCampamento, ventanasDeCampamento, vivesEn } from './ui/campamento';
 import { nombreDePiezaCampamento, svgPlanoCampamento } from './ui/planoCampamento';
 import { nombreDePiezaPueblo, svgPlanoPueblo } from './ui/planoPueblo';
@@ -2725,6 +2725,7 @@ function abrirLaBatalla(b: Batalla): void {
 }
 
 function arrancar(): void {
+  document.body.insertAdjacentHTML('afterbegin', svgFormas());
   montarPanelRendimiento(); // F10: panel de rendimiento (solo mide abierto)
   // F4: órdenes de administración con otra cuenta; solo de pruebas, fuera del paquete de producción (Víctor, 2026-12-13)
   if (import.meta.env.DEV) void import('./ui/panelAdmin').then(({ montarPanelAdmin }) => montarPanelAdmin({ entrar: entrarComoAdmin, datos: datosParaAdmin }));

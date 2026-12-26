@@ -1132,6 +1132,10 @@ la segunda.
   servidor de batallas.
 - **En Render:** la misma partida jugada desde el cliente publicado.
 
+**Si la batalla no se puede abrir** (0.271.187), el servidor de batallas cierra el relé con `PERDIDA`: los héroes salen sin castigo, como cuando se
+reinicia, y a quien entra se le responde `no_existe` en el acto. Que un lugar no tenga sitio para los bandos ya no es un motivo: si las placas no
+caben a su distancia se prueban hasta 50 m más lejos y, si tampoco, se juega el mismo lugar sin agua (`campoDelTicket`).
+
 ### 4.3 El protocolo entre el cliente y el servidor de batallas
 
 Es propio de este repo (`servidor-batalla/protocolo.ts`, que el cliente importa), fuera del contrato del motor. Va por JSON y lleva la

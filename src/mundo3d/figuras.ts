@@ -4,7 +4,8 @@
 // Las mismas de la mesa de escalas 3D, a la escala `MUNDO3D.tropa`. Una caravana suelta es una columna sin héroes: su escolta y sus carros.
 import * as THREE from 'three';
 import { DIBUJO, verDeLejos } from '../batalla/figurasDibujo';
-import { escalaDeTropa, figuraDeTropa } from '../batalla/figurasTropa';
+import { cabecea, cabeceoDe, escalaDeTropa, figuraDeTropa, M as METRO, ponerPostura, vaLiso } from '../batalla/figurasTropa';
+import { ZANCADA } from '../batalla/soldados';
 import { MUNDO3D } from './config';
 import type { AnimalDeTiro, Carros } from './estado';
 
@@ -91,15 +92,17 @@ export function soldado(color: number, abanderado: boolean): THREE.Group {
   return g;
 }
 
-/** Un hombre de `tropaId` en su figura de lejos, de una sola pieza (en el mapa mide unos píxeles); sin figura propia, el soldado. El primero, con el
- * estandarte a la espalda. */
+const ASTA = 'asta';
+
+/** Un hombre de `tropaId` en su figura de lejos (en el mapa mide unos píxeles), de una sola pieza si está quieto; sin figura propia, el soldado. El
+ * primero, con el estandarte a la espalda. */
 function deTropa(tropaId: string, color: number, abanderado: boolean): THREE.Group {
-  const g = figuraDeTropa(tropaId, color);
+  const g = figuraDeTropa(tropaId, color, true);
   if (!g) return soldado(color, abanderado);
   verDeLejos(g, true);
-  g.remove(...g.children.filter((o) => !o.visible));
   if (abanderado) {
     const p = PIEZAS, asta = [new THREE.Mesh(p.lanza, p.madera), new THREE.Mesh(p.bandera, tunica(color))];
+    for (const o of asta) o.name = ASTA;
     for (const o of asta) o.position.set(-0.034, DIBUJO[tropaId] === 'pie' ? 0.02 : 0.08, -0.04);
     g.add(...asta);
   }
@@ -242,6 +245,11 @@ export class Tropel {
 /** Las figuras de un Aeda itinerante (`FigurasDeColumna` con él y su burro). */
 export const figurasDeAeda = (): FigurasDeColumna => new FigurasDeColumna([], { porHeroe: [], ejercito: false }, 0, { carga: 0, fundacion: false }, true);
 
+/** A qué paso se mueven las piernas y las patas mientras la columna avanza (m/s): fijo, porque el mapa va mucho más deprisa que un hombre. */
+const AL_PASO = { pie: 2, montada: 4, carro: 4 } as const;
+/** Lo que sigue andando desde el último avance (ms), para que no tiemble si un fotograma no la mueve. */
+const SE_PARA_MS = 250;
+
 export class FigurasDeColumna {
   /** Cada figura, con sus piezas como hijas: no van a la escena, las pinta `Tropel`. */
   readonly figuras: THREE.Group[] = [];
@@ -249,6 +257,13 @@ export class FigurasDeColumna {
   private rastro: Punto[] = [];
   /** Dónde estaba la cabeza la última vez que se colocó. */
   private puesta: (Punto & { suelo: number }) | null = null;
+  /** Cuándo avanzó por última vez (ms) y si ahora está andando. */
+  private avanzo = -Infinity;
+  private andando = false;
+  /** Los héroes, que van al frente y con el detalle de cerca también quietos. */
+  private readonly jinetes: number;
+  /** La tropa o la clase de cada figura; las que no andan (carros y animales), `null`. */
+  private readonly quien: (string | null)[] = [];
 
   /** Cuánto va cada figura detrás de la cabeza y a qué lado (−1, 0, 1), en unidades de figura (×`MUNDO3D.tropa`). */
   private readonly sitios: { atras: number; lado: number }[] = [];
@@ -256,14 +271,17 @@ export class FigurasDeColumna {
   /** `jinetes`: la figura de cada héroe de la columna (al frente, a caballo; sin la suya, la de lanza); `tropa`: las escuadras
    * detrás, por bloques (`bloquesDeTropa`; la primera figura lleva el estandarte; en una caravana, su escolta); `carros`: lo que arrastra al final. */
   constructor(jinetes: readonly string[], tropa: TropaDeColumna, color: number, readonly carros: Carros = { carga: 0, fundacion: false }, deAeda = false) {
-    const poner = (f: THREE.Group, atras: number, lado: number, escala = 1) => {
+    this.jinetes = jinetes.length;
+    const poner = (f: THREE.Group, atras: number, lado: number, escala = 1, quien: string | null = null) => {
+      f.rotation.order = 'YXZ';
+      this.quien.push(quien);
       f.scale.setScalar(MUNDO3D.tropa * escala);
       for (const o of f.children) o.updateMatrix();
       this.figuras.push(f);
       this.sitios.push({ atras, lado });
     };
     // un Aeda itinerante: él delante y su burro a su lado, un paso por detrás
-    if (deAeda) { poner(aeda(), 0, 0); poner(burro(), 0.1, 0.9); return; }
+    if (deAeda) { poner(aeda(), 0, 0, 1, ''); poner(burro(), 0.1, 0.9, 1, ''); return; }
     // cada fila, tras la de delante, con el largo de las dos; entre un bloque y el siguiente, un poco más
     let ultima = 0, largo = 0, soldados = 0;
     const siguiente = (id: string, hueco = 0) => {
@@ -273,11 +291,11 @@ export class FigurasDeColumna {
     for (const j of jinetes) {
       const id = DIBUJO[j] ? j : 'h-lanza_escudo_redondo';
       siguiente(id);
-      poner(figuraDeTropa(id, color)!, ultima, 0);
+      poner(figuraDeTropa(id, color)!, ultima, 0, 1, id);
     }
     bloquesDeTropa(tropa).forEach((b, i) => b.filas.forEach((id, f) => {
       siguiente(id, i > 0 && f === 0 ? HUECO_ENTRE_BLOQUES : 0);
-      for (let k = 0; k < b.ancho; k++) poner(deTropa(id, color, soldados++ === 0), ultima, (k - (b.ancho - 1) / 2) * sitioDe(id).lado, escalaDeTropa(id));
+      for (let k = 0; k < b.ancho; k++) poner(deTropa(id, color, soldados++ === 0), ultima, (k - (b.ancho - 1) / 2) * sitioDe(id).lado, escalaDeTropa(id), id);
     }));
     // los carros detrás de la última fila (sin nadie delante, el primero va en la cabeza): el carrito y luego los de las caravanas, cada uno con
     // su animal, de dos en dos (Víctor, 2026-11-04); si son impares, el último solo, en el centro
@@ -294,10 +312,13 @@ export class FigurasDeColumna {
   }
 
   /** Pone la columna con la cabeza en `cabeza`; `alturaU(x, y)` da el suelo en unidades de escena y `suelo` cambia cuando ese suelo cambia (se
-   * puso o quitó una tesela). */
-  mover(cabeza: Punto, alturaU: (x: number, y: number) => number, suelo = 0): void {
+   * puso o quitó una tesela); `ahora`, en ms: mientras avanza, andan. */
+  mover(cabeza: Punto, alturaU: (x: number, y: number) => number, suelo = 0, ahora = 0): void {
+    const quieta = !!this.puesta && cabeza.x === this.puesta.x && cabeza.y === this.puesta.y, andaba = this.andando;
+    if (this.puesta && !quieta) this.avanzo = ahora;
+    this.andando = ahora - this.avanzo < SE_PARA_MS;
     // quieta y sobre el mismo suelo, todo sigue donde estaba (con decenas de columnas, la mayoría lo están)
-    if (this.puesta && cabeza.x === this.puesta.x && cabeza.y === this.puesta.y && this.puesta.suelo === suelo) return;
+    if (quieta && !andaba && !this.andando && this.puesta!.suelo === suelo) return;
     this.puesta = { x: cabeza.x, y: cabeza.y, suelo };
     const ultimo = this.rastro[this.rastro.length - 1];
     if (!ultimo || Math.hypot(cabeza.x - ultimo.x, cabeza.y - ultimo.y) > 6) {
@@ -322,6 +343,20 @@ export class FigurasDeColumna {
       const px = x - Math.sin(rumbo) * lado * 0.1 * M, py = y + Math.cos(rumbo) * lado * 0.1 * M;
       f.position.set(px, alturaU(px, py), py);
       f.rotation.y = -rumbo + Math.PI / 2;
+      if (this.andando || andaba) this.andar(f, this.quien[k]!, k, ahora);
     }
+  }
+
+  /** El paso de una figura: las piernas o las patas y el vaivén de la batalla, cada una a su compás; al pararse, quieta. */
+  private andar(f: THREE.Group, quien: string | null, k: number, ahora: number): void {
+    if (quien === null) return;
+    const v = this.andando ? AL_PASO[DIBUJO[quien] ?? 'pie'] : 0, fase = ((ahora / 1000) * v * 2 * Math.PI) / ZANCADA + k * 2.4;
+    ponerPostura(f, quien, false, 0, null, { fase, velocidad: v }, null, null, false, null, 0, !this.andando && k >= this.jinetes);
+    for (const o of f.children) if (o.name === ASTA) o.visible = true;
+    if (cabecea(quien)) f.rotation.x = cabeceoDe(fase, v);
+    else if (v && !vaLiso(quien)) {
+      f.position.y += Math.abs(Math.sin(fase)) * 0.08 * METRO * f.scale.y;
+      f.rotation.z = Math.sin(fase) * 0.06;
+    } else f.rotation.z = 0;
   }
 }

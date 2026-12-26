@@ -13,7 +13,7 @@ import { nombreDeHeroe } from './nombres';
 import type { Ejecutar } from './panelCarro';
 import { cuantos, escapar } from './piezas';
 import { aLaPuerta } from './puerta';
-import { convocatoriaDelHecho, convocatoriaDeOrden, faseDelAviso, faseDelLanzador, segundosParaEntrar, textoDelAviso, textoDeOrden, veElAviso, veElAvisoDeOrden, type ConvocatoriaDeOrden, type ConvocatoriaDeSaqueo, type FaseDelAviso } from './saqueo';
+import { convocatoriaDelHecho, convocatoriaDeOrden, esSaqueo, faseDelAviso, faseDelLanzador, fraccionQueQueda, segundosParaEntrar, textoDelAviso, textoDeOrden, veElAviso, veElAvisoDeOrden, type ConvocatoriaDeOrden, type ConvocatoriaDeSaqueo, type FaseDelAviso } from './saqueo';
 import { alTocar, persona } from './ventanaPlaza';
 
 type Boton = { texto: string } & ({ orden: string; params: object } | { hacer: (boton: HTMLElement) => void });
@@ -78,6 +78,16 @@ export function placasDe(p: ProyeccionJugador, ahora: number, social: Social | n
   for (const [id, c] of convocadas) {
     const x = deBatalla(p, ahora, id, c);
     if (x) l.push(x); else convocadas.delete(id);
+  }
+  // la convocatoria de una batalla en la que ya estás: tu columna está parada y no ve hasta que empiece
+  const mia = p.batallas?.find((b) => b.ladoPropio && b.estado === 'convocando' && b.contexto.tipo !== 'asedio' && !l.some((x) => x.clave === `batalla:${b.battleId}`));
+  if (mia && !tuBatalla) {
+    const saqueo = esSaqueo(mia), hasta = mia.convocatoriaHasta ?? 0;
+    l.push({
+      clave: `espera:${mia.battleId}`, dibujo: saqueo ? 'bandidos3' : 'batalla', roja: true, titulo: saqueo ? '¡Te asaltan unos bandidos!' : 'Tu batalla va a empezar',
+      texto: hasta > ahora ? 'Entras cuando acabe la cuenta. Mientras, los tuyos pueden unirse.' : 'Preparando el campo de batalla.',
+      ...(hasta > ahora && { reloj: { segundos: segundosParaEntrar(hasta, ahora), parte: fraccionQueQueda(hasta, ahora) } }),
+    });
   }
   for (const e of p.ejercitosAvistados.filter((x) => x.teSigue)) {
     const suyos = e.heroeIds.map(quien);

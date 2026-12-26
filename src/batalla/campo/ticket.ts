@@ -299,7 +299,7 @@ export function campoDelTicket(t: BattleTicket): Campo {
   };
   const sinAgua = () => { const seco = { ...r.recorte.agua, datos: new Float32Array(r.recorte.agua.datos.length) }; return generarCampo({ ...r.recorte, agua: seco, mar: seco, rios: [] }, r.procedencias, parametros); };
   let campo = bandidos?.rio ? sinAgua() : generarCampo(r.recorte, r.procedencias, parametros, false, enSuSitio ? fijasDe(plaza!) : undefined);
-  if (bandidos && aguaBajoElPlano(campo, bandidos)) campo = sinAgua();
+  if (bandidos ? aguaBajoElPlano(campo, bandidos) : !campo.spawns) campo = sinAgua();
   // la plaza, en su sitio y sin girar, asentada; y, sobre ese terreno, el
   // atacante delante de la puerta que caiga en tierra (`frenteDePlaza`): si no es la principal, el campo otra vez, centrado entre sus placas
   if (enSuSitio) {
