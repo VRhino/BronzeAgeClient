@@ -6,6 +6,7 @@ import { create, type MessageInitShape } from '@bufbuild/protobuf';
 import { BattleTicketSchema, ClaseCaravana, RecorteDelLugarSchema, FaseDeAsalto, LadoId, ModalidadCaravana, SettlementBattleSnapshotSchema, TipoEstructuraOcupable, type BattleTicket, type SettlementBattleSnapshot } from '../../src/contrato/gen/bronzeage/v1/battle_pb';
 import { AmbitoEdificio, ClaseCelda, EstadoEdificio, type Asentamiento } from '../../src/contrato/gen/bronzeage/v1/entities_pb';
 import plazas from './plazas.json';
+import datos from '../plaza/datos.json';
 import { trazadoDeMina } from '../../src/batalla/campo/mina';
 import type { TicketDelLugar } from '../../src/batalla/campo/generador';
 
@@ -15,11 +16,14 @@ type Contexto = NonNullable<NonNullable<Init['contextoEstrategico']>['tipo']>;
 
 /** El héroe que llevas en la mesa. */
 export const YO = 'yo';
-const FORMACIONES = ['reposo', 'linea', 'columna', 'dispersa', 'muro_escudos', 'testudo', 'cuadro', 'cuna'];
+/** Las formaciones de cada tropa, con todas las tecnologías. */
+const FORMACIONES = new Map(datos.documentos.Heroe_Y_Tropa.TROPAS_RECLUTABLES.map((t) => [t.id, t.formaciones]));
 const punto = { x: 50_000n, y: 50_000n };
 
-export const escuadra = (heroeId: string | undefined, n: number | string, tropaId: string, efectivos: number) =>
-  ({ squadId: `${heroeId ?? 'guarnicion'}-${n}`, heroeId, tropaId, efectivosAutorizados: efectivos, nivel: 1, moral: 100n, formacion: 'linea', formacionesPermitidas: FORMACIONES });
+export const escuadra = (heroeId: string | undefined, n: number | string, tropaId: string, efectivos: number) => {
+  const suyas = FORMACIONES.get(tropaId)!;
+  return { squadId: `${heroeId ?? 'guarnicion'}-${n}`, heroeId, tropaId, efectivosAutorizados: efectivos, nivel: 1, moral: 100n, formacion: suyas.includes('linea') ? 'linea' : suyas[0]!, formacionesPermitidas: suyas };
+};
 
 /** Un héroe con su columna: `tropas` son [tropa, efectivos] de cada escuadra. */
 export const heroe = (heroeId: string, nombre: string, clase: string, tropas: [string, number][], extra: { esBot?: boolean; comandanteId?: string } = {}) => ({

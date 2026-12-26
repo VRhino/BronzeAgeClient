@@ -1,17 +1,8 @@
 import { describe, expect, test } from 'vitest';
-import { formaDe, formacionVista, formacionesDe } from '../src/batalla/formasDeTropa';
+import { formaDe } from '../src/batalla/formasDeTropa';
 import { sitios } from '../src/batalla/soldados';
 
 describe('las formaciones propias de las tropas iniciales', () => {
-  test('cada tropa solo toma las suyas; las demás tropas, todas las del servidor', () => {
-    const todas = ['reposo', 'linea', 'columna', 'dispersa'];
-    expect(formacionesDe('mineros', todas)).toEqual(['reposo']);
-    expect(formacionesDe('granjeros', todas)).toEqual(['reposo']);
-    expect(formacionesDe('milicia_lanceros', todas)).toEqual(['reposo', 'linea']);
-    expect(formacionesDe('honderos', todas)).toEqual(['reposo', 'linea', 'dispersa']);
-    expect(formacionesDe('espadachines_cobre', todas)).toEqual(todas);
-  });
-
   test('la línea de la milicia: dos filas, la de detrás medio paso corrida', () => {
     const s = sitios('linea', 25, 13, 9, 3.6, 'm', formaDe('milicia_lanceros', 'linea'));
     expect(new Set(s.map((x) => x.fila))).toEqual(new Set([0, 1]));
@@ -25,9 +16,5 @@ describe('las formaciones propias de las tropas iniciales', () => {
   test('en una formación que no es suya, la tropa forma como en su reposo', () => {
     expect(formaDe('mineros', 'linea')).toBe(formaDe('mineros', 'reposo'));
     expect(formaDe('espadachines_cobre', 'linea')).toBeNull();
-    // y así se ve en su carta: «En reposo», no la línea del ticket
-    expect(formacionVista('mineros', 'linea')).toBe('reposo');
-    expect(formacionVista('milicia_lanceros', 'linea')).toBe('linea');
-    expect(formacionVista('espadachines_cobre', 'linea')).toBe('linea');
   });
 });

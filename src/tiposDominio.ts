@@ -1439,6 +1439,9 @@ export interface ContratoMercenario {
   disponibleParaEjercito?: boolean;
   /** Puntos de atributo ganados a su servicio que quien lo manda aún no ha repartido. */
   puntosPorRepartir?: number;
+  /** Solo en `Heroe.sequito`: su rango, renombre y medallas, y su nivel, esté o no a la vista. */
+  ficha?: FichaMercenario;
+  nivel?: number;
   /** Solo en el Séquito y sin juramentar: lo que cuesta hoy en monedas renovarlo por cada plazo y juramentarlo (el plazo del juramento), con su descuento de lealtad. */
   tarifas?: { plazoDias: number; monedas: number }[];
   /** Solo en `Heroe.sequito`, y solo si alguna de sus escuadras se puede reponer ahora (juntos en tu residencia): lo que cuesta en monedas reponerlas todas. */

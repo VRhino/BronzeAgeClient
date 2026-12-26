@@ -141,13 +141,12 @@ describe('el lote IA contra IA frente a los números (decisión 10)', () => {
   }, 120_000);
 });
 
-test('cada tropa inicial solo toma sus formaciones, y la que no es suya pasa a su reposo (2026-12-14)', () => {
-  const esc = (tropaId: string, formacion: string) => ({ squadId: `e-${tropaId}`, heroeId: 'ana', tropaId, efectivosAutorizados: 12, nivel: 1, moral: 100n, formacion, formacionesPermitidas: ['reposo', 'linea', 'columna', 'dispersa', 'muro_escudos'] });
+test('la escuadra entra con la formación y las permitidas que trae el ticket', () => {
   const t = create(BattleTicketSchema, {
     battleId: 'formas',
-    atacante: { participantes: [{ heroeId: 'ana', esBot: false, escuadras: [esc('granjeros', 'linea'), esc('milicia_lanceros', 'muro_escudos'), esc('honderos', 'dispersa')] }] },
+    atacante: { participantes: [{ heroeId: 'ana', esBot: false, escuadras: [{ squadId: 'e', heroeId: 'ana', tropaId: 'companeros', efectivosAutorizados: 12, nivel: 1, moral: 100n, formacion: 'cuna', formacionesPermitidas: ['dispersa', 'cuna', 'compacta'] }] }] },
     defensor: {}, contextoEstrategico: { tipo: { case: 'campamentoBandidos', value: { nivel: 1 } } }, reglas: { duracionMaximaSegundos: 900 },
   });
-  const de = Object.fromEntries(crearBatalla(t, datos, SPAWNS, 600).bloques.filter((b) => b.squadId).map((b) => [b.tropa.id, [b.formacion, b.permitidas]]));
-  expect(de).toEqual({ granjeros: ['reposo', ['reposo']], milicia_lanceros: ['reposo', ['reposo', 'linea']], honderos: ['dispersa', ['reposo', 'linea', 'dispersa']] });
+  const b = crearBatalla(t, datos, SPAWNS, 600).bloques.find((x) => x.squadId)!;
+  expect([b.formacion, b.permitidas]).toEqual(['cuna', ['dispersa', 'cuna', 'compacta']]);
 });

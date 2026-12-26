@@ -16,6 +16,7 @@ const { bloqueDeDatos } = await import('../src/apiCliente');
 const { Almacen } = await import('../src/contrato/almacen');
 const { proyectar } = await import('../src/motor/proyeccion');
 const { PESTANA_TROPAS } = await import('../src/ui/baseTropas');
+const { persona } = await import('../src/ui/ventanaPlaza');
 const { PESTANA_EQUIPO } = await import('../src/ui/baseEquipo');
 
 beforeAll(async () => {
@@ -42,17 +43,54 @@ function abrir(pestana: PestanaDeBase, p: ProyeccionJugador) {
   return { tocar: b.tocar, ejecutar, mira: () => pestana.pintar(c) };
 }
 
+test('el mercenario de tu Séquito sale con su figura aunque no esté a la vista; de quien no se sabe nada, su sombra', () => {
+  const p = proy({ sequito: [{ mercenarioId: 'orin', equipamiento: { arma: pieza('arco_lanza_cobre', 0) } }] }, { heroesVisibles: [], facciones: [] });
+  expect(persona(p, 'orin', 60, 'm')).toContain('#d-hm-arco_lanza');
+  expect(persona(p, 'otro', 60)).toContain('vp-sombra');
+});
+
 describe('Tropas', () => {
-  test('la formación elegida, marcada; la que tu Facción no conoce, a la vista y apagada; en batalla no se cambia', async () => {
+  test('una leva se repone sin oro ni materiales, en tu campamento o a distancia, aunque no lleves con qué pagar', async () => {
+    const leva = (x: Partial<Escuadron>) => escuadra('e1', { tropaId: 'lenadores', cantidad: 10, ...x });
+    const enCampamento = (poblacion: number) => proy({ ubicacion: { tipo: 'mercenarios', campamentoId: 'c' }, residenciaId: 'c', escuadrones: [leva({})] }, {
+      campamentosMercenarios: [{ id: 'c', residentesIds: ['h'], posicion: { x: 0, y: 0 } }], mercadoCampamento: { reclutamiento: { poblacion, tropas: [{ tropaId: 'lenadores', desbloqueada: true, precioPorSoldado: 0 }] } },
+    });
+    const cedida = proy({ escuadrones: [leva({ contenedor: { tipo: 'plaza', asentamientoId: 'as-1' }, precioReponer: {} })] });
+    for (const [p, orden] of [[enCampamento(30), 'reclutarEnCampamento'], [cedida, 'reponerCedida']] as const) {
+      const t = abrir(PESTANA_TROPAS, p);
+      t.tocar('data-tropa', 'e1');
+      expect(texto(t.mira().ficha!)).toContain('Solo gastan gente: ni oro ni materiales.');
+      expect(t.mira().ficha).not.toMatch(/data-reponer[^>]*disabled|r-oro|data-pagar/);
+      await t.tocar('data-reponer');
+      expect(t.ejecutar).toHaveBeenCalledWith(orden, expect.anything());
+    }
+    const sinGente = abrir(PESTANA_TROPAS, enCampamento(5));
+    sinGente.tocar('data-tropa', 'e1');
+    expect(texto(sinGente.mira().ficha!)).toContain('Faltan reclutas: hay 5 y hacen falta 20.');
+  });
+  test('la formación elegida, marcada; en batalla no se cambia', async () => {
     const p = proy({ escuadrones: [escuadra('e1', { formacion: 'linea' })] }), t = abrir(PESTANA_TROPAS, p);
     t.tocar('data-tropa', 'e1');
     expect(t.mira().ficha).toMatch(/data-forma="linea" aria-pressed="true"(?! disabled)/);
-    expect(t.mira().ficha).toMatch(/data-forma="testudo" aria-pressed="false" disabled/);
     expect(texto(t.mira().ficha!)).toContain('Nivel 5, 35 de 150. Al 7, una habilidad.');
-    await t.tocar('data-forma', 'columna');
-    expect(t.ejecutar).toHaveBeenCalledWith('elegirFormacion', { escuadronId: 'e1', formacion: 'columna' });
+    await t.tocar('data-forma', 'dispersa');
+    expect(t.ejecutar).toHaveBeenCalledWith('elegirFormacion', { escuadronId: 'e1', formacion: 'dispersa' });
     p.heroe.escuadrones[0]!.enBatalla = true;
     expect(t.mira().ficha).not.toContain('data-forma');
+  });
+
+  test('cada tropa enseña solo sus formaciones; la que tu Facción no conoce, apagada', () => {
+    const formas = (tropaId: string, formacion: string, adoptadas: string[] = []): string[] => {
+      const t = abrir(PESTANA_TROPAS, proy({ escuadrones: [escuadra('e1', { tropaId, formacion })] }, { tecnologia: { propias: { adoptadas, aparecidas: [] } } }));
+      t.tocar('data-tropa', 'e1');
+      return [...t.mira().ficha!.matchAll(/data-forma="(\w+)" aria-pressed="(\w+)"( disabled)?.*?<small>([^<]+)/g)].map(([, orden, puesta, no, nombre]) => `${nombre}>${orden}${puesta === 'true' ? '*' : ''}${no ? ' no' : ''}`);
+    };
+    expect(formas('granjeros', 'reposo')).toEqual(['En reposo>reposo*']);
+    expect(formas('milicia_lanceros', 'reposo')).toEqual(['En reposo>reposo*', 'Línea>linea']);
+    expect(formas('hoplitas_ciudadanos', 'linea')).toEqual(['En reposo>reposo', 'Línea>linea*', 'Dispersa>dispersa', 'Muro de escudos>muro_escudos no']);
+    expect(formas('hoplitas_ciudadanos', 'muro_escudos', ['disciplina_formacion'])).toContain('Muro de escudos>muro_escudos*');
+    expect(formas('companeros', 'compacta')).toEqual(['Compacta>compacta*', 'Dispersa>dispersa', 'Cuña>cuna']);
+    expect(formas('falangitas', 'linea')).toEqual(['Línea>linea*', 'Dispersa>dispersa', 'Cuadro>cuadro']);
   });
 
   test('el orden de combate: la que se elige cambia el sitio con la de al lado', async () => {
@@ -72,6 +110,16 @@ describe('Tropas', () => {
     expect(t.mira().pie).toMatch(/data-hueste-guarda disabled/);
     t.tocar('data-hueste-deja');
     expect(t.mira().pie).toBeUndefined();
+  });
+
+  test('la hueste activa se ve en su estandarte y las demás se activan con «Activar»', async () => {
+    const hueste = (id: string, activo: boolean) => ({ id, displayName: id, squadIds: ['e1'], activo, liderazgoTotal: 6 });
+    const t = abrir(PESTANA_TROPAS, proy({ escuadrones: [escuadra('e1')], loadouts: [hueste('turba', true), hueste('milicia', false)] }));
+    expect(t.mira().html.match(/>Activa<\/i>/g)).toHaveLength(1);
+    t.tocar('data-hueste', 'milicia');
+    expect(t.mira().html).toContain('data-hueste-activa>Activar</button>');
+    await t.tocar('data-hueste-activa');
+    expect(t.ejecutar).toHaveBeenCalledWith('guardarLoadout', { loadoutId: 'milicia', displayName: 'milicia', squadIds: ['e1'], activo: true });
   });
 });
 

@@ -13,6 +13,39 @@ Novedades:
 
 `entrar` y `fijarLaFila` (`servidor-batalla/reglas.ts`): cada hombre va al enemigo más cercano que ve, dos por enemigo; la afianzada fija sus sitios mientras toca al enemigo. `combateDe` (`src/batalla/tirosDeTropa.ts`) dobla la vida del catálogo solo en las batallas del navegador. El muro de escudos, las de tiro y la caballería pelean como antes. El cliente pone de rodillas o en erizo solo a la tropa formada, por la fila donde está cada hombre. `docs/Batallas_Por_Individuos.md` §6.1.
 
+## [0.271.183] — 2026-12-26 · Las formaciones, y el rango de tu mercenario
+
+Novedades:
+- Los bandidos dan más madera: 15, 20, 25, 30 y 40 para cada héroe, del nivel I al V.
+- Alrededor de los campamentos de mercenarios ya no hay bandidos de nivel III. Vuelven a los cinco minutos, y siempre quedan al menos cuatro de nivel I.
+- Reponer leñadores, granjeros y mineros ya no cuesta oro ni materiales: solo gente.
+- El botín de los bandidos enseña el trigo que dan de verdad.
+- En Tu base › Tropas ya puedes dejar a tu caballería en compacta o en cuña, y a tus falangitas en cuadro, antes de la batalla.
+- En Tu base › Séquito vuelve a verse el rango de tu mercenario, el renombre que lleva y lo que le falta para subir, esté donde esté.
+- En Tu base › Tropas, la hueste activa lleva escrito «Activa» y las demás se activan con «Activar». Si no tienes ninguna activa, la siguiente que guardes lo será.
+- En la barra del campamento, los reclutas que le quedan llevan el dibujo de reclutar y solo su número, para que no parezcan tus tropas.
+- La misión «Ciudadano» se cumple también si entraste en una Facción antes de que se abriera.
+
+Pide el motor 0.146.0 (contrato 0.94.0): la ficha y el nivel del mercenario vienen en su contrato del Séquito (`Contrato.ficha` y `Contrato.nivel`). Las formaciones de cada tropa vienen en `formaciones` de `TROPAS_RECLUTABLES` y el ticket trae ya solo las suyas. El botín de madera va aparte en `maderaPorHeroe` de `CAMPAMENTOS_BANDIDOS`. Fuera la copia
+de la regla (`formacionesEnBatalla`, `formacionesDe`, `formacionVista`, `MURO_DE_ESCUDOS`).
+
+## [0.271.181] — 2026-12-26 · Tu mercenario, con su figura
+
+Novedades:
+- Al salir al mundo, el mercenario que acabas de contratar sale con su figura, no en silueta.
+- En el equipo de tu mercenario, el hueco vacío mide lo mismo que las piezas que lleva.
+
+`persona` (`ui/ventanaPlaza.ts`) saca la clase del mercenario de tu Séquito de su arma cuando no está entre los héroes a la vista.
+
+## [0.271.180] — 2026-12-26 · Cada tropa, con sus formaciones
+
+Novedades:
+- En Tu base, cada tropa enseña solo las formaciones que de verdad toma en batalla: los granjeros, leñadores y mineros, en reposo; la milicia, también en línea; la caballería, dispersa, compacta y cuña.
+- Mientras no tienes Facción, tus tropas y tu héroe van de azul. Antes iban de rojo, como el enemigo.
+- En el mapa, los héroes sin Facción que te cruzas van de gris, no de rojo.
+
+La regla de qué toma cada tropa (`formacionesEnBatalla`, `src/batalla/formasDeTropa.ts`) sale de `servidor-batalla/batalla.ts` y la usan los dos. `faccionColor` sin Facción devolvía el primer color de la paleta, el rojo.
+
 ## [0.271.179] — 2026-12-25 · El minimapa enseña el campo de batalla
 
 Novedades:

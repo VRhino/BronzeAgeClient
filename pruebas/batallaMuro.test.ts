@@ -89,13 +89,11 @@ test('por el tier: los de tier 4 y 5 empujan más lejos, aturden más y esperan 
   expect([a.x - x0, a.empujeEspera]).toEqual([2, 15]);
 });
 
-test('¡Empujad! no vale contra la caballería, ni fuera del muro, ni para las que no forman muro', () => {
+test('¡Empujad! no vale contra la caballería, ni fuera del muro', () => {
   expect(empujar(enContacto(ESPADA, CABALLO).bt, 'atacante', 'a')).toBe('sin_blanco');
   const { a, bt } = enContacto(ESPADA, HACHA);
   a.formacion = 'linea';
   expect(empujar(bt, 'atacante', 'a')).toBe('formacion_no_permitida');
-  const h = enContacto(HACHA, ESPADA);
-  expect(empujar(h.bt, 'atacante', 'a')).toBe('formacion_no_permitida');
 });
 
 test('¡Empujad! con la pelea guardada de antes de unas bajas: no cuenta a los que ya no están (caía el servidor)', () => {

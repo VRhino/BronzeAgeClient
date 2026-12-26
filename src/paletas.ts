@@ -224,8 +224,12 @@ export const EDIFICIO_NOMBRE: Record<string, string> = {
 /** El color de lo que no tiene quien lo cuide: una ciudad abandonada, un pueblo saqueado u ocupado. */
 export const APAGADO = '#8b8478';
 
-/** El color de una Facción en el mapa: el primario de su sigilo; sin sigilo, uno de la paleta fija por orden. */
+/** Tu color mientras no tienes Facción. El rojo es del enemigo (Víctor, 2026-12-26). */
+const AZUL_TUYO = '#4f8fe8';
+
+/** El color de una Facción en el mapa: el primario de su sigilo; sin sigilo, uno de la paleta fija por orden. Vacía (aún no tienes), el tuyo. */
 export function faccionColor(faccionId: string, facciones: { id: string; sigilo?: Sigilo }[]): string {
+  if (!faccionId) return AZUL_TUYO;
   const idx = facciones.findIndex((f) => f.id === faccionId);
   const sigilo = facciones[idx]?.sigilo;
   if (sigilo) return colorHex(sigilo.colorPrimarioId);

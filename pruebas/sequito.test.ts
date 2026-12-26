@@ -97,6 +97,16 @@ async function sequito(heroe: object) {
   return { tocar: b.tocar, ejecutar, mira: () => PESTANA_SEQUITO.pintar(c).html };
 }
 
+test('su contrato: el nivel, la barra del rango y el renombre que lleva, aunque el mercenario no esté a la vista', async () => {
+  const ficha = { rango: 2, rangoId: 'veterano', renombre: 120, renombreSiguienteRango: 300 };
+  const { asentamiento: { contratos } } = plazaDeContrato(create(AsentamientoSchema, { id: 'as-1', contratos: [create(ContratoSchema, { mercenarioId: 'h7', trabajo: 'servicio_personal', nivel: 6, renombre: 50, ficha })] }));
+  const { mira, tocar } = await sequito({ sequito: contratos });
+  tocar('data-parte-merc', 'contrato');
+  expect(mira()).toContain('Tuyo, nivel 6');
+  expect(mira()).toContain('Renombre 120');
+  expect(mira()).toContain('Le faltan 180 para subir de rango. Al acabar su contrato gana 50 más.');
+});
+
 test('sus órdenes: Contigo o Que guarde un sitio, con la que tiene marcada', async () => {
   const { mira, tocar, ejecutar } = await sequito({ sequito: [{ mercenarioId: 'h7', trabajo: 'servicio_personal', orden: { tipo: 'guardar', objetivo: { campo: 'asentamientoId', id: 'as-1' } }, escuadras: [] }] });
   tocar('data-parte-merc', 'ordenes');

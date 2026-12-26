@@ -1,5 +1,5 @@
-// Las formaciones propias de las tropas iniciales en las batallas del navegador (Víctor, 2026-12-14): qué formaciones puede tomar cada una y
-// cómo se colocan sus hombres. La usan el navegador y el servidor de batallas (reglas.ts), no el motor. El reposo va por el tier
+// Cómo se colocan los hombres de las tropas iniciales en cada una de sus formaciones (Víctor, 2026-12-14), en el navegador y en el servidor de
+// batallas (reglas.ts). Qué formaciones tiene cada tropa lo dice el motor (`formaciones` de `TROPAS_RECLUTABLES`). El reposo va por el tier
 // (`REPOSO_POR_TIER`, 2026-12-21); la línea de la milicia, la de Conquest (la fila de delante de rodillas, la de detrás de pie, al tresbolillo).
 
 /** Cómo forma una tropa: columnas por hombres, separación (lateral × entre filas, m), desorden (en fracción de la separación) y,
@@ -48,10 +48,6 @@ const FORMAS: Record<string, Record<string, FormaDeTropa>> = {
 };
 
 
-/** Las formaciones que puede tomar la tropa entre las que le deja el servidor; las demás tropas, todas. */
-export const formacionesDe = (tropaId: string, permitidas: readonly string[]): string[] =>
-  FORMAS[tropaId] ? permitidas.filter((f) => f in FORMAS[tropaId]!) : [...permitidas];
-
 /** Cómo forma la tropa en `formacion`; en una que no es suya (la que trae el ticket), como en su reposo. `null`: la tropa no tiene las suyas. Con
  * `tier`, el reposo es el de su tier (`REPOSO_POR_TIER`), para toda tropa. */
 export const formaDe = (tropaId: string, formacion: string, tier?: number): FormaDeTropa | null => {
@@ -59,7 +55,3 @@ export const formaDe = (tropaId: string, formacion: string, tier?: number): Form
   const f = FORMAS[tropaId];
   return f ? (f[formacion] ?? f.reposo!) : null;
 };
-
-/** La formación que se ve en la tropa: la suya, o su reposo si trae otra (la del ticket); las demás tropas, la que traen. */
-export const formacionVista = (tropaId: string, formacion: string): string =>
-  !FORMAS[tropaId] || formacion in FORMAS[tropaId]! ? formacion : 'reposo';

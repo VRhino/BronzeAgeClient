@@ -49,7 +49,7 @@ describe('qué hay y para quién', () => {
     expect(texto(htmlBlasonCampamento(paso.proyeccion, paso.campamento))).toContain('Estás de paso 1 héroe vive aquí');
     expect(texto(htmlBlasonCampamento(casa.proyeccion, casa.campamento))).toContain('Vives aquí 2 héroes viven aquí');
     expect(texto(htmlBarraCampamento(paso.proyeccion, paso.campamento))).toMatch(/^100 12 \//);
-    expect(texto(htmlBarraCampamento(casa.proyeccion, casa.campamento))).toMatch(/^900 12 \/ \d+ 60 \/ 90$/);
+    expect(texto(htmlBarraCampamento(casa.proyeccion, casa.campamento))).toMatch(/^900 12 \/ \d+ 60$/);
   });
   test('de paso te puedes mudar; viviendo allí, ya no se ofrece', async () => {
     const f = abre(htmlCampamento, cablearCampamento, dentro());
