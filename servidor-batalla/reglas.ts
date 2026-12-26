@@ -900,8 +900,11 @@ function aplicarEmpuje(batalla: Batalla, b: Bloque, objetivos: { b: Bloque; i: n
     }
     o.b.desequilibrada = em.aturde;
   }
-  const q = { x: b.x + fx * em.metros, y: b.y + fy * em.metros };
-  if (pisable(batalla, q, pisoDe(b))) [b.x, b.y] = [q.x, q.y];
+  // el muro y las empujadas, enteros: si no, las banderas se cruzaban y cada uno volvía a su sitio a través del otro
+  for (const e of new Set([b, ...objetivos.map((o) => o.b)])) {
+    const q = { x: e.x + fx * em.metros, y: e.y + fy * em.metros };
+    if (pisable(batalla, q, pisoDe(e))) [e.x, e.y] = [q.x, q.y];
+  }
   [b.empujeEspera, b.empujon] = [em.espera, 0];
   batalla.pelea = undefined;
 }
@@ -956,8 +959,17 @@ const costado = (b: Bloque, lado: LadoDelBloque) => (lado === 'frente' ? 1 : b.f
 /** Lo que pega `a` por su formación: en muro de escudos, menos (`REGLAS.muro.dano`). */
 const pegaEn = (a: Bloque) => (a.formacion === 'muro_escudos' ? REGLAS.muro.dano : 1);
 
+/** De la caballería que carga, el lado por el que entró a cada enemigo: atraviesa la tropa, y mirado hombre a hombre la carga de frente acababa
+ * contando como golpe por la espalda (Víctor, 2026-12-26). Se olvida al separarse 4 m. */
+const entradas = new WeakMap<Bloque, Map<Bloque, LadoDelBloque>>();
 /** Por dónde recibe `b` los golpes de `a` (dados desde `desde`, su centro o uno de sus hombres): por la retaguardia si se está desenganchando de él. */
-export const ladoRecibido = (b: Bloque, a: Bloque, desde: P = a): LadoDelBloque => ((b.desengancha ?? 0) > 0 && b.ignorar.includes(a.id) ? 'retaguardia' : (frentes.get(b)?.get(a) ?? ladoTocado(b, desde)));
+export function ladoRecibido(b: Bloque, a: Bloque, desde: P = a): LadoDelBloque {
+  if ((b.desengancha ?? 0) > 0 && b.ignorar.includes(a.id)) return 'retaguardia';
+  const entro = entradas.get(a)?.get(b), cara = frentes.get(b)?.get(a);
+  // la cargada que ya se giró hacia los caballos les da la cara
+  if (entro) return cara === null ? 'frente' : entro;
+  return cara ?? ladoTocado(b, desde);
+}
 
 /** El daño que hace `a` a `b` en `dt` segundos de cuerpo a cuerpo (la primera fila a lo ancho del contacto, `combatientes`): el desenganche. */
 export function danoCuerpoACuerpo(a: Bloque, b: Bloque, dt: number): number {
@@ -999,15 +1011,16 @@ function afianzarse(batalla: Batalla, b: Bloque): void {
   batalla.pelea = undefined;
 }
 
-/** La afianzada que toca al enemigo guarda la línea (Víctor, 2026-12-26): sus sitios quedan fijos y, con bajas, el de detrás tapa el hueco del de
- * delante (`quitarHombres`) sin que se muevan los demás. `hombro`, lo que ocupa cada uno al apartar a los enemigos (m): entre dos no cabe ninguno;
+const enMuro = (b: Bloque) => b.formacion === 'muro_escudos' && activo(b) && !((b.cambiando ?? 0) > 0);
+/** La afianzada o en muro de escudos que toca al enemigo guarda la línea (Víctor, 2026-12-26): sus sitios quedan fijos y, con bajas, el de detrás
+ * tapa el hueco del de delante (`quitarHombres`) sin que se muevan los demás. `hombro`, lo que ocupa cada uno al apartar a los enemigos (m): entre dos no cabe ninguno;
  * `peso`, lo que aguanta el empujón; `rehace`, los s sin tocar a nadie (`t`, la última vez) para volver a formar. */
 const FIJA = { hombro: 0.55, peso: 3, rehace: 3 };
 const filaFija = new WeakMap<Bloque, { sitios: Sitio[]; t: number }>();
 function fijarLaFila(batalla: Batalla, b: Bloque): void {
-  const f = filaFija.get(b);
-  if (b.afianzada && trabados(batalla, b).length) filaFija.set(b, { sitios: f?.sitios.length === b.soldados ? f.sitios : [...susSitios(b)], t: batalla.t });
-  else if (f && (!b.afianzada || batalla.t - f.t > FIJA.rehace)) filaFija.delete(b);
+  const f = filaFija.get(b), guarda = b.afianzada || (enMuro(b) && !seVa(b));
+  if (guarda && trabados(batalla, b).length) filaFija.set(b, { sitios: f?.sitios.length === b.soldados ? f.sitios : [...susSitios(b)], t: batalla.t });
+  else if (f && (!guarda || batalla.t - f.t > FIJA.rehace)) filaFija.delete(b);
 }
 
 // ─────────────────────────── órdenes ───────────────────────────
@@ -1525,6 +1538,7 @@ function moverSusHombres(batalla: Batalla, b: Bloque, antes: P, dt: number): voi
   if (b.hombres?.length !== destinos.length || !ultimo || Math.hypot(ultimo.x - b.x, ultimo.y - b.y) > SALTO)
     [b.hombres, b.rastro] = [destinos.map((p) => { const q = sacar(s, p, radio); return batalla.pisos ? { ...q, piso: pisoEn(batalla, q, pisoDe(b), sube) } : { ...q }; }), []];
   const r = b.rastro!, hs = b.hombres!, desde = hs.map((h) => ({ x: h.x, y: h.y }));
+  estaban.set(b, desde);
   if (r.length > 1 && Math.hypot(r.at(-2)!.x - b.x, r.at(-2)!.y - b.y) < 1) r[r.length - 1] = aqui;
   else r.push(aqui);
   if (r.length > RASTRO) r.shift();
@@ -1707,6 +1721,35 @@ function taponarTodos(batalla: Batalla): void {
     const q = sacar(solidosDePiso(batalla, pisoDe(h), h), h, g.radio);
     [h.x, h.y] = [q.x, q.y];
   }
+  for (const m of bloques) if (enMuro(m) && pisoDe(m) === 1) sacarDelMuro(batalla, m, bloques);
+}
+
+/** Dónde empezaron el paso los hombres de cada escuadra. */
+const estaban = new WeakMap<Bloque, P[]>();
+/** El muro de escudos no se atraviesa (Víctor, 2026-12-26): el enemigo de a pie que se mete entre sus hombres sale por el lado por el que venía. El
+ * rectángulo va con los hombres y no con el ancla, que al empujar se les adelanta. */
+function sacarDelMuro(batalla: Batalla, m: Bloque, cerca: Bloque[]): void {
+  const c = Math.cos(m.rumbo), s = Math.sin(m.rumbo), hs = hombresDe(m), ss = susSitios(m), { lateral, filas } = colocacion(m.tropa.id, m.formacion, separacionDe(m.tropa), m.tropa.tier);
+  const en = (p: P) => ({ x: (p.x - m.x) * c + (p.y - m.y) * s, y: -(p.x - m.x) * s + (p.y - m.y) * c });
+  const eje = (k: 'x' | 'y', l: 'delante' | 'lado', hueco: number) => {
+    const v = ss.map((q) => q[l]), a = Math.min(...v), z = Math.max(...v);
+    return { centro: (a + z) / 2 + hs.reduce((t, h, i) => t + en(h)[k] - v[i]!, 0) / hs.length, medio: (z - a + hueco) / 2 };
+  };
+  const ex = eje('x', 'delante', filas), ey = eje('y', 'lado', lateral);
+  for (const b of cerca) {
+    // los que se van pasan: si no, los que lo rodeaban se quedarían detrás empujando contra él
+    if (b.lado === m.lado || deCaballeria(b.tropa) || !activo(b) || seVa(b) || conMaterial(batalla, b)) continue;
+    const r = radioDe(b), f = ex.medio + r, w = ey.medio + r;
+    hombresDe(b).forEach((h, i) => {
+      const p = en(h), v = en(estaban.get(b)?.[i] ?? h), px = p.x - ex.centro, py = p.y - ey.centro, vx = v.x - ex.centro, vy = v.y - ey.centro;
+      // también el que, de un apretón de los suyos, lo pasa de lado a lado en un paso
+      const cruza = vx * px < 0 && Math.abs(vy) < w;
+      if (!mismoPiso(h, hs[0]!) || (Math.abs(px) >= f && !cruza) || Math.abs(py) >= w) return;
+      const l = Math.abs(vx) - f >= Math.abs(vy) - w ? { x: ex.centro + (vx < 0 ? -f : f), y: p.y } : { x: p.x, y: ey.centro + (vy < 0 ? -w : w) };
+      const q = { x: m.x + l.x * c - l.y * s, y: m.y + l.x * s + l.y * c }, z = batalla.solidos ? sacar(solidosDePiso(batalla, pisoDe(h), h), q, r) : q;
+      if (pisable(batalla, z, pisoDe(h))) [h.x, h.y] = [z.x, z.y];
+    });
+  }
 }
 
 /** El daño que lleva cada hombre de `b` (`Bloque.heridas`): si no cuadra con sus soldados, ninguno. */
@@ -1803,6 +1846,7 @@ export function paso(batalla: Batalla, dt = REGLAS.paso): void {
     // escaramuza: las de tiro se apartan, salvo que vayan a un sitio o se retiren por orden
     b.replegando = !!b.escaramuza && esDeTiro(b.tropa) && !b.alChoque && !b.sinFuerza && !('mover' in b.orden) && !('retirada' in b.orden) && replegar(batalla, b, andando * REGLAS.correr, dt);
     if (b.replegando) continue;
+    if (!((b.carga ?? 0) > 0)) for (const e of entradas.get(b)?.keys() ?? []) if (lejos(b, e, 4)) entradas.get(b)!.delete(e);
     if ('quieto' in b.orden) continue;
     const nuevos = trabados(batalla, b).filter((e) => !b.ignorar.includes(e.id));
     if (nuevos.length) {
@@ -1812,10 +1856,13 @@ export function paso(batalla: Batalla, dt = REGLAS.paso): void {
         // se mete contando desde que toca, no desde que le alcanza la lanza: antes, la mitad se iba en cerrar el alcance y se paraban en el borde
         b.penetra = nuevos.some((e) => paraLaCarga(e, b)) || !deCaballeria(b.tropa) ? 0 : penetraDe(b.tropa) * (b.formacion === 'cuna' ? REGLAS.impacto.cuna : 1) + alcanceDe(b) + radioDe(b);
         b.arrolla = b.penetra > 0;
+        entradas.set(b, new Map());
         // y la que acaba de recibir una andanada de jabalinas, otro tanto de la andanada (Víctor, 2026-12-20)
         for (const e of nuevos) cargados.set(e, (cargados.get(e) ?? 0) + (categoriaDe(b.tropa)?.moral ?? REGLAS.carga.moral) + (e.jabalinazoEn !== undefined && batalla.t - e.jabalinazoEn <= REGLAS.jabalina.cargaEn ? REGLAS.jabalina.moral : 0));
       }
       b.carrera = [];
+      const suyas = b.arrolla && (b.carga ?? 0) > 0 ? entradas.get(b) : undefined;
+      for (const e of nuevos) if (suyas && !suyas.has(e)) suyas.set(e, ladoTocado(e, b));
       // la caballería que carga se mete en el enemigo, a la carrera y recta, apartando a los que pilla (`taponarTodos`, con su `peso`)
       if ((b.penetra ?? 0) > 0 && (b.carga ?? 0) > 0) {
         // frena al final: se para por perder la carrera, no en seco

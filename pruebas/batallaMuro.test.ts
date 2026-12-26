@@ -103,3 +103,41 @@ test('¡Empujad! con la pelea guardada de antes de unas bajas: no cuenta a los q
   d.soldados = 2;
   expect(() => empujar(bt, 'atacante', 'a')).not.toThrow();
 });
+
+/** 12 s de `d` contra el muro `a`, de frente, empujando `a` siempre que puede: los pasos en que un enemigo está entre los hombres del muro o lo pasa de lado a lado. */
+const seMeten = (muro: Tropa) => {
+  const a = bloque('a', 'atacante', 0, 0, 0, muro, { formacion: 'muro_escudos', columnas: 9, soldados: 18, iniciales: 18 });
+  const d = bloque('d', 'defensor', 6, 0, Math.PI, HACHA, { columnas: 6, soldados: 18, iniciales: 18, orden: { atacar: 'a', correr: true } });
+  const bt = campo(a, d), antes = new Map<object, number>();
+  let dentro = 0, pasan = 0, empujones = 0;
+  for (let k = 0; k * REGLAS.paso < 12; k++) {
+    if (empujar(bt, 'atacante', 'a') === null) empujones++;
+    paso(bt);
+    const xs = a.hombres!.map((h) => h.x), ys = a.hombres!.map((h) => h.y), medio = (Math.min(...xs) + Math.max(...xs)) / 2;
+    for (const h of d.hombres!) {
+      const enAncho = h.y > Math.min(...ys) && h.y < Math.max(...ys), lado = Math.sign(h.x - medio);
+      if (enAncho && h.x > Math.min(...xs) && h.x < Math.max(...xs)) dentro++;
+      if (enAncho && antes.get(h) === -lado) pasan++;
+      antes.set(h, enAncho ? lado : 0);
+    }
+  }
+  return { dentro, pasan, empujones };
+};
+test('el muro no se atraviesa, ni al empujar (Víctor, 2026-12-26: «los enemigos se le meten en la formación incluso atravesándolos»)', () => {
+  for (const tier of [3, 5]) {
+    const r = seMeten({ ...ESPADA, tier });
+    expect(r.empujones, `tier ${tier}`).toBe(1);
+    expect([r.dentro, r.pasan], `tier ${tier}`).toEqual([0, 0]);
+  }
+});
+
+test('dos muros que se empujan no se cruzan: el empujado retrocede entero, con su bandera (Víctor, 2026-12-26)', () => {
+  const a = bloque('a', 'atacante', 0, 0, 0, ESPADA, { formacion: 'muro_escudos', columnas: 15 }), d = bloque('d', 'defensor', fondo(a) + 1.2, 0, Math.PI, ESPADA, { formacion: 'muro_escudos', columnas: 15 });
+  const bt = campo(a, d);
+  for (let k = 0, x0 = d.x; k * REGLAS.paso < 60; k++, x0 = d.x) {
+    if (empujar(bt, 'atacante', 'a') === null) expect(d.x - x0).toBeCloseTo(REGLAS.empuje.bajo.metros, 9);
+    empujar(bt, 'defensor', 'd');
+    paso(bt);
+    expect(Math.max(...a.hombres!.map((h) => h.x)), `a los ${bt.t} s`).toBeLessThan(Math.min(...d.hombres!.map((h) => h.x)));
+  }
+});
