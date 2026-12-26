@@ -177,8 +177,8 @@ describe('las escalas', { timeout: 120_000 }, () => {
       const b = fuerte([['milicia_lanceros', 25]], [['milicia_lanceros', 25]]), a = de(b, 'atacante'), d = de(b, 'defensor'), s = sitio(b);
       poner(d, rincon(b), 1, 0);
       apoyar(b, a, s);
-      // arriba, junto a la escala o 12 m a lo largo del paso, lejos de su cabeza
-      const lado = { x: -Math.sin(s.c.giro), y: Math.cos(s.c.giro) }, lejos = [12, -12].map((k) => ({ x: arriba(s.c, 3).x + lado.x * k, y: arriba(s.c, 3).y + lado.y * k })).find((q) => pisable(b, q, 2))!;
+      // arriba, junto a la escala o 24 m a lo largo del paso, lejos de su cabeza y de quien la tira
+      const lado = { x: -Math.sin(s.c.giro), y: Math.cos(s.c.giro) }, lejos = [24, -24].map((k) => ({ x: arriba(s.c, 3).x + lado.x * k, y: arriba(s.c, 3).y + lado.y * k })).find((q) => pisable(b, q, 2))!;
       expect(ordenar(b, 'yo', a.id, { mover: huye ? arriba(s.c, 3) : lejos, piso: 2 })).toBeNull();
       correr(b, 60, () => a.hombres!.every((h) => pisoDe(h) !== 1 && !trepa(b, h)) && Math.hypot(a.x - (huye ? arriba(s.c, 3) : lejos).x, a.y - (huye ? arriba(s.c, 3) : lejos).y) < 1);
       // arriba: en el paso o en lo de arriba de la escala (los dos pisos)

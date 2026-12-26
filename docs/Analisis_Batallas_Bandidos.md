@@ -367,6 +367,7 @@ En cada paso de 250 ms, cada bloque trabado hace daño a cada enemigo con el que
 
 ```
 golpes      = combatientes × 0,25 s / cadencia
+vida        = 2 × la del catálogo, de toda tropa y solo en estas batallas (Víctor, 2026-12-26, `combateDe`)
 dañoGolpe   = Σ tipo  max(0,05·d, d − max(0, defensa_B − penetración_A)) × (1 − min(alivio_B, 75 %))     // la fórmula de Conquest
 daño        = golpes × dañoGolpe × acierto(0,6)
             × lado        (frente 1 · flanco 1,5 · retaguardia 2)
@@ -415,7 +416,8 @@ bajas_B     = ⌊(daño acumulado en B) / vida_B⌋
   lanza (`milicia_lanceros`, `lanceros_mimbre`, `lanceros_pesados`, `hoplitas_ciudadanos`, `falangitas`). Se gana sola cuando la escuadra
   está parada (orden «quieto», sin cola), en **Línea** o en **Muro de escudos** (si la tropa lo tiene), sin estar cambiando de formación, y
   con **todos sus hombres en su sitio** (a 0,3 m o menos del hueco que les toca en la formación). Se pierde al recibir una orden de mover,
-  atacar o retirada, al cambiar de formación o al desbandarse; peleando la conserva aunque los de la primera fila se adelanten a pegar. Se
+  atacar o retirada, al cambiar de formación o al desbandarse; peleando la conserva y nadie sale de la línea (con la orden de atacar la rompe y
+  entra entera, como las demás: Víctor, 2026-12-26, `docs/Batallas_Por_Individuos.md` §6.1). Se
   ve en la carta (un escudo) y en la ficha («Afianzados»); ya no hay tecla B ni botón en el riel. Mientras dura: **+15 %** de daño en sus golpes; cada hombre pega hasta a **3 enemigos distintos** a su alcance a la vez, con el daño entero a
   cada uno; la **2.ª fila pega por encima de la 1.ª** (su alcance crece lo que separa una fila de la siguiente); y solo pegan **hacia delante**,
   a ±30° del rumbo. Contra la **caballería que le carga de frente**: esta pierde el bonus de la carga contra ella (la moral de la carga sí la

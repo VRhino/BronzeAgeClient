@@ -49,11 +49,14 @@ export const lanzamientosDe = (tropaId: string): number | null => LANZAMIENTOS[t
  * combatiente; las cifras, las de `arqueros_compuesto`). El resto de su ficha, la del catálogo. */
 const TIRO_AÑADIDO: Record<string, { alcance: number; precision: number; municion: number }> = { carros_guerra: { alcance: 55, precision: 60, municion: 24 } };
 
-/** El combate de `tropaId` en las batallas del navegador (el servidor, `datosDe`, y la ficha del cliente, `deTiro`): con el tiro añadido, o con
- * sus lanzamientos de jabalina como munición; si no, el del catálogo tal cual. */
-export function combateDe<C extends { alcance: number; precision?: number; municion?: number }>(tropaId: string, c: C): C {
-  const t = TIRO_AÑADIDO[tropaId], n = lanzamientosDe(tropaId);
-  return t ? { ...c, ...t } : n === null ? c : { ...c, municion: n };
+/** × la vida del catálogo en las batallas del navegador (Víctor, 2026-12-26: con toda la tropa entrando a pelear, si no, duraban poco). */
+const VIDA = 2;
+
+/** El combate de `tropaId` en las batallas del navegador (el servidor, `datosDe`, y la ficha del cliente, `deTiro`): el del catálogo con su `VIDA` y con
+ * el tiro añadido, o con sus lanzamientos de jabalina como munición. */
+export function combateDe<C extends { vida: number; alcance: number; precision?: number; municion?: number }>(tropaId: string, c: C): C {
+  const n = lanzamientosDe(tropaId);
+  return { ...c, vida: c.vida * VIDA, ...(TIRO_AÑADIDO[tropaId] ?? (n === null ? {} : { municion: n })) };
 }
 
 /** Las montadas que tiran y cargan (Víctor, 2026-12-20): pueden ponerse «Al choque» (`MODOS`), y entonces no tiran y atacar es ir al cuerpo a cuerpo. */

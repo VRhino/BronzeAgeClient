@@ -1470,6 +1470,8 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
       const lejos = !!dibujo && (d > LEJOS[calidad] * 1.1 || (d > LEJOS[calidad] * 0.9 && !!deLejos.get(b.id)));
       deLejos.set(b.id, lejos);
       const arriba = b.arriba ? new Set(b.arriba) : null;
+      // en su formación: quieta o guardando la línea; la que entra a pelear, no
+      const formada = !!b.afianzada || (tropa.quieto && b.hace !== 'combate');
       let alturas = 0;
       tropa.soldados.forEach((s, i) => {
         let g = figuraDe.get(s);
@@ -1479,14 +1481,14 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
         if (elegidos.has(b.id) && nCirculos < MAX_CIRCULOS) circulos.setMatrixAt(nCirculos++, matriz.makeTranslation(s.x, suelo + 0.05, s.y));
         if (dibujo && nSombras < MAX_SOMBRAS) sombras.setMatrixAt(nSombras++, matrizSombra.compose(enSombra.set(s.x, suelo + 0.04, s.y), giroSombra.setFromAxisAngle(ARRIBA, Math.PI / 2 - s.rumbo), dibujo === 'montada' ? escalaSombra.set(0.7, 1, 1.2) : dibujo === 'carro' ? escalaSombra.set(0.85, 1, 1.6) : escalaSombra.set(0.65, 1, 0.65)));
         // la fila de delante de la línea de la milicia, de rodillas si no anda; luchando, el golpe del arma (cada uno a su ritmo)
-        const rodilla = !!forma?.rodillas && tropa.filaDe(s) === 0 && s.velocidad < 0.3 && (tropa.quieto || b.hace === 'combate');
+        const rodilla = !!forma?.rodillas && formada && s.velocidad < 0.3 && tropa.filaDe(s) === 0;
         // el hondero que dispara voltea la honda y el de jabalina la blande sobre el hombro (cada uno a su ritmo); sus proyectiles las suelta el servidor (`lanzarDisparos`)
         // solo pegan los que tienen a un enemigo al alcance (el servidor dice cuáles, docs/Batallas_Por_Individuos.md §6.2)
         // tras el empujón del muro (¡Empujad!), todo el muro golpea a la vez
         const aUna = b.empujon !== undefined && b.formacion === 'muro_escudos' && b.empujon > EMPUJON;
         const golpe = aUna ? (Math.sin((b.empujon! - EMPUJON) * 9 - Math.PI / 2) + 1) / 2 : b.golpean?.includes(s.sitio) && !tiro ? (Math.sin(t * 6 + s.fase * 3) + 1) / 2 : 0, volteo = blanco ? t * 12 + s.fase * 4 : null;
         // la falange formada (quieta o luchando): cada falangita, su fila, para tender o alzar la sarisa
-        const erizo = b.tropaId === 'falangitas' && (tropa.quieto || b.hace === 'combate') ? tropa.filaDe(s) : null;
+        const erizo = b.tropaId === 'falangitas' && formada ? tropa.filaDe(s) : null;
         // y el muro de escudos formado: cada uno, su fila, para el escudo y la lanza
         const muro = b.formacion === 'muro_escudos' && (tropa.quieto || b.hace === 'combate') ? tropa.filaDe(s) : null;
         const jabalinas = lanzamientosDe(b.tropaId) === null ? null : { quedan: b.tiros ?? 0, enMano: (b.tiros ?? 0) > 0 && !((vuelaHasta.get(s) ?? 0) > t) };

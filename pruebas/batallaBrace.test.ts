@@ -66,7 +66,7 @@ describe('afianzada: el daño', () => {
   test('cada hombre pega hasta a 3 enemigos distintos con el daño entero a cada uno, y la 2.ª fila pega por encima de la 1.ª', () => {
     const pega = (afianzada: boolean) => {
       // sin afianzar, la misma con otro nombre (no de lanza): si no, se afianzaría sola
-      const [a, d] = cara(afianzada ? LANCERO : ESPADA, ESPADA, {}, { formacion: 'muro_escudos', columnas: 15, soldados: 60, iniciales: 60 });
+      const [a, d] = cara(afianzada ? LANCERO : ESPADA, ESPADA, { afianzada }, { formacion: 'muro_escudos', columnas: 15, soldados: 60, iniciales: 60 });
       const bt = campo(a, d);
       bt.gizmos = true;
       for (let k = 0; k < 40; k++) paso(bt);
@@ -76,22 +76,27 @@ describe('afianzada: el daño', () => {
     };
     const normal = pega(false), brace = pega(true);
     expect(normal.max).toBe(1);
-    expect(normal.segunda).toBe(0);
     expect(brace.max).toBe(REGLAS.brace.blancos);
     expect(brace.segunda).toBeGreaterThan(0);
     expect(brace.primera).toBeGreaterThan(0);
   });
 
   test('solo pega hacia delante (±30° de su rumbo): al enemigo que tiene detrás no le pega, sin afianzar sí', () => {
-    const golpea = (afianzada: boolean) => {
+    const haciaAtras = (afianzada: boolean) => {
       // ya afianzada (con el enemigo pegado detrás no llegaría a estar toda en su sitio)
       const a = bloque('a', 'atacante', 0, 0, 0, afianzada ? LANCERO : ESPADA, { afianzada }), d = bloque('d', 'defensor', -(fondo(a) + 1), 0, 0, ESPADA);
       const bt = campo(a, d);
-      for (let k = 0; k < 40; k++) paso(bt);
-      return a.golpean!.length;
+      bt.gizmos = true;
+      let n = 0;
+      // los que la rodean le quedan delante: a esos sí
+      for (let k = 0; k < 40; k++) {
+        paso(bt);
+        n += a.golpes!.filter((g) => Math.abs(Math.atan2(g.y - a.hombres![g.i]!.y, g.x - a.hombres![g.i]!.x)) > (REGLAS.brace.arco * Math.PI) / 180 + 1e-6).length;
+      }
+      return n;
     };
-    expect(golpea(false)).toBeGreaterThan(0);
-    expect(golpea(true)).toBe(0);
+    expect(haciaAtras(false)).toBeGreaterThan(0);
+    expect(haciaAtras(true)).toBe(0);
   });
 });
 

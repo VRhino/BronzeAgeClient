@@ -254,7 +254,8 @@ describe('las reglas de la batalla', () => {
     ordenar(b, 'ana', 'a', { mover: { x: 60, y: 0 } });
     // el defensor no se mueve si no lo atacan desde lejos: se le quita el radio dejándolo con una orden de alto
     d.orden = { mover: { x: 40, y: 0 } };
-    correr(b, 30);
+    for (let k = 0; k < 120 && !trabados(b, a).length; k++) paso(b);
+    correr(b, 2);
     expect(distancia(a, d)).toBeLessThanOrEqual(MILICIA.combate.alcance);
     expect(a.x).toBeLessThan(40);
     expect(trabados(b, a).map((e) => e.id)).toEqual(['d']);
@@ -456,8 +457,9 @@ describe('las reglas de la batalla', () => {
     expect(final(b)).toEqual({ ganador: 'defensor', razon: 'aniquilacion' });
   });
 
-  test('un choque de igual a igual lo decide la moral en uno o dos minutos', () => {
-    const a = bloque('a', 'atacante', 0, 0, 0), d = bloque('d', 'defensor', 4.1, 0, Math.PI, { dia: 0.9 });
+  test('un choque de igual a igual, con la vida doble, lo decide la moral en medio minuto o más', () => {
+    const tropa = { ...MILICIA, combate: { ...MILICIA.combate, vida: 2 * MILICIA.combate.vida } };
+    const a = bloque('a', 'atacante', 0, 0, 0, { tropa }), d = bloque('d', 'defensor', 4.1, 0, Math.PI, { dia: 0.9, tropa });
     const b = batalla(a, d);
     let t = 0;
     while (!final(b) && t < 300) {
@@ -523,7 +525,8 @@ describe('las reglas de la batalla', () => {
       const a = bloque('a', 'atacante', 0, 0, 0), d = bloque('d', 'defensor', 40, 0, Math.PI), b = batalla(a, d);
       ordenar(b, 'ana', 'a', { mover: { x: 200, y: 0 } });
       ordenar(b, 'ana', 'a', { mover: { x: 200, y: 50 } }, true);
-      correr(b, 40);
+      for (let k = 0; k < 160 && !trabados(b, a).length; k++) paso(b);
+      correr(b, 2);
       expect(trabados(b, a).length).toBeGreaterThan(0);
       expect([a.orden, a.cola]).toEqual([{ quieto: true }, []]);
     });

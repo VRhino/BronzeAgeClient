@@ -3,6 +3,16 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.184] — 2026-12-26 · Entran todos a pelear
+
+Novedades:
+- Al chocar, toda la tropa entra a pelear. Antes se quedaba en formación mientras pegaban solo los del borde.
+- Los lanceros quietos en línea guardan la línea: no salen ni se giran, pegan con las dos filas a lo que les llega y, si cae uno de delante, el de detrás ocupa su sitio.
+- Si les mandas atacar, rompen la línea y entran todos, como las demás tropas.
+- En batalla, todas las tropas aguantan el doble de daño, para que la pelea dure.
+
+`entrar` y `fijarLaFila` (`servidor-batalla/reglas.ts`): cada hombre va al enemigo más cercano que ve, dos por enemigo; la afianzada fija sus sitios mientras toca al enemigo. `combateDe` (`src/batalla/tirosDeTropa.ts`) dobla la vida del catálogo solo en las batallas del navegador. El muro de escudos, las de tiro y la caballería pelean como antes. El cliente pone de rodillas o en erizo solo a la tropa formada, por la fila donde está cada hombre. `docs/Batallas_Por_Individuos.md` §6.1.
+
 ## [0.271.179] — 2026-12-25 · El minimapa enseña el campo de batalla
 
 Novedades:

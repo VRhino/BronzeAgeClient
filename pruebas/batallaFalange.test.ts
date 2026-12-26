@@ -73,7 +73,7 @@ test('en cuadro afianzado pegan las 4 primeras filas, por encima de la primera (
     // los granjeros (la IA) van a por la falange; en cuanto la tocan, cuántos falangitas tienen a quién pegar
     for (let k = 0; k < 2000 && !(g.herida > 0 || g.soldados < 30); k++) paso(b);
     let blancos = 0;
-    for (let k = 0; k < 40; k++) {
+    for (let k = 0; k < 12; k++) {
       paso(b);
       const p = (b as Batalla).pelea;
       if (p) blancos = Math.max(blancos, p.blancos.get(f)?.filter(Boolean).length ?? 0);
