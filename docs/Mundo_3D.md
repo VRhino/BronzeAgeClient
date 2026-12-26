@@ -186,6 +186,8 @@ suelo, luego el paisaje, los árboles y la vegetación baja. Lo que se aleja se 
   Delante van sus **héroes a caballo** (0.271.186), cada uno con la figura de su clase, y el mercenario, encapuchado
   (`src/batalla/figurasHeroes.ts`, de los dibujos `h-` y `hm-`); detrás, cada **escuadra con la figura de su tropa**, la de las batallas
   (`src/batalla/figurasTropa.ts`), en su versión de lejos, de una sola pieza. De una escuadra cuya tropa no se sabe, el soldado de siempre.
+  Mientras la columna avanza **caminan** (0.271.188): piernas, patas y ruedas de los carros de guerra, con las posturas de la batalla
+  (`FigurasDeColumna.andar`), a un paso fijo (`AL_PASO`), porque el mapa va más deprisa que un hombre; en ese rato van por piezas.
 
   Las avistadas van sin ruta, porque no viaja en la proyección: se pintan sus héroes, la tropa que dice la ficha pública de cada uno y sus
   carros de caravana (no se sabe si llevan algo en el carro). Túnicas y penachos van del color de su Facción; sin Facción, los tuyos en azul y

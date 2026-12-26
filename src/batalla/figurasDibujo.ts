@@ -16,8 +16,11 @@ const CONTORNO = { cerca: 1.1, lejos: 1.8 };
 const LADOS = { cerca: 8, lejos: 4 };
 const MATERIAL = new THREE.MeshLambertMaterial({ vertexColors: true });
 
-interface Hecha { piezas: { nombre: string; geo: THREE.BufferGeometry; pivote: THREE.Vector3 }[]; lejos: THREE.BufferGeometry }
+interface Suelta { nombre: string; geo: THREE.BufferGeometry; pivote: THREE.Vector3 }
+interface Hecha { piezas: Suelta[]; lejos: THREE.BufferGeometry }
 const HECHAS = new Map<string, Hecha>();
+/** Las piezas de la de lejos, sueltas, para que ande en el mapa del mundo. */
+const DE_MARCHA = new Map<string, Suelta[]>();
 
 function hacer(id: string, color: number, n: number): Pieza[] {
   const tropa = TROPAS[id]!, ps = tropa.piezas(color, n);
@@ -27,24 +30,27 @@ function hacer(id: string, color: number, n: number): Pieza[] {
   return ps;
 }
 
+const sueltas = (id: string, color: number, que: 'cerca' | 'lejos'): Suelta[] => hacer(id, color, LADOS[que]).filter((p) => que === 'cerca' || p.lejos !== false).map((p) => {
+  const geo = unir(p.con, p.sin ?? [], CONTORNO[que] * K);
+  if (p.nombre === 'arma' && TROPAS[id]!.tipo === 'montada') geo.rotateX(-REPOSO_ARMA);
+  return { nombre: p.nombre, geo, pivote: new THREE.Vector3(...p.pivote) };
+});
+
 function hecha(id: string, color: number): Hecha {
   const clave = `${id}|${color}`;
   let h = HECHAS.get(clave);
   if (h) return h;
-  const piezas = hacer(id, color, LADOS.cerca).map((p) => {
-    const geo = unir(p.con, p.sin ?? [], CONTORNO.cerca * K);
-    if (p.nombre === 'arma' && TROPAS[id]!.tipo === 'montada') geo.rotateX(-REPOSO_ARMA);
-    return { nombre: p.nombre, geo, pivote: new THREE.Vector3(...p.pivote) };
-  });
+  const piezas = sueltas(id, color, 'cerca');
   const lejos = mergeGeometries(hacer(id, color, LADOS.lejos).filter((p) => p.lejos !== false).map((p) => unir(p.con, p.sin ?? [], CONTORNO.lejos * K).translate(...p.pivote)))!;
   HECHAS.set(clave, (h = { piezas, lejos }));
   return h;
 }
 
-/** Las piezas de la figura, cada una en su pivote, y la de lejos. */
-export function figuraDibujo(id: string, color: number): THREE.Group {
-  const h = hecha(id, color), g = new THREE.Group();
-  for (const p of [...h.piezas, { nombre: 'lejos', geo: h.lejos, pivote: new THREE.Vector3() }]) {
+/** Las piezas de la figura, cada una en su pivote, y la de lejos; `marcha`, las piezas también con el detalle de lejos. */
+export function figuraDibujo(id: string, color: number, marcha = false): THREE.Group {
+  const h = hecha(id, color), clave = `${id}|${color}`, g = new THREE.Group();
+  if (marcha && !DE_MARCHA.has(clave)) DE_MARCHA.set(clave, sueltas(id, color, 'lejos'));
+  for (const p of [...(marcha ? DE_MARCHA.get(clave)! : h.piezas), { nombre: 'lejos', geo: h.lejos, pivote: new THREE.Vector3() }]) {
     const m = new THREE.Mesh(p.geo, MATERIAL);
     m.name = p.nombre;
     m.position.copy(p.pivote);

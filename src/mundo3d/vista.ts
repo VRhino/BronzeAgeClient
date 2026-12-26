@@ -362,7 +362,7 @@ export class VistaMundo3D {
     t = this.medir('vida', t);
     const dentro = (p: Punto) => Math.hypot(p.x - x, p.y - y) <= carga;
     const columnas = estado.columnas.filter((c) => c.mia || dentro(c.posicion)), caravanas = estado.caravanas.filter((c) => dentro(c.posicion));
-    this.ponerColumnas(columnas, caravanas, (estado.aedas ?? []).filter((a) => dentro(a.posicion)));
+    this.ponerColumnas(columnas, caravanas, (estado.aedas ?? []).filter((a) => dentro(a.posicion)), ahora);
     this.ponerLineas(columnas, caravanas, estado.heroe, hastaTrazos);
     this.marcas.actualizar(estado, ahora);
     this.fundar.fijar(estado.fundacion);
@@ -397,7 +397,7 @@ export class VistaMundo3D {
   }
 
   /** Las figuras de cada columna (de la Facción y avistadas) y de cada caravana suelta; se rehacen si cambia lo que llevan o su color. */
-  private ponerColumnas(lista: readonly ColumnaEnVista[], caravanas: readonly CaravanaEnVista[], aedas: readonly AedaEnVista[] = []): void {
+  private ponerColumnas(lista: readonly ColumnaEnVista[], caravanas: readonly CaravanaEnVista[], aedas: readonly AedaEnVista[], ahora: number): void {
     const vivas = new Set<string>();
     const poner = (id: string, jinetes: readonly string[], tropa: TropaDeColumna, color: string, carros: Carros, posicion: Punto) => {
       vivas.add(id);
@@ -408,7 +408,7 @@ export class VistaMundo3D {
         f = { figuras: new FigurasDeColumna(jinetes, tropa, hex, carros), clave };
         this.columnas.set(id, f);
       }
-      f.figuras.mover(posicion, this.alturaU, this.terreno.version);
+      f.figuras.mover(posicion, this.alturaU, this.terreno.version, ahora);
     };
     for (const c of lista) poner(c.id, c.jinetes, c.tropa, c.color, c.carros, c.posicion);
     // una caravana suelta: su escolta delante y detrás sus carros, uno por animal (sin animales, uno con buey)
@@ -423,7 +423,7 @@ export class VistaMundo3D {
       vivas.add(id);
       let f = this.columnas.get(id);
       if (!f) this.columnas.set(id, (f = { figuras: figurasDeAeda(), clave: 'aeda' }));
-      f.figuras.mover(a.posicion, this.alturaU, this.terreno.version);
+      f.figuras.mover(a.posicion, this.alturaU, this.terreno.version, ahora);
     }
     for (const id of this.columnas.keys()) if (!vivas.has(id)) this.columnas.delete(id);
     this.figurasPuestas.length = 0;

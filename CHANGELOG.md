@@ -3,6 +3,14 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.188] — 2026-12-26 · Las tropas caminan por el mapa
+
+Novedades:
+- En el mapa del mundo, las tropas y los caballos caminan mientras se mueven, y se paran cuando llegan.
+- El escudo de tu Facción ya no se sale de su forma en ninguna ventana.
+
+`FigurasDeColumna.andar` (`src/mundo3d/figuras.ts`), con las posturas de la batalla. Los `clipPath` de los sigilos comparten id y Chrome deja de recortar si el primero de la página está oculto: `svgFormas` (`src/sigilo/sigilo.ts`) los pone una vez al principio de `body`, siempre pintados.
+
 ## [0.271.187] — 2026-12-26 · Que toda batalla empiece
 
 Novedades:

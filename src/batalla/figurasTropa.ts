@@ -5,10 +5,10 @@ import { ZANCADA } from './soldados';
 import { hombroJinete } from './figurasComun';
 import { DIBUJO, figuraDibujo, posturaDibujo, verDeLejos } from './figurasDibujo';
 
-/** La figura de la tropa `tropaId` con la túnica `color`; `null` si no tiene (va el muñeco de siempre). */
-export function figuraDeTropa(tropaId: string, color: number): THREE.Group | null {
+/** La figura de la tropa `tropaId` con la túnica `color`; `null` si no tiene (va el muñeco de siempre). `marcha`: la del mapa del mundo (`figuraDibujo`). */
+export function figuraDeTropa(tropaId: string, color: number, marcha = false): THREE.Group | null {
   if (!DIBUJO[tropaId]) return null;
-  const g = figuraDibujo(tropaId, color);
+  const g = figuraDibujo(tropaId, color, marcha);
   ponerPostura(g, tropaId, false, 0);
   return g;
 }

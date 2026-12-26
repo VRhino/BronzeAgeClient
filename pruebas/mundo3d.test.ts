@@ -524,6 +524,24 @@ describe('las figuras de una columna', () => {
     expect(z).toEqual([...z].sort((a, b) => a - b));
     expect(z[4]! - z[3]!).toBeGreaterThan(z[2]! - z[1]!); // los caballos, más separados
   });
+
+  test('mientras la columna avanza mueven las piernas y las patas; al pararse, quietos y de una pieza', () => {
+    const f = new FigurasDeColumna(['h-dagas'], { porHeroe: [['mineros', 'jinetes_asirios']], ejercito: false }, 0x3366cc);
+    const [heroe, minero, jinete] = [0, 2, 7].map((k) => f.figuras[k]!) as [THREE.Group, THREE.Group, THREE.Group];
+    const giro = (g: THREE.Group, pieza: string) => g.getObjectByName(pieza)!.rotation.x, visibles = (g: THREE.Group) => g.children.filter((o) => o.visible).length;
+    f.mover({ x: 10, y: 10 }, () => 0, 0, 0);
+    expect([visibles(minero), visibles(jinete), giro(heroe, 'pata0')]).toEqual([1, 1, 0]);
+    f.mover({ x: 10.02, y: 10 }, () => 0, 0, 100);
+    expect(giro(minero, 'piernaD')).not.toBe(0);
+    expect(giro(minero, 'piernaI')).toBeCloseTo(-giro(minero, 'piernaD'), 9);
+    const antes = giro(heroe, 'pata0');
+    f.mover({ x: 10.04, y: 10 }, () => 0, 0, 200);
+    expect(giro(heroe, 'pata0')).not.toBeCloseTo(antes, 3);
+    expect(giro(jinete, 'pata0')).not.toBe(0);
+    expect(minero.getObjectByName('lejos')!.visible).toBe(false);
+    f.mover({ x: 10.04, y: 10 }, () => 0, 0, 1000);
+    expect([visibles(minero), visibles(jinete), giro(heroe, 'pata0'), minero.rotation.z, minero.position.y]).toEqual([1, 1, 0, 0, 0]);
+  });
 });
 
 describe('los carros de las caravanas', () => {
