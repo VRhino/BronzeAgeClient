@@ -3,6 +3,14 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.181] — 2026-12-26 · Tu mercenario, con su figura
+
+Novedades:
+- Al salir al mundo, el mercenario que acabas de contratar sale con su figura, no en silueta.
+- En el equipo de tu mercenario, el hueco vacío mide lo mismo que las piezas que lleva.
+
+`persona` (`ui/ventanaPlaza.ts`) saca la clase del mercenario de tu Séquito de su arma cuando no está entre los héroes a la vista.
+
 ## [0.271.180] — 2026-12-26 · Cada tropa, con sus formaciones
 
 Novedades:

@@ -16,6 +16,7 @@ const { bloqueDeDatos } = await import('../src/apiCliente');
 const { Almacen } = await import('../src/contrato/almacen');
 const { proyectar } = await import('../src/motor/proyeccion');
 const { PESTANA_TROPAS } = await import('../src/ui/baseTropas');
+const { persona } = await import('../src/ui/ventanaPlaza');
 const { PESTANA_EQUIPO } = await import('../src/ui/baseEquipo');
 
 beforeAll(async () => {
@@ -41,6 +42,12 @@ function abrir(pestana: PestanaDeBase, p: ProyeccionJugador) {
   pestana.cablear(c);
   return { tocar: b.tocar, ejecutar, mira: () => pestana.pintar(c) };
 }
+
+test('el mercenario de tu Séquito sale con su figura aunque no esté a la vista; de quien no se sabe nada, su sombra', () => {
+  const p = proy({ sequito: [{ mercenarioId: 'orin', equipamiento: { arma: pieza('arco_lanza_cobre', 0) } }] }, { heroesVisibles: [], facciones: [] });
+  expect(persona(p, 'orin', 60, 'm')).toContain('#d-hm-arco_lanza');
+  expect(persona(p, 'otro', 60)).toContain('vp-sombra');
+});
 
 describe('Tropas', () => {
   test('la formación elegida, marcada; en batalla no se cambia', async () => {

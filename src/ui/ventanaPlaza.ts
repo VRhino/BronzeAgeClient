@@ -4,6 +4,7 @@ import { dibujo, dibujoA, figura } from '../dibujos/dibujos';
 import { faccionColor, RECURSO_NOMBRE } from '../paletas';
 import type { Asentamiento, Escuadron } from '../tiposDominio';
 import { mostrar as mostrarAviso } from './avisos';
+import { fichaDeObjeto } from './clasesHeroe';
 import type { ContextoPlaza } from './ganchos';
 import { miles } from './juegoVisual';
 import type { Mapa } from './mapaDeRutas';
@@ -68,7 +69,8 @@ export const clasesDeAmigos = new Map<string, string>();
 /** El muñeco de un héroe por su id, con el color de su Facción si es otra; si no se sabe su clase, su sombra. */
 export function persona(p: ProyeccionJugador, heroeId: string, alto: number, papel: '' | 'm' = ''): string {
   if (heroeId === p.heroeId) return heroe(p.heroe.classDefinitionId, alto, 'y');
-  const clase = p.heroesVisibles.find((x) => x.heroeId === heroeId)?.classDefinitionId ?? p.clasesDeCompaneros?.[heroeId] ?? clasesDeAmigos.get(heroeId);
+  const clase = p.heroesVisibles.find((x) => x.heroeId === heroeId)?.classDefinitionId ?? p.clasesDeCompaneros?.[heroeId] ?? clasesDeAmigos.get(heroeId)
+    ?? fichaDeObjeto(p.heroe.sequito?.find((c) => c.mercenarioId === heroeId)?.equipamiento?.arma?.itemDefinitionId ?? '')?.clase;
   if (!clase) return `<span class="vp-sombra">${heroe('lanza_escudo_redondo', alto)}</span>`;
   const otra = p.facciones.find((f) => f.id !== p.faccionId && f.ciudadanosIds?.includes(heroeId));
   return otra ? `<span style="--faccion:${faccionColor(otra.id, p.facciones)}">${heroe(clase, alto, papel)}</span>` : heroe(clase, alto, papel);
