@@ -11,6 +11,7 @@ import { CamaraDeCiudad } from './camara';
 import { CIUDAD3D, COLOR } from './config';
 import { instalarEntrada, type EntradaDeCiudad } from './entrada';
 import { edificioEn, type CiudadEnVista, type ClaseCelda, type EdificioEnVista, type RelieveDeAldea } from './estado';
+import { enElRelieve } from './macizo';
 import { mallaDeRelieve } from './relieve';
 import { montarAdornos, montarEdificio, montarFuerte, montarManzanas } from './modelos';
 import type { Manzanas } from './manzanas';
@@ -298,11 +299,11 @@ export class VistaCiudad3D {
     if (r.campo) this.natural = { campo: r.campo, sitio: r.sitio };
     const { campo, sitio } = this.natural!;
     let t0 = performance.now();
-    // sin árboles a menos de dos celdas de lo construido y de los caminos
+    // sin árboles a menos de dos celdas de lo construido y de los caminos, ni en el relieve de una mina o de un fuerte (aquí es una malla aparte, encima)
     const huellas = [...c.edificios, ...c.calles, ...c.caminos, ...c.recintos.flatMap((q) => q.celdas.map((x) => ({ x: x.x - c.celda / 2, y: x.y - c.celda / 2, ancho: c.celda, alto: c.celda })))];
     const H = 2 * c.celda, encima = (x: number, z: number) => {
       const u = (x - sitio.x) / k, v = (z - sitio.y) / k;
-      return huellas.some((q) => u > q.x - H && u < q.x + q.ancho + H && v > q.y - H && v < q.y + q.alto + H);
+      return huellas.some((q) => u > q.x - H && u < q.x + q.ancho + H && v > q.y - H && v < q.y + q.alto + H) || Boolean(c.relieve && (c.relieve.altura(u, v) > 0.01 || enElRelieve(c.relieve, u, v)));
     };
     const enCampo = cajas.flat().map((q) => ({ x0: sitio.x + q.x0, y0: sitio.y + q.y0, x1: sitio.x + q.x1, y1: sitio.y + q.y1 }));
     const tierra = () => mezclar(this.base, tierraDe(c.nivel).color, tierraDe(c.nivel).alfa), n = campo.nAlturas, t = this.terreno;

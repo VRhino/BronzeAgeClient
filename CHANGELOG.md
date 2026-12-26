@@ -3,6 +3,14 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.191] — 2026-12-26 · La roca de las canteras y las minas
+
+Novedades:
+- La montaña de las canteras y de las minas tiene roca de verdad: caras irregulares, bordes rotos y peñascos, al visitarlas y en sus batallas. Se pasa por los mismos sitios que antes.
+- Los árboles ya no salen de dentro de la montaña.
+
+`src/ciudad3d/macizo.ts` (`docs/Mundo_3D.md`). `rehacerTerreno` (`src/ciudad3d/vista.ts`) tampoco planta en el cerro de un fuerte.
+
 ## [0.271.190] — 2026-12-26 · Colgar un encargo, a todo el ancho
 
 Novedades:

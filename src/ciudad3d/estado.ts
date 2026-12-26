@@ -146,6 +146,8 @@ export interface RelieveDeAldea {
   tinte?(u: number, v: number): [number, number];
   /** En la visita, el color del relieve donde no hay otro (la ladera de hierba de la atalaya); si no, el de la clase 0. */
   ladera?: number;
+  /** En la de mina, los muros que no se cruzan [u0, v0, u1, v1]: por ellos va la cara de la roca (`macizo.ts`). */
+  muros?: [number, number, number, number][];
   caja: [number, number, number, number];
 }
 

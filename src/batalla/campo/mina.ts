@@ -56,7 +56,7 @@ export function mapaDeMina(p: PuebloEnBatalla, id: string): MapaDeMina | null {
 
 const T = 3;
 /** La altura (ul) de la roca y de la explanada. */
-const ROCA = 6, EXPLANADA = 2;
+export const ROCA = 6, EXPLANADA = 2;
 /** El desnivel (ul) entre dos celdas vecinas a partir del cual no se pasa: entre ellas, un muro de roca. */
 const SALTO = 1.05;
 
