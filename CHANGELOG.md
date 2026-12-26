@@ -11,6 +11,7 @@ Novedades:
 - Cargar de frente contra una buena tropa de a pie sale más caro que antes, sobre todo con la caballería ligera y la media.
 
 `sacarDelMuro`, `fijarLaFila`, `aplicarEmpuje` y `entradas` (`servidor-batalla/reglas.ts`). `docs/Batallas_Por_Individuos.md` §6.1.
+
 ## [0.271.186] — 2026-12-26 · Cada tropa, con su figura en el mapa
 
 Novedades:
