@@ -120,7 +120,8 @@ export function moverHombres(hombres: Hombre[], destinos: P[], rastro: P[], s: S
   desenganche, `queHace` y la IA, como el rectángulo hasta ahora.
 - **Daño por hombre**, a ritmo continuo como hoy (sin tiradas, para que el equilibrio no cambie): cada hombre que pega hace
   `dt / cadencia × danoGolpe × acierto`, por el lado (frente, flanco o retaguardia: dónde está el que pega respecto al rumbo de la escuadra del
-  que recibe), el bloqueo, la formación, el día, el cambio de formación, el nivel, vacilante y su carga.
+  que recibe; en la que entra a pelear, por dónde le entró la escuadra: «El flanco, al entrar»), el bloqueo, la formación, el día, el cambio de
+  formación, el nivel, vacilante y su carga.
 - **Heridas por hombre** (`Bloque.heridas`, en paralelo a `hombres`): el daño cae en el hombre al que se pega. Cuántos caen lo sigue diciendo la
   herida de la escuadra (uno por cada `vida`, como antes); **quiénes, los más heridos** (su sitio lo ocupa el último, como en la fase 1). Con la
   vida de cada uno a secas, cada hombre de la primera fila recibía de uno solo y caían todos a la vez a la media hora de pelea, y ninguno antes.
@@ -134,6 +135,13 @@ export function moverHombres(hombres: Hombre[], destinos: P[], rastro: P[], s: S
   medio alcance; a por cada enemigo van dos, y el que no encuentra hueco espera detrás (`ENTRA`, `entrar`). Acabada la pelea vuelven a sus
   sitios. No entra contra la caballería que la está arrollando, hasta que pasa la carga, ni tras quien se va (retirada, orden de mover o
   escaramuza).
+- **El flanco, al entrar** (Víctor, 2026-12-26, 0.271.185; antes duraba toda la pelea, porque la escuadra trabada no se giraba): la que entra a
+  pelear da la cara al primero que la toca y se gira hacia él, a 30° por segundo. Le recibe por donde le entró (de 45° a 135°, de flanco; más,
+  de espaldas) solo hasta tenerlo a 45° o menos; desde ahí lo mira cada hombre, como en el choque de frente. Los demás que la tocan le pegan,
+  mientras siga con ese, por donde le entraron: con la cara dada a otro no se puede girar. Si el primero cae o se va, se gira hacia el siguiente
+  (`frentes`, `encarar`). Vale para el daño, el bloqueo y la moral. No se giran, y el lado lo sigue mirando cada hombre: la afianzada, el muro de
+  escudos, las de tiro, la caballería, la arrollada por una carga mientras dura, y la que está en lo alto del muro o lleva una escala, una torre
+  o un ariete.
 - **Cerrar la línea** (`cerrarLinea`), lo de antes, queda para el muro de escudos y las de tiro (la primera fila, 4 m como mucho) y para la caballería (toda).
 - **La afianzada guarda la línea** (Víctor, 2026-12-26, 0.271.184): nadie sale de su sitio ni la escuadra se gira. Mientras toca al enemigo sus
   sitios quedan fijos: el de detrás tapa el hueco del que cae delante y los demás no se mueven; entre dos hombres no cabe un enemigo (`FIJA`,
@@ -153,7 +161,7 @@ a quien pega y su alcance (`GizmosDelBloque.golpes`, tríos `[i, x, y]` en cm).
 
 1. Cara a cara, línea contra línea: solo pegan las primeras filas.
 2. En ningún paso hay dos enemigos solapados (a menos de los dos radios).
-3. Un ataque por el flanco cuenta flanco.
+3. Un ataque por el flanco cuenta flanco (al entrar: §6.1).
 4. La carga solo para los que llegan corriendo.
 5. Equilibrio: un 30 contra 30 de milicias de frente dura y causa bajas dentro de ±25 % de lo de main; la batalla de la prueba de carga acaba
    parecida (escuadras en pie).

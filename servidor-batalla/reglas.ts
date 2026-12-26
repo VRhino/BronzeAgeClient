@@ -957,7 +957,7 @@ const costado = (b: Bloque, lado: LadoDelBloque) => (lado === 'frente' ? 1 : b.f
 const pegaEn = (a: Bloque) => (a.formacion === 'muro_escudos' ? REGLAS.muro.dano : 1);
 
 /** Por dónde recibe `b` los golpes de `a` (dados desde `desde`, su centro o uno de sus hombres): por la retaguardia si se está desenganchando de él. */
-const ladoRecibido = (b: Bloque, a: Bloque, desde: P = a): LadoDelBloque => ((b.desengancha ?? 0) > 0 && b.ignorar.includes(a.id) ? 'retaguardia' : ladoTocado(b, desde));
+export const ladoRecibido = (b: Bloque, a: Bloque, desde: P = a): LadoDelBloque => ((b.desengancha ?? 0) > 0 && b.ignorar.includes(a.id) ? 'retaguardia' : (frentes.get(b)?.get(a) ?? ladoTocado(b, desde)));
 
 /** El daño que hace `a` a `b` en `dt` segundos de cuerpo a cuerpo (la primera fila a lo ancho del contacto, `combatientes`): el desenganche. */
 export function danoCuerpoACuerpo(a: Bloque, b: Bloque, dt: number): number {
@@ -1367,21 +1367,27 @@ function aliadaDelante(batalla: Batalla, b: Bloque, sig: P, destino: P): Bloque 
 /** La caballería lanzada a la carga: corrió lo que pide una carga en su ventana (`REGLAS.carga`). */
 const lanzada = (b: Bloque) => deCaballeria(b.tropa) && (b.carrera ?? []).reduce((s, x) => s + x, 0) >= REGLAS.carga.metros;
 
+/** Lo que le falta a `b` para mirar a `rumbo` (rad, con su signo). */
+const faltaGirar = (b: Bloque, rumbo: number) => Math.atan2(Math.sin(rumbo - b.rumbo), Math.cos(rumbo - b.rumbo));
+/** Gira `b` `delta` rad, o lo que dé su ritmo en `dt`. */
+function girar(b: Bloque, delta: number, dt: number): void {
+  const giro = (((b.tropa.velocidad >= VELOCIDAD_CABALLERIA ? REGLAS.giroCaballeria : REGLAS.giro) * Math.PI) / 180) * dt;
+  b.rumbo += Math.max(-giro, Math.min(giro, delta));
+}
+
 /** Mueve `b` hacia `destino`, por su camino, lo que da su velocidad en `dt` (con su `freno`), girando a su ritmo; devuelve si ya
  * llegó o si no hay camino (se para ante lo que no se pisa: su centro no entra). Corriendo, apunta lo corrido. */
 function andar(batalla: Batalla, b: Bloque, destino: P, velocidad: number, dt: number, corriendo = false, pisoDestino = 1): boolean {
   if (Math.hypot(destino.x - b.x, destino.y - b.y) < 0.01) return true;
   const meta = haciaPorCamino(batalla, b, destino, frente(b), pisoDestino), dx = meta.x - b.x, dy = meta.y - b.y, d = Math.hypot(dx, dy) || 0.01;
-  const giro = (((b.tropa.velocidad >= VELOCIDAD_CABALLERIA ? REGLAS.giroCaballeria : REGLAS.giro) * Math.PI) / 180) * dt;
-  let delta = Math.atan2(dy, dx) - b.rumbo;
-  delta = Math.atan2(Math.sin(delta), Math.cos(delta));
+  const delta = faltaGirar(b, Math.atan2(dy, dx));
   // el giro grande no lo hace el bloque entero sobre su centro: la escuadra encara ya el avance y cada hombre va por su cuenta a su nuevo
   // puesto (`reasignar`); el que huye, se retira, se desengancha o va lanzado a la carga gira andando, como antes
   if (Math.abs(delta) > (REGLAS.pivote * Math.PI) / 180 && b.estado !== 'desbandada' && !('retirada' in b.orden) && !((b.desengancha ?? 0) > 0) && !lanzada(b)) {
     reasignar(batalla, b, Math.atan2(dy, dx));
     return false;
   }
-  b.rumbo += Math.max(-giro, Math.min(giro, delta));
+  girar(b, delta, dt);
   if (claseEn(batalla, b) === CLASE.escala) velocidad = Math.min(velocidad, ESCALA.trepa);
   const torre = batalla.torres && torreDe(batalla, b.id);
   if (torre) velocidad = Math.min(velocidad, velocidadDeTorre(b, torre));
@@ -1539,6 +1545,9 @@ function moverSusHombres(batalla: Batalla, b: Bloque, antes: P, dt: number): voi
     entra = !deCaballeria(b.tropa) && !esDeTiro(b.tropa) && b.formacion !== 'muro_escudos' && !toca.some((e) => e.arrolla && (e.carga ?? 0) > 0) && !(toca.length && toca.every(seVa));
     destinos = entra ? entrar(batalla, b, destinos) : cerrarLinea(batalla, b, destinos);
   }
+  // en el muro, o con una escala, una torre o un ariete, no se gira
+  if (entra && pisoDe(b) === 1 && !conMaterial(batalla, b)) encarar(batalla, b, dt);
+  else frentes.delete(b);
   // y la afianzada guarda su punto (Víctor, 2026-12-20): nadie sale de su sitio tras el enemigo, pega al que le llega
   // el arrollado por una carga se queda donde lo despidieron un rato
   if (hs.some((h) => (h.aturdido ?? 0) > batalla.t)) destinos = destinos.map((p, i) => ((hs[i]!.aturdido ?? 0) > batalla.t ? { x: hs[i]!.x, y: hs[i]!.y } : p));
@@ -1605,6 +1614,26 @@ function entrar(batalla: Batalla, b: Bloque, sitios: P[]): P[] {
     const d = Math.hypot(q.e.x - h.x, q.e.y - h.y), hasta = r + q.radio + (suyo ? alcance / 2 : alcance + 1);
     return d <= hasta ? { x: h.x, y: h.y } : { x: q.e.x + ((h.x - q.e.x) / d) * hasta, y: q.e.y + ((h.y - q.e.y) / d) * hasta };
   });
+}
+
+/** De la que entra a pelear, los enemigos que la tocan y el lado por el que le entraron (null, de frente: lo mira cada hombre); el primero, al que da
+ * la cara. */
+const frentes = new WeakMap<Bloque, Map<Bloque, LadoDelBloque | null>>();
+/** La que entra a pelear se gira hacia el primero que la toca, y desde entonces ese ya no le pega por donde entró; los demás sí, que con la cara dada
+ * a otro no se puede girar (Víctor, 2026-12-26). */
+function encarar(batalla: Batalla, b: Bloque, dt: number): void {
+  const suyos = frentes.get(b) ?? new Map<Bloque, LadoDelBloque | null>(), tocan = trabados(batalla, b).filter((e) => !seVa(e)), hacia = (e: Bloque) => faltaGirar(b, Math.atan2(e.y - b.y, e.x - b.x));
+  frentes.set(b, suyos);
+  for (const e of suyos.keys()) if (!tocan.includes(e)) suyos.delete(e);
+  for (const e of tocan.sort((p, q) => Math.abs(hacia(p)) - Math.abs(hacia(q)))) {
+    // de frente también el que choca contra un ala mirando al revés que ella
+    const a = Math.min(Math.abs(hacia(e)), Math.abs(faltaGirar(b, e.rumbo + Math.PI)));
+    if (!suyos.has(e)) suyos.set(e, a <= Math.PI / 4 ? null : a <= (3 * Math.PI) / 4 ? 'flanco' : 'retaguardia');
+  }
+  const [cara] = suyos.keys();
+  if (!cara) return;
+  girar(b, hacia(cara), dt);
+  if (Math.abs(hacia(cara)) <= Math.PI / 4) suyos.set(cara, null);
 }
 
 /** Los destinos de los hombres de `b`, trabada: el de la primera fila va de su sitio hacia el enemigo más cercano

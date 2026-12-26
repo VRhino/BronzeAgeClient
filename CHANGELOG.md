@@ -3,6 +3,15 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.185] — 2026-12-26 · El flanco, al entrar
+
+Novedades:
+- Atacar por el costado o por la espalda hace más daño solo al entrar: la tropa atacada se gira hacia ti y desde entonces le pegas de frente.
+- Si la tropa ya está peleando con otra, no se puede girar: entrarle por el costado hace más daño toda la pelea.
+- Los lanceros que guardan la línea y el muro de escudos no se giran: ahí el costado cuenta siempre.
+
+`frentes` y `encarar` (`servidor-batalla/reglas.ts`): la infantería que entra a pelear da la cara al primero que la toca y guarda por dónde le entró cada uno. Las de tiro y la caballería, como antes. `docs/Batallas_Por_Individuos.md` §6.1.
+
 ## [0.271.184] — 2026-12-26 · Entran todos a pelear
 
 Novedades:
