@@ -2,7 +2,7 @@
 import { describe, expect, test } from 'vitest';
 import datos from './plaza/datos.json';
 import { datosDe } from '../servidor-batalla/batalla';
-import { columnasPara, ordenar, paso, trabados, type Batalla, type Bloque } from '../servidor-batalla/reglas';
+import { columnasPara, ladoRecibido, ordenar, paso, trabados, type Batalla, type Bloque } from '../servidor-batalla/reglas';
 
 const TROPAS = new Map(datosDe(datos as never).tropas.map((t) => [t.id, t]));
 const escuadra = (id: string, lado: Bloque['lado'], tropaId: string, x: number, rumbo: number, extra: Partial<Bloque> = {}): Bloque => {
@@ -74,4 +74,40 @@ test('nadie va tras el que se retira: la tropa quieta vuelve a su sitio', () => 
   pasos(bt, 6);
   expect(trabados(bt, a)).toEqual([]);
   expect(Math.max(...a.hombres!.map((h) => Math.hypot(h.x - a.x, h.y - a.y)))).toBeLessThan(12);
+});
+
+describe('el flanco, solo hasta que la tropa se gira (Víctor, 2026-12-26)', () => {
+  /** `a`, quieta mirando al este, y unos mineros que le entran por el costado (`n`), o de frente y otros por el costado (`dos`). */
+  const porElCostado = (tropaId: string, dos = false) => {
+    const a = escuadra('a', 'defensor', tropaId, 0, 0), ataca = { orden: { atacar: 'a', correr: true } } as const;
+    const n = escuadra('n', 'atacante', 'mineros', 5, -Math.PI / 2, { y: dos ? 36 : 30, ...ataca }), d = escuadra('d', 'atacante', 'mineros', 20, Math.PI, ataca);
+    const bt: Batalla = { bloques: dos ? [a, d, n] : [a, n], t: 0, jugable: 800, duracion: 9999, huida: { atacante: { x: 1, y: 0 }, defensor: { x: -1, y: 0 } } };
+    for (let k = 0; k < 200 && !trabados(bt, a).includes(n); k++) paso(bt);
+    return { a, d, n, bt };
+  };
+
+  test('la que ataca por el costado empieza pegando de flanco; la atacada se gira hacia ella y ya le pega de frente', () => {
+    const { a, n, bt } = porElCostado('lenadores');
+    paso(bt);
+    expect(ladoRecibido(a, n)).toBe('flanco');
+    pasos(bt, 3);
+    expect(ladoRecibido(a, n)).toBe('frente');
+    expect(a.rumbo).toBeGreaterThan(Math.PI / 4);
+  });
+
+  test('si ya pelea con otra, no se gira: la segunda le pega de flanco toda la pelea', () => {
+    const { a, d, n, bt } = porElCostado('lenadores', true);
+    pasos(bt, 5);
+    expect(a.estado).not.toBe('desbandada');
+    expect([ladoRecibido(a, d), ladoRecibido(a, n)]).toEqual(['frente', 'flanco']);
+    expect(Math.abs(a.rumbo)).toBeLessThan(0.3);
+  });
+
+  test('la que guarda la línea no se gira', () => {
+    const { a, n, bt } = porElCostado('milicia_lanceros');
+    pasos(bt, 5);
+    expect(a.afianzada).toBe(true);
+    expect(a.rumbo).toBe(0);
+    expect(n.golpean!.map((i) => ladoRecibido(a, n, n.hombres![i]))).toContain('flanco');
+  });
 });

@@ -350,7 +350,7 @@ Cada escuadra es **un bloque**: un rectángulo con centro, rumbo, columnas × fi
 - **El lado** se mide con el ángulo desde el frente del bloque tocado: hasta 45°, **frente**; de 45° a 135°, **flanco**; más, **retaguardia**.
 - **Cuántos luchan:** `combatientes = min(soldados, ⌊ancho del contacto / separación⌋)`. Lucha la primera fila. En el catálogo todas las
   tropas de cuerpo a cuerpo tienen `alcance` 2, así que no hay datos para dar segunda fila a las lanzas, y no se inventan. Flanquear rinde
-  porque el bloque tocado no gira y pelea con menos frente útil.
+  al entrar, hasta que el bloque tocado se gira, y toda la pelea si ya pelea con otro (Víctor, 2026-12-26, `docs/Batallas_Por_Individuos.md` §6.1).
 - **Salir del contacto:** un bloque trabado que se mueve se desengancha, pero los 3 primeros segundos recibe golpes por la retaguardia. Al salir no atraviesa al enemigo: el bloque no avanza un paso si con él su rectángulo entra, o se mete más, en el de un enemigo en campo (alejarse sí puede); si el enemigo le tapa el camino, se queda parado ante él y pelean; el que se ha desbandado no se para (si no, queda encajado entre dos enemigos y ninguno se mueve).
 - **Por el rectángulo del ancla**, no por sus hombres: el contacto, el lado y el daño (hasta la fase 2 de docs/Batallas_Por_Individuos.md).
   Las bajas sí caen en hombres concretos: en el cuerpo a cuerpo, el de la primera fila más cercano al que más daño hizo; en el tiro, uno al
@@ -487,7 +487,7 @@ Cada bloque tiene una moral de 0 a 100, que empieza en la `moral` del ticket (ho
 | Causa | Efecto |
 |---|---|
 | Bajas | −150 × (bajas del paso / soldados al empezar) |
-| Trabado por el flanco o por la retaguardia | −2 o −4 por segundo |
+| Trabado por el flanco o por la retaguardia (hasta que se gira, §3.3) | −2 o −4 por segundo |
 | Recibir una carga | −10 al impacto |
 | Un aliado entra en desbandada a 40 m o menos | −5, una vez por aliado |
 | El héroe propio a 30 m o menos | +1 por segundo, hasta su moral inicial |
