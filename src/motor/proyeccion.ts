@@ -692,6 +692,7 @@ function contrato(c: pb.Contrato): d.ContratoMercenario {
     loadoutFijadoId: c.loadoutFijadoId,
     escuadras: c.equipamiento ? c.escuadras.map((x) => ({ id: x.id, tropaId: x.tropaId, cantidad: x.cantidad, unidades: x.unidades, precioReponer: x.precioReponer === undefined ? undefined : Number(x.precioReponer), nivel: x.nivel, liderazgo: x.liderazgo, enLoadoutActivo: x.enLoadoutActivo })) : undefined,
     liderazgo: c.liderazgo, ubicacion: c.ubicacion ? ubicacion(c.ubicacion) : undefined,
+    ficha: c.ficha ? fichaMercenario(c.ficha) : undefined, nivel: c.nivel || undefined,
   };
 }
 

@@ -12,7 +12,7 @@ const { bloqueDeDatos, capacidadDeViveres, origenDeTropa } = await import('../sr
 const { estadoCliente } = await import('../src/ui/estadoCliente');
 const { textoDeTier } = await import('../src/ui/fichaCombate');
 const { cifrasDeCombate } = await import('../src/ui/fichaTropa');
-const { formacionesPermitidas, nombreDeFormacion, progresoDeEscuadra, siguienteHabilidad } = await import('../src/ui/progresionEscuadra');
+const { formacionesDeTropa, nombreDeFormacion, progresoDeEscuadra, siguienteHabilidad } = await import('../src/ui/progresionEscuadra');
 const { duracionDeEra, textoContador } = await import('../src/ui/arbolTecnologias');
 const { explicarError: textoDeError } = await import('../src/ui/erroresServidor');
 
@@ -90,10 +90,12 @@ describe('la experiencia de la escuadra', () => {
 });
 
 describe('la formación de la escuadra', () => {
-  test('sin Facción o sin Disciplina, la de reposo y las tres abiertas; con ella, las ocho', () => {
-    expect(formacionesPermitidas(null).map((f) => f.id)).toEqual(['reposo', 'linea', 'columna', 'dispersa']);
-    expect(formacionesPermitidas(['leva_comunal']).map((f) => f.id)).toEqual(['reposo', 'linea', 'columna', 'dispersa']);
-    expect(formacionesPermitidas(['disciplina_formacion'])).toHaveLength(8);
+  test('sin Facción o sin Disciplina, todas las suyas menos el muro de escudos', () => {
+    const puede = (adoptadas: string[] | null) => formacionesDeTropa('hoplitas_ciudadanos', adoptadas).filter((f) => f.puede).map((f) => f.id);
+    expect(puede(null)).toEqual(['reposo', 'linea', 'dispersa']);
+    expect(puede(['leva_comunal'])).toEqual(['reposo', 'linea', 'dispersa']);
+    expect(puede(['disciplina_formacion'])).toEqual(['reposo', 'linea', 'dispersa', 'muro_escudos']);
+    expect(nombreDeFormacion('compacta')).toBe('Compacta');
     expect(nombreDeFormacion('')).toBe('En reposo');
     expect(nombreDeFormacion('muro_escudos')).toBe('Muro de escudos');
   });

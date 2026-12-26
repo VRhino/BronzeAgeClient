@@ -38,7 +38,7 @@ import { claveDeDespliegue, guardarDespliegue, proponerDespliegue } from './desp
 import { hombresEn, Tropa, type Soldado } from './soldados';
 import { cabecea, cabeceoDe, escalaDeTropa, figuraDeTropa, ponerPostura, vaLiso } from './figurasTropa';
 import { DIBUJO } from './figurasDibujo';
-import { formaDe, formacionVista, formacionesDe } from './formasDeTropa';
+import { formaDe } from './formasDeTropa';
 import { abanico, deTiro, distanciaEntre, enAbanico } from './tiro';
 import { Piedras } from './piedras';
 import { lanzamientosDe, tiroDe } from './tirosDeTropa';
@@ -1205,10 +1205,7 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     if (f && puedenFormar().includes(f[0])) ordenar({ formacion: f[0] });
   };
   /** Las formaciones que pueden tomar todos los elegidos. */
-  const puedenFormar = () => FORMACION.map(([f]) => f as string).filter((f) => elegidos.size > 0 && [...elegidos].every((id) => {
-    const b = paso?.bloques.find((x) => x.id === id);
-    return formacionesDe(b?.tropaId ?? '', info?.formaciones[id] ?? []).includes(f);
-  }));
+  const puedenFormar = () => FORMACION.map(([f]) => f as string).filter((f) => elegidos.size > 0 && [...elegidos].every((id) => info?.formaciones[id]?.includes(f)));
   window.addEventListener('keydown', tecla, true);
   const sueltaEspacio = (e: KeyboardEvent) => {
     if (e.key === 'Alt') e.preventDefault();
@@ -1682,12 +1679,12 @@ export function abrirBatalla(caja: HTMLElement, op: Opciones): () => void {
     rehacer($('.bt-cima'), htmlCima(escena ? { ...paso, carros: [] } : paso, info.lado, quedan, total > 0 ? Math.min(1, (paso.plazo! - Date.now()) / total) : 0, bandos));
     rehacer($('.bt-metas'), htmlMetas(paso, info.lado, hacia, carrosElegidos, listo, consejo !== null ? CONSEJOS[consejo]! : pre ? [escena?.objetivo, !listo && `Elige una tropa y ${conDedo ? 'toca donde la quieras' : 'colócala con clic derecho'}.`].filter(Boolean).join(' ') : ''));
     rehacer($('.bt-mandos'), htmlMandos(teclas, rutasFijas, enCombate ? paso.rendicion?.[info.lado] ?? null : null, rindo, pidiendo));
-    const tuyos = info.tuyos.flatMap((id) => bloques.filter((b) => b.id === id)).map((b) => ({ ...b, formacion: formacionVista(b.tropaId, b.formacion) }));
+    const tuyos = info.tuyos.flatMap((id) => bloques.filter((b) => b.id === id));
     // las cartas y el riel solo se rehacen si cambian: rehacerlos cada paso se comería los clics
     const piedrasDe = (b: BloqueVisto) => { const tiro = deTiro(b.tropaId); return tiro && b.tiros !== null ? { quedan: b.tiros, de: tiro.municion } : null; };
     const ahoraMs = performance.now(), perdidaDe = (id: string) => { const p = perdidas.get(id); return p && ahoraMs - p.t < PERDIDA_MS ? { ...p, hace: Math.round(ahoraMs - p.t) / 1000 } : null; };
     // tras las tuyas, las que cediste (un clic las recupera); en las que te cedieron, de quién son
-    const cedidas = bloques.filter((b) => b.cedida?.de === info!.heroe && viva(b)).map((b) => ({ ...b, formacion: formacionVista(b.tropaId, b.formacion) }));
+    const cedidas = bloques.filter((b) => b.cedida?.de === info!.heroe && viva(b));
     // las cartas en el orden del jugador (juntas por grupos, o como las arrastró) dentro de las de su dueño; los carros de tu bando, aparte
     const suyosCarros = (escena ? [] : paso.carros).filter((c) => c.dueno === info!.lado), porId = new Map([...tuyos, ...cedidas].map((b) => [b.id, b]));
     const esteras = porDueno(ordenDeCartas(ordenCartas, [...porId.keys()]).map((id) => porId.get(id)!));

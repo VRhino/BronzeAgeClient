@@ -141,7 +141,7 @@ function cablearEleccion(cuerpo: HTMLElement, repintar: () => void): void {
 
 // ── En tu campamento de mercenarios ──
 
-/** Las que recluta cualquiera que viva en él, a precio fijo: el héroe nace con ellas. */
+/** Las que recluta cualquiera que viva en él: el héroe nace con ellas. */
 const LEVAS = new Set(['lenadores', 'granjeros', 'mineros']);
 /** Lo que falta para tener entera esa tropa y lo que cuesta; `fuera`: es tuya y no está aquí. */
 function enCampamento(p: ProyeccionJugador, t: TropaReclutable): { mia?: Escuadron; faltan: number; fuera: boolean; cobro: ReturnType<typeof cobroDelCampamento> } {
@@ -158,7 +158,7 @@ export function htmlTropaDeCampamento({ proyeccion: p, campamento: c, refrescar 
     const suyas = salen.filter((t) => casaDe(t) === casa), leva = casa === 'centroUrbano';
     return suyas.length ? patio(leva ? 'carpa' : `e-${casa}`, leva ? 'Campamento' : nombreEdificio(casa), leva ? 'Gente de leva' : 'Ya con su equipo', suyas.map((t) => {
       const { mia, faltan: quedan, fuera, cobro } = enCampamento(p, t);
-      return enSuPatio(t, mia?.cantidad, elegida === t.id, Boolean(cobro?.motivo && quedan > 0 && !fuera), quedan <= 0 || !cobro ? 'Es tuya' : fuera ? 'Está fuera' : `<span class="vp-precio"><span${cobro.oro > (cobro.fuente?.oro ?? 0) ? ' class="no"' : ''}>${miles(cobro.oro)}${dibujoA('r-oro', 18)}</span></span>`);
+      return enSuPatio(t, mia?.cantidad, elegida === t.id, Boolean(cobro?.motivo && quedan > 0 && !fuera), quedan <= 0 || !cobro ? 'Es tuya' : fuera ? 'Está fuera' : !cobro.oro ? 'Solo reclutas' : `<span class="vp-precio"><span${cobro.oro > (cobro.fuente?.oro ?? 0) ? ' class="no"' : ''}>${miles(cobro.oro)}${dibujoA('r-oro', 18)}</span></span>`);
     }).join('')) : '';
   }).join('');
   const t = salen.find((x) => x.id === elegida);
@@ -173,8 +173,8 @@ function pagasTu(p: ProyeccionJugador, t: TropaReclutable): string {
   const { mia, faltan: quedan, fuera, cobro } = enCampamento(p, t), reclutas = Math.floor(p.mercadoCampamento?.reclutamiento?.poblacion ?? 0);
   if (mia && (quedan <= 0 || !cobro)) return yaEsTuya(mia, t, '');
   if (!cobro) return '';
-  return `<div class="ra-rans">${ranura(dibujoA('g-pesants', 42), quedan, reclutas, 'Reclutas')}${ranuraDeRecurso('oro', cobro.oro, Math.floor(cobro.fuente?.oro ?? 0))}</div>
-    <div class="bp-act">${fuera ? motivoRojo('Se repone cuando esté aquí o en tu columna, a la puerta') : cobro.motivo ? motivoRojo(cobro.motivo) : `<span class="ra-tuya">${dibujoA('r-oro', 30)}<span><b>A ${cifra(cobro.porSoldado)} cada soldado</b>${LEVAS.has(t.id) ? 'Precio fijo.' : 'Con su equipo.'}</span></span>`}${
+  return `<div class="ra-rans">${ranura(dibujoA('g-pesants', 42), quedan, reclutas, 'Reclutas')}${cobro.oro ? ranuraDeRecurso('oro', cobro.oro, Math.floor(cobro.fuente?.oro ?? 0)) : ''}</div>
+    <div class="bp-act">${fuera ? motivoRojo('Se repone cuando esté aquí o en tu columna, a la puerta') : cobro.motivo ? motivoRojo(cobro.motivo) : cobro.oro ? `<span class="ra-tuya">${dibujoA('r-oro', 30)}<span><b>A ${cifra(cobro.porSoldado)} cada soldado</b>Con su equipo.</span></span>` : `<span class="ra-tuya">${dibujoA('g-pesants', 30)}<span><b>Sin oro</b>Solo gasta reclutas.</span></span>`}${
       acto(`${mia ? 'Reponer' : 'Reclutar'} ${quedan}`, 'data-recluta', { clase: 'fuerte', apagado: fuera || Boolean(cobro.motivo) })}</div>`;
 }
 

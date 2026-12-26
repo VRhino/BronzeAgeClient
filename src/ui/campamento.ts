@@ -70,8 +70,8 @@ export function htmlBlasonCampamento(p: ProyeccionJugador, c: CampamentoMercenar
 }
 
 /** Un medidor de la barra con una sola cosa: se llena hasta su tope y, al tocarlo, hace algo. */
-export const medidor = (atributos: string, id: string, n: number, tope: number, nombre: string, detalle: string): string =>
-  `<button type="button" class="pz-estado st-solo2" ${atributos}${letrero(nombre, [detalle])} aria-label="${nombre}: ${n}. ${detalle}"><span class="pz-bien">${hueco(id, n / (tope || 1))}${miles(n)} / ${miles(tope)}</span></button>`;
+export const medidor = (atributos: string, id: string, n: number, tope: number, nombre: string, detalle: string, cifra = `${miles(n)} / ${miles(tope)}`): string =>
+  `<button type="button" class="pz-estado st-solo2" ${atributos}${letrero(nombre, [detalle])} aria-label="${nombre}: ${n}. ${detalle}"><span class="pz-bien">${hueco(id, n / (tope || 1))}${cifra}</span></button>`;
 
 /** Tu oro y lo que más tienes en lo que paga, los víveres (un toque los llena) y, si vives aquí, los reclutas. */
 export function htmlBarraCampamento(p: ProyeccionJugador, c: CampamentoMercenarios): string {
@@ -81,7 +81,7 @@ export function htmlBarraCampamento(p: ProyeccionJugador, c: CampamentoMercenari
   const come = Math.floor(p.heroe.viveres ?? 0), caben = capacidadDeViveres() * Math.max(1, miColumna(p)?.participantes.length ?? 1), llenos = come >= caben, gente = p.mercadoCampamento?.reclutamiento;
   return `${b ? `<button type="button" class="pz-almacen" data-bolsa aria-label="Abrir tus bienes">${[['oro', b.bienes.oro ?? 0] as [string, number], ...mas].map(([r, n]) => bien(r, Math.floor(n))).join('')}</button>` : ''}
     <div class="pz-medidores">${medidor('data-llenar', 'r-trigo', come, caben, 'Tus víveres', llenos ? 'Llenos.' : 'Aquí te los llenan gratis: toca.')}${
-      vivesEn(p, c) && gente ? medidor('data-abrir="reclutamiento"', 'g-pesants', Math.floor(gente.poblacion), Math.floor(gente.topePoblacion), 'Reclutas', 'De aquí salen los soldados.') : ''}</div>`;
+      vivesEn(p, c) && gente ? medidor('data-abrir="reclutamiento"', 'reclutar', Math.floor(gente.poblacion), Math.floor(gente.topePoblacion), 'Reclutas del campamento', `De aquí salen los soldados. Caben ${miles(Math.floor(gente.topePoblacion))}.`, miles(Math.floor(gente.poblacion))) : ''}</div>`;
 }
 
 // ── La ventana «Campamento» ──

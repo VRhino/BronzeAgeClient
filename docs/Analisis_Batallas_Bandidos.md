@@ -303,12 +303,8 @@ Cada escuadra es **un bloque**: un rectángulo con centro, rumbo, columnas × fi
   | cuadro | 6 | 1,0 × 1,0 m | solo la falange; ver «La falange» en §3.5 |
   | dispersa | 4 | 2,0 × 2,0 m | acierto a distancia recibido ×0,5; cuerpo a cuerpo ×0,7 |
 
-  **Qué toma cada tropa** (Víctor, 2026-12-21; `bloque()` en `servidor-batalla/batalla.ts`, aunque la tecnología del motor traiga otras):
-  nadie tiene testudo (romano, fuera de época) ni columna (formaba igual que la línea). La cuña, compacta y dispersa son las únicas de la
-  caballería y los carros (`FORMACIONES_CABALLERIA`). Los falangitas, dispersa, línea y cuadro (`FORMACIONES_FALANGE`). El muro de escudos, solo
-  las 11 tropas de escudo mediano o grande (`MURO_DE_ESCUDOS`: lanceros pesados y de mimbre, hoplitas, epilektoi, espartiatas, hipaspistas,
-  hequetai, espadachines de bronce, shardana, filisteos e inmortales). Las levas, solo reposo; la milicia, reposo y línea; los honderos, reposo,
-  línea y dispersa (`src/batalla/formasDeTropa.ts`). Las demás, reposo, línea y dispersa. La tabla visual de todas está en la rama
+  **Qué toma cada tropa** lo dice el motor desde el 2026-12-26 (`formaciones` de `TROPAS_RECLUTABLES`, Heroe_Y_Tropa §10.4, con lo que decidió Víctor
+  el 2026-12-21): el ticket trae ya solo las suyas (`formaciones_permitidas`) y en cuál empieza. La tabla visual de todas está en la rama
   `claude/capturas-figuras`, `capturas/tabla-formaciones/`.
 
   **El reposo** (0.271.73–74) muestra el entrenamiento: su cohesión va por el tier (`REPOSO_POR_TIER`), con la separación y el desorden bajando
@@ -404,7 +400,7 @@ bajas_B     = ⌊(daño acumulado en B) / vida_B⌋
     velocidad ×1,1 / 1 / 0,9 / 1; golpe de impacto ×0,6 / 1 / 1,5 / 1,5; se mete 2 / 3,5 / 5 / 6 m; despide 1,5 / 2,5 / 3 / 3 m; quita 5 / 10 /
     15 / 15 de moral. **El choque se paga:** de frente, cada arrollado devuelve al jinete un golpe ×1 / 0,5 / 0,25 / 0,5; por el flanco o la
     espalda, nada. Contra lanzas afianzadas o muro, la ligera recibe el doble; y pega ×1,5 a los que huyen y a los de tiro.
-  - **Formaciones de la caballería** (0.271.49, `FORMACIONES_CABALLERIA`): solo dispersa, compacta y cuña (las demás no se pueden ordenar; la
+  - **Formaciones de la caballería** (0.271.49): solo dispersa, compacta y cuña (las demás no se pueden ordenar; la
     que traiga, a compacta). Por tier (`POR_TIER`; 2 / 3 / 4 / 5): separación entre jinetes ×1,25 / 1,1 / 1 / 0,9 (sin bajar de 1,6 m) y bonus
     de la carga en cuña ×1,2 / 1,3 / 1,4 / 1,5 (la infantería, ×1,3). Compacta, la carga normal; dispersa, la carga normal y la mitad de las flechas.
   - **La cuña parada** (trabada y ya sin carga) recibe ×1,25 por los flancos.

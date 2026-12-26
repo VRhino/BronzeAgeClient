@@ -55,10 +55,9 @@ function plazas({ proyeccion: p, irA }: ContextoBase): string {
   const h = p.heroe, m = h.mando ?? { xp: 0, nivel: 1, plazas: 1 }, r = bloqueDeDatos<ReglasMando>('MANDO_SEQUITO'), niveles = r ? nivelesDePlaza(r) : [1], mirado = elMirado(p), sequito = h.sequito ?? [], libres = plazasLibres(h), contratar = irA('mercenarios');
   const desde = r ? xpParaNivel(m.nivel, r) : 0, hasta = r ? xpParaNivel(m.nivel + 1, r) : 0, tope = m.nivel >= 50;
   return `<div class="bp-mando"><span class="vp-medalla">${m.nivel}</span><span><b>Mando</b>${barra(tope || hasta <= desde ? 1 : (m.xp - desde) / (hasta - desde), 'o')}<small>${tope ? 'Ya es el más alto.' : `${miles(m.xp - desde)} de ${miles(hasta - desde)}. Sube peleando con tu Séquito.`}</small></span></div>
-    <div class="bp-tiendas">${sequito.map((c) => {
-      const publico = p.heroesVisibles.find((x) => x.heroeId === c.mercenarioId);
-      return `<button type="button" class="bp-tie" data-merc="${escapar(c.mercenarioId)}" aria-pressed="${c === mirado}">${heroe(claseDe(p, c), 92, 'm')}<b>${nombre(p, c.mercenarioId)}</b><small>${cedido(c) ? 'Cedido' : 'Tuyo'}${publico?.nivel ? `, nivel ${publico.nivel}` : ''}</small>${tieneQueDecidir(p, c.mercenarioId, c) ? '<i>!</i>' : ''}</button>`;
-    }).join('')}${niveles.slice(sequito.length).map((nivel, i) => (i < m.plazas - sequito.length
+    <div class="bp-tiendas">${sequito.map((c) =>
+      `<button type="button" class="bp-tie" data-merc="${escapar(c.mercenarioId)}" aria-pressed="${c === mirado}">${heroe(claseDe(p, c), 92, 'm')}<b>${nombre(p, c.mercenarioId)}</b><small>${cedido(c) ? 'Cedido' : 'Tuyo'}${c.nivel ? `, nivel ${c.nivel}` : ''}</small>${tieneQueDecidir(p, c.mercenarioId, c) ? '<i>!</i>' : ''}</button>`,
+    ).join('')}${niveles.slice(sequito.length).map((nivel, i) => (i < m.plazas - sequito.length
       ? i < libres ? `<${contratar ? 'button type="button" data-ir="mercenarios"' : 'span'} class="bp-tie bp-lib">${dibujoA('mercenarios', 48)}<b>Plaza libre</b><small>${contratar ? 'Contratar' : 'En una taberna o un campamento'}</small></${contratar ? 'button' : 'span'}>` : `<span class="bp-tie bp-lib">${dibujoA('mercenarios', 48)}<b>Guardada</b><small>Llega el que aceptaste</small></span>`
       : `<span class="bp-tie bp-cer">${dibujoA('candado', 34)}<b>Cerrada</b><small>Mando ${nivel}</small></span>`)).join('')}</div>`;
 }
@@ -72,14 +71,14 @@ const cesiones = (p: ProyeccionJugador): string => (p.heroe.cesiones ?? []).map(
 // ── lo de cada uno ──
 
 function contrato(p: ProyeccionJugador, c: ContratoMercenario): string {
-  const id = c.mercenarioId, l = p.heroe.lealtades?.find((x) => x.mercenarioId === id), valor = l?.valor ?? 0, ficha = p.heroesVisibles.find((h) => h.heroeId === id)?.fichaMercenario, sube = ficha && renombreDelSiguienteRango(ficha), tarifa = (d: number) => c.tarifas?.find((t) => t.plazoDias === d)?.monedas;
+  const id = c.mercenarioId, l = p.heroe.lealtades?.find((x) => x.mercenarioId === id), valor = l?.valor ?? 0, ficha = c.ficha, sube = ficha && renombreDelSiguienteRango(ficha), tarifa = (d: number) => c.tarifas?.find((t) => t.plazoDias === d)?.monedas;
   const tramos = bloqueDeDatos<{ tramos: { desde: number; descuentoPct: number }[] }>('LEALTAD_SEQUITO')?.tramos.filter((t) => t.descuentoPct) ?? [], queda = c.venceEn === undefined ? null : c.venceEn - p.instante, juramento = c.tarifas?.find((t) => !PLAZOS.includes(t.plazoDias))?.monedas;
   const estado = acabando(c) ? ['peligro', 'Se marcha', c.devolucionAplazada ? 'Vuelve a tu Facción al acabar su batalla.' : 'Su contrato acabó: se va al terminar su batalla.', 'r']
     : cedido(c) ? ['territorio', 'Cedido por tu Facción', 'Se queda hasta que lo devuelvas. No te cuesta nada.', ''] : c.juramentado ? ['batalla', 'Juramentado', 'Su contrato no vence nunca.', '']
     : c.retenidoHasta !== undefined ? ['peligro', 'Su contrato venció', `Se queda ${quedaDe(p, c.retenidoHasta)} más. Renuévalo para que siga.`, 'r'] : queda === null ? null : ['misiones', `Le ${/^1 /.test(quedaDe(p, c.venceEn!)) ? 'queda' : 'quedan'} ${quedaDe(p, c.venceEn!)}`, queda < DIA_MS && !c.renovacionAutomaticaDias ? 'Si no renuevas, se marcha.' : c.renovacionAutomaticaDias ? 'Después se renueva solo.' : 'De contrato.', queda < DIA_MS && !c.renovacionAutomaticaDias ? 'r' : ''];
   const renueva = !cedido(c) && !c.juramentado && !acabando(c);
   return `<div class="bp-lea"${letrero('Lealtad', ['Sube cada día a tu lado, con cada victoria y al renovar. Con más lealtad cobra menos.'])}><span>${dibujoA('vitalidad', 26)}<b>Lealtad ${valor}</b></span><span class="bp-esc">${barra(valor / 100, 'r')}${tramos.map((t) => `<i class="${valor >= t.desde ? 'si' : ''}" style="left:${t.desde}%">−${t.descuentoPct} %</i>`).join('')}</span></div>
-    ${ficha ? `<div class="bp-lea"><span>${dibujoA('ob-medalla_heroe_pequena', 28)}<b>Renombre ${miles(ficha.renombre)}</b></span><span class="bp-esc">${barra(sube ? ficha.renombre / sube : 1, 'o')}<small>${escapar(rangoDe(ficha.rangoId))}. ${sube ? `Le faltan ${miles(sube - ficha.renombre)} para subir de rango.` : 'Es el rango más alto.'}</small></span></div>${medallasDe(ficha)}` : ''}
+    ${ficha ? `<div class="bp-lea"><span>${dibujoA('ob-medalla_heroe_pequena', 28)}<b>Renombre ${miles(ficha.renombre)}</b></span><span class="bp-esc">${barra(sube ? ficha.renombre / sube : 1, 'o')}<small>${escapar(rangoDe(ficha.rangoId))}. ${sube ? `Le faltan ${miles(sube - ficha.renombre)} para subir de rango.` : 'Es el rango más alto.'}${c.renombre ? ` Al acabar su contrato gana ${miles(c.renombre)} más.` : ''}</small></span></div>${medallasDe(ficha)}` : ''}
     ${estado ? `<div class="bp-nota ${estado[3]}">${dibujoA(estado[0]!, 44)}<span><b>${estado[1]}</b>${estado[2]}</span></div>` : ''}
     ${renueva ? `<div class="bp-ren">${PLAZOS.map((d) => {
         const n = tarifa(d), falta = n !== undefined && n > p.heroe.monedas;

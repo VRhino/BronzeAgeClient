@@ -2,7 +2,7 @@
 import { bloqueDeDatos, nivelesDeEdificio, type ProyeccionJugador } from '../apiCliente';
 import { dibujoA } from '../dibujos/dibujos';
 import { relacionCon } from '../mundo/relacion';
-import { EDIFICIO_NOMBRE, faccionColor, RECURSO_NOMBRE } from '../paletas';
+import { APAGADO, EDIFICIO_NOMBRE, faccionColor, RECURSO_NOMBRE } from '../paletas';
 import { tieneAcuerdoComercial } from './comercioEntreFacciones';
 import { datosCiudad } from './etiquetaCiudad';
 import { ritmoDelMundo } from './estadoCliente';
@@ -51,7 +51,7 @@ export function tasaDelMostrador(mismaFaccion: boolean, factor = 1): number {
 }
 export const porciento = (tasa: number): string => `${Math.round(tasa * 1000) / 10} %`.replace('.', ',');
 
-export const colorDePlaza = (p: ProyeccionJugador, id: string): string => faccionColor(datosCiudad(p, id).faccionId ?? '', p.facciones);
+export const colorDePlaza = (p: ProyeccionJugador, id: string): string => { const f = datosCiudad(p, id).faccionId; return f ? faccionColor(f, p.facciones) : APAGADO; };
 export const nombreDePlaza = (p: ProyeccionJugador, id: string): string => escapar(datosCiudad(p, id).nombre);
 export const ciudad = (p: ProyeccionJugador, id: string, alto: number): string => dibujoA(`ciudad${Math.min(5, Math.max(1, datosCiudad(p, id).nivel ?? 1))}`, alto, colorDePlaza(p, id));
 

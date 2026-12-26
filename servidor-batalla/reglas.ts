@@ -45,6 +45,8 @@ export interface Tropa {
   poderBase: number;
   /** Los hombres de una escuadra completa. */
   unidadesPorDefecto: number;
+  /** Las suyas, por su id de `FORMACIONES`; la primera, la que toma sin elegir otra. */
+  formaciones: string[];
   combate: Combate;
 }
 
@@ -554,14 +556,6 @@ const FORMACIONES = {
   // el cuadro de la falange (Víctor, 2026-12-20): 6 filas de fondo (0.271.67) y más lento; pegan las 4 primeras; su brace, `REGLAS.braceCuadro`
   cuadro: { columnas: (n: number) => n / 6, lateral: 1.0, filas: 1.0, velocidad: 0.8, bloqueo: 1, tiro: 1, cuerpo: 1, carga: 1 },
 };
-/** Las formaciones de la caballería y los carros (Víctor, 2026-12-20: la línea o el cuadro no tienen sentido en ellas): dispersa, compacta y cuña. */
-export const FORMACIONES_CABALLERIA = ['dispersa', 'compacta', 'cuna'];
-/** Las formaciones de los falangitas (Víctor, 2026-12-20): dispersa, línea (3 filas) y cuadro (6 filas), las dos últimas con su brace. Cómo se
- * colocan, en `src/batalla/formasDeTropa.ts`. */
-export const FORMACIONES_FALANGE = ['dispersa', 'linea', 'cuadro'];
-/** Las que forman muro de escudos (Víctor, 2026-12-21): solo las de escudo mediano o grande (torre, aspis, en ocho, redondo y el de mimbre de
- * los lanceros y los inmortales), aunque su tecnología lo traiga; las demás, no. */
-export const MURO_DE_ESCUDOS = new Set(['lanceros_pesados', 'hoplitas_ciudadanos', 'epilektoi', 'espartiatas', 'hipaspistas', 'hequetai', 'espadachines_bronce', 'shardana', 'guerreros_filisteos', 'lanceros_mimbre', 'inmortales']);
 /** El brace de `b`: el mejorado del cuadro de la falange, o el de siempre. */
 const braceDe = (b: Bloque) => (b.formacion === 'cuadro' ? REGLAS.braceCuadro : REGLAS.brace);
 /** Por el tier, lo entrenada que está la caballería (Víctor, 2026-12-20): `separacion`, × lo que se separan los jinetes (la mejor, más
@@ -878,7 +872,7 @@ export const empujeDe = (t: Tropa) => (t.tier >= 4 ? REGLAS.empuje.alto : REGLAS
 /** A quién empujaría `b` ahora (¡Empujad!, Víctor, 2026-12-21): en muro de escudos, sin cambiar de formación y sin espera, los hombres de infantería
  * enemiga que su 1.ª fila tiene trabados de frente. La caballería no se deja empujar. */
 export function empujables(batalla: Batalla, b: Bloque): { b: Bloque; i: number }[] {
-  if (!MURO_DE_ESCUDOS.has(b.tropa.id) || b.formacion !== 'muro_escudos' || !activo(b) || b.sinFuerza || (b.cambiando ?? 0) > 0 || (b.empujeEspera ?? 0) > 0) return [];
+  if (b.formacion !== 'muro_escudos' || !activo(b) || b.sinFuerza || (b.cambiando ?? 0) > 0 || (b.empujeEspera ?? 0) > 0) return [];
   const pe = pelea(batalla), filas = susSitios(b).map((s) => s.fila);
   // (el blanco puede ser de antes de una baja de su escuadra: ese hombre ya no está)
   return (pe.blancos.get(b) ?? []).flatMap((t, i) => {
@@ -917,7 +911,7 @@ export function empujar(batalla: Batalla, heroe: string, id: string): RechazoDeO
   if (!('humano' in b.mando) || b.mando.humano !== heroe) return 'no_es_tuyo';
   if (!activo(b)) return 'huyendo';
   if (b.sinFuerza) return 'solo_retirada';
-  if (!MURO_DE_ESCUDOS.has(b.tropa.id) || b.formacion !== 'muro_escudos') return 'formacion_no_permitida';
+  if (b.formacion !== 'muro_escudos') return 'formacion_no_permitida';
   if ((b.empujeEspera ?? 0) > 0) return 'en_espera';
   const objetivos = empujables(batalla, b);
   if (!objetivos.length) return 'sin_blanco';
