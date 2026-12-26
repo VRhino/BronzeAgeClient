@@ -116,6 +116,17 @@ describe('qué caravanas esperan', () => {
     expect(v.ve()).toMatch(/data-vagon="car-1" aria-pressed="false"/);
     expect(v.ve()).toMatch(/data-vagon="car-2" aria-pressed="true"/);
   });
+  it('el segundo toque en la elegida la deja; si ya va en tu columna, la suelta quien puede', async () => {
+    const v = ventana(mundo({ caravanas: [caravana('car-1')] }), casa, 'carga');
+    await v.toca('data-vagon', 'car-1');
+    expect(v.ve()).toMatch(/data-vagon="car-1" aria-pressed="true"/);
+    await v.toca('data-vagon', 'car-1');
+    expect(v.ve()).toMatch(/data-vagon="car-1" aria-pressed="false"/);
+    expect(v.ordenes).toEqual([]);
+    const enColumna = async (liderId: string) => { const c = ventana(mundo({ caravanas: [caravana('car-1', { estado: 'adjunta' })], ejercitos: [columna({ tipo: 'ejercito', caravanasAdjuntasIds: ['car-1'], liderId })] }, {}, { casasCompradas: [] }), visita, 'carga'); await c.toca('data-vagon', 'carro'); await c.toca('data-vagon', 'car-1'); await c.toca('data-vagon', 'car-1'); return c.ordenes; };
+    expect(await enColumna('h')).toEqual([['soltarCaravana', { ejercitoId: 'ej-1', caravanaId: 'car-1', heroeId: 'h' }]]);
+    expect(await enColumna('otro')).toEqual([]);
+  });
 });
 
 describe('las órdenes de salir', () => {
@@ -171,6 +182,7 @@ describe('las órdenes de salir', () => {
 describe('dejar aquí una caravana de tu columna', () => {
   it('la suelta el Líder en una plaza de su Facción', async () => {
     const v = ventana(mundo({ caravanas: [caravana('car-1', { estado: 'adjunta', contenido: { piedra: 30 } })], ejercitos: [columna({ tipo: 'ejercito', caravanasAdjuntasIds: ['car-1'] })] }, {}, { casasCompradas: [], almacen: { trigo: { cantidad: 20, capacidad: 100 } } }), visita, 'carga');
+    await v.toca('data-vagon', 'carro');
     await v.toca('data-vagon', 'car-1');
     await v.toca('data-meter', 'trigo');
     await v.toca('data-descargar', 'piedra');
@@ -179,7 +191,7 @@ describe('dejar aquí una caravana de tu columna', () => {
     expect(v.ordenes).toEqual([['cargarCaravana', { ...base, asentamientoId: 'as-1', recurso: 'trigo', cantidad: 20 }], ['descargarCaravana', { ...base, asentamientoId: 'as-1', recurso: 'piedra', cantidad: 30 }], ['soltarCaravana', { ...base, heroeId: 'h' }]]);
   });
   it('no se ofrece a quien no es el Líder, ni en otra Facción, ni la de Fundación fuera de donde se hizo', async () => {
-    const abierta = async (c: object, x: object, a: object = {}): Promise<string> => { const v = ventana(mundo({ caravanas: [caravana('car-1', { estado: 'adjunta', ...c })], ejercitos: [columna({ tipo: 'ejercito', caravanasAdjuntasIds: ['car-1'], ...x })] }, {}, { casasCompradas: [], ...a }), visita, 'carga'); await v.toca('data-vagon', 'car-1'); return v.ve(); };
+    const abierta = async (c: object, x: object, a: object = {}): Promise<string> => { const v = ventana(mundo({ caravanas: [caravana('car-1', { estado: 'adjunta', ...c })], ejercitos: [columna({ tipo: 'ejercito', caravanasAdjuntasIds: ['car-1'], ...x })] }, {}, { casasCompradas: [], ...a }), visita, 'carga'); await v.toca('data-vagon', 'carro'); await v.toca('data-vagon', 'car-1'); return v.ve(); };
     expect(await abierta({}, {})).toContain('data-dejar');
     expect(await abierta({}, { liderId: 'otro' })).not.toContain('data-dejar');
     expect(await abierta({}, {}, { faccionId: 'f-2' })).not.toContain('data-dejar');

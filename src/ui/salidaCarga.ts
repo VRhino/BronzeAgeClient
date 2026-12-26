@@ -29,13 +29,15 @@ const plazaDe = (s: Salida) => (s.l.tipo === 'residencia' || s.l.tipo === 'plaza
 /** El almacén de la plaza con el que se carga una caravana; en otra Facción, fuera de una plaza o si eres Recluta, ninguno. */
 const almacenPara = (s: Salida, c: Caravana) => { const a = plazaDe(s); return a && c.tipo === 'comercial' && a.faccionId === s.p.faccionId && !tomada(s) && !soyRecluta(s.p) ? a : undefined; };
 
-function tarjeta(id: string, vista: boolean, si: boolean, titulo: string, imagen: string, lleva: number, cabe: number | null, fundacion = false): string {
-  return `<div class="st-tarj${si ? ' si' : ''}${vista ? ' st-vista' : ''}"><button type="button" data-vagon="${escapar(id)}" aria-pressed="${si}"${letrero(titulo, [si ? 'Sale contigo. Toca para ver su carga.' : 'Se queda. Toca para llevártela.'])}><span class="st-vi">${imagen}</span><b>${escapar(titulo)}</b>${
+const sePuedeDejar = (x: Vagon): boolean => !x.puesta || x.soltable;
+
+function tarjeta(id: string, vista: boolean, si: boolean, titulo: string, imagen: string, lleva: number, cabe: number | null, fundacion = false, quitable = false): string {
+  return `<div class="st-tarj${si ? ' si' : ''}${vista ? ' st-vista' : ''}"><button type="button" data-vagon="${escapar(id)}" aria-pressed="${si}"${letrero(titulo, [!si ? 'Se queda. Toca para llevártela.' : vista && quitable ? 'Sale contigo. Toca para dejarla aquí.' : 'Sale contigo. Toca para ver su carga.'])}><span class="st-vi">${imagen}</span><b>${escapar(titulo)}</b>${
     fundacion ? '<small>Llena, para fundar</small>' : `${cabe ? barra(lleva / cabe, 'o') : ''}<small>${miles(lleva)}${cabe === null ? '' : ` de ${miles(cabe)}`}</small>`}</button>${si ? '<u>✓</u>' : ''}</div>`;
 }
 
-function htmlDeCaravana(s: Salida, { c, puesta, soltable }: Vagon): string {
-  const { dentro, mete, lleva, cabe } = bodegaDe(s, c), a = almacenPara(s, c), casa = plazaDe(s)?.id === c.origenAsentamientoId, fundacion = c.tipo === 'construccion';
+function htmlDeCaravana(s: Salida, x: Vagon): string {
+  const { c, puesta } = x, { dentro, mete, lleva, cabe } = bodegaDe(s, c), a = almacenPara(s, c), casa = plazaDe(s)?.id === c.origenAsentamientoId, fundacion = c.tipo === 'construccion';
   const toca = (r: string, n: number, atributo: string, que: string): string => `<button type="button" ${atributo}="${r}"${letrero(RECURSO_NOMBRE[r] ?? r, [que])}>${dibujoA(`r-${r}`, 38)}<b>${miles(n)}</b></button>`;
   const quieto = (r: string, n: number): string => `<span class="st-fijo"${letrero(RECURSO_NOMBRE[r] ?? r)} tabindex="0">${dibujoA(`r-${r}`, 38)}<b>${miles(n)}</b></span>`;
   const van = Object.entries(dentro).filter(([, n]) => n >= 1).map(([r, n]) => (puesta && a ? toca(r, n, 'data-descargar', `Toca para bajar ${PUNADO}.`) : quieto(r, n))).join('') + Object.entries(mete).map(([r, n]) => toca(r, n, 'data-no-meter', `Se carga al salir. Toca para quitar ${PUNADO}.`)).join('');
@@ -43,7 +45,7 @@ function htmlDeCaravana(s: Salida, { c, puesta, soltable }: Vagon): string {
   return `<div class="vp-carro"><span class="vp-carga">${van || '<small>La caravana va vacía</small>'}</span>${carroDeCaravana(c, 0.72)}${fundacion || cabe === null ? '' : cupo(lleva, cabe)}</div>
     ${fundacion ? '<p class="vp-pista">Lleva lo justo para fundar una ciudad. No se le puede quitar nada.</p>' : ''}
     ${a && hay.length ? `${cinta('Almacén de la plaza')}<div class="vp-estante">${hay.map(([r, n]) => `<button type="button" class="vp-bien" data-meter="${r}"${llena ? ' disabled' : ''}${letrero(RECURSO_NOMBRE[r]!, [`Toca para subir ${PUNADO} a la caravana.`])}>${vasija(r, lleno(a, r))}<b>${miles(n)}</b></button>`).join('')}</div>` : ''}
-    ${puesta && !soltable ? '' : `<div class="st-solo3"><button type="button" class="vp-liso" data-dejar="${escapar(c.id)}"${letrero('Dejarla aquí', [!puesta ? 'Se queda donde estaba.' : fundacion ? 'Vuelve a esperar aquí.' : casa ? 'Vuelve a la flota: su carga pasa al almacén.' : 'La recogen los vecinos de su ciudad.'])}>Dejarla aquí</button></div>`}`;
+    ${!sePuedeDejar(x) ? '' : `<div class="st-solo3"><button type="button" class="vp-liso" data-dejar="${escapar(c.id)}"${letrero('Dejarla aquí', [!puesta ? 'Se queda donde estaba.' : fundacion ? 'Vuelve a esperar aquí.' : casa ? 'Vuelve a la flota: su carga pasa al almacén.' : 'La recogen los vecinos de su ciudad.'])}>Dejarla aquí</button></div>`}`;
 }
 
 function htmlViveres(s: Salida): string {
@@ -56,7 +58,7 @@ function htmlViveres(s: Salida): string {
 export function htmlSalidaCarga(s: Salida): string {
   const { p, l, c } = s, l1 = vagones(s), x = queSeMira(l1), sitios = sitiosDeCarga(s), carro = carroDe(p), lleva = Object.values(carro.bienes).reduce((t, n) => t + Math.floor(n), 0);
   const conEjercito = Boolean(c) || !seElige(s), van = l1.some((y) => y.va);
-  const elige = l1.length ? `${cinta('Qué sale contigo')}<div class="st-llevo">${tarjeta('carro', !x, true, 'Tu carro', dibujoA('caravana', 58), lleva, Math.floor(carro.capacidad))}${l1.map((y) => { const { lleva: n, cabe } = bodegaDe(s, y.c); return tarjeta(y.c.id, y === x, y.va, nombreDeVagon(y.c), carroDeCaravana(y.c, 0.44), n, cabe, y.c.tipo === 'construccion'); }).join('')}</div>
+  const elige = l1.length ? `${cinta('Qué sale contigo')}<div class="st-llevo">${tarjeta('carro', !x, true, 'Tu carro', dibujoA('caravana', 58), lleva, Math.floor(carro.capacidad))}${l1.map((y) => { const { lleva: n, cabe } = bodegaDe(s, y.c); return tarjeta(y.c.id, y === x, y.va, nombreDeVagon(y.c), carroDeCaravana(y.c, 0.44), n, cabe, y.c.tipo === 'construccion', sePuedeDejar(y)); }).join('')}</div>
       <p class="st-nota">${dibujoA('ejercito', 32)}${van ? `Con caravana ${conEjercito ? 'vais' : 'sales en ejército,'} a su paso: ${cifraVelocidad(pasoDe(s, quienes(s)).valor)} al minuto.` : `Toca una caravana para llevártela.${conEjercito ? '' : ' Saldrás en ejército.'}`}</p>`
     : c && !c.soyLider && hayCaravanas(s) ? `<p class="st-nota">${dibujoA('corona', 28)}Las caravanas las elige ${nombre(p, c.liderId)}, que es el Líder.</p>` : '';
   const guardia = p.heroe.escuadrones.some((e) => (l.tipo === 'pueblo' && e.contenedor.tipo === 'pueblo' && e.contenedor.puebloId === l.pueblo.id) || (l.tipo === 'avanzada' && e.contenedor.tipo === 'avanzada' && e.contenedor.avanzadaId === l.avanzada.id));
@@ -67,7 +69,19 @@ export function htmlSalidaCarga(s: Salida): string {
 export function cablearSalidaCarga(s: ContextoSalida): void {
   const { p, l, cuerpo, ejecutar, repintar } = s, x = queSeMira(vagones(s)), ejercitoId = miColumna(p)?.id, plaza = plazaDe(s);
   if (!x) cablearTrasvase(s, p, sitiosDeCarga(s), repintar);
-  alTocar(cuerpo, 'data-vagon', (id) => { mirada = id; if (id !== 'carro' && !vagones(s).find((y) => y.c.id === id)?.va) marcarCaravana(s, id, true); repintar(); });
+  const dejar = async (v: Vagon, b: HTMLElement): Promise<void> => {
+    if (!v.puesta) marcarCaravana(s, v.c.id, false);
+    else if (!(await mandar({ ejecutar }, b, 'soltarCaravana', { ejercitoId, caravanaId: v.c.id, heroeId: p.heroeId }))) return;
+    else mostrarAviso(`${nombreDeVagon(v.c)} se queda aquí.`);
+    mirada = 'carro';
+    repintar();
+  };
+  alTocar(cuerpo, 'data-vagon', (id, b) => {
+    if (x?.c.id === id) { if (sePuedeDejar(x)) void dejar(x, b); return; }
+    mirada = id;
+    if (id !== 'carro' && !vagones(s).find((y) => y.c.id === id)?.va) marcarCaravana(s, id, true);
+    repintar();
+  });
   alTocar(cuerpo, 'data-llenar', (_v, b) => { if (l.tipo === 'campamento') void mandar(s, b, 'repostarEnCampamento', { campamentoId: l.campamento.id }); });
   alTocar(cuerpo, 'data-echar-trigo', (_v, b) => void mandar(s, b, 'pasarAViveres', { cantidad: viveresDe(p, miColumna(p)!, capacidadDeViveres()).pasan }));
   if (!x) return;
@@ -79,11 +93,5 @@ export function cablearSalidaCarga(s: ContextoSalida): void {
   });
   alTocar(cuerpo, 'data-no-meter', (r) => { meterEn(s, x.c, r, -PUNADO); repintar(); });
   alTocar(cuerpo, 'data-descargar', (r, b) => void mandar(s, b, 'descargarCaravana', { ...base, recurso: r, cantidad: Math.min(PUNADO, Math.floor(x.c.contenido?.[r] ?? 0)) }));
-  alTocar(cuerpo, 'data-dejar', async (id, b) => {
-    if (!x.puesta) marcarCaravana(s, id, false);
-    else if (!(await mandar({ ejecutar }, b, 'soltarCaravana', { ejercitoId, caravanaId: id, heroeId: p.heroeId }))) return;
-    else mostrarAviso(`${nombreDeVagon(x.c)} se queda aquí.`);
-    mirada = 'carro';
-    repintar();
-  });
+  alTocar(cuerpo, 'data-dejar', (_id, b) => void dejar(x, b));
 }

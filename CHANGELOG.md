@@ -12,6 +12,7 @@ Novedades:
 - El mapa se abre y se cierra con la tecla M, y ya no saca el panel de avisos por su cuenta.
 - Los yacimientos salen de serie en el mapa grande.
 - En Hazañas se ve cuántas batallas ganaste y cuántas perdiste.
+- Al salir al mundo, si tocas otra vez la caravana elegida, se queda en casa.
 
 `htmlFinal` (`src/batalla/final.ts`), `sitioSugerido` (`src/ui/elegirSitio.ts`), `colorDelSitio` (`src/mundo/capasDelMapa.ts`), `asentada` (`src/ciudad3d/vista.ts`), `src/mapa/capas.ts`.
 
