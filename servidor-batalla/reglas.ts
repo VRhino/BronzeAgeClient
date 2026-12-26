@@ -474,7 +474,7 @@ export const REGLAS = {
   // 348 de daño cada 2 s) da 17 por hombre y segundo, la mitad de la tropa de cuerpo a cuerpo más floja (granjeros y mineros, 36)
   cuerpoDeTiro: 0.1,
   vacilante: 0.85,
-  moral: { aura: 1, radioHeroe: 30, heroeHuye: 10, porBajas: 150, flanco: 2, retaguardia: 4, aliadoHuye: 5, radioAliado: 40, recupera: 1, tope: 0.7, radioCalma: 30, rehacer: 2, obedece: 40, firme: 50, desbandada: 25 },
+  moral: { aura: 1, radioHeroe: 30, heroeHuye: 10, porBajas: 150, flanco: 2, retaguardia: 4, asusta: 1 / 3, aliadoHuye: 5, radioAliado: 40, recupera: 1, tope: 0.7, radioCalma: 30, rehacer: 2, obedece: 40, firme: 50, desbandada: 25 },
   radioIa: 40,
   // los modos de comportamiento (Víctor, 2026-12-14), por ajustar jugando: hasta dónde persigue una escuadra en guardia y a qué distancia del cuerpo a cuerpo se aparta una en escaramuza
   guardia: { radio: 30 },
@@ -1593,6 +1593,12 @@ function moverSusHombres(batalla: Batalla, b: Bloque, antes: P, dt: number): voi
   // y su ancla (la bandera, el rectángulo que persiguen los que le atacan) va con sus hombres: si no, se quedaba atrás y la caballería que le
   // cargaba se paraba contra ella sin llegar a los hombres (Víctor, 2026-12-20)
   if (huye && !batalla.pisos && hs.length) [b.x, b.y] = [hs.reduce((t, h) => t + h.x, 0) / hs.length, hs.reduce((t, h) => t + h.y, 0) / hs.length];
+  // y la que entra a pelear la lleva con sus hombres, vayan a por quien vayan; en guardia y sin orden de atacar, no: marca su puesto (Víctor, 2026-12-26)
+  if (entra && pisoDe(b) === 1 && !conMaterial(batalla, b) && !(b.guardia && 'quieto' in b.orden)) {
+    const ss = sitiosEnElCampo(b), media = (k: 'x' | 'y') => hs.reduce((t, h, i) => t + h[k] - ss[i]![k], 0) / hs.length;
+    const dx = media('x'), dy = media('y'), d = Math.hypot(dx, dy), da = Math.min(d - ENTRA.bandera, o.velocidad * dt), q = { x: b.x + (dx / d) * da, y: b.y + (dy / d) * da };
+    if (da > 0 && pisable(batalla, q)) [b.x, b.y] = [q.x, q.y];
+  }
   const olvido = Math.exp(-dt / REGLAS.carga.ventana), c = b.corrido?.length === hs.length ? b.corrido : (b.corrido = hs.map(() => 0));
   hs.forEach((h, i) => (c[i] = c[i]! * olvido + Math.hypot(h.x - desde[i]!.x, h.y - desde[i]!.y)));
 }
@@ -1602,8 +1608,8 @@ const CIERRA = 4;
 
 /** Trabada, la infantería entra entera en la pelea (Víctor, 2026-12-26), salvo la afianzada y el muro de escudos: cada hombre, de cualquier fila, va
  * a por el enemigo más cercano que ve a `hasta` m, `cupo` como mucho a por cada uno (el que no encuentra hueco espera detrás), a ×`paso` de su
- * paso y con `hombro` m para él. */
-const ENTRA = { hasta: 18, cupo: 2, paso: 1.6, hombro: 0.6 };
+ * paso y con `hombro` m para él. `bandera`, lo que se apartan de su ancla (m) antes de que vaya con ellos. */
+const ENTRA = { hasta: 18, cupo: 2, paso: 1.6, hombro: 0.6, bandera: 4 };
 const seVa = (b: Bloque) => 'mover' in b.orden || 'retirada' in b.orden || !!b.replegando;
 /** A por quién va cada hombre: lo prefiere a otro algo más cercano, para no ir y venir. */
 const presas = new WeakMap<P, P>();
@@ -1713,7 +1719,7 @@ function juntas(batalla: Batalla): Bloque[] {
 
 /** Aparta a los de escuadras distintas que se pisan (§6.1) y saca de los sólidos a los que movió. */
 function taponarTodos(batalla: Batalla): void {
-  const bloques = juntas(batalla), s = batalla.solidos, v = gruposDe(bloques, (b) => (conMaterial(batalla, b) ? 10 : b.anda ? 3 : 1));
+  const bloques = juntas(batalla), s = batalla.solidos, v = gruposDe(bloques, (b) => (conMaterial(batalla, b) || filaFija.has(b) ? 10 : b.anda ? 3 : 1));
   batalla.juntas = { bloques, vecinos: v };
   for (const k of taponar(v)) {
     const g = v.grupos[k >> 12]!, h = g.hombres[k & 4095]!;
@@ -1921,10 +1927,11 @@ export function paso(batalla: Batalla, dt = REGLAS.paso): void {
     autores.set(b, m.set(a, (m.get(a) ?? 0) + d));
     herir(batalla, b, d, j);
   };
-  const pares: [Bloque, Bloque][] = [];
+  // quién pega a quién, y con cuántos hombres
+  const pares: [Bloque, Bloque, number][] = [];
   for (const a of bs) [a.golpean, a.golpes, a.disparos] = [[], batalla.gizmos ? [] : undefined, []];
   for (const a of pe.bloques) {
-    for (const e of trabados(batalla, a)) pares.push([a, e]);
+    for (const e of trabados(batalla, a)) pares.push([a, e, pe.blancos.get(a)!.filter((t, i) => t?.b === e || pe.mas.get(a)?.[i]?.some((o) => o.b === e)).length]);
     if (!activo(a) || a.sinFuerza) continue;
     const hs = hombresDe(a), cargando = (a.carga ?? 0) > 0;
     pe.blancos.get(a)!.forEach((t, i) => {
@@ -2001,7 +2008,7 @@ export function paso(batalla: Batalla, dt = REGLAS.paso): void {
       const d = distancia(a, b);
       // los que aún se alcanzan ya se pegan hombre a hombre: no dos veces
       if (pe.trabas.get(a)?.has(b) || d > REGLAS.desenganche.alcance || (batalla.noSePisa && !enRecta(batalla.noSePisa, a, b))) continue;
-      pares.push([a, b]);
+      pares.push([a, b, combatientes(a, b)]);
       dar(a, b, danoCuerpoACuerpo(a, b, dt));
     }
   }
@@ -2025,9 +2032,11 @@ export function paso(batalla: Batalla, dt = REGLAS.paso): void {
     if (!enCampo(b)) continue;
     const disciplina = 1.2 - 0.1 * b.tropa.tier;
     let perdida = (m.porBajas * (bajas.get(b) ?? 0)) / b.iniciales + (cargados.get(b) ?? 0);
-    const lados = pares.filter(([a, e]) => e === b && a.lado !== b.lado).map(([a]) => ladoRecibido(b, a));
-    if (lados.includes('retaguardia')) perdida += m.retaguardia * dt;
-    else if (lados.includes('flanco')) perdida += m.flanco * dt;
+    // cuantos más le pegan por ahí, más miedo: entero desde un tercio de sus hombres (Víctor, 2026-12-26)
+    const pegan = { frente: 0, flanco: 0, retaguardia: 0 };
+    for (const [a, e, n] of pares) if (e === b && a.lado !== b.lado) pegan[ladoRecibido(b, a)] += n;
+    const miedo = (n: number) => Math.min(1, n / (b.soldados * m.asusta));
+    perdida += Math.max(m.flanco * miedo(pegan.flanco), m.retaguardia * miedo(pegan.retaguardia)) * dt;
     for (const h of huyenAhora) {
       if (h === b || h.lado !== b.lado || b.vistos.includes(h.id) || !cerca(b, h, m.radioAliado)) continue;
       b.vistos.push(h.id);

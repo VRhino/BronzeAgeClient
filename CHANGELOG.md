@@ -3,6 +3,15 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.192] — 2026-12-26 · Pelear con varias tropas a la vez
+
+Novedades:
+- El miedo a que te ataquen por el costado o por la espalda depende de cuántos te atacan por ahí: un hombre suelto ya no hace huir a una tropa entera.
+- Tu caballería puede cruzar tu muro de escudos sin descolocarlo.
+- La bandera va con sus hombres cuando ganan una pelea y corren a ayudar a otra tropa. Si quieres que vuelvan a su puesto al acabar, ponles la guardia.
+
+`REGLAS.moral.asusta`, `ENTRA.bandera` y `taponarTodos` (`servidor-batalla/reglas.ts`). `docs/Batallas_Por_Individuos.md` §6.1.
+
 ## [0.271.190] — 2026-12-26 · Colgar un encargo, a todo el ancho
 
 Novedades:

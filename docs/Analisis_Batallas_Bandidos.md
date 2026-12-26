@@ -489,7 +489,7 @@ Cada bloque tiene una moral de 0 a 100, que empieza en la `moral` del ticket (ho
 | Causa | Efecto |
 |---|---|
 | Bajas | −150 × (bajas del paso / soldados al empezar) |
-| Trabado por el flanco o por la retaguardia (hasta que se gira, §3.3) | −2 o −4 por segundo |
+| Trabado por el flanco o por la retaguardia (hasta que se gira, §3.3) | −2 o −4 por segundo, entero si le pegan por ahí tantos como un tercio de sus hombres; con menos, en proporción |
 | Recibir una carga | −10 al impacto |
 | Un aliado entra en desbandada a 40 m o menos | −5, una vez por aliado |
 | El héroe propio a 30 m o menos | +1 por segundo, hasta su moral inicial |

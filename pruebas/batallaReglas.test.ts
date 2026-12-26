@@ -405,6 +405,24 @@ describe('las reglas de la batalla', () => {
     expect(solo.moral).toBeCloseTo(70, 5);
   });
 
+  test('moral: uno solo por la espalda no asusta como una tropa entera: entero desde un tercio de sus hombres (Víctor, 2026-12-26)', () => {
+    const pierde = (n: number) => {
+      const d = bloque('d', 'defensor', 0, 0, 0, { tropa: { ...MILICIA, combate: { ...MILICIA.combate, vida: 1e9 } } });
+      const a = bloque('a', 'atacante', 0, 0, 0, { soldados: n, iniciales: n, columnas: n, tropa: { ...MILICIA, combate: { ...MILICIA.combate, vida: 1e9, dano: cero } } });
+      a.x = -(fondo(a) + fondo(d)) / 2 - 0.5;
+      correr(batalla(a, d), 2);
+      return 100 - d.moral;
+    };
+    expect(pierde(1)).toBeCloseTo((8 * 3) / 25, 5);
+    expect(pierde(3)).toBeCloseTo((8 * 9) / 25, 5);
+    // y los que persiguen a la que se desengancha, aunque ya nadie la alcance hombre a hombre
+    const a = bloque('a', 'atacante', 0, 0, Math.PI, { desengancha: 3, ignorar: ['d'], orden: { mover: { x: -100, y: 0 } } }), d = bloque('d', 'defensor', 0, 0, Math.PI), b = batalla(a, d);
+    d.x = fondo(a) + 3;
+    paso(b);
+    expect(trabados(b, a)).toEqual([]);
+    expect(a.moral).toBeCloseTo(99, 5);
+  });
+
   test('desbandada: por debajo de 25 huye hacia su borde, no obedece ni devuelve golpes, y se rehace una sola vez', () => {
     const a = bloque('a', 'atacante', 0, 0, 0, { moral: 20 });
     const b = batalla(a, bloque('d', 'defensor', 4.1, 0, Math.PI));
