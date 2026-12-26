@@ -141,3 +141,18 @@ test('dos muros que se empujan no se cruzan: el empujado retrocede entero, con s
     expect(Math.max(...a.hombres!.map((h) => h.x)), `a los ${bt.t} s`).toBeLessThan(Math.min(...d.hombres!.map((h) => h.x)));
   }
 });
+
+test('tu caballería cruza tu muro sin descolocarlo (Víctor, 2026-12-26)', () => {
+  const a = bloque('a', 'atacante', 0, 0, 0, ESPADA, { formacion: 'muro_escudos', columnas: 9, soldados: 18, iniciales: 18 }), d = bloque('d', 'defensor', 6, 0, Math.PI, HACHA, { columnas: 6, soldados: 18, iniciales: 18, orden: { atacar: 'a', correr: true } });
+  const c = bloque('c', 'atacante', -40, 0, 0, CABALLO, { formacion: 'compacta', permitidas: ['compacta'], columnas: 5, soldados: 15, iniciales: 15 }), bt = campo(a, d, c);
+  for (let k = 0; k < 12; k++) paso(bt);
+  const sitios = a.hombres!.map((h) => ({ x: h.x, y: h.y }));
+  c.orden = { atacar: 'd', correr: true };
+  let peor = 0;
+  for (let k = 0; k < 60; k++) {
+    paso(bt);
+    peor = Math.max(peor, ...a.hombres!.map((h, i) => Math.hypot(h.x - sitios[i]!.x, h.y - sitios[i]!.y)));
+  }
+  expect(c.hombres!.filter((h) => h.x > 0).length).toBeGreaterThan(7);
+  expect(peor).toBeLessThan(1);
+});

@@ -3,7 +3,7 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
-## [0.271.193] — 2026-12-26 · El resultado entero de la batalla y sugerir dónde va la aldea
+## [0.271.194] — 2026-12-26 · El resultado entero de la batalla y sugerir dónde va la aldea
 
 Novedades:
 - Al acabar una batalla se ven todas las tropas, las tuyas, las aliadas y las enemigas: cuántos quedan, cuántos perdió y a cuántos abatió cada una. La pantalla espera 30 segundos antes de volver sola al mapa.
@@ -14,6 +14,15 @@ Novedades:
 - En Hazañas se ve cuántas batallas ganaste y cuántas perdiste.
 
 `htmlFinal` (`src/batalla/final.ts`), `sitioSugerido` (`src/ui/elegirSitio.ts`), `colorDelSitio` (`src/mundo/capasDelMapa.ts`), `asentada` (`src/ciudad3d/vista.ts`), `src/mapa/capas.ts`.
+
+## [0.271.193] — 2026-12-26 · Pelear con varias tropas a la vez
+
+Novedades:
+- El miedo a que te ataquen por el costado o por la espalda depende de cuántos te atacan por ahí: un hombre suelto ya no hace huir a una tropa entera.
+- Tu caballería puede cruzar tu muro de escudos sin descolocarlo.
+- La bandera va con sus hombres cuando ganan una pelea y corren a ayudar a otra tropa. Si quieres que vuelvan a su puesto al acabar, ponles la guardia.
+
+`REGLAS.moral.asusta`, `ENTRA.bandera` y `taponarTodos` (`servidor-batalla/reglas.ts`). `docs/Batallas_Por_Individuos.md` §6.1.
 
 ## [0.271.192] — 2026-12-26 · Más sitio en pantallas grandes y obras que dicen cómo van
 
