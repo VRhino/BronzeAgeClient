@@ -56,7 +56,7 @@ export function cobroDelCampamento(p: ProyeccionJugador, tropaId: string, faltan
   const c = campamentoAMano(p), oferta = p.mercadoCampamento?.reclutamiento, o = oferta?.tropas.find((x) => x.tropaId === tropaId && x.desbloqueada);
   if (!c || !oferta || !o) return null;
   const oro = Math.ceil(o.precioPorSoldado * faltan), fuente = fuenteDePago(p, c);
-  const motivo = !fuente ? 'No tienes con qué pagar aquí.' : oferta.poblacion < faltan ? `Faltan reclutas: hay ${Math.floor(oferta.poblacion)} y hacen falta ${faltan}.` : oro > fuente.oro ? `No te llega el oro: ${oro} y tienes ${Math.floor(fuente.oro)} en ${fuente.nombre}.` : '';
+  const motivo = oro && !fuente ? 'No tienes con qué pagar aquí.' : oferta.poblacion < faltan ? `Faltan reclutas: hay ${Math.floor(oferta.poblacion)} y hacen falta ${faltan}.` : fuente && oro > fuente.oro ? `No te llega el oro: ${oro} y tienes ${Math.floor(fuente.oro)} en ${fuente.nombre}.` : '';
   return { oro, porSoldado: o.precioPorSoldado, motivo, fuente };
 }
 
@@ -158,12 +158,14 @@ function filaDeTropa(p: ProyeccionJugador, s: Escuadron, i: number, dentro: read
 function reponer(p: ProyeccionJugador, s: Escuadron): string {
   const faltan = topeDe(s) - s.cantidad;
   if (faltan <= 0) return '';
-  const r = comoReponer(p, s, tropasReclutables() ?? []), cedida = reposicionCedida(p, s), c = r?.tipo === 'campamento' ? campamentoAMano(p) : undefined, fuentes = c ? fuentesDePago(p, c) : [], fuente = c && fuenteDePago(p, c);
-  const [quien, cuesta, motivo] = r?.tipo === 'plaza' ? [`Los paga el almacén de ${nombrePlaza(p, r.asentamientoId)}.`, precio(r.a, r.coste), r.motivo]
+  const r = comoReponer(p, s, tropasReclutables() ?? []), cedida = reposicionCedida(p, s), c = r?.tipo === 'campamento' ? campamentoAMano(p) : undefined, fuentes = c && r?.tipo === 'campamento' && r.oro ? fuentesDePago(p, c) : [], fuente = c && fuenteDePago(p, c);
+  const gratis = r?.tipo === 'campamento' ? !r.oro : !Object.keys(r?.coste ?? cedida?.coste ?? { oro: 0 }).length;
+  const [quien, cuesta, motivo] = gratis ? ['Solo gastan gente: ni oro ni materiales.', '', r?.motivo ?? '']
+    : r?.tipo === 'plaza' ? [`Los paga el almacén de ${nombrePlaza(p, r.asentamientoId)}.`, precio(r.a, r.coste), r.motivo]
     : r ? [`Los pagas con ${fuente?.nombre ?? 'oro'}.`, `<span class="vp-precio"><span${r.motivo ? ' class="no"' : ''}>${dibujoA('r-oro', 22)}${r.oro}</span></span>`, r.motivo]
     : cedida ? ['Los paga tu almacén personal.', precio(null, cedida.coste), cedida.llega ? '' : `Tu almacén personal no llega: falta ${Object.entries(cedida.coste).filter(([x, n]) => (p.heroe.almacenPersonal?.[x] ?? 0) < n).map(([x]) => nombreDeRecurso(x)).join(' y ')}.`]
     : [s.enBatalla ? 'Está en batalla.' : 'Se reponen donde se reclutan: dentro de una plaza de tu Facción o de tu campamento.', '', ''];
-  return `<div class="bp-rep"><span><b>Faltan ${cuantos(faltan, 'hombre')}</b>${escapar(motivo || quien!)}</span>${cuesta}${cuesta ? acto('Reponer', 'data-reponer', { clase: 'fuerte', apagado: Boolean(motivo) }) : ''}${
+  return `<div class="bp-rep"><span><b>Faltan ${cuantos(faltan, 'hombre')}</b>${escapar(motivo || quien!)}</span>${cuesta}${r || cedida ? acto('Reponer', 'data-reponer', { clase: 'fuerte', apagado: Boolean(motivo) }) : ''}${
     fuentes.length > 1 ? `<span class="bp-lin">Pagar con${fuentes.map((f) => `<button type="button" class="vp-liso" data-pagar="${f.pagarCon}" aria-pressed="${f === fuente}">${escapar(f.nombre)}, ${Math.floor(f.oro)}</button>`).join('')}</span>` : ''}</div>`;
 }
 

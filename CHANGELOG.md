@@ -6,13 +6,17 @@ commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend
 ## [0.271.183] — 2026-12-26 · Las formaciones, y el rango de tu mercenario
 
 Novedades:
+- Los bandidos dan más madera: 15, 20, 25, 30 y 40 para cada héroe, del nivel I al V.
+- Alrededor de los campamentos de mercenarios ya no hay bandidos de nivel III. Vuelven a los cinco minutos, y siempre quedan al menos cuatro de nivel I.
+- Reponer leñadores, granjeros y mineros ya no cuesta oro ni materiales: solo gente.
+- El botín de los bandidos enseña el trigo que dan de verdad.
 - En Tu base › Tropas ya puedes dejar a tu caballería en compacta o en cuña, y a tus falangitas en cuadro, antes de la batalla.
 - En Tu base › Séquito vuelve a verse el rango de tu mercenario, el renombre que lleva y lo que le falta para subir, esté donde esté.
 - En Tu base › Tropas, la hueste activa lleva escrito «Activa» y las demás se activan con «Activar». Si no tienes ninguna activa, la siguiente que guardes lo será.
 - En la barra del campamento, los reclutas que le quedan llevan el dibujo de reclutar y solo su número, para que no parezcan tus tropas.
 - La misión «Ciudadano» se cumple también si entraste en una Facción antes de que se abriera.
 
-Pide el motor 0.146.0 (contrato 0.94.0): la ficha y el nivel del mercenario vienen en su contrato del Séquito (`Contrato.ficha` y `Contrato.nivel`). Las formaciones de cada tropa vienen en `formaciones` de `TROPAS_RECLUTABLES` y el ticket trae ya solo las suyas. Fuera la copia
+Pide el motor 0.146.0 (contrato 0.94.0): la ficha y el nivel del mercenario vienen en su contrato del Séquito (`Contrato.ficha` y `Contrato.nivel`). Las formaciones de cada tropa vienen en `formaciones` de `TROPAS_RECLUTABLES` y el ticket trae ya solo las suyas. El botín de madera va aparte en `maderaPorHeroe` de `CAMPAMENTOS_BANDIDOS`. Fuera la copia
 de la regla (`formacionesEnBatalla`, `formacionesDe`, `formacionVista`, `MURO_DE_ESCUDOS`).
 
 ## [0.271.181] — 2026-12-26 · Tu mercenario, con su figura

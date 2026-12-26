@@ -846,7 +846,7 @@ const FICHA_BANDIDOS: FichaMapaExtra = {
   tipo: 'campamento',
   buscar: (p, id) => p.campamentosBandidos.find((c) => c.id === id),
   html: (p, x: CampamentoBandido, c) => {
-    const { impide } = c.alcance(x.posicion), nivel = nivelesBandidos(() => renderSeleccionMapa())?.[String(x.nivel)], botin = nivel?.botinPorHeroe ?? 0, monedas = nivel?.monedasPorHeroe ?? 0;
+    const { impide } = c.alcance(x.posicion), nivel = nivelesBandidos(() => renderSeleccionMapa())?.[String(x.nivel)], botin: [string, number][] = [['madera', nivel?.maderaPorHeroe ?? 0], ['piedra', nivel?.botinPorHeroe ?? 0], ['trigo', nivel?.trigoPorHeroe ?? 0]], monedas = nivel?.monedasPorHeroe ?? 0;
     const anillo = Boolean(x.campamentoMercenariosId), soloMonedas = anillo && !(p.heroe.residenciaId?.startsWith('camp-') && !asentamientosDelMapa(p).some((a) => a.faccionId === p.faccionId));
     const acosa = x.asentamientoId ? asentamientosDelMapa(p).find((a) => a.id === x.asentamientoId)?.nombre ?? 'una plaza' : anillo ? `los mercenarios de ${nombreDeCampamento(estadoCliente.mapaCache?.mapa, p.campamentosMercenarios, x.campamentoMercenariosId!)}` : '';
     const guarida = escenaDelCampamento(x.id, x.nivel);
@@ -854,7 +854,7 @@ const FICHA_BANDIDOS: FichaMapaExtra = {
       titulo: nombreDeBandidos(x.nivel), escena: dibujo(`guarida${dibujoDeBandidos(x.nivel)}`),
       dice: [guarida && `${guarida.nombre}.`, acosa && `Acosan a ${escaparHtml(acosa)}.`, lejania(p, x.posicion)],
       cuerpo: `${datos(nivel ? dato(guarida?.grupos.reduce((n, g) => n + (unidadesDeTropa(g.tropa) ?? 0), 0) ?? nivel.unidades, 'bandidos') : '', dato(x.poder, 'poder'))}
-        ${botin || monedas ? `<div class="mu-botin" tabindex="0"${letrero('Botín para cada héroe', ['Va al carro de tu columna: lo que no quepa se pierde. Sin plaza en tu Facción, llena el fondo de la Caravana de Fundación.', 'Si aguantan, quedas herido y pierdes la mitad del carro.'])}><b>Botín para cada héroe</b>${recursos(soloMonedas || !botin ? [] : [['madera', botin], ['piedra', botin], ['trigo', botin]])}${monedas ? `<span class="recursos"><span>${dibujo('moneda')}<b>${miles(monedas)}</b></span></span>` : ''}</div>` : ''}
+        ${monedas ? `<div class="mu-botin" tabindex="0"${letrero('Botín para cada héroe', ['Va al carro de tu columna: lo que no quepa se pierde. Sin plaza en tu Facción, llena el fondo de la Caravana de Fundación.', 'Si aguantan, quedas herido y pierdes la mitad del carro.'])}><b>Botín para cada héroe</b>${recursos(soloMonedas ? [] : botin)}<span class="recursos"><span>${dibujo('moneda')}<b>${miles(monedas)}</b></span></span></div>` : ''}
         ${htmlCupoBandidos(p.heroe.bandidosDestruidos ?? [], p.instante, soloMonedas)}`,
       lugar: x.posicion, acciones: [{ id: 'atacar', etiqueta: 'Atacar', icono: 'batalla', principal: true, motivo: impide || undefined }],
     });

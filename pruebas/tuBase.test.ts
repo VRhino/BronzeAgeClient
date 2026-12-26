@@ -50,6 +50,24 @@ test('el mercenario de tu Séquito sale con su figura aunque no esté a la vista
 });
 
 describe('Tropas', () => {
+  test('una leva se repone sin oro ni materiales, en tu campamento o a distancia, aunque no lleves con qué pagar', async () => {
+    const leva = (x: Partial<Escuadron>) => escuadra('e1', { tropaId: 'lenadores', cantidad: 10, ...x });
+    const enCampamento = (poblacion: number) => proy({ ubicacion: { tipo: 'mercenarios', campamentoId: 'c' }, residenciaId: 'c', escuadrones: [leva({})] }, {
+      campamentosMercenarios: [{ id: 'c', residentesIds: ['h'], posicion: { x: 0, y: 0 } }], mercadoCampamento: { reclutamiento: { poblacion, tropas: [{ tropaId: 'lenadores', desbloqueada: true, precioPorSoldado: 0 }] } },
+    });
+    const cedida = proy({ escuadrones: [leva({ contenedor: { tipo: 'plaza', asentamientoId: 'as-1' }, precioReponer: {} })] });
+    for (const [p, orden] of [[enCampamento(30), 'reclutarEnCampamento'], [cedida, 'reponerCedida']] as const) {
+      const t = abrir(PESTANA_TROPAS, p);
+      t.tocar('data-tropa', 'e1');
+      expect(texto(t.mira().ficha!)).toContain('Solo gastan gente: ni oro ni materiales.');
+      expect(t.mira().ficha).not.toMatch(/data-reponer[^>]*disabled|r-oro|data-pagar/);
+      await t.tocar('data-reponer');
+      expect(t.ejecutar).toHaveBeenCalledWith(orden, expect.anything());
+    }
+    const sinGente = abrir(PESTANA_TROPAS, enCampamento(5));
+    sinGente.tocar('data-tropa', 'e1');
+    expect(texto(sinGente.mira().ficha!)).toContain('Faltan reclutas: hay 5 y hacen falta 20.');
+  });
   test('la formación elegida, marcada; en batalla no se cambia', async () => {
     const p = proy({ escuadrones: [escuadra('e1', { formacion: 'linea' })] }), t = abrir(PESTANA_TROPAS, p);
     t.tocar('data-tropa', 'e1');

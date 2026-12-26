@@ -961,9 +961,8 @@ export function catalogoDeCaravanas(alCargar?: () => void): { carros: Record<str
   return { carros: c.CARRO_CATALOGO, animales: c.ANIMAL_CATALOGO, preparacionKPorCarro: c.CARAVANA_PREPARACION?.kPorCarro ?? 0, escoltaPorNivelMercado: c.CARAVANA_ESCOLTA?.liderazgoPorNivelMercado ?? [], cooldownMinutos: c.CARAVANA_COOLDOWN?.cooldownMinutos ?? 0 };
 }
 
-/** Lo que fija cada nivel de bandidos: su poder, los hombres que defienden y el botín por héroe (tanda 69: `botinPorHeroe` de madera, de piedra y de
- * trigo cada uno, y `monedasPorHeroe` monedas; ya no da oro). */
-export interface NivelDeBandidos { poder: number; unidades: number; botinPorHeroe?: number; monedasPorHeroe?: number }
+/** Lo que fija cada nivel de bandidos: su poder, los hombres que defienden y el botín por héroe (`botinPorHeroe` es la piedra). */
+export interface NivelDeBandidos { poder: number; unidades: number; maderaPorHeroe?: number; botinPorHeroe?: number; trigoPorHeroe?: number; monedasPorHeroe?: number }
 
 /** Los niveles de bandidos si ya se leyeron; la primera vez los pide al backend en segundo plano y avisa con `alCargar`. */
 export function nivelesBandidos(alCargar?: () => void): Record<string, NivelDeBandidos> | null {
