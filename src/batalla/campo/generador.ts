@@ -119,6 +119,7 @@ const PENDIENTE_COLINA = 12; // grados a partir de los que la zona se pinta de c
 const SEPARACION_PUNTOS = 15; // m entre los tres puntos de spawn de un bando
 const DISTANCIA_MINIMA_SPAWN = 100; // m: hasta aquí se acorta `distancia_al_centro`
 const PASO_ACORTE = 25; // m
+const ALEJE_MAXIMO = 50; // m: lo más que se alarga `distancia_al_centro` cuando a la suya no caben
 const PASO_GIRO = 5; // grados
 const COINCIDEN = 20; // m: dos procedencias más cerca que esto coinciden
 /** Árboles por m² con el bosque al máximo: los del mapa de mundo (`PORCION` / copa² por u², `src/mundo3d/arboles.ts`, con copa de 0,5 u),
@@ -1148,8 +1149,9 @@ export function generarCampo(r: Recorte, procedencias: Procedencias, p: Parametr
   for (let g = PASO_GIRO; g <= 180; g += PASO_GIRO) giros.push(g, -g);
   // por qué se descartó cada par de spawns probado (para el aviso cuando no queda ninguno)
   const descartes = { placa: 0, alcance: 0, vado: 0, orilla: 0 };
-  const buscarSpawns = (conOrillas: boolean, alcanzarse = true): Spawns | null => {
-    for (let d = med.distancia_al_centro; d >= Math.min(DISTANCIA_MINIMA_SPAWN, med.distancia_al_centro); d -= PASO_ACORTE) {
+  const buscarSpawns = (conOrillas: boolean, alcanzarse = true, lejos = false): Spawns | null => {
+    const [desde, hasta, paso] = lejos ? [med.distancia_al_centro + PASO_ACORTE, med.distancia_al_centro + ALEJE_MAXIMO, PASO_ACORTE] : [med.distancia_al_centro, Math.min(DISTANCIA_MINIMA_SPAWN, med.distancia_al_centro), -PASO_ACORTE];
+    for (let d = desde; paso > 0 ? d <= hasta : d >= hasta; d += paso) {
       for (const g of giros) {
         const e = girar(eje, g), A = { x: e.x * d, y: e.y * d }, D = { x: -e.x * d, y: -e.y * d };
         if (!placaValida(A) || !placaValida(D)) { descartes.placa++; continue; }
@@ -1223,8 +1225,13 @@ export function generarCampo(r: Recorte, procedencias: Procedencias, p: Parametr
     }
     // en el llano, con el agua del lugar, los bandos pueden quedar sin llegarse por tierra (un río ancho sin vado, por medio): se avisa y el
     // campo se queda como es, como en el vado (§6.4), en vez de quitarle el río
+    // y si a su distancia no caben, un poco más lejos, si se alcanzan
     spawns = buscarSpawns(false, false);
-    avisos.push(spawns ? 'el agua del lugar no deja llegar por tierra de un spawn al otro' : 'ni el llano deja sitio a los spawns');
+    if (spawns) avisos.push('el agua del lugar no deja llegar por tierra de un spawn al otro');
+    else {
+      spawns = buscarSpawns(false, true, true);
+      avisos.push(spawns ? 'los spawns, más lejos del centro de lo que les toca' : 'ni el llano deja sitio a los spawns');
+    }
   }
 
   // ── placas llanas (§6.2, paso 5) y las zonas de tierra otra vez

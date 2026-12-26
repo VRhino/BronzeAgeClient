@@ -148,14 +148,14 @@ export function moverHombres(hombres: Hombre[], destinos: P[], rastro: P[], s: S
   sitios quedan fijos: el de detrás tapa el hueco del que cae delante y los demás no se mueven; entre dos hombres no cabe un enemigo (`FIJA`,
   `fijarLaFila`). A los 3 s sin tocar a nadie vuelve a formar. La máquina no la saca de ahí. La de lanza a la que pillan sin afianzar (andando o
   formando) entra como las demás.
-- **El muro de escudos no se atraviesa** (Víctor, 2026-12-26, 0.271.187; antes, los enemigos se metían entre sus hombres y lo cruzaban, sobre todo al
+- **El muro de escudos no se atraviesa** (Víctor, 2026-12-26, 0.271.189; antes, los enemigos se metían entre sus hombres y lo cruzaban, sobre todo al
   empujar): mientras toca al enemigo guarda la línea como la afianzada, y el enemigo de a pie que acaba dentro de su rectángulo, o al otro
   lado, sale por el lado por el que venía (`sacarDelMuro`). El rectángulo va con los hombres, no con el ancla, que al empujar se les adelanta.
   Rodearlo sí se puede: un muro solo se cubre de frente, y los flancos los cubre otra tropa. Solo en el suelo; la caballería, con sus reglas.
 - **Carga por hombre**: la escuadra carga como hoy (12 m corridos en 4 s al trabarse, y la moral del cargado), pero el bonus de daño solo lo
   llevan los hombres que llegan corriendo (lo que anduvo cada uno en la ventana de la carga, la mitad de esos metros o más). La caballería que se
   mete en el enemigo le pega por el lado por el que entró, aunque lo atraviese, hasta que se separan 4 m (`entradas`; Víctor, 2026-12-26,
-  0.271.187; antes, mirado hombre a hombre, la carga de frente acababa pegando por la espalda, y la de la espalda, de frente). Si la cargada se
+  0.271.189; antes, mirado hombre a hombre, la carga de frente acababa pegando por la espalda, y la de la espalda, de frente). Si la cargada se
   gira hacia los caballos, de frente.
 - **Huida y retirada**: cada hombre corre por su cuenta hacia su borde, sin formación (el ancla sigue marcando dónde está la escuadra).
 - `shortcut:` el desenganche (los que lo tenían trabado le siguen dando mientras se aleja) sigue por escuadra; con lo del alcance si se nota.

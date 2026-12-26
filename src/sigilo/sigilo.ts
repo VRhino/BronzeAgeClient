@@ -107,6 +107,10 @@ export interface OpcionesSigilo {
   canto?: boolean;
 }
 
+/** Los recortes de todas las formas, al principio de la página y siempre pintados: el navegador usa el primero de cada id y, si cae en algo oculto
+ * (el escudo del HUD con una ventana encima), deja de recortar todos los demás. */
+export const svgFormas = (): string => `<svg width="0" height="0" style="position:absolute" aria-hidden="true">${Object.entries(FORMAS).map(([id, f]) => `<clipPath id="sg-${id}"><path d="${f.d}"/></clipPath>`).join('')}</svg>`;
+
 /** El sigilo como SVG en línea, de `ancho` píxeles de ancho. Sin sigilo, el neutro. */
 export function svgSigilo(sigilo: Sigilo | undefined, ancho = 48, opciones: OpcionesSigilo = {}): string {
   const s = { ...SIGILO_NEUTRO, ...sigilo };

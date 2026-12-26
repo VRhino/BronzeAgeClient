@@ -68,6 +68,19 @@ describe('el campo de una batalla de verdad', { timeout: 30_000 }, () => {
     expect(caravana.spawns?.distancia).toBe(60);
   }, 30_000);
 
+  test('junto al agua siempre hay sitio para los dos bandos: más lejos del centro y, si no, el lugar sin agua', () => {
+    // una laguna redonda bajo el punto: con 1 u de radio (75 m) no caben a 60 m, pero sí a 85; con 1,5 u, tampoco más lejos
+    const enLaguna = (radio: number, caso: 'caravana' | 'saqueoCaravana') => {
+      const t = aProtobuf(crearTicket({ ...MUNDO, rios: [], aguaEn: (x, y) => Math.hypot(x - 100, y - 100) < radio }, { x: 100, y: 100 }, { atacante: { x: 103, y: 100 }, defensor: null }, 'hash'));
+      t.contextoEstrategico = create(BattleTicketSchema, { contextoEstrategico: { tipo: { case: caso, value: { punto: { x: 100_000n, y: 100_000n } } } } }).contextoEstrategico;
+      const c = campoDelTicket(t);
+      return [c.spawns?.distancia, c.zonas.some((z) => z === ZONA.honda)];
+    };
+    expect(enLaguna(1, 'caravana')).toEqual([85, true]);
+    expect(enLaguna(1.5, 'caravana')).toEqual([60, false]);
+    expect(enLaguna(2.5, 'saqueoCaravana')).toEqual([100, false]);
+  }, 60_000);
+
   test('el campamento de bandidos de nivel 1 sigue en su sitio aunque le cruce un río o un acantilado', () => {
     const conCampamento = (m: Mundo, punto: P) => {
       const t = aProtobuf(crearTicket(m, punto, { atacante: { x: punto.x - 10, y: punto.y }, defensor: null }, 'hash')), c = t.contextoEstrategico!.tipo;

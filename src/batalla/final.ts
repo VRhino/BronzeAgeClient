@@ -44,3 +44,5 @@ export function htmlFinal({ fin, lado, bloques, bandos, tuyas, rescate }: DatosD
 
 /** Se agotaron los reintentos de conexión. */
 export const htmlFuera = (): string => pagina('r', 'b-lanzarota', 'Estás fuera de la batalla', 'La conexión no volvió. Si la batalla seguía, cuenta como derrota: vuelves al mapa herido y con tus tropas. Si se perdió para todos, queda anulada y nadie pierde nada.', '', '');
+/** El servidor de batallas no la tiene: no pudo abrirla, o ya acabó. */
+export const htmlSinBatalla = (): string => pagina('r', 'b-lanzarota', 'Esta batalla no está en marcha', 'No ha podido empezar o ya ha acabado. Vuelve al mapa: si no llegó a empezar, nadie pierde nada.', '', '');

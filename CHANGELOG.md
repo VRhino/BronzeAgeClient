@@ -3,7 +3,7 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
-## [0.271.187] — 2026-12-26 · El muro no se atraviesa, y las cargas
+## [0.271.189] — 2026-12-26 · El muro no se atraviesa, y las cargas
 
 Novedades:
 - El muro de escudos mantiene la formación, también al empujar: los enemigos ya no se meten entre sus hombres ni lo atraviesan, y la tropa empujada retrocede entera. Rodearlo sí pueden, así que cúbrele los flancos.
@@ -11,6 +11,23 @@ Novedades:
 - Cargar de frente contra una buena tropa de a pie sale más caro que antes, sobre todo con la caballería ligera y la media.
 
 `sacarDelMuro`, `fijarLaFila`, `aplicarEmpuje` y `entradas` (`servidor-batalla/reglas.ts`). `docs/Batallas_Por_Individuos.md` §6.1.
+
+## [0.271.188] — 2026-12-26 · Las tropas caminan por el mapa
+
+Novedades:
+- En el mapa del mundo, las tropas y los caballos caminan mientras se mueven, y se paran cuando llegan.
+- El escudo de tu Facción ya no se sale de su forma en ninguna ventana.
+
+`FigurasDeColumna.andar` (`src/mundo3d/figuras.ts`), con las posturas de la batalla. Los `clipPath` de los sigilos comparten id y Chrome deja de recortar si el primero de la página está oculto: `svgFormas` (`src/sigilo/sigilo.ts`) los pone una vez al principio de `body`, siempre pintados.
+
+## [0.271.187] — 2026-12-26 · Que toda batalla empiece
+
+Novedades:
+- Las batallas junto a un río, un vado o un lago ya no se quedan sin empezar: siempre hay sitio para los dos bandos.
+- Si unos bandidos te interceptan, un aviso te dice qué pasa y cuánto falta para la batalla.
+- Si una batalla no puede empezar, se te dice y vuelves al mapa sin perder nada.
+
+`generarCampo`: si las placas no caben a su distancia, hasta 50 m más lejos; `campoDelTicket`: si tampoco, el lugar sin agua, como en los campamentos de bandidos. `servidor.ts`: si no puede abrir la sala, cierra el relé con `PERDIDA` (salen sin castigo) y responde `no_existe` en el acto. `prisa.ts`: la placa `espera:`. `docs/Analisis_Batallas_Bandidos.md` §4.2.
 
 ## [0.271.186] — 2026-12-26 · Cada tropa, con su figura en el mapa
 

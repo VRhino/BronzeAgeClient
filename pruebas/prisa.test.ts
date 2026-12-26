@@ -51,3 +51,11 @@ test('sin Facción y a la puerta de una ciudad que busca gente, se ofrece entrar
   expect(placa({}, { puerta: 'con_permiso' })[0]?.si?.texto).toBe('Pedir entrar');
   expect([placa({}, {}, 50), placa({ faccionLibreEn: 9000 }), placa({ solicitudesFaccionIds: ['f-2'] }), placa({}, { puerta: 'cerrada' }), placa({}, { ciudadanos: 20 }), placa({}, { esBot: true })].flat()).toEqual([]);
 });
+test('te interceptan: mientras dura la convocatoria se dice qué pasa y cuánto falta', () => {
+  const b = (extra: object = {}) => ({ battleId: 'b1', estado: 'convocando', contexto: { tipo: 'saqueo_caravana' }, ladoPropio: 'defensor', convocatoriaHasta: 31_000, ...extra });
+  const placas = (x: object) => placasDe(proy({}, { batallas: [x] as never }), 1000);
+  expect(placas(b())).toMatchObject([{ clave: 'espera:b1', titulo: '¡Te asaltan unos bandidos!', roja: true, reloj: { segundos: 30 } }]);
+  expect(placas(b({ convocatoriaHasta: 500 }))[0]?.reloj).toBeUndefined();
+  expect(placas(b({ ladoPropio: undefined }))).toEqual([]);
+  expect(placas(b({ estado: 'en_curso' }))).toEqual([]);
+});
