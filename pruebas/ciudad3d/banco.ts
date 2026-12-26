@@ -36,7 +36,8 @@ import type { Asentamiento, EscenaCampamento, EscenaPueblo, RectanguloLocal, Sig
 import { sigiloAleatorio } from '../../src/sigilo/sigilo';
 import { svgPlanoCampamento } from '../../src/ui/planoCampamento';
 import { svgPlanoPueblo } from '../../src/ui/planoPueblo';
-import { CIUDADES_NUEVAS } from '../batalla/ciudadesNuevas';
+import { COMO_HOY } from '../../src/ciudad3d/asiento';
+import { CIUDADES_NUEVAS, ficheroDe } from '../batalla/ciudadesNuevas';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 /** La época de los mandos «Era» y «Punto» (la Era I, sin época: se ve como siempre). */
@@ -60,8 +61,8 @@ const DIAS: Record<string, number> = { aldea: 3, pueblo: 8, ciudad: 16, lampsaco
 const HORA = 3_600_000;
 // las del trazado nuevo (río, mar y seco), con su sitio del mundo: `?plaza=nueva-rio-3&mundo=2334,1558,2667,2000&terreno`
 for (const [k, c] of Object.entries(CIUDADES_NUEVAS)) {
-  DIAS[`nueva-${k}`] = 0;
-  $<HTMLSelectElement>('ciudad').add(new Option(`${c.titulo} [${c.mundo.join(',')}]`, `nueva-${k}`));
+  DIAS[ficheroDe(k)] = 0;
+  $<HTMLSelectElement>('ciudad').add(new Option(`${c.titulo} [${c.mundo.join(',')}]`, ficheroDe(k)));
 }
 
 /** Lee una ciudad. En la página publicada van dentro como `data:` (y la política de la página no deja hacer `fetch` de un `data:`): se decodifica aquí. */
@@ -467,6 +468,7 @@ async function rehacer(): Promise<void> {
   actual = { asentamiento: a, trazado: base.trazado };
   // las obras: la barra de «Obras» fija su avance (el banco no tiene el catálogo: toda obra dura una hora)
   const c = plazaEnVista(a, base.trazado, { instante, minutosDeObra: () => 60, epoca: epocaElegida(), sigilo: sigiloElegido() });
+  if (c && new URLSearchParams(location.search).get('suelo') === 'hoy') c.id += COMO_HOY; // el terreno aplanado de main, para comparar
   if (c) for (const e of c.edificios) if (e.avance !== null) e.avance = Math.max(0, Math.min(1, obras + (hash3(e.semilla, 1, 1) - 0.5) * 0.3));
   ultima = c;
   vista.fijar(c);

@@ -628,6 +628,8 @@ export interface Campo {
   nAlturas: number;
   pasoAlturas: number;
   alturas: Float32Array;
+  /** Lo que el detalle fractal pone en cada altura (m), que no está en el relieve del mundo. */
+  detalle: Float32Array;
   /** (n × n) celdas de `celdaZonas` m, desde la misma esquina. */
   nZonas: number;
   celdaZonas: number;
@@ -783,6 +785,7 @@ export function generarCampo(r: Recorte, procedencias: Procedencias, p: Parametr
   const sumaPesos = octavas.reduce((s, o) => s + o.peso, 0);
   // cada octava girada un ángulo distinto, para que no se vea la rejilla del ruido (su seno y su coseno, una vez y no por muestra)
   const girosDeOctava = octavas.map((_, n) => ({ cos: Math.cos(n * 0.9 + 0.4), sin: Math.sin(n * 0.9 + 0.4) }));
+  const detalle = new Float32Array(H.length);
   for (let j = 0, k = 0; j < nA; j++) {
     for (let i = 0; i < nA; i++, k++) {
       const { X, Y } = absoluto(i, j), w = aMundo(vx(i), vx(j));
@@ -798,6 +801,7 @@ export function generarCampo(r: Recorte, procedencias: Procedencias, p: Parametr
         const forma = (1 - montana) * ondulado + montana * (arista * arista - 1 / 3) * 1.5;
         suma += Math.min(ladera * o.largo + (amplitud * o.peso) / sumaPesos, o.largo * ALTO_POR_LARGO) * forma;
       }
+      detalle[k] = suma;
       H[k] = H[k]! + suma;
     }
   }
@@ -1365,7 +1369,7 @@ export function generarCampo(r: Recorte, procedencias: Procedencias, p: Parametr
   };
   return {
     lado: L, jugable: J, escala, recorte: r, lectura,
-    nAlturas: nA, pasoAlturas: PASO_ALTURAS, alturas: H,
+    nAlturas: nA, pasoAlturas: PASO_ALTURAS, alturas: H, detalle,
     nZonas: nZ, celdaZonas: CELDA_ZONAS, zonas, superficie,
     alturaBase: media, zoomAltura: zoom, bosque: densidad, aAgua, decoracion: Float32Array.from(decoracion), lamina, pisado,
     arboles: Float32Array.from(arboles), vados, anchoVado: 2 * medioVado, spawns, informe,

@@ -14,6 +14,7 @@ import { edificioEn, type CiudadEnVista, type ClaseCelda, type EdificioEnVista, 
 import { mallaDeRelieve } from './relieve';
 import { montarAdornos, montarEdificio, montarFuerte, montarManzanas } from './modelos';
 import type { Manzanas } from './manzanas';
+import { montarTerrazas } from './terrazas';
 import { idDeCeldaDeMuro, montarMurallas, muroParaAplanar, type Blason } from './murallas';
 import { materialDeBlason, planosDeBlason } from './blasones';
 import type { Sigilo } from '../tiposDominio';
@@ -23,6 +24,7 @@ import { borroso, Suelo, tierraDe } from './suelo';
 import { alturaDelCampo, PARAMETROS, type Campo, type Mundo, type P } from '../batalla/campo/generador';
 import type { FuenteDelMundo } from '../batalla/campo/mundo';
 import { alzarMalla, alzarPiezas, colorEn, enLaOrilla, fundirSuelo, pintarPuentes, rehacerFilasDelSuelo, terrenoDelCampo } from '../batalla/vistaCampo';
+import { plantaDe, seAsienta } from './asiento';
 import { enMetros, enSerie, gruposDeCiudad, huellasDe, MARGEN, TALUD, type PedidoDeCampo, type RespuestaDeCampo } from './aplanado';
 
 type Punto = { x: number; y: number };
@@ -89,6 +91,7 @@ export class VistaCiudad3D {
   private relieve: { de: RelieveDeAldea; malla: THREE.Mesh } | null = null;
   private murallas: MallasDePiezas | null = null;
   private guardacantones: MallasDePiezas | null = null;
+  private terrazas: MallasDePiezas | null = null;
   private claves = { edificios: '', murallas: '', guardacantones: '', seleccion: '', huella: '' };
   /** Los blasones de la Facción dueña en los pendones de las puertas: un plano por pendón, un material (con la textura del sigilo) por sigilo. */
   private readonly blasones = new THREE.Group();
@@ -192,6 +195,9 @@ export class VistaCiudad3D {
       if (c.adornos) montarAdornos(p, c.adornos, c);
       montarManzanas(p, c);
       this.edificios = this.cambiar(this.edificios, p);
+      const t = new Piezas();
+      if (this.terreno && seAsienta(c)) montarTerrazas(t, c, (x, z) => this.alturaEn(x, z));
+      this.terrazas = this.cambiar(this.terrazas, t, false);
     }
     const cm = `${c.fuerte ? 'fuerte' : ''}${c.sigilo ? JSON.stringify(c.sigilo) : '-'}#` + c.recintos.map((r) => `${r.id}:${r.cerrado}:${r.mejorandoA}:${r.epoca ?? 1}:${r.celdas.map((k) => `${k.x},${k.y},${k.clase[0]}${k.enPie ? k.nivel : 0}`).join(';')}`).join('|');
     if (cm !== this.claves.murallas) {
@@ -292,6 +298,7 @@ export class VistaCiudad3D {
     const margen = MARGEN * c.celda * k, r = await this.terrenoFuera({
       mundo: e.w === this.mundoMandado ? undefined : e.w.fuente, punto: e.posicion, radio: R, grupos: cajas, margen,
       talud: TALUD * c.celda * k, relieve: e.relieve, muro: muroParaAplanar(c, k), calles: [...c.calles, ...c.caminos],
+      ...(e.relieve && seAsienta(c) && { asiento: { planta: plantaDe(c), metrosPorUl: k } }),
     });
     this.mundoMandado = e.w;
     if (this.destruida) return;
@@ -504,9 +511,9 @@ export class VistaCiudad3D {
     return ahora;
   }
 
-  private cambiar(antes: MallasDePiezas | null, p: Piezas): MallasDePiezas {
+  private cambiar(antes: MallasDePiezas | null, p: Piezas, alzar = true): MallasDePiezas {
     if (antes) { this.escena.remove(antes.grupo); antes.destruir(); }
-    const m = new MallasDePiezas(this.alzadas(p.lista), this.material);
+    const m = new MallasDePiezas(alzar ? this.alzadas(p.lista) : p.lista, this.material);
     this.escena.add(m.grupo);
     return m;
   }

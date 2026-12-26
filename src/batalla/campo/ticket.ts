@@ -8,6 +8,7 @@ import { alzarFuerte, distanciaDePlano, etapaDePlano } from './fuerte';
 import { aguaBajoElPlano, alzarBandidos, distanciaDeBandidos, escenaDeBandidos } from './bandidos';
 import { ciudadDePlaza, distanciaDePlaza, PLAZA, planoDePlaza, plazaEnCampo, repartirSubidas, sitiosDePlaza, trazadoDePlaza, type Frente, type Plaza } from './plaza';
 import { abrirCalles, estampar, refinar, SUELO, type Caja } from './pueblo';
+import { asentarCiudad, plantaDe, seAsienta } from '../../ciudad3d/asiento';
 import { aplanarGrupos, asentarOrillas, enMetros, gruposDeCiudad, MARGEN, TALUD } from '../../ciudad3d/aplanado';
 import { CIUDAD3D } from '../../ciudad3d/config';
 import { muroParaAplanar } from '../../ciudad3d/murallas';
@@ -254,7 +255,8 @@ function subidasAlcanzables(campo: Campo, t: BattleTicket): void {
  * construido y el núcleo sobre el relieve suavizado (`aplanarGrupos`), con sus orillas (`asentarOrillas`). */
 function asentarPlaza(campo: Campo, t: BattleTicket): void {
   const f = plazaEnCampo(t, campo.spawns!)!, ciudad = ciudadDePlaza(f), k = CIUDAD3D.metrosPorUl, antes = Float32Array.from(campo.alturas);
-  aplanarGrupos({ ...campo, sitio: f.centro, grupos: enMetros(gruposDeCiudad(ciudad, true), k), margen: MARGEN * ciudad.celda * k, talud: TALUD * ciudad.celda * k, relieve: true, muro: muroParaAplanar(ciudad, k) });
+  if (!seAsienta(ciudad)) aplanarGrupos({ ...campo, sitio: f.centro, grupos: enMetros(gruposDeCiudad(ciudad, true), k), margen: MARGEN * ciudad.celda * k, talud: TALUD * ciudad.celda * k, relieve: true, muro: muroParaAplanar(ciudad, k) });
+  else campo.alturas.set(asentarCiudad(campo, plantaDe(ciudad), f.centro, k));
   asentarOrillas(campo, antes, f.puentes);
   // lo aplanado ya no es acantilado (ni lo es lo que no pasa de la pendiente que se anda), y un talud que pase de ella, sí: lo que pisa el servidor
   const n = campo.nAlturas, pa = campo.pasoAlturas, nz = campo.nZonas, cz = campo.celdaZonas, L = campo.lado, e = cz / 2;

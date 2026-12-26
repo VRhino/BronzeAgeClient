@@ -18,7 +18,8 @@ import { Relieve } from '../../src/mundo/relieve';
 import { mundoDesde } from '../../src/batalla/campo/mundo';
 import { crearTicket, PARAMETROS } from '../../src/batalla/campo/generador';
 import { claveDeConsejos } from '../../src/batalla/consejos';
-import { CIUDADES_NUEVAS } from './ciudadesNuevas';
+import { COMO_HOY } from '../../src/ciudad3d/asiento';
+import { CIUDADES_NUEVAS, ficheroDe } from './ciudadesNuevas';
 
 datosDeMuestra();
 // F10, el panel de rendimiento: como en el cliente (`src/main.ts`)
@@ -59,11 +60,13 @@ const REAL: Record<number, string> = { 1: 'aldea', 3: 'pueblo', 5: 'ciudad' };
 const nueva = CIUDADES_NUEVAS[q.get('ciudad') ?? ''];
 if (tipo && enPlaza && nueva) {
   if (enPueblo && 'nivelPlaza' in enPueblo) enPueblo.nivelPlaza = 5;
-  ticket.mapa = { case: 'mapaAsentamiento', value: await plazaEnElMundo(`nueva-${q.get('ciudad')}`, nueva.mundo, Number(q.get('campo') ?? nueva.lado)) };
+  ticket.mapa = { case: 'mapaAsentamiento', value: await plazaEnElMundo(ficheroDe(q.get('ciudad')!), nueva.mundo, Number(q.get('campo') ?? nueva.lado)) };
 } else if (tipo && enPlaza && plaza >= 1 && plaza <= 5) {
   const real = q.get('muestra') === '1' ? undefined : REAL[plaza];
   ticket.mapa = { case: 'mapaAsentamiento', value: real ? await plazaEnElMundo(real, (q.get('mundo') ?? '657.188,1920.751').split(',').map(Number) as [number, number]) : fotoDePlaza(plaza, Number(q.get('brechas') ?? 0)) };
 }
+// `&suelo=hoy`: la ciudad, con el terreno aplanado como en main, para compararlo con el que sigue el relieve
+if (ticket.mapa.case === 'mapaAsentamiento' && tipo && q.get('suelo') === 'hoy') ticket.mapa.value.settlementId += COMO_HOY;
 if (ticket.mapa.case === 'mapaAsentamiento' && tipo && q.has('era')) ticket.mapa.value.estiloEpoca = create(EstiloEpocaSchema, { era: Number(q.get('era')), grado: 3 });
 if (tipo && asedio) {
   asedio.fase = { murallas: FaseDeAsalto.MURALLAS, interior: FaseDeAsalto.INTERIOR }[q.get('fase') ?? ''] ?? FaseDeAsalto.UNICA;

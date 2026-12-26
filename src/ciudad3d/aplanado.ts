@@ -5,6 +5,7 @@ import { aplanarHuellas, HOLGURA, type MuroParaAplanar } from '../batalla/campo/
 import { generarCampo, PARAMETROS, recortar, type Campo, type Mundo, type P } from '../batalla/campo/generador';
 import type { FuenteDelMundo } from '../batalla/campo/mundo';
 import type { Caja as CajaGirada } from '../batalla/campo/pueblo';
+import type { Planta } from './asiento';
 import type { CiudadEnVista } from './estado';
 
 /** Lo que se aplana bajo lo construido, en celdas: una de margen alrededor de cada huella y cuatro de talud de vuelta al relieve. */
@@ -82,6 +83,8 @@ export interface Encargo {
   relieve: boolean;
   /** La muralla (`muroParaAplanar`), en m desde el asentamiento: sobre el relieve, sin saltos de más entre sus celdas. */
   muro?: MuroParaAplanar;
+  /** La planta, para asentarla en el relieve (`asentarCiudad`) a `metrosPorUl`, en vez de aplanarlo. */
+  asiento?: { planta: Planta; metrosPorUl: number };
 }
 
 /** Lo que se pide al worker: el mundo (la primera vez y cuando cambia), dónde está el asentamiento y cuánto abarca lo construido, sus grupos y

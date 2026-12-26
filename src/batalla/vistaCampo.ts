@@ -18,6 +18,8 @@ import { MallasDePiezas, Piezas, type Pieza } from '../ciudad3d/piezas';
 import { Suelo } from '../ciudad3d/suelo';
 import { Calzada, montarGuardacantones } from '../ciudad3d/calzada';
 import { ciudadDeAldea, esDeArbol, LLANO } from './campo/aldea';
+import { seAsienta } from '../ciudad3d/asiento';
+import { montarTerrazas } from '../ciudad3d/terrazas';
 import { arbol, montarAdornos, montarEdificio, montarFuerte, montarManzanas } from '../ciudad3d/modelos';
 import { ciudadDeFuerte } from '../ciudad3d/avanzada';
 import { enRampa, idDeCeldaDeMuro, ladoDe, montarMurallas, vecinasDeMuro } from '../ciudad3d/murallas';
@@ -487,6 +489,9 @@ function pintarPlaza(c: Campo, f: NonNullable<Trazado['plaza']>, base: number): 
     }
   });
   poner(new MallasDePiezas(alzarPiezas(p.lista, ciudad, altura), new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true })).grupo);
+  const t = new Piezas();
+  if (seAsienta(ciudad)) montarTerrazas(t, ciudad, altura);
+  poner(new MallasDePiezas(t.lista, new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true })).grupo);
   // las subidas del muro, a la altura a la que se pisan (`arribaDePlaza`), con la fábrica de su muro
   const e = new Piezas(), acabado = acabadoDe(f.visita?.epoca?.era, f.nivel), suelo = (x: number, y: number) => alturaDelCampo(c, x, y);
   for (const s of f.subidas) {
