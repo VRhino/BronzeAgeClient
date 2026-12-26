@@ -91,7 +91,7 @@ const REPISA: [PanelMundo, string, string][] = [['columna', 'Lo que llevas', 'ca
 export function htmlRepisaMundo(p: ProyeccionJugador, c: Ejercito | undefined, abierto: PanelMundo | null, cercas = false): string {
   const peticiones = c && c.liderId === p.heroeId ? peticionesVivas(c, p.instante).length : 0;
   const botones = REPISA.filter(([id]) => c && (id !== 'cercar' || cercas) || id === 'vista').map(([id, nombre, dib]) =>
-    `<button type="button" data-panel="${id}" aria-pressed="${abierto === id}">${dibujo(dib)}<span>${nombre}</span>${id === 'ejercito' && peticiones ? `<i class="pz-cuenta">${peticiones}</i>` : ''}</button>`);
+    `<button type="button" data-panel="${id}" aria-pressed="${abierto === id}"${id === 'vista' ? letrero('Vista', ['Hasta dónde se dibuja el mundo y qué se ve en el suelo.']) : ''}>${dibujo(dib)}<span>${nombre}</span>${id === 'ejercito' && peticiones ? `<i class="pz-cuenta">${peticiones}</i>` : ''}</button>`);
   const vuelta = c && vueltaABase(p, c);
   if (vuelta) {
     const detalle = vuelta.estado === 'lista' ? `Entras al instante en ${vuelta.destino}. Una vez al día.` : vuelta.estado === 'impedida' ? vuelta.motivo : `Podrás usarlo dentro de ${textoDeEspera(vuelta.faltaMs)}.`;

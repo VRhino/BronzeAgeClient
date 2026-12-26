@@ -43,10 +43,10 @@ function lugares({ proyeccion: p, asentamiento: a }: ContextoPlaza): Lugar[] {
 
 /** El ancho con el que se reparten los dibujos para que no se pisen; con la ventana más estrecha encogen a la vez. */
 const ANCHO = 560;
-/** El trozo de mundo que se ve: la zona entera, y más cuanto más sobra a lo ancho. */
+/** El trozo de mundo que se ve: la zona entera, y más cuanto más sobra; un mapa más alto enseña más mundo, a la misma escala. */
 function encuadre({ asentamiento: a }: ContextoPlaza, puntos: Point[], proporcion: number): { x: number; y: number; ancho: number; alto: number } {
   const todos = [...(a.zonaReal ?? []).flat(), ...puntos], xs = todos.map((q) => q.x), ys = todos.map((q) => q.y), [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
-  const ancho = Math.max(12, x1 - x0, (y1 - y0) * proporcion) * 1.12, alto = ancho / proporcion;
+  const ancho = Math.max(12, x1 - x0, (y1 - y0) * Math.max(proporcion, PROPORCION.entero)) * 1.12, alto = ancho / proporcion;
   return { x: (x0 + x1 - ancho) / 2, y: (y0 + y1 - alto) / 2, ancho, alto };
 }
 
@@ -61,8 +61,12 @@ function repartir(l: { x: number; y: number; alto: number }[], alto: number): vo
   for (const q of l.slice(1)) { q.x = Math.max(26, Math.min(ANCHO - 26, q.x)); q.y = Math.max(30, Math.min(alto - 22, q.y)); }
 }
 
-const PROPORCION = { entero: 1.9, bajo: 2.5 };
-const proporcion = (): number => (abierto || nuevo ? PROPORCION.bajo : PROPORCION.entero);
+/** El ancho entre el alto del mapa en una pantalla baja; en las altas ocupa esa parte del alto. */
+const PROPORCION = { entero: 1.9, bajo: 2.5 }, DEL_ALTO = { entero: 0.46, bajo: 0.36 };
+function proporcion(): number {
+  const como = abierto || nuevo ? 'bajo' : 'entero';
+  return Math.min(PROPORCION[como], Math.round((ANCHO / (globalThis.innerHeight * DEL_ALTO[como])) * 100) / 100 || Infinity);
+}
 
 function mapita(c: ContextoPlaza, l: Lugar[]): string {
   const { proyeccion: p, asentamiento: a } = c, prop = proporcion(), m = encuadre(c, l.map((x) => x.punto), prop), alto = ANCHO / prop;

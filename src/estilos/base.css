@@ -9,11 +9,18 @@
   body:has(.jugador-panel:not([hidden]) > .bp) .chat-raiz { display: none; }
 }
 @media (min-width: 1181px) {
-  .ciudad-screen:has(.jugador-panel:not([hidden]) > .bp) :is(.pz-salir, .pz-medidores:not(:only-child)) { visibility: hidden; }
+  .ciudad-screen:has(.jugador-panel:not([hidden]) > .bp) .pz-salir { visibility: hidden; }
   .ciudad-screen:has(.jugador-panel:not([hidden]) > .bp) .pz-barra { left: 350px; transform: none; }
   .ciudad-screen:has(.jugador-panel:not([hidden]) > .bp) .pz-riel { left: 16px; transform: none; }
   body:has(.ciudad-screen .jugador-panel:not([hidden]) > .bp) .chat-raiz:not(.abierto) { --chat-izq: 16px; --chat-abajo: 140px; }
   .ciudad-screen:has(.jugador-panel:not([hidden]) > .bp) .pz-riel button { flex-basis: 64px; width: 64px; font-size: 11px; }
+}
+@media (min-width: 1181px) and (max-width: 1849px) {
+  .ciudad-screen:has(.jugador-panel:not([hidden]) > .bp) .pz-medidores:not(:only-child) { display: none; }
+}
+@media (min-width: 1850px) {
+  .ciudad-screen:has(.jugador-panel:not([hidden]) > .bp) .pz-barra { max-width: calc(100% - 1056px); }
+  .ciudad-screen:has(.jugador-panel:not([hidden]) > .bp):has(.pz-losa:not([hidden])) .pz-barra { left: 596px; max-width: calc(100% - 1302px); }
 }
 .bp-fantasma { position: fixed; z-index: 100; transform: translate(-50%, -50%); pointer-events: none; filter: drop-shadow(0 6px 6px #0009); }
 .bp-fantasma .dibujo { display: block; }

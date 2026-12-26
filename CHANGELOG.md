@@ -3,6 +3,18 @@
 Formato: cada entrada anota la **fecha de sincronización con el backend** (`BronzeAgeFase0`) y contra qué
 commit suyo se midió. La brecha detallada vive en `docs/Analisis_Brecha_Backend.md` y `docs/COMANDOS.md`.
 
+## [0.271.192] — 2026-12-26 · Más sitio en pantallas grandes y obras que dicen cómo van
+
+Novedades:
+- En pantallas anchas, al abrir Misiones, tu base o cualquier otra ventana de la derecha, la comida y el Orden se siguen viendo arriba. En las demás, la barra encoge y no deja un hueco vacío.
+- En La comida, lo guardado se ve con su color y un candado, y lo que no hay, como un plato vacío.
+- Hasta dónde se ve el mundo se puede cambiar también desde tu base, en Ajustes. En el mundo sigue en el botón «Vista».
+- En el mapa grande, la aldea ganadera tiene el tamaño de los demás pueblos.
+- Una obra de fuera de la muralla que ya tiene los materiales enseña cuánto lleva y cuánto le falta, y no los materiales.
+- En pantallas altas, el mapa de Territorio es bastante más alto y enseña más tierra.
+
+`avanceDeObraDeFuera` (`src/ui/pueblos.ts`), `proporcion` y `encuadre` (`src/ui/panelTerritorio.ts`), `pasarDeDistancia` (`src/ui/capasMapa.ts`), `src/estilos/base.css`.
+
 ## [0.271.191] — 2026-12-26 · La roca de las canteras y las minas
 
 Novedades:

@@ -33,10 +33,14 @@ export function degradadoFertilidad(minima: number): string {
 
 const DISTANCIAS: [number, string, string][] = [[DISTANCIA_CARGA.min, 'Cerca', 'Va más ligero'], [DISTANCIA_CARGA.porDefecto, 'Media', 'Lo normal'], [DISTANCIA_CARGA.max, 'Lejos', 'Pide mejor equipo']];
 
+const distanciaPuesta = (): number => { const carga = distanciaDeCarga(); return DISTANCIAS.reduce((m, x, i) => (Math.abs(x[0] - carga) < Math.abs(DISTANCIAS[m]![0] - carga) ? i : m), 0); };
+/** La distancia puesta, por su nombre, y la que le sigue, para los ajustes de tu base. */
+export const nombreDeDistancia = (): string => DISTANCIAS[distanciaPuesta()]![1];
+export const pasarDeDistancia = (): void => fijarDistanciaDeCarga(DISTANCIAS[(distanciaPuesta() + 1) % DISTANCIAS.length]![0]);
+
 /** La ventana «Vista» del mundo: qué se ve en el suelo y hasta dónde se dibuja el mundo. */
 export function htmlVista(minimaAldea: number, cultivos: readonly Cultivo[]): string {
-  const c = capasDelMapa(), visible = cultivoVisible(cultivos), carga = distanciaDeCarga();
-  const cual = DISTANCIAS.reduce((m, x) => (Math.abs(x[0] - carga) < Math.abs(m[0] - carga) ? x : m))[0];
+  const c = capasDelMapa(), visible = cultivoVisible(cultivos), cual = DISTANCIAS[distanciaPuesta()]![0];
   const pieza = (atributo: string, puesta: boolean, id: string, texto: string): string => `<button type="button" ${atributo} aria-pressed="${puesta}">${dibujo(id)}<span>${texto}</span></button>`;
   return `${cabecera('Vista', 'data-panel-cerrar', 'relieve')}${banda}<div class="losa-cuerpo">${cinta('Qué se ve en el suelo')}
     <div class="mu-piezas">${pieza('data-ver="nombresDeNodos"', c.nombresDeNodos, 'n-cobre', 'Yacimientos')}${cultivos.map((x) => pieza(`data-ver-cultivo="${x}"`, c.fertilidad && x === visible, x === 'trigo' ? 'fertil' : `r-${NOMBRE_DE_CULTIVO[x].da}`, `Fertilidad ${NOMBRE_DE_CULTIVO[x].de}`)).join('')}</div>
