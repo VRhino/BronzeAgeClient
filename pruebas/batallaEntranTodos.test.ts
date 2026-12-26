@@ -111,3 +111,30 @@ describe('el flanco, solo hasta que la tropa se gira (Víctor, 2026-12-26)', () 
     expect(n.golpean!.map((i) => ladoRecibido(a, n, n.hombres![i]))).toContain('flanco');
   });
 });
+
+describe('la bandera va con sus hombres (Víctor, 2026-12-26)', () => {
+  /** `a` echa a `d` y sus hombres van a ayudar a `c`, 14 m al lado, contra `e`: lo que se apartan de media de sus sitios, y lo que anda la bandera. */
+  const ayuda = (extra: Partial<Bloque>, orden: Bloque['orden']) => {
+    const a = escuadra('a', 'defensor', 'lenadores', 0, 0, extra), c = escuadra('c', 'defensor', 'lenadores', 0, 0, { y: 14 });
+    const d = escuadra('d', 'atacante', 'mineros', 12, Math.PI, { orden: { atacar: 'a', correr: true } }), e = escuadra('e', 'atacante', 'mineros', 12, Math.PI, { y: 14, orden: { atacar: 'c', correr: true } });
+    const bt: Batalla = { bloques: [a, c, d, e], t: 0, jugable: 800, duracion: 9999, huida: { atacante: { x: 1, y: 0 }, defensor: { x: -1, y: 0 } } };
+    pasos(bt, 4);
+    [d.moral, a.orden] = [0, orden];
+    let lejos = 0;
+    for (let k = 0; k < 40; k++) {
+      paso(bt);
+      lejos = Math.max(lejos, Math.hypot(a.hombres!.reduce((t, h) => t + h.x, 0) / a.soldados - a.x, a.hombres!.reduce((t, h) => t + h.y, 0) / a.soldados - a.y));
+    }
+    return { lejos, anda: Math.hypot(a.x, a.y) };
+  };
+
+  test('si van a ayudar a otra, va con ellos', () => {
+    const r = ayuda({}, { atacar: 'e', correr: true });
+    expect(r.anda).toBeGreaterThan(3);
+    expect(r.lejos).toBeLessThan(6);
+  });
+
+  test('en guardia y quieta, marca su puesto', () => {
+    expect(ayuda({ guardia: true }, { quieto: true }).anda).toBe(0);
+  });
+});

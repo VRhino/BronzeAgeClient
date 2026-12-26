@@ -118,6 +118,8 @@ export function moverHombres(hombres: Hombre[], destinos: P[], rastro: P[], s: S
 - **Quién pega a quién**: cada hombre, al enemigo más cercano a su alcance, prefiriendo el que tiene delante (el rumbo de su escuadra). Una
   escuadra está **trabada** con otra si algún hombre suyo tiene a uno de ella al alcance: eso para la orden de mover, da la moral por lados, el
   desenganche, `queHace` y la IA, como el rectángulo hasta ahora.
+- **El miedo, según cuántos** (Víctor, 2026-12-26, 0.271.193; antes, uno solo por la espalda asustaba como una escuadra entera): lo que quita por
+  segundo que le peguen de flanco o de espaldas crece con los hombres que le pegan por ahí, y es entero desde un tercio de los suyos (`moral.asusta`).
 - **Daño por hombre**, a ritmo continuo como hoy (sin tiradas, para que el equilibrio no cambie): cada hombre que pega hace
   `dt / cadencia × danoGolpe × acierto`, por el lado (frente, flanco o retaguardia: dónde está el que pega respecto al rumbo de la escuadra del
   que recibe; en la que entra a pelear, por dónde le entró la escuadra: «El flanco, al entrar»; de la caballería que carga, por dónde entró:
@@ -143,6 +145,10 @@ export function moverHombres(hombres: Hombre[], destinos: P[], rastro: P[], s: S
   (`frentes`, `encarar`). Vale para el daño, el bloqueo y la moral. No se giran, y el lado lo sigue mirando cada hombre: la afianzada, el muro de
   escudos, las de tiro, la caballería, la arrollada por una carga mientras dura, y la que está en lo alto del muro o lleva una escala, una torre
   o un ariete.
+- **La bandera va con sus hombres** (Víctor, 2026-12-26, 0.271.193; antes se quedaba donde empezó la pelea, hasta 19 m atrás al ir a ayudar a otra):
+  en la escuadra que entra a pelear, cuando los hombres se apartan de media más de 4 m de sus sitios, el ancla los sigue a su paso
+  (`ENTRA.bandera`). Acabada la pelea, forma ahí. No la sigue la que está en guardia sin orden de atacar, que vuelve a su puesto, ni la que está en
+  lo alto del muro o lleva una escala, una torre o un ariete.
 - **Cerrar la línea** (`cerrarLinea`), lo de antes, queda para el muro de escudos y las de tiro (la primera fila, 4 m como mucho) y para la caballería (toda).
 - **La afianzada guarda la línea** (Víctor, 2026-12-26, 0.271.184): nadie sale de su sitio ni la escuadra se gira. Mientras toca al enemigo sus
   sitios quedan fijos: el de detrás tapa el hueco del que cae delante y los demás no se mueven; entre dos hombres no cabe un enemigo (`FIJA`,
@@ -152,6 +158,7 @@ export function moverHombres(hombres: Hombre[], destinos: P[], rastro: P[], s: S
   empujar): mientras toca al enemigo guarda la línea como la afianzada, y el enemigo de a pie que acaba dentro de su rectángulo, o al otro
   lado, sale por el lado por el que venía (`sacarDelMuro`). El rectángulo va con los hombres, no con el ancla, que al empujar se les adelanta.
   Rodearlo sí se puede: un muro solo se cubre de frente, y los flancos los cubre otra tropa. Solo en el suelo; la caballería, con sus reglas.
+  Los suyos sí lo cruzan, y son ellos los que se apartan: la que guarda la línea no se descoloca (Víctor, 2026-12-26, 0.271.193; `taponarTodos`).
 - **Carga por hombre**: la escuadra carga como hoy (12 m corridos en 4 s al trabarse, y la moral del cargado), pero el bonus de daño solo lo
   llevan los hombres que llegan corriendo (lo que anduvo cada uno en la ventana de la carga, la mitad de esos metros o más). La caballería que se
   mete en el enemigo le pega por el lado por el que entró, aunque lo atraviese, hasta que se separan 4 m (`entradas`; Víctor, 2026-12-26,
